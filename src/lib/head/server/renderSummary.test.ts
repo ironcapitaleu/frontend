@@ -5,11 +5,22 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import type { CompanyFile } from "../../company/companyFile";
 import { parseCompanyFile } from "../../company/parseCompanyFile";
 import { renderSummary } from "./renderSummary";
 
+/** The start of a link to a filing. */
+const SEC_LINK = '<a href="https://www.sec.gov/';
+
 function countOf(part: string, text: string): number {
 	return text.split(part).length - 1;
+}
+
+function tabLinks(file: CompanyFile): string[] {
+	const html = renderSummary(file, "overview");
+	return [...html.matchAll(/href="(\/companies\/[^"]+)"/g)].map(
+		([, path]) => path,
+	);
 }
 
 describe("renderSummary", () => {
@@ -28,7 +39,7 @@ describe("renderSummary", () => {
 		const expectedResult = 5;
 
 		const result = countOf(
-			"<li",
+			SEC_LINK,
 			renderSummary(parseCompanyFile(goldCompanyFiles.AAPL), "overview"),
 		);
 
@@ -44,6 +55,32 @@ describe("renderSummary", () => {
 		);
 
 		expect(result).toContain(expectedResult);
+	});
+
+	it("should link to each tab when the company has figures for all", () => {
+		const expectedResult = [
+			"/companies/AAPL",
+			"/companies/AAPL/financials",
+			"/companies/AAPL/segments",
+			"/companies/AAPL/returns",
+			"/companies/AAPL/capital",
+			"/companies/AAPL/filings",
+		];
+
+		const result = tabLinks(parseCompanyFile(goldCompanyFiles.AAPL));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should link to no Segments tab when the company reports no segment", () => {
+		const file = parseCompanyFile(goldCompanyFiles.AAPL);
+		const segments = { ...file.segments, segments: [] };
+
+		const expectedResult = "/companies/AAPL/segments";
+
+		const result = tabLinks({ ...file, segments });
+
+		expect(result).not.toContain(expectedResult);
 	});
 
 	it("should fall back to the newest filings when the tab has no figure", () => {
@@ -71,12 +108,12 @@ describe("renderSummary", () => {
 		const file = parseCompanyFile(goldCompanyFiles.AAPL);
 		const filings = [{ ...file.filings[0], accessionNumber: "unknown" }];
 
-		const expectedResult = { filings: 1, links: 0 };
+		const expectedResult = { named: true, links: 0 };
 
 		const html = renderSummary({ ...file, filings }, "overview");
 		const result = {
-			filings: countOf("<li", html),
-			links: countOf("<a ", html),
+			named: html.includes("filed on"),
+			links: countOf(SEC_LINK, html),
 		};
 
 		expect(result).toEqual(expectedResult);

@@ -10,7 +10,8 @@ export const SITEMAP_URL_LIMIT = 50_000;
 
 /**
  * Builds the sitemap of the company pages. It lists each active company with a
- * valid ticker, at the address that `companyPath` of the app returns for it. Each
+ * valid ticker, at the address that `companyPath` of the app returns for it. After it come the
+ * tabs that show figures of their own, such as `/companies/AAPL/segments`. Each
  * address carries the filing date of the newest report as `lastmod`, because a new
  * report changes the figures and the filings of the page. The site shows a report
  * only after the next build, so the date can be earlier than the change of the page.
@@ -22,12 +23,14 @@ export const SITEMAP_URL_LIMIT = 50_000;
  *   when it filed its newest report. A file of schema version 2 has neither
  *   column. Every company counts as active there, as in the screener, and no
  *   address carries a date.
+ * @param {ReadonlyMap<string, readonly string[]>} segmentsByCik The last part of the address of each
+ *   tab with figures, such as `segments`, by CIK. A company that is not in it gets no tab.
  * @returns {{ xml: string, count: number }} The file, and its number of addresses.
  * @throws {InvalidCompanySitemap} If the sitemap holds no address, or more than
  *   {@link SITEMAP_URL_LIMIT}, or if a screener file of a later schema version
  *   has no column `active` or no column `latest_filed`.
  */
-export function buildCompanySitemap(companies, screener) {
+export function buildCompanySitemap(companies, screener, segmentsByCik) {
 	const { cik: ciks, active, latest_filed: latestFiled } = screener.columns;
 	const isVersion2 = screener.schema_version === 2;
 	if (!isVersion2 && active === undefined) {
@@ -48,7 +51,14 @@ export function buildCompanySitemap(companies, screener) {
 			symbol: pageTicker({ tickers }),
 		}))
 		.filter(({ cik, symbol }) => symbol !== null && filedByActiveCik.has(cik))
-		.map(({ cik, symbol }) => ({ symbol, filed: filedByActiveCik.get(cik) }));
+		.flatMap(({ cik, symbol }) =>
+			["", ...(segmentsByCik.get(cik) ?? []).map((tab) => `/${tab}`)].map(
+				(tab) => ({
+					path: `${symbol}${tab}`,
+					filed: filedByActiveCik.get(cik),
+				}),
+			),
+		);
 	const count = pages.length;
 	if (count === 0 || count > SITEMAP_URL_LIMIT) {
 		throw new InvalidCompanySitemap(
@@ -62,13 +72,13 @@ export function buildCompanySitemap(companies, screener) {
  * A valid ticker holds only letters, digits, `.` and `-`, and a date only digits
  * and `-`, so the XML needs no escape.
  *
- * @param {{ symbol: string, filed: string | null }[]} pages
+ * @param {{ path: string, filed: string | null }[]} pages
  * @returns {string}
  */
 function sitemapXml(pages) {
-	const urls = pages.map(({ symbol, filed }) => {
+	const urls = pages.map(({ path, filed }) => {
 		const lastChange = filed === null ? "" : `<lastmod>${filed}</lastmod>`;
-		return `  <url><loc>${ORIGIN}/companies/${symbol}</loc>${lastChange}</url>\n`;
+		return `  <url><loc>${ORIGIN}/companies/${path}</loc>${lastChange}</url>\n`;
 	});
 	return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">

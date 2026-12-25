@@ -3,6 +3,9 @@ import { describe, expect, it } from "vitest";
 import { companyPath } from "../../src/lib/company/search";
 import { buildCompanySitemap, SITEMAP_URL_LIMIT } from "./companySitemap.mjs";
 
+/** No company has a tab with figures. */
+const NO_TABS = new Map();
+
 /**
  * Builds the two gold files from rows of a CIK, its tickers, whether the company
  * is active, and the filing date of its newest report.
@@ -42,7 +45,7 @@ function rowsWithTicker(count) {
 /** @param {[string, string[], boolean][]} rows */
 function addresses(rows) {
 	const { companies, screener } = goldFiles(rows);
-	const { xml } = buildCompanySitemap(companies, screener);
+	const { xml } = buildCompanySitemap(companies, screener, NO_TABS);
 	return [...xml.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, url]) => url);
 }
 
@@ -59,6 +62,23 @@ describe("buildCompanySitemap", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should list the tabs of a company after its page when they have figures", () => {
+		const { companies, screener } = goldFiles([
+			["0000320193", ["AAPL"], true],
+			["0000789019", ["MSFT"], true],
+		]);
+		const segmentsByCik = new Map([["0000320193", ["financials", "segments"]]]);
+
+		const expectedResult = ["AAPL", "AAPL/financials", "AAPL/segments", "MSFT"];
+
+		const { xml } = buildCompanySitemap(companies, screener, segmentsByCik);
+		const result = [...xml.matchAll(/companies\/([^<]+)<\/loc>/g)].map(
+			([, path]) => path,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should list every company with a ticker when the screener file has schema version 2", () => {
 		const { companies, screener } = goldFiles([
 			["0000320193", ["AAPL"], true],
@@ -68,10 +88,14 @@ describe("buildCompanySitemap", () => {
 
 		const expectedResult = 2;
 
-		const result = buildCompanySitemap(companies, {
-			schema_version: 2,
-			columns: { cik },
-		}).count;
+		const result = buildCompanySitemap(
+			companies,
+			{
+				schema_version: 2,
+				columns: { cik },
+			},
+			NO_TABS,
+		).count;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -88,7 +112,7 @@ describe("buildCompanySitemap", () => {
 			"<loc>https://arkadic.com/companies/MSFT</loc><lastmod>2026-10-28</lastmod>",
 		];
 
-		const { xml } = buildCompanySitemap(companies, screener);
+		const { xml } = buildCompanySitemap(companies, screener, NO_TABS);
 		const result = [...xml.matchAll(/<url>(.*)<\/url>/g)].map(
 			([, entry]) => entry,
 		);
@@ -102,10 +126,14 @@ describe("buildCompanySitemap", () => {
 
 		const expectedResult = false;
 
-		const result = buildCompanySitemap(companies, {
-			schema_version: 2,
-			columns: { cik },
-		}).xml.includes("lastmod");
+		const result = buildCompanySitemap(
+			companies,
+			{
+				schema_version: 2,
+				columns: { cik },
+			},
+			NO_TABS,
+		).xml.includes("lastmod");
 
 		expect(result).toBe(expectedResult);
 	});
@@ -120,7 +148,7 @@ describe("buildCompanySitemap", () => {
 
 			const expectedResult = `[InvalidCompanySitemap] The sitemap of the company pages is not valid, Reason: 'screener.json has no column ${column}'`;
 
-			const result = () => buildCompanySitemap(companies, screener);
+			const result = () => buildCompanySitemap(companies, screener, NO_TABS);
 
 			expect(result).toThrow(expectedResult);
 		},
@@ -147,7 +175,7 @@ describe("buildCompanySitemap", () => {
 
 		const expectedResult = SITEMAP_URL_LIMIT;
 
-		const result = buildCompanySitemap(companies, screener).count;
+		const result = buildCompanySitemap(companies, screener, NO_TABS).count;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -160,7 +188,7 @@ describe("buildCompanySitemap", () => {
 
 		const expectedResult = `[InvalidCompanySitemap] The sitemap of the company pages is not valid, Reason: '${count} addresses, the file needs 1 to 50000'`;
 
-		const result = () => buildCompanySitemap(companies, screener);
+		const result = () => buildCompanySitemap(companies, screener, NO_TABS);
 
 		expect(result).toThrow(expectedResult);
 	});
