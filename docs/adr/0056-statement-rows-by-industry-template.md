@@ -130,7 +130,7 @@ would hide the steps to the next total.
 - Cards 2.3 and 2.4 keep their own lines
   ([STA-932](https://linear.app/state-machine/issue/STA-932), accessed 2026-12-24).
 
-## Amendment 4: The Income Bridge Follows the Layout
+## Amendment 4: The Income Bridge and the Cost Structure Follow the Layout
 
 Date: 2026-12-25. Decided by the agent of STA-932 and STA-1083.
 
@@ -149,6 +149,11 @@ billion USD into "Other items", and the file holds the lines behind that amount.
    layout of a bank holds no such row, so the pointer lights nothing in the table.
 4. **If the file lacks the income before tax, the card computes it and says so**, as card 3.5 does
    ([ADR 0059](0059-bank-and-insurer-flow-from-the-revenue-sources.md)).
+
+5. **For a bank and an insurer, card 2.4 draws the same costs, split into their parts.** If the file
+   lacks every part in a period that has the cost, the cost itself takes the line. A mix draws a cost
+   that falls only because a part starts.
+6. **The page leaves out card 2.4 when no cost has a share**, for every template.
 
 ### Consequences
 

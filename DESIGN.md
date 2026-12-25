@@ -1760,7 +1760,14 @@ the bridge says so.
 Card 2.4, "Cost Structure", draws cost of revenue, R&D, and SG&A and
 other as a share of revenue, as lines over the periods of the window. A share
 is missing where revenue is not above zero. A cost with no share in the window
-takes no line.
+takes no line. If one line remains, the caption names it. If none remains, the
+page leaves out card 2.4, and card 2.3 takes the full width.
+
+For a bank and an insurer, card 2.4 draws the costs of the layout that card 2.3
+subtracts. The parts of a cost take its place, such as the salaries and the
+occupancy of a bank, and one more line holds the rest of the cost. If the file lacks every
+part in a period that has the cost, the cost itself takes the line in every
+period. The rest has no share in a period that lacks one of the parts.
 
 **The cash bridge.** Card 2.3 runs from net income to the net change in cash
 for one period: the newest pinned period that its select lists, or else the

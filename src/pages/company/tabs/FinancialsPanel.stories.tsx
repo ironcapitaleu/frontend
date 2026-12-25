@@ -42,6 +42,26 @@ const travelersWithoutPretax: CompanyFile = {
 	},
 };
 
+/** Travelers without the total of its costs and without their parts. */
+const travelersWithoutCosts: CompanyFile = {
+	...travelers,
+	financials: {
+		...travelers.financials,
+		annual: {
+			...travelers.financials.annual,
+			line: (concept) =>
+				[
+					"BenefitsLossesAndExpenses",
+					"PolicyholderBenefitsAndClaims",
+					"PolicyAcquisitionCostAmortization",
+					"InterestCreditedToPolicyholders",
+				].includes(concept)
+					? travelers.financials.annual.periods.map(() => null)
+					: travelers.financials.annual.line(concept),
+		},
+	},
+};
+
 const failingLayouts = alwaysFailingStatementLayoutSource();
 
 /** A source that never answers, so the panel stays in its loading state. */
@@ -366,6 +386,21 @@ export const InsurerBridge = bridgeRowsStory(travelers, [
 export const InsurerBridgeComputedOnPhoneDark: Story = {
 	args: { file: travelersWithoutPretax },
 	globals: { ...WIDTHS.phone, theme: "dark" },
+};
+
+/** Play test: an insurer without a cost has no card 2.4, so card 2.3 stands alone. */
+export const InsurerWithoutCosts: Story = {
+	args: { file: travelersWithoutCosts },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "2.3 Revenue to Net Income";
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.at(-1)?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** The panel at 1280 px, in the light theme, when the layouts do not load. */
