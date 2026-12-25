@@ -16,6 +16,7 @@ import type { ApiKey, ApiKeyGateway, ApiKeyList } from "@/lib/apiKeys/gateway";
 import { cn } from "@/lib/utils";
 import { ApiKeyTable, REVOKED_COLUMN } from "./ApiKeyTable";
 import { CreateKeyDialog } from "./CreateKeyDialog";
+import { LoadFailure } from "./LoadFailure";
 import { RevokeKeyDialog } from "./RevokeKeyDialog";
 
 /**
@@ -85,36 +86,6 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 				section={section}
 			/>
 		</KeysCard>
-	);
-}
-
-function LoadFailure({
-	text,
-	onRetry,
-}: {
-	text: string;
-	onRetry: () => Promise<void>;
-}) {
-	const [pending, setPending] = useState(false);
-
-	const tryAgain = async () => {
-		setPending(true);
-		await onRetry();
-		setPending(false);
-	};
-
-	return (
-		<div role="alert" className="flex flex-col items-start gap-4">
-			<p className="text-left text-base">{text}</p>
-			<Button
-				variant="outline"
-				className="btn-tactile pointer-coarse:min-h-11"
-				disabled={pending}
-				onClick={tryAgain}
-			>
-				{pending ? "Loading…" : "Try again"}
-			</Button>
-		</div>
 	);
 }
 
