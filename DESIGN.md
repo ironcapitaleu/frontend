@@ -1753,12 +1753,13 @@ cost between the revenue and the income before tax, to `PretaxIncome`, minus
 profit. If a cost has no value, its parts stand in for it, such as the benefits
 and claims of an insurer. If the revenue of a bank holds the interest income, the
 interest expense is a cost, as on card 3.5, and the revenue reads "Total
-revenue". One row before `PretaxIncome` holds what the
-costs leave open: "Other income" above zero, "Other expenses" below zero, or
-"Costs and expenses" when the file has no cost. If the file lacks the income
+revenue". One row before `PretaxIncome` holds what the costs leave open: "Other
+income" above zero, "Other expenses" below zero, or "Costs and expenses" when
+the file has no cost. If the file lacks the income
 before tax, the bridge adds the income tax to the net income, and a line under
 the bridge says so. If it lacks the income tax, the row after tax reads "Income
-tax and other items".
+tax and other items". If it lacks both, that row reads "Costs, income tax and
+other items".
 
 Card 2.4, "Cost Structure", draws cost of revenue, R&D, and SG&A and
 other as a share of revenue, as lines over the periods of the window. A share

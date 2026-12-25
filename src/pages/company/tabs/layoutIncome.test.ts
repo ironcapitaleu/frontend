@@ -266,12 +266,25 @@ describe("layoutBridge", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should name the costs with the tax when the file holds only the revenue and the net income", () => {
+		const lines = { Revenue: 100, NetIncome: 16 };
+		const expectedResult = [
+			["Total revenue", 100],
+			["Costs, income tax and other items", -84],
+			["Net income", 16],
+		];
+
+		const result = rowsOf("insurer", lines);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should show no income before tax when the file lacks it and the income tax", () => {
 		const lines = { Revenue: 100, NoninterestExpense: 60, NetIncome: 32 };
 		const expectedResult = [
 			["Net revenue", 100],
 			["Noninterest expense", -60],
-			["Income tax and other items", -8],
+			["Costs, income tax and other items", -8],
 			["Net income", 32],
 		];
 
