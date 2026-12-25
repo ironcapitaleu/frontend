@@ -7,8 +7,8 @@ describe("FailedAccountDeletion", () => {
 		[
 			"name the reason",
 			"it has one",
-			new FailedAccountDeletion("The sign-in is too old"),
-			"[FailedAccountDeletion] The account was not deleted, Reason: 'The sign-in is too old'",
+			new FailedAccountDeletion("The service is in maintenance"),
+			"[FailedAccountDeletion] The account was not deleted, Reason: 'The service is in maintenance'",
 		],
 		[
 			"leave out the reason",

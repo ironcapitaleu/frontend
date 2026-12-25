@@ -24,7 +24,7 @@ type Story = StoryObj<typeof DeletionFailure>;
 
 /** The backend said that the account is as before. */
 export const Unchanged: Story = {
-	args: { error: new FailedAccountDeletion("The sign-in is too old") },
+	args: { error: new FailedAccountDeletion("The service is in maintenance") },
 	play: async ({ canvasElement }) => {
 		const expectedResult =
 			"Your account was not deleted.Nothing changed. Try again. If it fails again, write to us.";

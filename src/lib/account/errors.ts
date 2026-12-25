@@ -4,7 +4,7 @@
  */
 export class FailedAccountDeletion extends Error {
 	/**
-	 * @param reason The reason that the backend gives, such as `The sign-in is too old`.
+	 * @param reason The reason that the backend gives, such as `The service is in maintenance`.
 	 * An HTTP status alone does not prove that nothing changed.
 	 */
 	constructor(reason: string | null = null) {

@@ -52,6 +52,8 @@ choice binds the port of the app, the endpoint of the backend, and the dialog.
 ## Consequences
 
 - The backend must be able to repeat each step without harm.
+- The backend must know the state of each step, also from earlier calls, before it says that nothing
+  changed.
 - The user finishes a deletion that stopped before its end with "Try again". If the user closes the
   dialog instead, the account can stay half deleted, for example without its plan.
 - The adapter of the app maps only the explicit answer of the backend to `FailedAccountDeletion`.
@@ -60,6 +62,8 @@ choice binds the port of the app, the endpoint of the backend, and the dialog.
 
 - Who finishes a deletion that the user does not try again? The backend decides this when it builds
   the endpoint.
+- Does the backend ask for a recent sign-in before a deletion? If it does, the port needs a second
+  error, because another try does not help.
 - What does the endpoint answer after the sign-in is gone? The first assumption depends on it.
 
 ## Sources
