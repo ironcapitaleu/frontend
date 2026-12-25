@@ -1,34 +1,16 @@
-import {
-	type ComponentProps,
-	type FormEvent,
-	useEffect,
-	useId,
-	useRef,
-	useState,
-} from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
 	AlertDialog,
-	AlertDialogCancel,
 	AlertDialogContent,
-	AlertDialogDescription,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
 	AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-	Field,
-	FieldDescription,
-	FieldError,
-	FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { useAuthAction } from "@/hooks/useAuthAction";
 import type { AuthOutcome } from "@/lib/auth/gateway";
 import { parseSignInCode } from "@/lib/auth/signInCode";
 import { Email } from "@/lib/domain/email";
+import { FieldForm } from "./FieldForm";
 
 /** Props for {@link ChangeEmailDialog}. */
 export interface ChangeEmailDialogProps {
@@ -58,7 +40,13 @@ export function ChangeEmailDialog({
 	const [open, setOpen] = useState(false);
 	const [opening, setOpening] = useState(0);
 	const [sentTo, setSentTo] = useState<Email | null>(null);
+	const codeField = useRef<HTMLInputElement>(null);
 	const { pending, error, run, showError } = useAuthAction();
+
+	// The button that led to the second step is gone, and the focus with it.
+	useEffect(() => {
+		if (sentTo) codeField.current?.focus();
+	}, [sentTo]);
 
 	const changeOpen = (next: boolean) => {
 		if (pending) return;
@@ -96,7 +84,7 @@ export function ChangeEmailDialog({
 		}
 	};
 
-	const state = { open, pending, error };
+	const state = { open, pending, error, invalid: error !== null };
 
 	return (
 		<AlertDialog open={open} onOpenChange={changeOpen}>
@@ -110,15 +98,17 @@ export function ChangeEmailDialog({
 			>
 				Change
 			</AlertDialogTrigger>
-			<AlertDialogContent>
+			<AlertDialogContent className="max-w-[calc(100%-2rem)] data-[size=default]:max-w-[calc(100%-2rem)] data-[size=default]:sm:max-w-lg">
 				{sentTo ? (
-					<Step
-						key={`code-${opening}`}
+					<FieldForm
+						key="code"
 						{...state}
 						title="Check your email"
 						description={`Enter the 6-digit code we sent to ${sentTo.value}. Your old address works until then.`}
 						label="Code"
 						input={{
+							ref: codeField,
+							readOnly: pending,
 							inputMode: "numeric",
 							autoComplete: "one-time-code",
 							placeholder: "123456",
@@ -128,101 +118,18 @@ export function ChangeEmailDialog({
 						onSubmit={(input) => confirm(sentTo, input)}
 					/>
 				) : (
-					<Step
-						key={`email-${opening}`}
+					<FieldForm
+						key={opening}
 						{...state}
 						title="Change your email"
 						label="New email"
 						hint="We send a code to this address."
-						input={{ type: "email", autoComplete: "email" }}
+						input={{ type: "email", autoComplete: "email", readOnly: pending }}
 						submitLabel={{ idle: "Send code", pending: "Sending…" }}
 						onSubmit={sendCode}
 					/>
 				)}
 			</AlertDialogContent>
 		</AlertDialog>
-	);
-}
-
-/** One step of the dialog: a title, one field with its error, and two buttons. */
-function Step({
-	title,
-	description,
-	label,
-	hint,
-	input,
-	submitLabel,
-	open,
-	pending,
-	error,
-	onSubmit,
-}: {
-	title: string;
-	description?: string;
-	label: string;
-	/** One line below the field. */
-	hint?: string;
-	input: ComponentProps<typeof Input>;
-	/** The text of the submit button, at rest and while the request runs. */
-	submitLabel: { idle: string; pending: string };
-	open: boolean;
-	pending: boolean;
-	error: string | null;
-	/** Gets the text of the field. */
-	onSubmit: (input: string) => void;
-}) {
-	const field = useRef<HTMLInputElement>(null);
-	const id = useId();
-
-	// The button that led to this step is gone, and the focus with it.
-	useEffect(() => field.current?.focus(), []);
-
-	const submit = (event: FormEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		// A closing dialog still takes a press of Enter for a moment.
-		if (open) onSubmit(field.current?.value ?? "");
-	};
-
-	return (
-		<form onSubmit={submit} noValidate className="grid gap-4">
-			<AlertDialogHeader className="place-items-start text-left">
-				<AlertDialogTitle className="font-serif text-xl font-normal">
-					{title}
-				</AlertDialogTitle>
-				{description && (
-					<AlertDialogDescription className="text-left wrap-anywhere">
-						{description}
-					</AlertDialogDescription>
-				)}
-			</AlertDialogHeader>
-			<Field>
-				<FieldLabel htmlFor={id}>{label}</FieldLabel>
-				<Input
-					{...input}
-					ref={field}
-					id={id}
-					readOnly={pending}
-					aria-invalid={error !== null}
-					aria-describedby={hint ? `${id}-hint ${id}-error` : `${id}-error`}
-				/>
-				{hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
-				<FieldError id={`${id}-error`}>{error}</FieldError>
-			</Field>
-			<AlertDialogFooter>
-				<AlertDialogCancel
-					className="btn-tactile pointer-coarse:min-h-11"
-					disabled={pending}
-				>
-					Cancel
-				</AlertDialogCancel>
-				<Button
-					type="submit"
-					className="btn-tactile pointer-coarse:min-h-11"
-					disabled={pending}
-				>
-					{pending ? submitLabel.pending : submitLabel.idle}
-				</Button>
-			</AlertDialogFooter>
-		</form>
 	);
 }

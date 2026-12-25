@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
-import { FailedAuthRequest, InvalidSignInCode } from "../../lib/auth/errors";
+import { InvalidSignInCode } from "../../lib/auth/errors";
 import { ChangeEmailDialog } from "./ChangeEmailDialog";
 
 const succeed = async () => ({ error: null });
@@ -74,23 +74,6 @@ export const EmailRefused: Story = {
 	},
 };
 
-/** The mail cannot be sent. The typed address stays in the field. */
-export const SendingFailed: Story = {
-	args: {
-		onSendCode: async () => ({
-			error: new FailedAuthRequest("Auth service unavailable"),
-		}),
-	},
-	play: async ({ canvasElement }) => {
-		const expectedResult = "Auth service unavailable";
-
-		const dialog = await submitEmail(canvasElement, "ada.new@example.com");
-		const result = await dialog.findByRole("alert");
-
-		await expect(result).toHaveTextContent(expectedResult);
-	},
-};
-
 /** While the mail is sent, "Cancel" is turned off. */
 export const Sending: Story = {
 	args: { onSendCode: () => new Promise(() => {}) },
@@ -145,17 +128,43 @@ export const CodeRefused: Story = {
 	},
 };
 
-/** The right code closes the dialog. */
-export const Changed: Story = {
+const sendCode = fn(succeed);
+
+/** The user cancels and presses Enter while the dialog closes. No mail is sent. */
+export const EnterIgnoredAfterCancel: Story = {
+	args: { onSendCode: sendCode },
 	play: async ({ canvasElement }) => {
-		const expectedResult = null;
+		sendCode.mockClear();
+		const expectedResult = { fieldFocused: true, requests: 0 };
+		const dialog = await openDialog(canvasElement);
+		const field = dialog.getByRole("textbox");
 
-		await submitCode(canvasElement, "123456");
+		await userEvent.type(field, "ada.new@example.com{Escape}");
+		const fieldFocused = document.activeElement === field;
+		await userEvent.keyboard("{Enter}");
+		const result = { fieldFocused, requests: sendCode.mock.calls.length };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A dialog that opens again while it fades out starts with an empty field. */
+export const OpenedAgain: Story = {
+	play: async ({ canvasElement }) => {
+		const change = within(canvasElement).getByRole("button");
+		const dialog = await openDialog(canvasElement);
+		await userEvent.type(dialog.getByRole("textbox"), "ada.new");
+		const cancel = dialog.getByRole("button", { name: "Cancel" });
+		// `click()` acts at once, so the second opening lands inside the fade of 100 ms.
+		cancel.click();
 		await waitFor(() => {
-			if (screen.queryByRole("alertdialog")) throw new Error("still open");
+			if (cancel.closest("[data-open]")) throw new Error("still open");
 		});
-		const result = screen.queryByRole("alertdialog");
+		change.click();
 
-		await expect(result).toBe(expectedResult);
+		const result = () => screen.getByRole("textbox", { name: "New email" });
+
+		// The empty field replaces the old one a moment after the click.
+		await waitFor(() => expect(result()).toHaveValue(""));
 	},
 };

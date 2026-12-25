@@ -2,6 +2,7 @@ import { type ComponentProps, type FormEvent, useId } from "react";
 
 import {
 	AlertDialogCancel,
+	AlertDialogDescription,
 	AlertDialogFooter,
 	AlertDialogHeader,
 	AlertDialogTitle,
@@ -18,6 +19,8 @@ import { Input } from "@/components/ui/input";
 /** Props for {@link FieldForm}. */
 export interface FieldFormProps {
 	title: string;
+	/** One or two sentences below the title. */
+	description?: string;
 	label: string;
 	/** One line below the field. */
 	hint?: string;
@@ -45,6 +48,7 @@ export interface FieldFormProps {
  */
 export function FieldForm({
 	title,
+	description,
 	label,
 	hint,
 	input,
@@ -70,6 +74,11 @@ export function FieldForm({
 				<AlertDialogTitle className="font-serif text-xl font-normal">
 					{title}
 				</AlertDialogTitle>
+				{description && (
+					<AlertDialogDescription className="text-left wrap-anywhere">
+						{description}
+					</AlertDialogDescription>
+				)}
 			</AlertDialogHeader>
 			<Field>
 				<FieldLabel htmlFor={id}>{label}</FieldLabel>
