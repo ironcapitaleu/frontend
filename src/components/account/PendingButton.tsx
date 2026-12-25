@@ -13,7 +13,7 @@ export interface PendingButtonProps
  * A button that turns off while its request runs. It keeps the focus during that
  * time, so a keyboard user does not lose the place on the page.
  *
- * Pass `disabled` while the request runs. For a button that starts no request, use
+ * Pass `disabled` while the request runs. For a button that no request turns off, use
  * `Button`.
  */
 export function PendingButton({
