@@ -1,4 +1,5 @@
 import userEvent from "@testing-library/user-event";
+import { useLocation } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import type { CompanyListing } from "../../lib/company/source";
@@ -14,6 +15,11 @@ const LISTINGS: readonly CompanyListing[] = [
 /** The `href` of each link that `links` holds. */
 function targets(links: HTMLElement[]) {
 	return links.map((link) => link.getAttribute("href"));
+}
+
+/** Shows the `#` of the address. */
+function AddressHash() {
+	return <output>{useLocation().hash}</output>;
 }
 
 describe("CompaniesPage", () => {
@@ -55,6 +61,23 @@ describe("CompaniesPage", () => {
 		const expectedResult = await screen.findByRole("heading", { name: "M" });
 
 		const result = document.activeElement;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the address when a letter is pressed", async () => {
+		const user = userEvent.setup();
+		render(
+			<>
+				<CompaniesPage listings={LISTINGS} />
+				<AddressHash />
+			</>,
+		);
+
+		const expectedResult = "";
+
+		await user.click(screen.getByRole("link", { name: "A" }));
+		const result = screen.getByRole("status").textContent;
 
 		expect(result).toBe(expectedResult);
 	});

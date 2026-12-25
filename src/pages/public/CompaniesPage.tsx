@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { type MouseEvent, useMemo } from "react";
 import { Link } from "react-router";
 
 import { BrandLoader } from "@/components/ui/brand-loader";
@@ -7,7 +7,7 @@ import { Heading } from "@/components/ui/heading";
 import { Container, Section } from "@/components/ui/section";
 import { Text } from "@/components/ui/text";
 import { useCompanyList } from "@/hooks/useCompanyList";
-import { useScrollToHash } from "@/hooks/useScrollToHash";
+import { scrollToPart, useScrollToHash } from "@/hooks/useScrollToHash";
 import { type LetterGroup, letterGroups } from "@/lib/company/letterGroups";
 import { companyPath } from "@/lib/company/search";
 import type { CompanyListing } from "@/lib/company/source";
@@ -92,6 +92,7 @@ function CompanyIndex({ listings }: { listings: readonly CompanyListing[] }) {
 						<li key={id}>
 							<Link
 								to={{ hash: id }}
+								onClick={(event) => jumpTo(event, id)}
 								className="flex h-11 min-w-11 items-center justify-center border border-border px-2 font-medium hover:border-foreground"
 							>
 								{label}
@@ -107,6 +108,17 @@ function CompanyIndex({ listings }: { listings: readonly CompanyListing[] }) {
 	);
 }
 
+/**
+ * Leads a plain press on a link to the part of the page with this `id`, and keeps the `#` out of the address. With a `#`
+ * there, the browser returns to that part after Back, and not to the place that the visitor left. A
+ * press that opens a new tab follows the link.
+ */
+function jumpTo(event: MouseEvent, id: string) {
+	if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+	event.preventDefault();
+	scrollToPart(id);
+}
+
 function LetterSection({ id, label, listings }: LetterGroup) {
 	return (
 		<section aria-labelledby={id}>
@@ -116,6 +128,7 @@ function LetterSection({ id, label, listings }: LetterGroup) {
 				</Heading>
 				<Link
 					to={{ hash: LETTERS_ID }}
+					onClick={(event) => jumpTo(event, LETTERS_ID)}
 					className="flex min-h-11 items-center text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
 				>
 					All letters
