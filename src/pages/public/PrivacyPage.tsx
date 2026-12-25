@@ -137,8 +137,8 @@ function VisitData() {
 				className="list-disc pl-5 flex flex-col gap-2"
 			>
 				<li>
-					the address of the page and of the first page you opened, without the
-					part after a question mark
+					the address of the page and of the first page of your visit, without
+					the part after a question mark
 				</li>
 				<li>the page that led you here</li>
 				<li>your country</li>

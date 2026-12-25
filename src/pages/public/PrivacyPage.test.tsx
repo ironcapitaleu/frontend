@@ -59,7 +59,7 @@ describe("PrivacyPage", () => {
 		render(<PrivacyPage />);
 
 		const expectedResult = [
-			"the address of the page and of the first page you opened, without the part after a question mark",
+			"the address of the page and of the first page of your visit, without the part after a question mark",
 			"the page that led you here",
 			"your country",
 			"your browser, your operating system, and your type of device",

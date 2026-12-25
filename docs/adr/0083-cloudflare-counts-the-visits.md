@@ -27,8 +27,8 @@ The choice binds the Privacy Policy page, which has to say what the script recor
 
 ## Decision
 
-1. **Arkadic keeps Cloudflare Web Analytics.** It counts visits from other sources than Google Search
-   too.
+1. **Arkadic keeps Cloudflare Web Analytics.** It shows which pages people use and how fast they
+   load. It also counts visits that do not come from Google Search.
 2. **The Privacy Policy names it.** The policy says what a page view records, why, on which legal
    basis, and for how long Arkadic sees it. The legal basis is the legitimate interest in improving the
    website.
@@ -37,8 +37,8 @@ The choice binds the Privacy Policy page, which has to say what the script recor
 
 | Option | What it shows | Script in the browser of the visitor |
 | ------ | ------------- | ------------------------------------ |
-| **Keep the analytics and name them (chosen)** | Visits from all sources, except from a browser that blocks the script | Yes |
-| Turn the analytics off, and use Google Search Console only | The searches in Google that lead to the site ([ADR 0072](0072-every-crawler-can-read-arkadic-com.md)) | No |
+| **Keep the analytics and name them (chosen)** | Visits from all sources, and load times. It misses browsers that block the script, and possibly visitors from Europe | Yes |
+| Turn the analytics off, and use Google Search Console only | The searches in Google that lead to the site ([ADR 0072](0072-every-crawler-can-read-arkadic-com.md), Amendment 3) | No |
 
 Cloudflare also has a setting that leaves out visitors from the European Economic Area, the United
 Kingdom, and Switzerland. The owner did not compare it. See "Open Questions".
@@ -54,8 +54,9 @@ Kingdom, and Switzerland. The owner did not compare it. See "Open Questions".
 ## Open Questions
 
 - Does the setting of arkadic.com leave out visitors from Europe? The owner reads it in the dashboard.
-  Cloudflare turns the analytics on for free customers with these visitors left out. The statistics
-  then miss them, and the policy names more than the script records for them.
+  Cloudflare turns the analytics on for free customers with these visitors left out. If the setting
+  is on, the statistics miss these visitors, and the policy names data that the script does not record
+  for them.
 - Does the text hold for a lawyer, also for the transfer of the data abroad? No lawyer has read it.
 - Do accounts put a secret into an address? Cloudflare states that it does not log query strings.
   Check this before `/auth/confirm` opens in production.
