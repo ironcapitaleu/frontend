@@ -98,9 +98,7 @@ export const Deleting: Story = {
 
 /** The answer got lost, so the dialog does not promise to keep the account. */
 export const UnknownResult: Story = {
-	args: {
-		gateway: alwaysFailingAccount(new TypeError("Cannot read the answer")),
-	},
+	args: { gateway: alwaysFailingAccount(new TypeError("No answer")) },
 	play: async ({ canvasElement }) => {
 		const dialog = await confirm(canvasElement, EMAIL);
 

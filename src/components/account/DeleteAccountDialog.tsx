@@ -23,7 +23,7 @@ export interface DeleteAccountDialogProps {
 	gateway: AccountGateway;
 	open: boolean;
 	onOpenChange: (open: boolean) => void;
-	/** Called once the account is gone and the dialog closes. */
+	/** Called once the account is gone. End the session of this device here. */
 	onDeleted: () => void;
 }
 
@@ -55,7 +55,6 @@ export function DeleteAccountDialog({
 
 	const close = () => {
 		setTyped("");
-		setFailure(null);
 		onOpenChange(false);
 	};
 
@@ -77,7 +76,12 @@ export function DeleteAccountDialog({
 	};
 
 	return (
-		<AlertDialog open={open} onOpenChange={() => !pending && close()}>
+		<AlertDialog
+			open={open}
+			onOpenChange={() => !pending && close()}
+			// Until the dialog is gone, it shows the message that the user left.
+			onOpenChangeComplete={(isOpen) => !isOpen && setFailure(null)}
+		>
 			<AlertDialogContent>
 				<form onSubmit={submit} noValidate className="grid gap-4">
 					<AlertDialogHeader className="place-items-start text-left">

@@ -60,10 +60,8 @@ describe("DeleteAccount", () => {
 	it("should send the request again when the user tries again", async () => {
 		const expectedResult = 2;
 
-		const { user, deleteAccount } = await confirmWith(
-			EMAIL,
-			alwaysFailingAccount(),
-		);
+		const failing = alwaysFailingAccount();
+		const { user, deleteAccount } = await confirmWith(EMAIL, failing);
 		await screen.findByRole("alert");
 		await user.click(screen.getByRole("button", { name: "Try again" }));
 		const result = deleteAccount.mock.calls.length;
