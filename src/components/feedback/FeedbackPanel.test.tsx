@@ -28,7 +28,7 @@ import type { MarkCamera } from "../../lib/feedback/markCapture";
 import { act, fireEvent, render, screen, waitFor } from "../../test/render";
 import { Toaster, toast } from "../ui/sonner";
 import { MAX_CAPTURE_NOTE_LENGTH, MAX_MARKS } from "../../lib/feedback/report";
-import { FeedbackPanel } from "./FeedbackPanel";
+import { FeedbackPanel, type FeedbackPanelProps } from "./FeedbackPanel";
 
 function renderPanel(
 	sender: RecordingFeedbackSender,
@@ -48,6 +48,28 @@ function renderPanel(
 		</>,
 	);
 	return userEvent.setup();
+}
+
+/** Renders the panel with a note before the bot check passes, and focuses "Send feedback". */
+async function focusOffSendButton({
+	onOpenChange = () => {},
+	onMarkingChange = () => {},
+}: Partial<Pick<FeedbackPanelProps, "onOpenChange" | "onMarkingChange">> = {}) {
+	render(
+		<FeedbackPanel
+			open
+			onOpenChange={onOpenChange}
+			marking={false}
+			onMarkingChange={onMarkingChange}
+			sender={alwaysFilingSender()}
+			captcha={alwaysBlockingCaptcha}
+		/>,
+	);
+	const user = userEvent.setup();
+	// The panel focuses its first button when it opens. The note takes the focus after that.
+	await user.type(screen.getByLabelText("What's on your mind?"), "Note");
+	act(() => screen.getByRole("button", { name: "Send feedback" }).focus());
+	return user;
 }
 
 function PanelWithPage({
@@ -227,6 +249,41 @@ describe("FeedbackPanel", () => {
 		const result = screen.getByRole("button", { name: "Send feedback" });
 
 		expect(result).toHaveAttribute("aria-disabled", "true");
+	});
+
+	it("should start feedback mode when the visitor presses M on the send button that is off", async () => {
+		const onMarkingChange = vi.fn();
+		const user = await focusOffSendButton({ onMarkingChange });
+
+		const expectedResult = [[true]];
+
+		await user.keyboard("m");
+		const result = onMarkingChange.mock.calls;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should ask to discard when the visitor presses X on the send button that is off", async () => {
+		const user = await focusOffSendButton();
+
+		const expectedResult = "Discard your feedback? You cannot get it back.";
+
+		await user.keyboard("x");
+		const result = screen.getByRole("alert");
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should close when the visitor presses Escape on the send button that is off", async () => {
+		const onOpenChange = vi.fn();
+		const user = await focusOffSendButton({ onOpenChange });
+
+		const expectedResult = [[false]];
+
+		await user.keyboard("{Escape}");
+		const result = onOpenChange.mock.calls;
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should show a hint in the empty note when no kind is picked", async () => {
@@ -1098,6 +1155,6 @@ describe("FeedbackPanel", () => {
 
 		const result = await screen.findByRole("button", { name: "Send feedback" });
 
-		expect(result).toBeEnabled();
+		expect(result).not.toHaveAttribute("aria-disabled", "true");
 	});
 });

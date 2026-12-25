@@ -382,8 +382,9 @@ export function FeedbackPanel({
 				startMarking();
 			}
 		};
-		window.addEventListener("keydown", pressFooter);
-		return () => window.removeEventListener("keydown", pressFooter);
+		// A button that is off and has the focus blocks each key, so this listens before the button does.
+		window.addEventListener("keydown", pressFooter, true);
+		return () => window.removeEventListener("keydown", pressFooter, true);
 	}, [open, marking, isStarted, isDiscarding, startMarking]);
 
 	return (
@@ -591,7 +592,7 @@ export function FeedbackPanel({
 									{hasMarks ? "Add a mark" : "Mark the page"}
 									<KeyHint>M</KeyHint>
 								</Button>
-								{/* It can turn off while it has the focus, as after a send, so it can always have the focus. */}
+								{/* This button can turn off while it has the focus, for example after a failed send. So it stays focusable while it is off. */}
 								<PendingButton
 									type="submit"
 									aria-keyshortcuts="Meta+Enter Control+Enter"
