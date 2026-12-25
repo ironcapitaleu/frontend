@@ -48,7 +48,7 @@ option. The function ran on the company pages only, in the prototype of STA-1037
 
 - A route without a rule answers 404, although the app shows its page. A test compares the rules
   with the route table.
-- The rules read capitals, and the router does not. `/About` shows the page with the status 404.
+- The rules are case-sensitive, and the router is not. `/About` shows the page with the status 404.
 - `/404` answers 200, because Pages serves the file `404.html` there. The page carries `noindex`.
 - The last step of the build fails if `dist/404.html` is missing.
 - A missing file under `/data/` or `/assets/` answers 404 instead of the HTML of the app.

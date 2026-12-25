@@ -26,11 +26,13 @@ class UnreadableRoute extends Error {
  * route. A constant that `PATH_CONSTANTS` lacks stays in the list as its name,
  * so a test that compares the paths fails and names it.
  *
+ * @param source - The text of `src/App.tsx`. A test can give another one.
  * @throws UnreadableRoute when a route has a path but not the form
  *   `<Route path="…" element={<…` or `<Route path={CONSTANT} element={<…`.
  */
-export function appRoutes(): AppRoute[] {
-	const source = readFileSync("src/App.tsx", "utf8");
+export function appRoutes(
+	source = readFileSync("src/App.tsx", "utf8"),
+): AppRoute[] {
 	const matches = [
 		...source.matchAll(
 			/<Route\s+path=(?:"([^"]+)"|\{(\w+)\})\s+element=\{\s*<(\w+)/g,
