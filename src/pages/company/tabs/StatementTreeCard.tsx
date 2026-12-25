@@ -85,10 +85,10 @@ function phoneColumns(shows: PhoneShows) {
 
 /**
  * Card 2.1 of Financials (DESIGN.md §8 "Financials"): the statement as a
- * table whose totals roll up their lines. The toolbar holds the Annual /
- * Quarterly switch, the span chips, "Expand all", and "Download all periods
- * (CSV)". From 768 px it is one line. On a phone each switch fills a
- * labelled row, and the two actions sit under the table. The columns run
+ * table whose totals roll up their lines. The toolbar holds the span chips,
+ * "Expand all", and "Download all periods (CSV)". From 768 px it is one line.
+ * On a phone each switch fills a labelled row, and the two actions sit under
+ * the table. The columns run
  * from the oldest period to the newest, like the charts, and a TTM column
  * comes last when there is one. The table opens scrolled to the newest
  * period. Each row ends in a trend of the latest periods of the view, whose
@@ -113,7 +113,6 @@ export function StatementTreeCard({
 	shown,
 	span,
 	onSpan,
-	periodSwitch,
 	shows,
 	onShows,
 	currency,
@@ -134,7 +133,6 @@ export function StatementTreeCard({
 	/** The label of the chosen span chip, such as `5Y`. */
 	span: string;
 	onSpan: (span: string) => void;
-	periodSwitch: React.ReactNode;
 	/** What a phone shows beside the line names. */
 	shows: PhoneShows;
 	onShows: (shows: PhoneShows) => void;
@@ -238,19 +236,16 @@ export function StatementTreeCard({
 			{/* The table sits in the container of the Table primitive, so the grid places that container. */}
 			<CardContent className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_auto] [&>[data-slot=table-container]]:min-w-0 max-md:[&>[data-slot=table-container]]:order-2 md:[&>[data-slot=table-container]]:col-span-2">
 				{/* gap-4 leaves room for the 44 px tap layers of two 28 px rows, 8 px each. */}
-				<div className="flex flex-col gap-4 max-md:order-1 md:col-start-1 md:row-start-1 md:flex-row md:flex-wrap md:items-center md:gap-x-5">
-					<ToolbarRow label="Periods">{periodSwitch}</ToolbarRow>
-					{nodes.length > 0 && (
+				{nodes.length > 0 && (
+					<div className="flex flex-col gap-4 max-md:order-1 md:col-start-1 md:row-start-1 md:flex-row md:flex-wrap md:items-center md:gap-x-5">
 						<ToolbarRow label="Span">
 							<SpanChips view={view} value={option.label} onChange={onSpan} />
 						</ToolbarRow>
-					)}
-					{nodes.length > 0 && (
 						<ToolbarRow label="Show" className="md:hidden">
 							<PhoneShowsSwitch value={shows} onChange={onShows} />
 						</ToolbarRow>
-					)}
-				</div>
+					</div>
+				)}
 				{/* The actions come before the table in the DOM, so a desktop keyboard reaches the download without tabbing through every row. A phone moves them under the table with order only. */}
 				<div className="flex items-center justify-between gap-3 max-md:order-3 md:col-start-2 md:row-start-1 md:justify-end">
 					{parents.length > 0 && (
@@ -394,7 +389,7 @@ function scrollToNewest(container: HTMLElement): void {
 
 /**
  * The classes of an action button of the toolbar. From 768 px it is an
- * outline button beside the switches. On a phone it is a quiet underlined
+ * outline button beside the span chips. On a phone it is a quiet underlined
  * link under the table, in the text size of the hint below it, with a 44 px
  * tap target. That link is the outline button without its frame, so it keeps
  * the text colour of the toolbar.
@@ -408,8 +403,7 @@ const TOOLBAR_ACTION =
  * that three chips or four fill the same row. The items keep their height
  * from 768 px and take the text size of the line names. An invisible layer
  * centred on each item makes its tap target 44 px tall. From 768 px the
- * label hides, since the switches sit on one line and their items name
- * themselves.
+ * label hides, since only the span chips stay and they name themselves.
  */
 function ToolbarRow({
 	label,

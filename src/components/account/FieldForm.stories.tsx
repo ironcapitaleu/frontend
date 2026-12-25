@@ -48,6 +48,19 @@ export const Default: Story = {
 	},
 };
 
+/** The form with a description below the title. A screen reader reads it with the field. */
+export const WithDescription: Story = {
+	args: { description: "The home page shows this city first." },
+	play: async () => {
+		const expectedResult =
+			"The home page shows this city first. We show its weather.";
+
+		const result = await screen.findByRole("textbox", { name: "City" });
+
+		await expect(result).toHaveAccessibleDescription(expectedResult);
+	},
+};
+
 /** The text is wrong, so the field is marked. */
 export const InvalidText: Story = {
 	args: { error: "We do not know this city.", invalid: true },

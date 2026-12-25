@@ -202,6 +202,11 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   measure cap on running prose.
 - **Numbers and tickers** in the screener/tables should use `font-monospace`
   for column alignment.
+- **A large count that stands alone** is in `font-sans-serif`, such as the
+  company count above the screener table, the API calls on Account, and the latest
+  share count of card 4.1 on a company page. It needs no column alignment, and in
+  the mono face its comma is as wide as a digit and splits the number.
+  `tabular-nums` keeps the digits at one width while the count changes.
 
 ### Type scales
 
@@ -938,7 +943,7 @@ The page has these regions, from top to bottom:
 
 1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy, and the search. Nothing in
    it waits for the file, so it holds still while the file loads.
-2. **Count.** The number of matches out of the companies the screener shows, large and in mono,
+2. **Count.** The number of matches out of the companies the screener shows, large and in Inter (§2),
    with "Clear all filters" beside it. From 768 px, the "Columns" button sits at the right end.
    The line below gives the number of companies that lack a value for one or more filters and meet
    all the others.
@@ -1327,7 +1332,10 @@ it: the page opens with its loader.
 - **Charts follow §3 "Charts".** This section adds the form and the series of
   each chart.
 - **The Annual / Quarterly switch** sits above the cards of Overview and
-  Financials and sets every chart and table of the tab. Annual is the default.
+  Financials and sets every chart and table of the tab. It stays at the top of
+  the window while the reader scrolls the cards, on a bar in the page color.
+  The bar is opaque, so no text shows through it. A control that takes the
+  focus scrolls clear of the bar. Annual is the default.
   Quarterly adds `?period=quarterly` to the URL, so a link keeps the choice,
   and the choice holds when the reader moves between the two tabs. Segments,
   Shareholder returns, and Capital structure show no switch and are annual
@@ -1409,9 +1417,7 @@ Every tab shares these regions, from top to bottom:
 2. **Tab strip.** The six tabs in one row below the masthead, above a
    hairline.
 3. **Controls.** The switches of the tab, such as the Annual / Quarterly
-   switch. Controls are not a card and carry no number. On Financials, the
-   Annual / Quarterly switch sits in the toolbar of card 2.1 and sets the
-   periods of every card of the tab.
+   switch. Controls are not a card and carry no number.
 4. **Cards.** Each card opens with the 2 px rule of §4, its numbered serif
    title, and a muted caption that names the periods and the unit. The
    "Data" button sits at the right of the title. A card can close with a
@@ -1432,8 +1438,7 @@ On a phone:
 - The site navigation folds into a menu button, and a "← Screener" link
   replaces the breadcrumb.
 - The masthead shows the first ticker, the industry, and the currency only.
-- The tab strip scrolls sideways. The switches stay above the cards, except
-  the Annual / Quarterly switch of Financials, which stays in card 2.1.
+- The tab strip scrolls sideways. The switches stay above the cards.
 - The cards stack in one column, in the order of their numbers. A chart keeps
   every period and fits the width of the card.
 
@@ -1556,28 +1561,28 @@ margin for a company with the template `bank`. It shows the pretax margin,
 `PretaxIncome` over `Revenue`, which the app computes
 ([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md)).
 
-The toolbar of the card holds the Annual / Quarterly switch, the span chips
-(3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters in the quarterly view),
-"Expand all", and "Download all periods (CSV)". From 768 px it is one line:
-the switches at the left and the two actions at the right, as outline
-buttons. The switches carry no label there, since their items name
-themselves. On a phone each switch fills a row of its own, beside a small
-label: "Periods", "Span", and "Show" for the "Figures | Trends" switch. The
-items of a row share its width, so three chips fill the same row as four,
-and a change of view moves no control. The items keep the height they have
-from 768 px and take the text size of the line names, so the switches stay in
-scale with the title and the table. An invisible layer centred on each item makes its tap
-target 44 px tall. The two actions sit on one line under the table, as
-underlined links in the text size of the hint. Each chip reads its label and
-its full name to a screen reader, such as "3Y, 12 quarters". A desktop opens with 5Y or 2Y, and
-a phone with the shortest span. The columns run from the oldest period on the left to the
-newest on the right, like the charts, and the table opens scrolled to the newest period. In the
-annual view, a TTM column comes last when the latest quarter ends after the
-latest fiscal year ([ADR 0021](./docs/adr/0021-open-the-annual-table-with-ttm.md)).
-It sums the latest four quarters. The cash at the end of the period is a balance,
-so it takes the latest quarter. On the balance sheet the column reads "Latest" and
-holds the latest quarter. A rule divides it from the fiscal years. Each
-column header names its period and the month it ends.
+The toolbar of the card holds the span chips (3Y, 5Y, 10Y, or All, and 1Y, 2Y,
+or 3Y of quarters in the quarterly view), "Expand all", and "Download all
+periods (CSV)". From 768 px it is one line: the span chips at the left and the
+two actions at the right, as outline buttons. The chips carry no label
+there, since they name themselves. On a phone each switch fills a row of
+its own, beside a small label: "Span" and "Show" for the "Figures | Trends"
+switch. The items of a row share its width, so three chips fill the same row as
+four, and a change of view moves no control. The items keep the height they
+have from 768 px and take the text size of the line names, so the switches stay
+in scale with the title and the table. An invisible layer centred on each item
+makes its tap target 44 px tall. The two actions sit on one line under the
+table, as underlined links in the text size of the hint. Each chip reads its
+label and its full name to a screen reader, such as "3Y, 12 quarters". A
+desktop opens with 5Y or 2Y, and a phone with the shortest span. The columns
+run from the oldest period on the left to the newest on the right, like the
+charts, and the table opens scrolled to the newest period. In the annual view,
+a TTM column comes last when the latest quarter ends after the latest fiscal
+year ([ADR 0021](./docs/adr/0021-open-the-annual-table-with-ttm.md)). It sums
+the latest four quarters. The cash at the end of the period is a balance, so it
+takes the latest quarter. On the balance sheet the column reads "Latest" and
+holds the latest quarter. A rule divides it from the fiscal years. Each column
+header names its period and the month it ends.
 
 A cell shows the amount in the unit of the caption, such as `346.4` under
 "USD billions". The unit is billions when the largest amount of the columns
@@ -2012,7 +2017,7 @@ line marks each end. The bars outside the range fade, and so do the changes
 outside it. A line above the bars states the change in large mono figures, in
 the color of its sign: the percent, the shares, and the range, such as
 `−11.5%  −1.9B shares  Q4 FY2021 → Q4 FY2026`. Without a range it states the
-latest count. A click on the plot, a click outside it, or `Escape` clears the
+latest count in Inter (§2). A click on the plot, a click outside it, or `Escape` clears the
 range. Only a chart of levels takes a range, and a chart that pins periods
 takes none ([ADR 0026](./docs/adr/0026-pick-a-range-on-charts-of-levels.md)).
 
@@ -2551,8 +2556,8 @@ desktop and fewer on a narrow window.
   and the data colors when the user is doing work.
 - Style with **semantic tokens**, never raw colors — keep dark mode working.
 - **Playfair (`font-classic`)** for statements of principle, brand display, and
-  page titles; serif base headings otherwise; **Inter** for UI; **Roboto Mono**
-  for numbers.
+  page titles; serif base headings otherwise; **Inter** for UI and for a
+  large count that stands alone; **Roboto Mono** for other numbers.
 - Keep running prose in a **justified, `65ch`, 1.6-leading** column.
 - Buttons get **`.btn-tactile`**; animate height with **`grid-template-rows`**.
 - Reach for a **shadcn/ui primitive** first; add a **Storybook story** for new
