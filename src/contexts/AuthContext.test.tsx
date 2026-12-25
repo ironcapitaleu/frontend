@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { alwaysAuthenticatedAuth } from "../test/fixtures/auth/always-authenticated";
+import { alwaysUnauthenticatedAuth } from "../test/fixtures/auth/always-unauthenticated";
 import { fakeUser } from "../test/fixtures/auth/user";
 import { act, render, renderHook, screen } from "../test/render";
-import { useAuthContext } from "./AuthContext";
+import { AuthProvider, useAuthContext } from "./AuthContext";
 
 function EmailProbe() {
 	const { user } = useAuthContext();
@@ -43,4 +44,31 @@ describe("useAuthContext", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+});
+
+describe("AuthProvider", () => {
+	afterEach(() => {
+		vi.stubEnv("VITE_ACCOUNTS", undefined);
+	});
+
+	it.each([
+		["have no accounts", "off", false],
+		["have accounts", undefined, true],
+	])(
+		"should %s when the build sets VITE_ACCOUNTS to %s",
+		async (_name, value, expectedResult) => {
+			vi.stubEnv("VITE_ACCOUNTS", value);
+			const gateway = alwaysUnauthenticatedAuth();
+
+			const { result: hook } = renderHook(() => useAuthContext(), {
+				wrapper: ({ children }) => (
+					<AuthProvider gateway={gateway}>{children}</AuthProvider>
+				),
+			});
+			await act(async () => {});
+			const result = hook.current.hasAccounts;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });

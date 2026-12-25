@@ -26,7 +26,7 @@ const DEPLOY_HOOK =
  * requested.
  *
  * @param {string} hookUrl The deploy hook of the branch `main`. It is a secret.
- *   If the secret is not set, an empty string.
+ *   If the secret is not set, this is an empty string.
  * @param {typeof globalThis.fetch} fetch The function that sends each request.
  * @param {(ms: number) => Promise<unknown>} wait Resolves after the given time.
  * @returns {Promise<{ started: boolean, date: string | null }>} Whether a build

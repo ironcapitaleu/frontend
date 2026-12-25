@@ -18,22 +18,20 @@ const AuthContext = createContext<AuthContextValue | undefined>(undefined);
  */
 const defaultGateway = supabaseAuthGateway();
 
-/** `VITE_ACCOUNTS=off` turns the accounts off. `wrangler.toml` sets it per environment. */
-const defaultHasAccounts = import.meta.env.VITE_ACCOUNTS !== "off";
-
 /**
  * Provides auth state to the tree via an injected {@link AuthGateway}.
  *
  * Why the `gateway` prop? Production uses the real Supabase adapter (the
  * default); tests pass a fake so no test touches the network.
  *
- * Without accounts, everyone is signed out, also a visitor whose browser still
- * holds a session.
+ * `VITE_ACCOUNTS=off` builds the site without accounts, and `wrangler.toml` sets
+ * it per environment. Every visitor then counts as signed out, even if the
+ * browser still holds a session.
  */
 export function AuthProvider({
 	children,
 	gateway = defaultGateway,
-	hasAccounts = defaultHasAccounts,
+	hasAccounts = import.meta.env.VITE_ACCOUNTS !== "off",
 }: {
 	children: ReactNode;
 	gateway?: AuthGateway;
