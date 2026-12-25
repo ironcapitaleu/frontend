@@ -3,6 +3,7 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
+import { commaToDigitWidth } from "../../../test/commaWidth";
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { classesOnlyCompanyFile } from "../../../test/fixtures/company/classes-only-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
@@ -19,6 +20,10 @@ const classesOnly = parseCompanyFile(
 /** A made-up company that files one class and no total. */
 const oneClassOnly = parseCompanyFile(
 	classesOnlyCompanyFile({ "Class A": [560, 550, 540, 520] }),
+);
+/** The same company with a count from 1,000 to one million shares, so the count has a comma. */
+const countWithAComma = parseCompanyFile(
+	classesOnlyCompanyFile({ "Class A": [519_000, 518_000, 517_000, 515_835] }),
 );
 const LONG_CLASS_NAME =
 	"Class A ordinary shares, including shares subject to possible redemption, private placement shares, and representative shares";
@@ -276,6 +281,23 @@ export const PicksAClass: Story = {
 		];
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the comma of a count below one million is narrower than a digit, so it does not split the number. */
+export const LatestCountWithANarrowComma: Story = {
+	args: { file: countWithAComma },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await document.fonts.ready;
+
+		const expectedResult = 0.5;
+
+		const result = commaToDigitWidth(
+			within(canvasElement).getByText("515,835", { selector: "p > span" }),
+		);
+
+		await expect(result).toBeLessThan(expectedResult);
 	},
 };
 
