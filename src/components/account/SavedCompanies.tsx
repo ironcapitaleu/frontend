@@ -10,7 +10,7 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { useSavedCompanies } from "@/hooks/useSavedCompanies";
-import { useScreenerSnapshot } from "@/hooks/useScreenerSnapshot";
+import type { ScreenerSnapshotLoad } from "@/hooks/useScreenerSnapshot";
 import { useUndoableRemoval } from "@/hooks/useUndoableRemoval";
 import {
 	entryName,
@@ -27,17 +27,19 @@ import { SavedCompaniesTable } from "./SavedCompaniesTable";
  * filing first. "Remove" takes a company off the list, and the toast after it
  * offers "Undo". The toast of a failure offers "Try again".
  *
- * The figures come from the source of the nearest `ScreenerSourceProvider`.
- *
  * Pass the same `gateway` object on every render, because a new one starts a new
  * load. For another user, also pass a new `key`, because an open toast keeps the
  * old gateway.
- *
- * @throws Error when used outside a `ScreenerSourceProvider`.
  */
-export function SavedCompanies({ gateway }: { gateway: SavedItemsGateway }) {
+export function SavedCompanies({
+	gateway,
+	figures,
+}: {
+	gateway: SavedItemsGateway;
+	/** The load of the screener data, from `useScreenerSnapshot`. */
+	figures: ScreenerSnapshotLoad;
+}) {
 	const saved = useSavedCompanies(gateway);
-	const figures = useScreenerSnapshot();
 	const section = useRef<HTMLElement>(null);
 
 	const { removeItem, focusSection } = useUndoableRemoval<SavedCompanyEntry>({

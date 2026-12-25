@@ -5,6 +5,7 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Toaster } from "@/components/ui/sonner";
 import { ScreenerSourceProvider } from "@/contexts/ScreenerSourceContext";
+import { useScreenerSnapshot } from "@/hooks/useScreenerSnapshot";
 import type { SavedItemsGateway } from "@/lib/savedItems/gateway";
 import type { ScreenerSource } from "@/lib/screener/source";
 import { alwaysFailingSavedItems } from "../../test/fixtures/savedItems/always-failing";
@@ -27,10 +28,15 @@ const failingSource: ScreenerSource = {
 
 const allCompanies = () => inMemorySavedItems(fakeSavedCompanies);
 
+/** The section with a load of its own. */
+function Section({ gateway }: { gateway: SavedItemsGateway }) {
+	return <SavedCompanies gateway={gateway} figures={useScreenerSnapshot()} />;
+}
+
 /** Creates the gateway on each mount, so a story that changes it can run again. */
 function WithNewGateway({ create }: { create: () => SavedItemsGateway }) {
 	const [gateway] = useState(create);
-	return <SavedCompanies gateway={gateway} />;
+	return <Section gateway={gateway} />;
 }
 
 /** The saved companies of an account. The saves and the filing dates are sample data. */
@@ -39,6 +45,7 @@ const meta: Meta<typeof SavedCompanies> = {
 	component: SavedCompanies,
 	tags: ["autodocs"],
 	args: { gateway: allCompanies() },
+	render: ({ gateway }) => <Section gateway={gateway} />,
 	decorators: [
 		(Story) => (
 			<MemoryRouter>

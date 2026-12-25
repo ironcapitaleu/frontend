@@ -1,6 +1,7 @@
 import userEvent from "@testing-library/user-event";
 import { afterAll, describe, expect, it } from "vitest";
 
+import { useScreenerSnapshot } from "../../hooks/useScreenerSnapshot";
 import { Toaster } from "../ui/sonner";
 import type { SavedItemsGateway } from "../../lib/savedItems/gateway";
 import type { ScreenerRow, ScreenerSource } from "../../lib/screener/source";
@@ -20,6 +21,11 @@ const holding = (...rows: ScreenerRow[]) =>
 const withRows = (...rows: ScreenerRow[]): ScreenerSource => ({
 	load: async () => ({ asOf: "2026-10-30", rows }),
 });
+
+/** The section with a load of its own. */
+function Section({ gateway }: { gateway: SavedItemsGateway }) {
+	return <SavedCompanies gateway={gateway} figures={useScreenerSnapshot()} />;
+}
 
 /** Counts the runs of `call`. The first `failures` runs fail. */
 function counted<T>(call: () => Promise<T>, failures: number) {
@@ -45,7 +51,7 @@ describe("SavedCompanies", () => {
 			const companies = counted(saved.listCompanies, failures.companies);
 			const figures = counted(withRows(acme).load, failures.figures);
 			const gateway = { ...saved, listCompanies: companies.call };
-			render(<SavedCompanies gateway={gateway} />, {
+			render(<Section gateway={gateway} />, {
 				screenerSource: { load: figures.call },
 			});
 
@@ -66,7 +72,7 @@ describe("SavedCompanies", () => {
 
 	it("should move the focus to the list when the user presses Try again", async () => {
 		const figures = counted(withRows(acme).load, 1);
-		render(<SavedCompanies gateway={holding(acme)} />, {
+		render(<Section gateway={holding(acme)} />, {
 			screenerSource: { load: figures.call },
 		});
 
@@ -92,7 +98,7 @@ describe("SavedCompanies", () => {
 					answer = resolve;
 				}),
 		};
-		render(<SavedCompanies gateway={gateway} />, {
+		render(<Section gateway={gateway} />, {
 			screenerSource: withRows(acme, zeta),
 		});
 		await userEvent.click(
@@ -141,7 +147,7 @@ describe("SavedCompanies", () => {
 			};
 			const list = (shown: boolean) => (
 				<>
-					{shown && <SavedCompanies gateway={gateway} />}
+					{shown && <Section gateway={gateway} />}
 					<Toaster />
 				</>
 			);
@@ -245,7 +251,7 @@ describe("SavedCompanies", () => {
 			const second = { ...zeta, name: "SECOND CORP" };
 			render(
 				<>
-					<SavedCompanies gateway={holding(first, second)} />
+					<Section gateway={holding(first, second)} />
 					<Toaster />
 				</>,
 				{ screenerSource: withRows(first, second) },
@@ -278,7 +284,7 @@ describe("SavedCompanies", () => {
 			};
 			const { rerender } = render(
 				<>
-					<SavedCompanies gateway={gateway} />
+					<Section gateway={gateway} />
 					<Toaster />
 				</>,
 				{ screenerSource: withRows(acme) },
