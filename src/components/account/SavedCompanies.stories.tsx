@@ -147,7 +147,7 @@ export const Restored: Story = {
 	},
 };
 
-/** In a list taller than its frame, a removal does not move the other rows. */
+/** After a removal in a list taller than its frame, the scroll position stays. */
 export const RemovedFromLongList: Story = {
 	render: () => (
 		<div className="h-64 overflow-y-auto" data-testid="frame">
@@ -161,9 +161,8 @@ export const RemovedFromLongList: Story = {
 		});
 		const frame = canvas.getByTestId("frame");
 		// The top of the list shows. Only then does the focus scroll by default.
-		frame.scrollTop = 20;
-
-		const expectedResult = frame.scrollTop;
+		const expectedResult = 20;
+		frame.scrollTop = expectedResult;
 
 		button.click();
 		await findToast("META PLATFORMS, INC. is removed.");

@@ -30,7 +30,8 @@ import { SavedCompaniesTable } from "./SavedCompaniesTable";
  * The figures come from the source of the nearest `ScreenerSourceProvider`.
  *
  * Pass the same `gateway` object on every render, because a new one starts a new
- * load.
+ * load. For another user, also pass a new `key`, because an open toast keeps the
+ * old gateway.
  *
  * @throws Error when used outside a `ScreenerSourceProvider`.
  */
@@ -39,7 +40,7 @@ export function SavedCompanies({ gateway }: { gateway: SavedItemsGateway }) {
 	const figures = useScreenerSnapshot();
 	const section = useRef<HTMLElement>(null);
 
-	/** The open toast with an action of each company, by CIK. */
+	/** The newest toast with a button, for each company by CIK. */
 	const openToasts = useRef(new Map<string, string | number>());
 
 	useEffect(() => {
@@ -62,7 +63,7 @@ export function SavedCompanies({ gateway }: { gateway: SavedItemsGateway }) {
 		if (figures.state.status === "failed") figures.retry();
 	};
 
-	/** An old "Try again" or "Undo" can undo a newer change. */
+	/** Closes the toast of the company, because its old button can undo a newer change. */
 	const closeToast = ({ cik }: SavedCompany) => {
 		const id = openToasts.current.get(cik);
 		if (id !== undefined) toast.dismiss(id);
@@ -86,7 +87,7 @@ export function SavedCompanies({ gateway }: { gateway: SavedItemsGateway }) {
 				onClick: ({ currentTarget }) => {
 					// A closing toast still takes a click for a moment.
 					if (openToasts.current.get(cik) !== id) return;
-					// The toaster gives the focus back to the element that had it before.
+					// The toaster sends the focus back to a button that can be gone. The list stays.
 					if (document.activeElement === currentTarget) focusSection();
 					act();
 				},
