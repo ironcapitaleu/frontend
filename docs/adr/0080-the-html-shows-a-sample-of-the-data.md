@@ -10,8 +10,8 @@
 
 A function writes a hidden summary into the HTML of each company page
 ([ADR 0069](0069-a-function-answers-the-company-pages.md)). On 2026-12-25, the six tabs of Apple
-sent the same 93 words. So a search engine had no way to
-tell the Financials tab from the Segments tab.
+sent the same 93 words. So a search engine had no way to tell the Financials tab from the Segments
+tab.
 
 The data is the product of the company. The owner said: "we don't want someone else using all we
 worked for", and "it should be very good for SEO but in no way harm our website and business model".

@@ -24,11 +24,11 @@ describe("PrivacyPage", () => {
 		expect(result).toHaveAttribute("href", expectedResult);
 	});
 
-	it("should say that the contact form takes no messages when the form is off", () => {
+	it("should say that the contact form takes no messages when listing the collected data", () => {
 		render(<PrivacyPage />);
 
 		const expectedResult =
-			"Our contact form takes no messages at the moment. When it does, we collect the following personal data from it:";
+			"Our contact form takes no messages at the moment. Everything this policy says about the form applies from the day it takes messages. From that day, we collect the following personal data from it:";
 
 		const result = screen.getByRole("link", { name: "contact form" });
 

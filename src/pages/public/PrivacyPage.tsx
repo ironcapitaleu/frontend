@@ -45,8 +45,9 @@ function DataWeCollectSection() {
 				<Heading variant="section">Data We Collect</Heading>
 				<Text>
 					Our <TextLink render={<Link to="/contact" />}>contact form</TextLink>{" "}
-					takes no messages at the moment. When it does, we collect the
-					following personal data from it:
+					takes no messages at the moment. Everything this policy says about the
+					form applies from the day it takes messages. From that day, we collect
+					the following personal data from it:
 				</Text>
 				<Text render={<ul />} className="list-disc pl-5 flex flex-col gap-2">
 					<li>
