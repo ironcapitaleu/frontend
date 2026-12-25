@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
-import type { CompanyFile } from "../../company/companyFile";
 import { parseCompanyFile } from "../../company/parseCompanyFile";
 import { renderSummary } from "./renderSummary";
 
@@ -14,13 +13,6 @@ const SEC_LINK = '<a href="https://www.sec.gov/';
 
 function countOf(part: string, text: string): number {
 	return text.split(part).length - 1;
-}
-
-function tabLinks(file: CompanyFile): string[] {
-	const html = renderSummary(file, "overview");
-	return [...html.matchAll(/href="(\/companies\/[^"]+)"/g)].map(
-		([, path]) => path,
-	);
 }
 
 describe("renderSummary", () => {
@@ -57,7 +49,7 @@ describe("renderSummary", () => {
 		expect(result).toContain(expectedResult);
 	});
 
-	it("should link to each tab when the company has figures for all", () => {
+	it("should link to the six tabs when a crawler reads a company page", () => {
 		const expectedResult = [
 			"/companies/AAPL",
 			"/companies/AAPL/financials",
@@ -67,20 +59,15 @@ describe("renderSummary", () => {
 			"/companies/AAPL/filings",
 		];
 
-		const result = tabLinks(parseCompanyFile(goldCompanyFiles.AAPL));
+		const html = renderSummary(
+			parseCompanyFile(goldCompanyFiles.AAPL),
+			"overview",
+		);
+		const result = [...html.matchAll(/href="(\/companies\/[^"]+)"/g)].map(
+			([, path]) => path,
+		);
 
 		expect(result).toEqual(expectedResult);
-	});
-
-	it("should link to no Segments tab when the company reports no segment", () => {
-		const file = parseCompanyFile(goldCompanyFiles.AAPL);
-		const segments = { ...file.segments, segments: [] };
-
-		const expectedResult = "/companies/AAPL/segments";
-
-		const result = tabLinks({ ...file, segments });
-
-		expect(result).not.toContain(expectedResult);
 	});
 
 	it("should fall back to the newest filings when the tab has no figure", () => {

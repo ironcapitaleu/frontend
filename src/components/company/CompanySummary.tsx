@@ -1,5 +1,5 @@
 import { MISSING, MISSING_INK } from "@/components/screener/format";
-import type { CompanyFile } from "@/lib/company/companyFile";
+import type { CompanyFile, CompanyProfile } from "@/lib/company/companyFile";
 import { formatDate } from "@/lib/company/dates";
 import { pageSymbol } from "@/lib/company/search";
 import { COMPANY_TABS, tabPath } from "@/lib/company/tabs";
@@ -7,11 +7,7 @@ import type { TabKey } from "@/lib/company/types";
 import { filingRows } from "@/pages/company/tabs/filingsTable";
 import { CompanyMasthead } from "./CompanyMasthead";
 import { type LastYear, lastYearOf } from "./CompanySummary.logic";
-import {
-	type TabFigures,
-	tabFiguresOf,
-	tabsWithFigures,
-} from "./TabFigures.logic";
+import { type TabFigures, tabFiguresOf } from "./TabFigures.logic";
 
 /** The number of filings that the summary lists. */
 const FILING_COUNT = 5;
@@ -51,7 +47,7 @@ function CompanySummary({ file, tab }: { file: CompanyFile; tab: TabKey }) {
 	return (
 		<main className="[.js_&]:hidden w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">
 			<CompanyMasthead company={file.company} />
-			<TabLinks file={file} current={tab} />
+			<TabLinks company={file.company} current={tab} />
 			{tables.length === 0 && <Overview file={file} />}
 			{tables.map((figures) => (
 				<FiguresTable
@@ -64,23 +60,19 @@ function CompanySummary({ file, tab }: { file: CompanyFile; tab: TabKey }) {
 	);
 }
 
-/**
- * The links to Overview, to Filings, and to each tab with figures of its own. A crawler finds the tabs
- * through them.
- */
-function TabLinks({ file, current }: { file: CompanyFile; current: TabKey }) {
-	const symbol = pageSymbol(file.company);
-	const withFigures = tabsWithFigures(file);
-	const tabs = COMPANY_TABS.filter(
-		(tab) =>
-			tab.key === "overview" ||
-			tab.key === "filings" ||
-			withFigures.includes(tab),
-	);
+/** The links to the six tabs, as in the tab strip of the app. A crawler finds the tabs through them. */
+function TabLinks({
+	company,
+	current,
+}: {
+	company: CompanyProfile;
+	current: TabKey;
+}) {
+	const symbol = pageSymbol(company);
 	return (
 		<nav aria-label="Company sections">
 			<ul className="m-0 flex list-none flex-wrap gap-x-6 p-0">
-				{tabs.map((tab) => (
+				{COMPANY_TABS.map((tab) => (
 					<li key={tab.key}>
 						<a
 							href={tabPath(symbol, tab)}

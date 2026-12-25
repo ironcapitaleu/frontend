@@ -5,7 +5,11 @@ import type { TabKey } from "@/lib/company/types";
 import { appleWithProducts } from "@/test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "@/test/fixtures/company/minimal-company-file";
-import { SAMPLE_YEARS, tabFiguresOf } from "./TabFigures.logic";
+import {
+	SAMPLE_YEARS,
+	tabFiguresOf,
+	tabsWithFigures,
+} from "./TabFigures.logic";
 
 const APPLE = parseCompanyFile(goldCompanyFiles.AAPL);
 
@@ -21,6 +25,24 @@ function firstRowOf(tab: TabKey) {
 	const row = tabFiguresOf(APPLE, tab)[0].rows[0];
 	return [row.name, row.values.at(-1)];
 }
+
+describe("tabsWithFigures", () => {
+	it("should leave out Overview, Filings, and Segments when the company reports no segment", () => {
+		const segments = { ...APPLE.segments, segments: [] };
+
+		const expectedResult = [
+			"financials",
+			"shareholderReturns",
+			"capitalStructure",
+		];
+
+		const result = tabsWithFigures({ ...APPLE, segments }).map(
+			({ key }) => key,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
 
 describe("tabFiguresOf", () => {
 	it.each([

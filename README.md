@@ -192,13 +192,15 @@ Financials tab needs it. The fixtures in `scripts/gold-files/fixtures/` are a co
 `gold/fixtures/` of `arkad`.
 
 After `vite build`, `scripts/gold-files/sitemap.mjs` writes `dist/sitemap-companies.xml`. The file
-lists each active company with a ticker, at the address with its first valid ticker. `lastmod`
+lists each active company with a ticker, at the address with its first valid ticker, and each tab
+of it whose HTML shows figures of its own. Filings shows the same text as Overview in the HTML, so
+the sitemap leaves it out. `lastmod`
 holds the filing date of the newest report of the company. The site shows a report only after the
 next build, so the date can be earlier than the change of the page. A `screener.json` of schema
 version 2, such as the fixture, has no filing date, so its addresses carry no `lastmod`.
 `sitemap.mjs` fails the build in these cases:
 
-- The file holds no address, or more than 50,000.
+- The file holds no address, or more than 50,000. A company takes five addresses at most.
 - `screener.json` has a schema version later than 2, and no column `active` or no column
   `latest_filed`.
 
