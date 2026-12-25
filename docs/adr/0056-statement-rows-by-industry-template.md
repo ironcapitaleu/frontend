@@ -186,6 +186,10 @@ insurer file none of them, so the card was empty.
 ### Consequences
 
 - In the annual view, card 2.4 has a line for 704 of 707 banks and for 187 of 190 insurers.
+- For 12 companies, the parts exceed the cost in some fiscal year, so the line of the rest is below
+  zero there. The card draws the lines as the file holds them. For State Auto Financial, the file holds
+  a total of 7.3 million USD in FY2014 and 472.6 million USD of parts, so the total in gold needs a
+  check.
 - Of 1,357 sampled companies with another template, 348 had an empty card 2.4. They show card 2.3
   alone.
 
