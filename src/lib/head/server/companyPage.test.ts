@@ -13,7 +13,7 @@ const APPLE = {
 };
 
 const FILES: Readonly<Record<string, string>> = {
-	"/": '<head><title>Arkadic</title></head><div id="root"></div>',
+	"/": '<head><title>Arkadic</title><meta property="og:title" content="Arkadic" /></head><div id="root"></div>',
 	"/data/companies/0000320193.json": JSON.stringify(goldCompanyFiles.AAPL),
 	...Object.fromEntries(
 		Array.from({ length: LISTING_SHARDS }, (_, index) => [
