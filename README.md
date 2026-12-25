@@ -113,7 +113,7 @@ This application is configured for Cloudflare Pages deployment:
 - Publish directory: `dist`
 - `scripts/public-pages.mjs`, a step of the build, writes a file for each page of the sitemap, such
   as `about.html`. The file holds the title and the text of the page, so a crawler reads both without
-  JavaScript. A visitor with JavaScript never sees this copy of the text. `npm run dev` does not
+  JavaScript. The file of the home page also holds the structured data of the site. A visitor with JavaScript never sees this copy of the text. `npm run dev` does not
   write the files
 - `public/_redirects` holds the rules of every other route of `src/App.tsx`. The route answers with
   `app.html`, the HTML of the app without the text of a page, and the status 200. Each address with a
@@ -124,11 +124,12 @@ This application is configured for Cloudflare Pages deployment:
   accessed 2026-12-24). [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md)
   says why
 - `functions/companies/[[path]].ts` answers the company pages. It adds the title, the
-  description, the canonical link, and the link preview of the company to the HTML of the app.
+  description, the canonical link, the link preview, and the structured data of the company to the
+  HTML of the app.
   It also writes the component `CompanySummary` into the body: the name, the key figures of the
   last fiscal year, and the newest filings. A crawler reads both without JavaScript, and a visitor
   with JavaScript never sees the summary. An unknown company or tab answers 404. If the head
-  fails, the page opens without either part. If only the summary fails, the page keeps its head.
+  fails, the page opens without all of these parts. If only the summary fails, the page keeps the rest.
   Both failures write a line `company_page_failure` to the log.
   Above the CPU limit of Cloudflare, the visitor gets Error 1102, and the log has no such line.
   Set the project to "Fail open" under Settings > Runtime. Above the daily requests of Cloudflare,

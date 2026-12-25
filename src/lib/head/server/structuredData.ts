@@ -1,4 +1,4 @@
-import { pageSymbol, pageTicker } from "../../company/search";
+import { companyPath, pageSymbol, pageTicker } from "../../company/search";
 import type { CompanyListing } from "../../company/source";
 import { type CompanyTab, tabPath } from "../../company/tabs";
 import { CANONICAL_ORIGIN } from "../pageHead";
@@ -22,15 +22,16 @@ export const SITE_DATA: readonly Thing[] = [
 		"@type": "Organization",
 		name: SITE_NAME,
 		url: HOME_URL,
-		// Google reads a logo on white, so this is the mark with its own background.
+		// Google shows a logo on a white background, so this is the mark with its own background.
 		logo: `${CANONICAL_ORIGIN}/apple-touch-icon.png`,
 	},
 ];
 
 /**
  * Says which company a tab of the company page is about, and the path to the tab from the home page.
- * It holds only facts that the page shows. The company is the subject of the page, and the address
- * belongs to the page, so no reader takes Arkadic for the site of the company.
+ * It holds only facts that the page shows, but a phone hides the CIK. The company is the subject of
+ * the page, and the address belongs to the page, so no reader takes Arkadic for the site of the
+ * company.
  */
 export function companyData(
 	listing: CompanyListing,
@@ -45,26 +46,30 @@ export function companyData(
 			about: {
 				"@type": "Corporation",
 				name: listing.name,
-				...(ticker === null ? {} : { tickerSymbol: ticker }),
-				identifier: {
-					"@type": "PropertyValue",
-					propertyID: "CIK",
-					value: listing.cik,
-				},
+				// `tickerSymbol` of schema.org also needs the exchange, and a listing holds none.
+				identifier: [
+					identifier("CIK", listing.cik),
+					...(ticker === null ? [] : [identifier("ticker", ticker)]),
+				],
 			},
 		},
-		breadcrumbs(listing, tab),
+		breadcrumbs(listing, tab, pageUrl),
 	];
 }
 
-function breadcrumbs(listing: CompanyListing, tab: CompanyTab): Thing {
-	const companyUrl = `${CANONICAL_ORIGIN}/companies/${pageSymbol(listing)}`;
+function identifier(propertyID: string, value: string): Thing {
+	return { "@type": "PropertyValue", propertyID, value };
+}
+
+function breadcrumbs(
+	listing: CompanyListing,
+	tab: CompanyTab,
+	pageUrl: string,
+): Thing {
 	const steps = [
 		{ name: SITE_NAME, item: HOME_URL },
-		{ name: listing.name, item: companyUrl },
-		...(tab.segment === null
-			? []
-			: [{ name: tab.label, item: `${companyUrl}/${tab.segment}` }]),
+		{ name: listing.name, item: `${CANONICAL_ORIGIN}${companyPath(listing)}` },
+		...(tab.segment === null ? [] : [{ name: tab.label, item: pageUrl }]),
 	];
 	return {
 		"@type": "BreadcrumbList",

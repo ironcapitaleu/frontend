@@ -83,11 +83,20 @@ describe("answerCompanyPage", () => {
 		"should hold structured data only for a page that exists when the address names %s",
 		async (_, path, expectedResult) => {
 			const response = await answerCompanyPage(path, hostOf(FILES));
-			const result = (await response.text()).includes('"tickerSymbol":"AAPL"');
+			const result = (await response.text()).includes("application/ld+json");
 
 			expect(result).toBe(expectedResult);
 		},
 	);
+
+	it("should name the ticker in the structured data when the company is known", async () => {
+		const expectedResult = '"propertyID":"ticker","value":"AAPL"';
+
+		const response = await answerCompanyPage("/companies/AAPL", hostOf(FILES));
+		const result = await response.text();
+
+		expect(result).toContain(expectedResult);
+	});
 
 	it("should keep the headers of the app without its ETag and length when it writes a head", async () => {
 		const expectedResult = { etag: null, length: null, robots: "noindex" };

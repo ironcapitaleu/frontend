@@ -17,12 +17,18 @@ describe("companyData", () => {
 				about: {
 					"@type": "Corporation",
 					name: "APPLE INC.",
-					tickerSymbol: "AAPL",
-					identifier: {
-						"@type": "PropertyValue",
-						propertyID: "CIK",
-						value: "0000320193",
-					},
+					identifier: [
+						{
+							"@type": "PropertyValue",
+							propertyID: "CIK",
+							value: "0000320193",
+						},
+						{
+							"@type": "PropertyValue",
+							propertyID: "ticker",
+							value: "AAPL",
+						},
+					],
 				},
 			},
 			{
@@ -66,18 +72,21 @@ describe("companyData", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should name no ticker when the company has none", () => {
-		const expectedResult = ["@type", "name", "identifier"];
+	it("should name only the CIK when the company has no ticker", () => {
+		const expectedResult = ["CIK"];
 
 		const [page] = companyData({ ...APPLE, tickers: [] }, OVERVIEW);
-		const result = Object.keys(page.about as object);
+		const { identifier } = page.about as {
+			identifier: { propertyID: string }[];
+		};
+		const result = identifier.map(({ propertyID }) => propertyID);
 
 		expect(result).toEqual(expectedResult);
 	});
 });
 
 describe("SITE_DATA", () => {
-	it("should name a logo that the site serves when a search engine reads it", () => {
+	it("should name a logo that exists in `public/` when the home page names the site", () => {
 		const expectedResult = true;
 
 		const logo = SITE_DATA.find(({ logo }) => logo !== undefined)?.logo;

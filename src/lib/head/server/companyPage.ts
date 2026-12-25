@@ -25,9 +25,9 @@ export interface CompanyPageHost {
  * found" page.
  *
  * The head is the one that the app writes after it loads. If a step fails, the visitor gets the
- * page without the head and the summary, and the failure is logged. If only the summary fails, the
- * page keeps its head. The host also answers any address that is not the address of a company page,
- * and one with a slash at the end.
+ * page without all three parts, and the failure is logged. If only the summary fails, the page
+ * keeps its head and its structured data. The host also answers any address that is not the address
+ * of a company page, and one with a slash at the end.
  */
 export async function answerCompanyPage(
 	pathname: string,
@@ -78,6 +78,7 @@ function addCompanyData(
 	segment: string | undefined,
 ): string {
 	const tab = findTab(segment);
+	// Only the type needs the check, because the caller passes no unknown tab.
 	return tab === null
 		? html
 		: withStructuredData(html, companyData(listing, tab));
