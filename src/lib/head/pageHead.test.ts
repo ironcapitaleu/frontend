@@ -1,8 +1,7 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
 import { SITEMAP_MEMBERS } from "../../pages/public/sitemap";
+import { appRoutes } from "../../test/routeTable";
 import { PROFILE_PATH } from "../account/paths";
 import type { CompanyListing } from "../company/source";
 import {
@@ -25,25 +24,15 @@ const NO_TICKER: CompanyListing = {
 };
 const LISTINGS = [ALPHABET, NO_TICKER];
 
-/** The path constants that `src/App.tsx` uses, by name. */
-const PATH_CONSTANTS: Readonly<Record<string, string>> = { PROFILE_PATH };
-
 /**
- * The fixed addresses of the route table in `src/App.tsx` that show a page. A
- * route that only redirects has no head of its own. A constant that
- * `PATH_CONSTANTS` lacks stays in the list as its name, so the test fails and
- * names it.
+ * The fixed addresses that show a page. A route that only redirects has no head
+ * of its own.
  */
-function routePaths(): string[] {
-	const source = readFileSync("src/App.tsx", "utf8");
-	return [
-		...source.matchAll(
-			/<Route\s+path=(?:"([^"]+)"|\{(\w+)\})\s+element=\{\s*<(\w+)/g,
-		),
-	]
-		.filter(([, , , element]) => element !== "Navigate")
-		.map(([, path, name]) => path ?? PATH_CONSTANTS[name] ?? `{${name}}`)
-		.filter((path) => path !== "*" && !path.startsWith("/companies/:symbol"));
+function pagePaths(): string[] {
+	return appRoutes()
+		.filter(({ element }) => element !== "Navigate")
+		.map(({ path }) => path)
+		.filter((path) => !path.startsWith("/companies/:symbol"));
 }
 
 describe("pageHead", () => {
@@ -66,7 +55,7 @@ describe("pageHead", () => {
 	});
 
 	it("should have a title for exactly the routes of the app when the paths come from the route table", () => {
-		const expectedResult = routePaths().sort();
+		const expectedResult = pagePaths().sort();
 
 		const result = [
 			...Object.keys(PUBLIC_PAGE_TEXTS),
