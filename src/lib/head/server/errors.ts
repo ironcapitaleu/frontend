@@ -1,8 +1,8 @@
 /**
- * Base class of the failures of the function of the company pages. Each failure formats as
- * `[Name] Description, Reason: '<detail>'`.
+ * Base class of the failures of the function and of the build step that write the HTML of a page. Each
+ * failure formats as `[Name] Description, Reason: '<detail>'`.
  */
-abstract class CompanyPageFailure extends Error {
+abstract class PageHtmlFailure extends Error {
 	constructor(name: string, description: string, reason: string) {
 		super(`[${name}] ${description}, Reason: '${reason}'`);
 		this.name = name;
@@ -10,7 +10,7 @@ abstract class CompanyPageFailure extends Error {
 }
 
 /** The HTML of the app lacks a place that the function or the build writes to. */
-export class MissingHtmlPlace extends CompanyPageFailure {
+export class MissingHtmlPlace extends PageHtmlFailure {
 	constructor(place: string) {
 		super(
 			"MissingHtmlPlace",
@@ -21,7 +21,7 @@ export class MissingHtmlPlace extends CompanyPageFailure {
 }
 
 /** A static file that the function needs did not load. */
-export class FailedAssetRequest extends CompanyPageFailure {
+export class FailedAssetRequest extends PageHtmlFailure {
 	constructor(path: string, status: number) {
 		super(
 			"FailedAssetRequest",

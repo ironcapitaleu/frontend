@@ -99,13 +99,13 @@ export class InvalidCompanySitemap extends GoldFilesFailure {
 	}
 }
 
-/** The build output has no HTML of the app for an address without a file of its own. */
-export class MissingAppPage extends GoldFilesFailure {
+/** The build output lacks an HTML file that an address needs. */
+export class MissingPageFile extends GoldFilesFailure {
 	/** @param {string} path The path of the missing file. */
 	constructor(path) {
 		super(
-			"MissingAppPage",
-			"An address without a file of its own needs the HTML of the app",
+			"MissingPageFile",
+			"An address has no HTML file",
 			`${path} does not exist`,
 		);
 	}
