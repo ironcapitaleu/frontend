@@ -371,7 +371,7 @@ export const AppleReturns: Story = {
 			["Net income", "$132.2B"],
 			["Equity", "$112.1B"],
 			["Assets", "$404.5B"],
-			["Goodwill", "—"],
+			["Goodwill", "—no value"],
 			["Intangible assets", "$25.7B"],
 		];
 
