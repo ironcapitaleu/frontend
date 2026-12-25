@@ -91,7 +91,7 @@ the title "Arkadic" for these pages only.
 | Field | Value |
 | ----- | ----- |
 | Date | 2026-12-25 |
-| Decided by | The owner approved the titles and the rule, in the chat. The agent of STA-1070: the way to load the file, and the words for each case |
+| Decided by | The owner approved the titles and the rule, in the chat. The agent of STA-1070: the way to load the file, the words for each case, and "Total Long-Term Debt" in place of the approved "Total Debt" |
 | Ticket | [STA-1070](https://linear.app/state-machine/issue/STA-1070), accessed 2026-12-25 |
 
 **Reason.** The assumption above no longer holds. A title now names figures, such as "Dividend and

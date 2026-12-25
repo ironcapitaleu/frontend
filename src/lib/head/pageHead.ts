@@ -122,8 +122,8 @@ export function pageHead(pathname: string): PageHead {
  * list is `null`, because it loads or failed to load, the title names the
  * symbol and the head has no canonical address.
  *
- * The texts name the figures that `file` holds. While it is `null`, because it
- * loads or failed to load, they name the tab in general words.
+ * The title names the figures that `file` holds. While it is `null`, because it
+ * loads or failed to load, it names the tab in general words.
  */
 export function companyHead(
 	symbol: string,

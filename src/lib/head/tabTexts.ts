@@ -24,9 +24,10 @@ const LIST = new Intl.ListFormat("en-US", { type: "conjunction" });
 /**
  * Returns the texts of `tab` for `company`, which is its name with its ticker.
  *
- * A text names only the figures that `file` holds, so a company without a
- * dividend gets no "Dividend" in its title. If the file is `null`, or holds none
- * of the figures of the tab, the text names the tab in general words.
+ * The title names only the figures that `file` holds, so a company without a
+ * dividend gets no "Dividend" there. The description of Segments follows the same
+ * rule, and every other description is fixed. If the file is `null`, or holds none
+ * of the figures of the tab, the title names the tab in general words.
  */
 export function tabTexts(
 	tab: TabKey,
@@ -73,7 +74,7 @@ export function tabTexts(
 	}
 }
 
-/** A company without revenue gets the general title, because "Profit" alone misleads for a company that only loses money. */
+/** A company without revenue gets the general title, because its other figures alone say little about it. */
 function overviewTitle(file: CompanyFile | null): string {
 	if (!hasLine(file, "Revenue")) {
 		return "Financials and SEC Filings";
@@ -86,7 +87,7 @@ function overviewTitle(file: CompanyFile | null): string {
 	return `Financials: ${LIST.format(figures)}`;
 }
 
-/** Whether a year ends with a profit. A company with only losses has none. */
+/** Whether a year ends with a profit. */
 function hasProfit(file: CompanyFile | null): boolean {
 	const income = file?.financials.annual.line("NetIncome") ?? [];
 	return income.some((value) => value !== null && value > 0);

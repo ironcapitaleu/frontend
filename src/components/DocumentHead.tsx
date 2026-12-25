@@ -21,12 +21,12 @@ import {
  * visitor. While the mark travels, two pages are on the screen, so a page
  * cannot set its own title without a conflict.
  *
- * Only the address of a company tab loads the list of companies, which holds the name,
- * and the company file, which says what a title can name. The page of a valid
- * address needs the same two, and the source shares its requests, so this costs
- * no request there. Until both load, the head that the host wrote for the first
- * address stays, because it already names the company and its figures. If one of
- * them fails, that head stays too.
+ * Only the address of a company tab loads the list of companies, which holds
+ * the name, and the company file, which says what a title can name. The page
+ * of a valid address needs the same two, and the source shares its requests,
+ * so this costs no request there. Until both load, the head that the host
+ * wrote for the first address stays, because it already names the company and
+ * its figures. If one of them fails, that head stays too.
  */
 export function DocumentHead() {
 	const { pathname } = useLocation();
