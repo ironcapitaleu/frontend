@@ -191,7 +191,7 @@ describe("updateProductionData", () => {
 	});
 
 	it.each([
-		["is no address", "not set"],
+		["is no address", "no-address"],
 		["has another host", "https://example.com/deploy_hooks/0a1b"],
 	])(
 		"should throw without the address when the hook %s",
