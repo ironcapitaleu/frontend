@@ -11,3 +11,13 @@ https://:project.pages.dev/*
 
 https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex
+
+# Cloudflare Pages lets every website read every file in a browser. With this rule, a browser lets
+# only pages of the same origin read them. It does not stop a script on a server.
+/*
+  ! Access-Control-Allow-Origin
+
+# The emails load this font from another origin, and a browser refuses a font without the header. This
+# rule must come after the rule for every path, because Pages applies the rules in file order.
+/email/playfair-display.woff2
+  Access-Control-Allow-Origin: *
