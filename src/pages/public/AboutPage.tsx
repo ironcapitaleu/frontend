@@ -44,7 +44,7 @@ const STEPS = [
 	},
 	{
 		title: "We calculate with a fixed formula",
-		text: "Free cash flow, for example, is always operating cash flow minus capital expenditures. If a value is missing, we leave a gap. We never fill it with a guess.",
+		text: "Free cash flow, for example, is always operating cash flow minus capital expenditures. If one of the two is missing, we show no free cash flow. We do not guess it.",
 	},
 ] as const;
 
@@ -213,7 +213,7 @@ function Receipt() {
 					href={EXAMPLE.url}
 					target="_blank"
 					rel="noreferrer"
-					className="py-2 underline-offset-4 md:py-0"
+					className="py-2.5 underline-offset-4 md:py-0"
 				>
 					Open the filing on SEC EDGAR
 				</TextLink>
@@ -253,7 +253,7 @@ function Tools() {
 				>
 					<TextLink
 						render={<Link to={to} />}
-						className="py-2 font-semibold underline-offset-4"
+						className="py-2.5 font-semibold underline-offset-4"
 					>
 						{name}
 					</TextLink>
@@ -286,7 +286,7 @@ function Missing() {
 			</ul>
 			<TextLink
 				render={<button type="button" onClick={sendFeedback} />}
-				className="cursor-pointer self-start py-2 text-left text-xl underline-offset-4"
+				className="cursor-pointer self-start py-2.5 text-left text-xl underline-offset-4"
 			>
 				Found a wrong figure? Send feedback
 			</TextLink>

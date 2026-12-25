@@ -54,8 +54,8 @@ example company keeps decision 1.
 - The product shows two example companies. The one on the About page is a fact with its source, not
   a hint of what to type.
 - The figure belongs to one fiscal year and names it, so it stays true after the next report.
-- The owner can change the example. The new example needs its figures and its report from the gold
-  file.
+- The owner can change the example. The new example needs its figures from the gold file, and
+  its tags and its filing from the SEC.
 
 **Source.** The file `/data/companies/0000320193.json` of arkadic.com, read on 2026-12-25 (`as_of`
 2026-12-24): `lines.OperatingCashFlow`, `lines.CapitalExpenditures`, and
