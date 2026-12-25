@@ -82,7 +82,8 @@ export const Tablet: Story = {
 
 /**
  * On a phone, the ticker, the revenue, and the growth stand under the name. A mark says
- * that a company stopped filing. A tap anywhere in the cell opens the company.
+ * that a company stopped filing. A tap anywhere in the cell of the name opens the
+ * company.
  */
 export const Mobile: Story = {
 	args: { entries: withExtremes },

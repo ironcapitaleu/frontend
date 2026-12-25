@@ -32,8 +32,9 @@ import { cn } from "@/lib/utils";
 
 /**
  * A table of saved companies with their figures of the last twelve months, the
- * date of the latest filing, and "Remove". The name leads to the company page. A
- * missing figure reads as `—`. A company without a row shows its CIK and no link.
+ * date of the latest filing, and "Remove". The cell of the name leads to the company
+ * page. A missing figure reads as `—`. A company without a row shows its CIK and no
+ * link.
  *
  * Below 640 px, the ticker, the note of `companyNote`, the revenue, and the growth
  * stand under the name, and the other figures do not show.
