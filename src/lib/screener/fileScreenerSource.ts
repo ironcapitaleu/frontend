@@ -1,5 +1,6 @@
 import { readableName } from "../company/name";
 import { GOLD_FILES_URL } from "../company/fileCompanySource";
+import { isCik } from "../domain/cik";
 import {
 	FailedScreenerRequest,
 	InvalidScreenerFile,
@@ -261,10 +262,6 @@ function isBoolean(entry: unknown): entry is boolean {
 
 function isTextOrNull(entry: unknown): entry is string | null {
 	return entry === null || isText(entry);
-}
-
-function isCik(entry: unknown): entry is string {
-	return typeof entry === "string" && /^[0-9]{10}$/.test(entry);
 }
 
 function isCurrency(entry: unknown): entry is string {

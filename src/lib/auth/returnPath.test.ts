@@ -1,9 +1,9 @@
 import { afterEach, describe, expect, it } from "vitest";
 
+import type { RecentStorage } from "../recentStorage";
 import {
 	parseReturnPath,
 	RETURN_PATH_KEY,
-	type ReturnPathStorage,
 	readReturnPath,
 	returnPathOfState,
 	signInState,
@@ -12,7 +12,7 @@ import {
 
 const MINUTE_MS = 60 * 1000;
 
-const alwaysThrowingStorage: ReturnPathStorage = {
+const alwaysThrowingStorage: RecentStorage = {
 	getItem: () => {
 		throw new Error("blocked");
 	},
@@ -138,7 +138,7 @@ describe("readReturnPath", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it.each(["not json", "{}", '{"path":"//evil.example","at":0}'])(
+	it.each(["not json", "{}", '{"value":"//evil.example","at":0}'])(
 		"should return null when the storage holds %s",
 		(text) => {
 			localStorage.setItem(RETURN_PATH_KEY, text);
