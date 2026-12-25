@@ -67,3 +67,19 @@ export const FailedRequest: Story = {
 		await expect(result).toBeValid();
 	},
 };
+
+/** The request runs, and both buttons are off. */
+export const Pending: Story = {
+	args: { pending: true },
+	play: async () => {
+		const expectedResult = ["Cancel", "Saving…"];
+
+		await screen.findByRole("textbox", { name: "City" });
+		const result = screen
+			.getAllByRole<HTMLButtonElement>("button")
+			.filter((button) => button.disabled)
+			.map((button) => button.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};

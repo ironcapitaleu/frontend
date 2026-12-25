@@ -22,7 +22,10 @@ export interface FieldFormProps {
 	/** One line below the field. */
 	hint?: string;
 	/** The props of the field, such as its type and its text at the start. */
-	input: Omit<ComponentProps<typeof Input>, "id" | "name">;
+	input: Omit<
+		ComponentProps<typeof Input>,
+		"id" | "name" | "disabled" | "aria-invalid" | "aria-describedby"
+	>;
 	/** The text of the submit button, at rest and while the request runs. */
 	submitLabel: { idle: string; pending: string };
 	/** Whether the dialog around the form is open. A closed form ignores a submit. */
@@ -33,7 +36,7 @@ export interface FieldFormProps {
 	error: string | null;
 	/** Whether the error comes from the text of the field. The field is then marked. */
 	invalid: boolean;
-	/** Gets the text of the field. */
+	/** Gets the text of the field, unchecked and with the spaces around it. */
 	onSubmit: (text: string) => void;
 }
 
@@ -41,7 +44,8 @@ export interface FieldFormProps {
  * The content of a dialog that asks for one text: the title, the field with its
  * error, "Cancel", and the submit button.
  *
- * Render it inside the content of an `AlertDialog`.
+ * Render it inside the content of an `AlertDialog`. For a name, use `NameForm`,
+ * which also checks the text.
  */
 export function FieldForm({
 	title,
