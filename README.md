@@ -130,7 +130,8 @@ This application is configured for Cloudflare Pages deployment:
   year and the newest filings. The summary also links to the six tabs. A crawler reads all of it
   without JavaScript, and a visitor with JavaScript never sees the summary. An unknown company or tab
   answers 404. If the head fails, the page opens without any of these parts. If only the summary
-  fails, the page keeps the rest. Both failures write a line `company_page_failure` to the log.
+  fails, the page keeps the rest. If the company file fails, the title also names the tab in general
+  words. Each failure writes a line `company_page_failure` to the log.
   Above the CPU limit of Cloudflare, the visitor gets Error 1102, and the log has no such line.
   Set the project to "Fail open" under Settings > Runtime. Above the daily requests of Cloudflare,
   the page then opens without any of these parts

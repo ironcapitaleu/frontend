@@ -209,6 +209,35 @@ describe("fileCompanySource", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should load the file of the second company when another company loaded before", async () => {
+		const source = fileCompanySource({ fetchFile: servingFixtures() });
+		await source.load(Ticker.parse("AAPL"));
+
+		const expectedResult = "0001652044";
+
+		const file = await source.load(Ticker.parse("GOOGL"));
+		const result = file.company.cik;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should request a company file once when the page and the head load the same company", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({ fetchFile: servingFixtures(requested) });
+
+		const expectedResult = 1;
+
+		await Promise.all([
+			source.load(Ticker.parse("GOOGL")),
+			source.load(Ticker.parse("GOOG")),
+		]);
+		const result = requested.filter((url) =>
+			url.includes("/companies/"),
+		).length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should request companies.json again when the first request failed", async () => {
 		let calls = 0;
 		const serve = servingFixtures();

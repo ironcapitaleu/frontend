@@ -86,6 +86,27 @@ component does, so the two cannot name different things.
 head from JavaScript alone. If the function of the company pages fails, a company page does too. A chat shows
 the title "Arkadic" for these pages only.
 
+## Amendment 4: The Title of a Company Tab Also Depends on the Company File
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-25 |
+| Decided by | The owner approved the titles and the rule, in the chat. The agent of STA-1070: the way to load the file, the words for each case, and "Total Long-Term Debt" in place of the approved "Total Debt" |
+| Ticket | [STA-1070](https://linear.app/state-machine/issue/STA-1070), accessed 2026-12-25 |
+
+**Reason.** The assumption above no longer holds. A title now names figures, such as "Dividend and
+Buyback History", and names only what the company has. Of a random sample of 200 companies plus
+Apple, 71 report neither a dividend nor a buyback. The list of companies does not say this.
+
+**Decision.** `companyHead` also takes the company file. The function already loads that file for
+the summary. In the browser, the component loads it through the same source as the page, and the
+source keeps the last file, so both share one request. Without the file, the title names the tab in
+general words.
+
+**Consequences.** After a visitor opens another company, the title shows the general words until the
+file loads. The function and the browser build the same title from the same file. A list with these
+facts from `arkad` can replace the file later, without a change of the titles.
+
 ## Options Considered
 
 | Option | Heads during the travel of the logo | Check that every route has a title |
