@@ -84,7 +84,7 @@ function NewestFilings({ file: { company, filings } }: { file: CompanyFile }) {
 								) : (
 									<a
 										href={edgarUrl}
-										className="underline underline-offset-4 hover:text-primary"
+										className="inline-flex min-h-11 items-center underline underline-offset-4 hover:text-primary md:min-h-0"
 									>
 										{label}
 									</a>
