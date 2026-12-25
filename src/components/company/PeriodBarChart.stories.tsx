@@ -971,13 +971,38 @@ const APPLE_SHARES: ChartSeriesProps = latest(
 	QUARTER_WINDOW,
 );
 
-/** Shows Apple common shares outstanding with a range that the reader picks. Only a chart of levels takes a range. */
-function ChartWithRange() {
+/** Made-up share counts. Two of them fall in Q4 FY2019, so two periods share that label. */
+const TWO_COUNTS_IN_ONE_QUARTER: ChartSeriesProps = {
+	periods: [
+		{ label: "Q3 FY2019", end: "2019-09-30" },
+		{ label: "Q4 FY2019", end: "2019-10-25" },
+		{ label: "Q4 FY2019", end: "2019-12-31" },
+		{ label: "Q1 FY2020", end: "2020-03-31" },
+		{ label: "Q2 FY2020", end: "2020-06-30" },
+	],
+	series: [
+		{
+			key: "sharesOutstanding",
+			name: "Common shares outstanding",
+			points: [100e6, 150e6, 160e6, 170e6, 180e6].map((value) => ({ value })),
+			format: (value) => formatInUnit(value, "shares"),
+		},
+	],
+};
+
+/** Shows common shares outstanding, of Apple by default, with a range that the reader picks. Only a chart of levels takes a range. */
+function ChartWithRange({
+	data = APPLE_SHARES,
+	label = "Common shares outstanding, the latest 20 quarters",
+}: {
+	data?: ChartSeriesProps;
+	label?: string;
+}) {
 	const [range, setRange] = useState<PeriodRange | null>(null);
 	return (
 		<PeriodBarChart
-			{...APPLE_SHARES}
-			label="Common shares outstanding, the latest 20 quarters"
+			{...data}
+			label={label}
 			emphasizeLatest
 			range={range}
 			rangeColor="var(--positive)"
@@ -1124,6 +1149,69 @@ export const RangeByKeyboard: Story = {
 			});
 
 			await expect(result).toBe(expectedResult);
+		});
+	},
+};
+
+/** Returns the value that the tooltip shows, once it is `value`. */
+function shownCount(canvasElement: HTMLElement, value: string) {
+	return waitFor(() => {
+		const shown = canvasElement.querySelector(
+			'[data-slot="period-tooltip"] dd',
+		)?.textContent;
+		if (shown !== value) throw new Error(`The tooltip shows ${shown}`);
+		return shown;
+	});
+}
+
+/**
+ * Play test: two share counts fall in one quarter, so two periods share a
+ * label. Each keeps its own bar, and the pointer, the arrow keys, and a drag
+ * reach both.
+ */
+export const TwoPeriodsWithOneLabel: Story = {
+	render: () => (
+		<ChartWithRange
+			data={TWO_COUNTS_IN_ONE_QUARTER}
+			label="Common shares outstanding, Q3 FY2019 to Q2 FY2020"
+		/>
+	),
+	play: async ({ canvasElement, step }) => {
+		await step("the pointer reads each of the two counts", async () => {
+			const expectedResult = ["150.0M", "160.0M"];
+
+			pointAt(canvasElement, 1, 0);
+			const first = await shownCount(canvasElement, expectedResult[0]);
+			pointAt(canvasElement, 2, 0);
+			const second = await shownCount(canvasElement, expectedResult[1]);
+			const result = [first, second];
+
+			await expect(result).toEqual(expectedResult);
+		});
+
+		await step("a drag picks the two counts", async () => {
+			pointerOn(canvasElement, "pointerdown", 1);
+			pointerOn(canvasElement, "pointermove", 2);
+			pointerOn(canvasElement, "pointerup", 2);
+			const expectedResult = ["1", "2"];
+
+			const result = await fullBars(canvasElement, 2);
+
+			await expect(result).toEqual(expectedResult);
+		});
+
+		await step("the arrow keys reach each of the two counts", async () => {
+			await userEvent.keyboard("{Escape}");
+			await focusFirstPeriod(canvasElement);
+			const expectedResult = ["150.0M", "160.0M"];
+
+			await userEvent.keyboard("{ArrowRight}");
+			const first = await shownCount(canvasElement, expectedResult[0]);
+			await userEvent.keyboard("{ArrowRight}");
+			const second = await shownCount(canvasElement, expectedResult[1]);
+			const result = [first, second];
+
+			await expect(result).toEqual(expectedResult);
 		});
 	},
 };
