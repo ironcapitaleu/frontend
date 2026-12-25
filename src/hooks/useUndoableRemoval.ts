@@ -13,7 +13,7 @@ export interface UndoableList<Item> {
 	idOf: (item: Item) => string;
 	/** The name of the item at the start of a toast. */
 	nameOf: (item: Item) => string;
-	/** The word for a removal in a toast, the same as on the button. */
+	/** The word in a toast. It matches the button, such as "deleted" for "Delete". */
 	removed: "removed" | "deleted";
 	/** Resolves whether the item is off the list. */
 	remove: (item: Item) => Promise<boolean>;
@@ -32,8 +32,9 @@ export interface UndoableList<Item> {
  * `removeItem` needs the pressed button, because the button goes away with the item.
  * The focus then moves to the section, unless the user moved on.
  *
- * Call `closeToast` before another change of the item, because the toast acts on the
- * item as it was.
+ * Call `closeToast` before another change of the item. It closes the newest toast with
+ * a button, because that button acts on the item as it was. A toast without a button
+ * stays open.
  *
  * `focusSection` moves the focus to the section and keeps the scroll position.
  */

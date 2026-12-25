@@ -49,11 +49,11 @@ const deleteItem = async (item: string, options: Options = {}) => {
 
 describe("useUndoableRemoval", () => {
 	it.each([
-		["is deleted", "Item A", true],
-		["was not deleted", "Item B", false],
+		["is deleted", "works", "Item A", true],
+		["was not deleted", "fails", "Item B", false],
 	])(
-		"should say that the item %s when the list deletes items",
-		async (ending, item, isRemoved) => {
+		"should say that the item %s when the deletion %s",
+		async (ending, _, item, isRemoved) => {
 			const expectedResult = `${item} ${ending}.`;
 
 			const result = await deleteItem(item, { remove: async () => isRemoved });
@@ -72,17 +72,17 @@ describe("useUndoableRemoval", () => {
 	});
 
 	it("should close the toast of the item when the caller asks for it", async () => {
-		await deleteItem("Item D");
+		await deleteItem("Item D", { remove: async () => false });
 
 		const expectedResult = null;
 
 		await userEvent.click(screen.getByRole("button", { name: "Change" }));
 		await waitFor(() => {
-			if (screen.queryByText("Item D is deleted.")) {
+			if (screen.queryByText("Item D was not deleted.")) {
 				throw new Error("still open");
 			}
 		});
-		const result = screen.queryByRole("button", { name: "Undo" });
+		const result = screen.queryByRole("button", { name: "Try again" });
 
 		expect(result).toBe(expectedResult);
 	});
