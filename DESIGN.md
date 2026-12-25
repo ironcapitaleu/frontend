@@ -2671,7 +2671,7 @@ desktop and fewer on a narrow window.
 
 The page `/companies` links to each active company that has a ticker. It gives a search engine a
 path to every company page, and a reader a list to browse
-([ADR 0084](./docs/adr/0084-one-page-links-every-company.md)). The sitemap page links to it.
+([ADR 0084](./docs/adr/0084-one-page-links-every-company.md)). The sitemap page and the footer of every page link to it.
 
 - **Only the ticker and the name.** The page shows no figure and no count.
 - **The masthead** is the one of the Sitemap page: a classical title over a double rule.
