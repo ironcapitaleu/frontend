@@ -112,8 +112,8 @@ For each component/page in scope, check:
 
 **Mechanics**
 - Semantic tokens only — flag any raw hex, raw `oklch()`, or non-token color
-- Font roles used correctly — `font-classic` reserved for voice (not sprinkled on working
-  UI, where it dilutes the classical moments); mono for numbers/tickers; running prose in
+- Font roles used correctly — `font-classic` reserved for voice and page titles (not
+  sprinkled on working UI, where it dilutes the classical moments); mono for numbers/tickers; running prose in
   the `65ch` justified column
 - Radius from the `--radius` scale; separation by hairline `border` tokens; shadows only on
   genuinely floating surfaces

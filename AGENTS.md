@@ -827,8 +827,8 @@ Every user-facing change is measured against [DESIGN.md](./DESIGN.md):
 - Does it hold the **dual mandate** — timeless AND modern, trustworthy AND elegant? Flag drift
   toward either pole (legacy-institution stiffness or generic-startup gloss)
 - **Semantic tokens only** — flag raw hex or `oklch()` values in components (dark mode must keep working)
-- **Font roles** used correctly — `font-classic` reserved for voice/values moments, Inter for
-  working UI, `font-monospace` for numbers and tickers; running prose keeps its `65ch` justified measure
+- **Font roles** used correctly — `font-classic` reserved for voice/values moments and page titles,
+  Inter for working UI, `font-monospace` for numbers and tickers; running prose keeps its `65ch` justified measure
 - **Motion conventions** — buttons carry `.btn-tactile`; height animates via `grid-template-rows`
   (`0fr` → `1fr`), never `display` toggles or the `max-height` trick — flag the wrong mechanism
   even when it currently looks fine; accent and motion stay restrained and purposeful

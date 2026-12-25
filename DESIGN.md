@@ -2524,8 +2524,9 @@ desktop and fewer on a narrow window.
   and black-on-white when we speak about who we are. Crisp sans, fast motion,
   and the data colors when the user is doing work.
 - Style with **semantic tokens**, never raw colors — keep dark mode working.
-- **Playfair (`font-classic`)** for statements of principle and brand display;
-  serif base headings otherwise; **Inter** for UI; **Roboto Mono** for numbers.
+- **Playfair (`font-classic`)** for statements of principle, brand display, and
+  page titles; serif base headings otherwise; **Inter** for UI; **Roboto Mono**
+  for numbers.
 - Keep running prose in a **justified, `65ch`, 1.6-leading** column.
 - Buttons get **`.btn-tactile`**; animate height with **`grid-template-rows`**.
 - Reach for a **shadcn/ui primitive** first; add a **Storybook story** for new
