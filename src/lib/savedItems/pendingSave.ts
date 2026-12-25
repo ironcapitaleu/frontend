@@ -28,8 +28,12 @@ export function readPendingSave(
 	storage: RecentStorage | null,
 	now: number,
 ): PendingSave | null {
-	const stored = readRecent(storage, PENDING_SAVE_KEY, now);
-	if (typeof stored !== "object" || stored === null) return null;
-	const { cik, name } = stored as Partial<PendingSave>;
+	return parsePendingSave(readRecent(storage, PENDING_SAVE_KEY, now));
+}
+
+/** Reads `value` as a company to save. Returns `null` for anything else. */
+export function parsePendingSave(value: unknown): PendingSave | null {
+	if (typeof value !== "object" || value === null) return null;
+	const { cik, name } = value as Partial<PendingSave>;
 	return isCik(cik) && typeof name === "string" ? { cik, name } : null;
 }

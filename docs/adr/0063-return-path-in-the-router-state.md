@@ -28,6 +28,28 @@ often in a new tab.
    opens, because the first tab signs in at the same moment and removes it.
 3. **Both sources accept only a path of this site**, and never a page of the sign-in.
 
+## Amendment 1: The Router State Also Carries the Company to Save
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-25 |
+| Decided by | The agent of STA-1026 |
+
+**Reason:** If the "Save" link itself stores the company, the company stays stored after the visitor
+leaves without a sign-in. The next person who signs in on that browser then gets it.
+
+**Decision:** A link that asks for a save adds the company to the router state as `saving`. The
+sign-in page stores the company next to the path when a sign-in starts. A link that names a page and
+no company removes a stored company at that moment.
+
+**Consequences:**
+
+- A new "Save" link passes `{ ...signInState(location), saving: company }`.
+- A direct visit of `/login` within the hour keeps the stored company, because a return from a
+  provider looks the same. If another person signs in there, that person gets the company.
+- A sign-in page that a visitor left open still carries the company in its router state. If another
+  person signs in there, that person gets the company.
+
 ## Options Considered
 
 | Option | Another site can set the target | Extra addresses for one page | Entries in the redirect list of Supabase |
