@@ -108,9 +108,12 @@ export const NoCallsToday: Story = {
 	},
 };
 
-/** The plan has no API calls. */
+/** The plan has no API calls. The text stays the same after the reset. */
 export const NoApiCalls: Story = {
-	args: { usage: { ...fakeUsage, dailyLimit: null } },
+	args: {
+		usage: { ...fakeUsage, dailyLimit: null },
+		now: new Date("2026-12-25T02:00:00Z"),
+	},
 	play: async ({ canvasElement }) => {
 		const expectedResult = "Your plan has no API calls.";
 

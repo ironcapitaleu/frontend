@@ -37,16 +37,16 @@ export function UsageToday({
 				</CardTitle>
 			</CardHeader>
 			<CardContent className="flex flex-col items-start gap-4">
-				{now >= resetsAt ? (
-					<p className="text-left text-base">
-						The count started again at {utcTime(resetsAt)}. Reload the page to
-						see the calls of today.
-					</p>
-				) : dailyLimit === null ? (
+				{dailyLimit === null ? (
 					<>
 						<p className="text-left text-base">Your plan has no API calls.</p>
 						<LinkButton to={BILLING_PATH}>See plans</LinkButton>
 					</>
+				) : now >= resetsAt ? (
+					<p className="text-left text-base">
+						The count started again at {utcTime(resetsAt)}. Reload the page to
+						see the calls of today.
+					</p>
 				) : (
 					<>
 						<Count calls={calls} dailyLimit={dailyLimit} />
