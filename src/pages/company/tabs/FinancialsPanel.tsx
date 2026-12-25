@@ -83,14 +83,14 @@ export function FinancialsPanel(props: TabPanelProps) {
 /**
  * The cards of Financials for loaded `layouts`. The statement switch
  * sits above the cards. Card 2.1 shows the statement as a table whose totals
- * roll up their lines, with the span chips and the "Download all periods (CSV)" button. Card 2.2 charts the rows
- * ticked in the table, over the periods the table shows. The income
- * statement adds the bridge from revenue to net income and the cost
- * structure. The cash flow adds the cash bridge and free cash flow against
- * another measure. The cards share
- * the pinned periods and one lit period: a period header or a bar pins its
- * period, the pointer lights a period in every card, and Escape clears the
- * pin.
+ * roll up their lines, with the span chips and the "Download all periods
+ * (CSV)" button. Card 2.2 charts the rows ticked in the table, over the periods
+ * the table shows. The income statement adds the bridge from revenue to net
+ * income and the cost structure. The cash flow adds the cash bridge and free
+ * cash flow against another measure. The cards share the pinned periods and one
+ * lit period: a period header or a bar pins its period, and the pointer lights a
+ * period in every card. Escape clears the pin, from any control of the
+ * `<section>` around the cards.
  */
 export function FinancialsCards({
 	file,

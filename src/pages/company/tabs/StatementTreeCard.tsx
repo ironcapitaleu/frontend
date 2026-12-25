@@ -86,8 +86,9 @@ function phoneColumns(shows: PhoneShows) {
 /**
  * Card 2.1 of Financials (DESIGN.md §8 "Financials"): the statement as a
  * table whose totals roll up their lines. The toolbar holds the span chips,
- * "Expand all", and "Download all periods (CSV)". From 768 px it is one line. On a phone each switch fills a
- * labelled row, and the two actions sit under the table. The columns run
+ * "Expand all", and "Download all periods (CSV)". From 768 px it is one line.
+ * On a phone each switch fills a labelled row, and the two actions sit under
+ * the table. The columns run
  * from the oldest period to the newest, like the charts, and a TTM column
  * comes last when there is one. The table opens scrolled to the newest
  * period. Each row ends in a trend of the latest periods of the view, whose
@@ -388,7 +389,7 @@ function scrollToNewest(container: HTMLElement): void {
 
 /**
  * The classes of an action button of the toolbar. From 768 px it is an
- * outline button beside the switches. On a phone it is a quiet underlined
+ * outline button beside the span chips. On a phone it is a quiet underlined
  * link under the table, in the text size of the hint below it, with a 44 px
  * tap target. That link is the outline button without its frame, so it keeps
  * the text colour of the toolbar.

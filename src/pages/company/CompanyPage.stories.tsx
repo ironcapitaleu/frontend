@@ -167,8 +167,8 @@ export const SwitchKeepsThePlace: Story = {
 
 /**
  * Play test: the same press in the statement table of Apple's Financials. The
- * table keeps its place. It gets a note at its end, so the cards below it move
- * down by the height of that note.
+ * card keeps its place. The table gets a note at its end, so the cards below it
+ * move down by the height of that note.
  */
 export const SwitchKeepsThePlaceOnFinancials: Story = {
 	parameters: { path: "/companies/AAPL/financials" },
@@ -227,6 +227,24 @@ export const EscapeOnTheSwitchClearsThePin: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple's Financials with FY2025 pinned. Escape on a link outside the tab leaves the pin. */
+export const EscapeOutsideTheTabKeepsThePin: Story = {
+	parameters: { path: "/companies/AAPL/financials" },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement);
+		await userEvent.click(await page.findByRole("button", { name: /^FY2025/ }));
+		page.getByRole("link", { name: "Overview" }).focus();
+
+		const expectedResult = 1;
+
+		await userEvent.keyboard("{Escape}");
+		const result = pinnedHeaders(canvasElement).length;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
