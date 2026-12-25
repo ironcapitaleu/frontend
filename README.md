@@ -206,14 +206,14 @@ logs it
 ([ADR 0081](./docs/adr/0081-the-filed-facts-load-on-a-click.md)).
 
 Last, `fetch.mjs` writes `same_industry` into the file of each active company with a
-ticker: the ticker and the name of up to six companies with the same SIC code and
-currency, the nearest by revenue. A company without a SIC code, or alone in its
-industry, gets none.
+ticker. The field holds the ticker and the name of up to six companies with the same
+SIC code and currency. They are the neighbors by revenue. A company without a SIC
+code, or alone in its industry, gets none.
 
 After `vite build`, `scripts/gold-files/sitemap.mjs` writes `dist/sitemap-companies.xml`. The file
 lists each active company with a ticker, at the address with its first valid ticker. It also lists
-each tab of the company whose HTML shows figures of its own. Filings shows the same text as Overview
-in the HTML, so the sitemap leaves it out. `lastmod` holds the filing date of the newest report of
+each tab of the company whose HTML shows figures of its own. In the HTML, Filings shows the same text as
+Overview without the links of card 1.9, so the sitemap leaves it out. `lastmod` holds the filing date of the newest report of
 the company. The site shows a report only after the next build, so the date can be earlier than the
 change of the page. A `screener.json` of schema
 version 2, such as the fixture, has no filing date, so its addresses carry no `lastmod`.

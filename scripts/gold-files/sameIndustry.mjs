@@ -16,12 +16,14 @@ export const LINK_COUNT = 6;
 /**
  * Writes `same_industry` into the file of each listed company: the ticker and the name of a few
  * companies with the same SIC code. So the page needs no list of all companies. A company without a
- * SIC code, or alone in its industry, gets no `same_industry`.
+ * SIC code, or alone in its industry, gets no `same_industry`. A company whose file fails stays out,
+ * and the log names it, because a missing link must not stop the build.
  *
  * @param {string} dataDir The folder of the gold files, such as `public/data`.
+ * @param {(level: string, event: string, message: string, context: object) => void} log Writes one log event.
  * @returns {Promise<{ companies: number }>} The number of companies with links.
  */
-export async function writeSameIndustry(dataDir) {
+export async function writeSameIndustry(dataDir, log) {
 	const read = async (name) =>
 		JSON.parse(await readFile(join(dataDir, name), "utf8"));
 	const companyPath = (cik) => join("companies", `${cik}.json`);
@@ -33,8 +35,18 @@ export async function writeSameIndustry(dataDir) {
 		await read("companies.json"),
 		screener,
 	)) {
-		const { sic } = (await read(companyPath(cik))).company;
-		if (sic === null) continue;
+		let sic = null;
+		try {
+			sic = (await read(companyPath(cik))).company.sic;
+		} catch (error) {
+			log(
+				"warn",
+				"company_file_unreadable",
+				"A company gets no links to its industry",
+				{ cik, error: error instanceof Error ? error.message : `${error}` },
+			);
+		}
+		if (!sic) continue;
 		const row = rows.get(cik);
 		grouped.push({
 			cik,

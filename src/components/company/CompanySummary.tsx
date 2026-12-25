@@ -232,7 +232,7 @@ function SameIndustry({
 	}
 	return (
 		<section className="flex flex-col gap-3">
-			<h2 className={SECTION_TITLE}>Companies in the Same Industry</h2>
+			<h2 className={SECTION_TITLE}>Companies in the same industry</h2>
 			<ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
 				{companies.map(({ ticker, name }) => (
 					<li key={ticker}>

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { MemoryRouter } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
@@ -72,7 +73,7 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Overview cards 1.1 to 1.8 on the gold company files, in the annual and the
+ * Overview cards 1.1 to 1.9 on the gold company files, in the annual and the
  * quarterly view. Each case shows in both themes at 1280 px and at 390 px.
  */
 const meta: Meta<typeof OverviewPanel> = {
@@ -515,4 +516,31 @@ export const BankAnnualOnPhone: Story = {
 export const BankWithOneMarginOnPhone: Story = {
 	args: { file: bankWithoutPretaxIncome },
 	globals: { ...phone, theme: "light" },
+};
+
+/** Play test: Apple with a company of the same industry. Card 1.9 closes the tab. */
+export const SameIndustry: Story = {
+	args: {
+		file: {
+			...apple,
+			sameIndustry: [{ ticker: "DELL", name: "DELL TECHNOLOGIES INC." }],
+		},
+	},
+	globals: { ...desktop, theme: "light" },
+	decorators: [
+		(Story) => (
+			<MemoryRouter>
+				<Story />
+			</MemoryRouter>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = "1.9 Companies in the Same Industry";
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.at(-1)?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
 };

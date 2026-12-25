@@ -45,7 +45,7 @@ try {
 	});
 	log("info", "same_industry_written", "Wrote the links to the same industry", {
 		target: TARGET_DIR,
-		...(await writeSameIndustry(TARGET_DIR)),
+		...(await writeSameIndustry(TARGET_DIR, log)),
 	});
 } catch (error) {
 	log(

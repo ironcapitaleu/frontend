@@ -50,6 +50,30 @@ export const FewFigures: Story = {
 	globals: { ...desktop, theme: "light" },
 };
 
+/** Play test: Apple with two companies of the same industry. The links to them close the summary. */
+export const SameIndustry: Story = {
+	args: {
+		file: {
+			...parseCompanyFile(goldCompanyFiles.AAPL),
+			sameIndustry: [
+				{ ticker: "DELL", name: "DELL TECHNOLOGIES INC." },
+				{ ticker: "SMCI", name: "SUPER MICRO COMPUTER, INC." },
+			],
+		},
+	},
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "/companies/SMCI";
+
+		const result = within(canvasElement)
+			.getAllByRole("link")
+			.at(-1)
+			?.getAttribute("href");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** The Financials tab of Apple: the main figures of the last five fiscal years. */
 export const Financials: Story = {
 	args: { tab: "financials" },

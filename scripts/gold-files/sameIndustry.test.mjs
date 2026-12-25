@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readFile } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -63,10 +63,16 @@ describe("nearestOfIndustry", () => {
 	);
 });
 
+/** Copies the fixtures to a new folder, where Alphabet and Meta share a SIC code. */
+async function copyFixtures() {
+	const dir = await mkdtemp(join(tmpdir(), "same-industry-test-"));
+	await cp(FIXTURES, dir, { recursive: true });
+	return dir;
+}
+
 describe("writeSameIndustry", () => {
 	it("should write the links of the two companies with one SIC code when it reads the fixtures", async () => {
-		const dir = await mkdtemp(join(tmpdir(), "same-industry-test-"));
-		await cp(FIXTURES, dir, { recursive: true });
+		const dir = await copyFixtures();
 		const readLinks = async (cik) =>
 			JSON.parse(await readFile(join(dir, "companies", `${cik}.json`), "utf8"))
 				.same_industry;
@@ -77,12 +83,28 @@ describe("writeSameIndustry", () => {
 			apple: undefined,
 		};
 
-		const { companies } = await writeSameIndustry(dir);
+		const { companies } = await writeSameIndustry(dir, () => {});
 		const result = {
 			companies,
 			alphabet: await readLinks("0001652044"),
 			apple: await readLinks("0000320193"),
 		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should log the company and write the other links when a company file is missing", async () => {
+		const dir = await copyFixtures();
+		await rm(join(dir, "companies", "0000320193.json"));
+		const logged = [];
+
+		const expectedResult = { companies: 2, logged: ["0000320193"] };
+
+		const { companies } = await writeSameIndustry(
+			dir,
+			(_level, _event, _message, { cik }) => logged.push(cik),
+		);
+		const result = { companies, logged };
 
 		expect(result).toEqual(expectedResult);
 	});
