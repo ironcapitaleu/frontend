@@ -1,11 +1,19 @@
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	onTestFinished,
+	vi,
+} from "vitest";
 
 import { alwaysAuthenticatedAuth } from "../test/fixtures/auth/always-authenticated";
 import { alwaysFailingAuth } from "../test/fixtures/auth/always-failing";
 import { signedInUntilSignOutAuth } from "../test/fixtures/auth/signed-in-until-sign-out";
 import { fakeUser } from "../test/fixtures/auth/user";
-import { act, render, screen, within } from "../test/render";
+import { act, fireEvent, render, screen, within } from "../test/render";
 import Header from "./Header";
 import { Toaster, toast } from "./ui/sonner";
 
@@ -79,6 +87,23 @@ describe("Header", () => {
 		const result = screen
 			.getByRole("button", { name: "Open menu" })
 			.getAttribute("aria-expanded");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave no timer when it goes away right after a press on a menu link", () => {
+		const { unmount } = render(<Header />);
+		vi.useFakeTimers();
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
+		fireEvent.click(screen.getByRole("button", { name: "Open menu" }));
+
+		const expectedResult = 0;
+
+		fireEvent.click(screen.getAllByRole("link", { name: "About" })[1]);
+		unmount();
+		const result = vi.getTimerCount();
 
 		expect(result).toBe(expectedResult);
 	});

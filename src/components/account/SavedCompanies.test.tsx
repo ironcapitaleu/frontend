@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 import { Toaster } from "../ui/sonner";
 import type { SavedItemsGateway } from "../../lib/savedItems/gateway";
@@ -115,6 +115,10 @@ describe("SavedCompanies", () => {
 	});
 
 	describe("toasts", () => {
+		// A pressed toast changes the page once more after 200 ms. If the file ends
+		// before that, the page is gone, and the run fails.
+		afterAll(() => new Promise((resolve) => setTimeout(resolve, 250)));
+
 		/** Shows one saved company. The first `failures` calls of each change fail. */
 		const renderWithToasts = (
 			name: string,

@@ -57,6 +57,8 @@ function Header() {
 		? [...NAV_LINKS, { ...SIGN_IN_LINK, state: signInState(location) }]
 		: NAV_LINKS;
 	const header = useRef<HTMLElement>(null);
+	/** Closes the menu soon after a press on one of its links. */
+	const closeTimer = useRef<number>(undefined);
 
 	useEffect(() => {
 		const mediaQuery = window.matchMedia("(min-width: 768px)");
@@ -93,6 +95,7 @@ function Header() {
 		return () => {
 			window.removeEventListener("pointerdown", noteThemeMenu, true);
 			document.removeEventListener("click", closeOnTapOutside);
+			window.clearTimeout(closeTimer.current);
 		};
 	}, [isMenuOpen]);
 
@@ -102,7 +105,9 @@ function Header() {
 		const isTraveling = isTravel(pathname, to) && canTravelNow();
 		setClosesAtOnce(isTraveling);
 		if (isTraveling) setIsMenuOpen(false);
-		else setTimeout(() => setIsMenuOpen(false), 300);
+		else {
+			closeTimer.current = window.setTimeout(() => setIsMenuOpen(false), 300);
+		}
 	};
 
 	const signOutFromMenu = () => {
