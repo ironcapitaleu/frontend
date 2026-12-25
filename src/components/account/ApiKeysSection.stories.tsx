@@ -23,7 +23,7 @@ const activeKeys: ApiKey[] = [
 		lastUsedAt: null,
 	},
 ];
-const fullAccount = Array.from({ length: 10 }, (_, index) => ({
+const fullAccount = Array.from({ length: 7 }, (_, index) => ({
 	...fakeActiveKey,
 	id: `key-${index}`,
 	name: `Server ${index + 1}`,
@@ -137,7 +137,7 @@ export const NoActiveKey: Story = {
 /** An account with no key. */
 export const Empty: Story = { args: { gateway: inMemoryApiKeys([]) } };
 
-/** Ten active keys, where the backend allows ten. */
+/** The account holds as many active keys as the backend allows. */
 export const LimitReached: Story = {
 	args: { gateway: inMemoryApiKeys(fullAccount, fullAccount.length) },
 };
