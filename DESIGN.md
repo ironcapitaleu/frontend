@@ -197,8 +197,9 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   About page and belongs on hero statements and section headings across About,
   Privacy, Sitemap, Contact, and Login. An example is the statement at the top of
   `AboutPage.tsx`: a `Heading` with the variant `hero` (`font-classic text-5xl
-  font-medium`), at `text-60` from 768 px. The sentence under it, and the
-  sentence that opens a section of the About page, are in `font-classic` too.
+  font-medium`), at `text-60` from 768 px. The sentence under it, and a
+  statement that opens a section of the About page, are in `font-classic` too.
+  A plain fact that opens a section, as in "What is still missing", is not.
   The facts and the running text of the page are in `font-sans-serif`, with a
   straight left edge and an open right one, because its short paragraphs leave
   wide gaps when justified.

@@ -40,8 +40,8 @@ const STEPS = [
 		text: "Companies listed in the United States report their accounts to the SEC, the market regulator. The reports are public.",
 	},
 	{
-		title: "We keep the values as filed",
-		text: "Companies use different names for the same account. We place each account under one common name, so that one company compares with another.",
+		title: "We read the values as filed",
+		text: "Companies use different names for the same item. We place each item under one common name, so that you can compare companies.",
 	},
 	{
 		title: "We calculate with a fixed formula",
@@ -72,7 +72,7 @@ const MISSING = [
 	"Only free cash flow opens its own source so far. For the other figures, the Filings tab of each company lists its reports.",
 	"Some companies have gaps in their figures.",
 	"Share prices are not included, and so there is no P/E ratio.",
-	"The companies are those that report to the SEC.",
+	"Only companies that report to the SEC are included.",
 ] as const;
 
 /** The About page: what Arkadic gives, how a figure comes from a report, and what is missing. */
@@ -141,7 +141,7 @@ function Statement() {
 			</Heading>
 			<Text className="max-w-[30em] text-center text-xl leading-normal text-balance md:text-2xl md:leading-normal">
 				Arkadic presents the financial record of public companies, drawn from
-				their own filings. The judgement is yours.
+				their own filings. The judgment is yours.
 			</Text>
 		</div>
 	);
@@ -289,7 +289,7 @@ function Missing() {
 
 	return (
 		<>
-			<Copy>Arkadic is in alpha, and its coverage is not complete.</Copy>
+			<Copy>Arkadic is in alpha, and it is not complete.</Copy>
 			<ul className="m-0 list-none p-0">
 				{MISSING.map((item) => (
 					<li
