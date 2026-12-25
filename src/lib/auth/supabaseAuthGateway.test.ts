@@ -20,6 +20,7 @@ const auth = vi.hoisted(() => ({
 	signInWithOAuth: vi.fn(),
 	signInWithOtp: vi.fn(),
 	signOut: vi.fn(),
+	updateUser: vi.fn(),
 	verifyOtp: vi.fn(),
 }));
 
@@ -309,6 +310,95 @@ describe("supabaseAuthGateway", () => {
 			});
 
 			const result = (await supabaseAuthGateway().signOutEverywhere()).error;
+
+			expect(result).toBeInstanceOf(FailedAuthRequest);
+		});
+	});
+
+	describe("sendEmailChangeCode", () => {
+		it("should ask Supabase for the new email when sending a code", async () => {
+			auth.updateUser.mockResolvedValue({ error: null });
+			const newEmail = Email.parse("new@example.com");
+
+			const expectedArgs = { email: "new@example.com" };
+
+			await supabaseAuthGateway().sendEmailChangeCode(newEmail);
+
+			expect(auth.updateUser).toHaveBeenCalledWith(expectedArgs);
+		});
+
+		it("should report a failure when another account has the email", async () => {
+			auth.updateUser.mockResolvedValue({
+				error: new AuthError(
+					"A user with this email address has already been registered",
+					422,
+					"email_exists",
+				),
+			});
+			const newEmail = Email.parse("new@example.com");
+
+			const result = (await supabaseAuthGateway().sendEmailChangeCode(newEmail))
+				.error;
+
+			expect(result).toBeInstanceOf(FailedAuthRequest);
+		});
+	});
+
+	describe("confirmEmailChange", () => {
+		it("should forward the new email and the code with the email change type when confirming", async () => {
+			auth.verifyOtp.mockResolvedValue({ data: { user: {} }, error: null });
+			const newEmail = Email.parse("new@example.com");
+
+			const expectedArgs = {
+				email: "new@example.com",
+				token: "123456",
+				type: "email_change",
+			};
+
+			await supabaseAuthGateway().confirmEmailChange(newEmail, "123456");
+
+			expect(auth.verifyOtp).toHaveBeenCalledWith(expectedArgs);
+		});
+
+		it("should report no error when Supabase returns the changed user", async () => {
+			auth.verifyOtp.mockResolvedValue({ data: { user: {} }, error: null });
+			const newEmail = Email.parse("new@example.com");
+
+			const expectedResult = { error: null };
+
+			const result = await supabaseAuthGateway().confirmEmailChange(
+				newEmail,
+				"123456",
+			);
+
+			expect(result).toEqual(expectedResult);
+		});
+
+		it("should map the vendor error to InvalidSignInCode when the code is rejected", async () => {
+			auth.verifyOtp.mockResolvedValue({
+				data: { user: null },
+				error: new AuthError(
+					"Token has expired or is invalid",
+					403,
+					"otp_expired",
+				),
+			});
+			const newEmail = Email.parse("new@example.com");
+
+			const result = (
+				await supabaseAuthGateway().confirmEmailChange(newEmail, "000000")
+			).error;
+
+			expect(result).toBeInstanceOf(InvalidSignInCode);
+		});
+
+		it("should report a failure when the old address must confirm too", async () => {
+			auth.verifyOtp.mockResolvedValue({ data: { user: null }, error: null });
+			const newEmail = Email.parse("new@example.com");
+
+			const result = (
+				await supabaseAuthGateway().confirmEmailChange(newEmail, "123456")
+			).error;
 
 			expect(result).toBeInstanceOf(FailedAuthRequest);
 		});

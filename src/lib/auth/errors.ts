@@ -27,7 +27,7 @@ export abstract class AuthFailure extends Error {
 	}
 }
 
-/** The sign-in code or link is wrong, used, or expired. */
+/** The code or link of a sign-in mail, or the code of an email change, is wrong, used, or expired. */
 export class InvalidSignInCode extends AuthFailure {
 	constructor(reason?: string) {
 		super(

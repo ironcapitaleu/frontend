@@ -1,4 +1,4 @@
-import { InvalidSignInCode } from "../../../lib/auth/errors";
+import { FailedAuthRequest, InvalidSignInCode } from "../../../lib/auth/errors";
 import type { AuthGateway } from "../../../lib/auth/gateway";
 
 /**
@@ -20,5 +20,11 @@ export function alwaysUnauthenticatedAuth(): AuthGateway {
 		signInWithProvider: async () => ({ error: null }),
 		signOut: async () => ({ error: null }),
 		signOutEverywhere: async () => ({ error: null }),
+		sendEmailChangeCode: async () => ({
+			error: new FailedAuthRequest("Auth session missing!"),
+		}),
+		confirmEmailChange: async () => ({
+			error: new InvalidSignInCode("Token has expired or is invalid"),
+		}),
 	};
 }
