@@ -65,6 +65,7 @@ export interface BridgeCardProps {
  * `chart-3` when it takes from it. A total is a
  * `muted-foreground` bar from zero, and free cash flow an ink (`primary`) one. A
  * derived quarter draws hatched bars and a line under the bridge says why.
+ * Another line says when the card computes a total that the file lacks.
  * The select in the header picks the period. The row under the pointer
  * goes to `onLightRow`, so the table can light it.
  */
@@ -123,6 +124,9 @@ export function BridgeCard({
 						labelledBy={titleId}
 						onLightRow={onLightRow}
 					/>
+				)}
+				{bridge?.note !== undefined && (
+					<p className="text-sm text-muted-foreground">{bridge.note}</p>
 				)}
 				{bridge?.derived === true && (
 					<p className="text-sm text-muted-foreground">

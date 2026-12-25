@@ -50,6 +50,8 @@ export interface CompanyProfile {
 	readonly cik: string;
 	/** The name in the form of `readableName`, such as `APPLOVIN CORP` for the filed `AppLovin Corp`. */
 	readonly name: string;
+	/** The name in the form of `untaggedName`, such as `AppLovin Corp`. */
+	readonly filedName: string;
 	/** The tickers of the company, the main ticker first. */
 	readonly tickers: readonly string[];
 	/** The currency of every amount, such as `USD`. */
@@ -325,4 +327,6 @@ export type LeftOutReason =
 	/** It covers only a part of the operating cash flow. */
 	| "part_of_operating_cash_flow"
 	/** It also covers investing and financing cash flows. */
-	| "covers_other_flows";
+	| "covers_other_flows"
+	/** Another element counts for the line. */
+	| "other_element_counts";

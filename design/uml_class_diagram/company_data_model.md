@@ -155,7 +155,7 @@ STA-224 writes the errors in `src/lib/company/errors.ts`, on the model of
 `CompanySource` is a second port. `load` returns the sections of
 `CompanyFile`
 ([ADR 0005](../../docs/adr/0005-company-page-on-the-company-file.md)).
-The `CompanyListSource` port has `list`, which returns one `CompanyListing`
+The `CompanyListSource` port has `list`, which returns one `FiledListing`
 per company of `companies.json`, for the home search and the Side by Side
 page. The `StatementLayoutSource` port has `layouts`, which returns the rows of
 the three statements for each industry template, from `layouts.json`. The
@@ -171,7 +171,7 @@ classDiagram
     }
     class CompanyListSource {
         <<interface>>
-        +list() Promise~CompanyListing[]~
+        +list() Promise~FiledListing[]~
     }
     class StatementLayoutSource {
         <<interface>>
@@ -185,6 +185,9 @@ classDiagram
         +cik: string
         +name: string
         +tickers: string[]
+    }
+    class FiledListing {
+        +filedName: string
     }
     class fileCompanySource {
         <<adapter>>
@@ -211,7 +214,8 @@ classDiagram
     StatementLayoutSource <|.. fileCompanySource
     ValueOriginSource <|.. fileCompanySource
     CompanySource ..> Ticker : takes
-    CompanyListSource ..> CompanyListing : lists
+    CompanyListing <|-- FiledListing
+    CompanyListSource ..> FiledListing : lists
     CompanySource ..> MissingCompany : rejects with
     CompanySource ..> FailedCompanyRequest : rejects with
     CompanySource ..> InvalidCompanyList : rejects with

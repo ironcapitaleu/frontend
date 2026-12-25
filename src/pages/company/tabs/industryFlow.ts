@@ -3,6 +3,7 @@ import { seriesColor } from "../../../components/company/periodChart";
 import type {
 	CompanyFile,
 	FiscalPeriod,
+	IndustryTemplate,
 } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
 import { toChartPeriod } from "./chartSeries";
@@ -18,6 +19,7 @@ import {
 	partLinks,
 	UNASSIGNED_NAME,
 } from "./flowLinks";
+import type { LineReader } from "./incomeCards";
 import type { SegmentFlowCard } from "./segmentFlow";
 
 /** A line of the income statement that joins the revenue or leaves it. */
@@ -122,7 +124,12 @@ export function revenueSourcesCard(
 
 /** Whether card 3.5 can show the revenue sources of the company, because its template is a bank or an insurer. */
 export function hasRevenueSources({ company }: CompanyFile): boolean {
-	return company.template === "bank" || company.template === "insurer";
+	return isBankOrInsurer(company.template);
+}
+
+/** Whether `template` is that of a bank or an insurer. Their layouts hold no operating income, so cards 2.3, 2.4, and 3.5 draw their statements by other rules. */
+export function isBankOrInsurer(template: Nullable<IndustryTemplate>): boolean {
+	return template === "bank" || template === "insurer";
 }
 
 /**
@@ -369,27 +376,48 @@ export function industryTotalOf(
 	};
 }
 
-type Amount = (concept: string) => Nullable<number>;
 type Statement = Pick<
 	IndustryTotal,
 	"name" | "sources" | "interestExpense" | "costs" | "computesNetInterest"
 >;
 
-function bankLines(amount: Amount, revenue: number): Statement {
+/**
+ * Whether a bank reports a revenue before the interest expense: its revenue is
+ * the interest income plus the noninterest income, and not the net interest
+ * income plus the noninterest income. The interest expense is then a cost.
+ */
+export function isRevenueBeforeInterest(amount: LineReader): boolean {
+	const revenue = amount("Revenue");
+	const earned = amount("OperatingInterestIncome");
+	const paid = amount("OperatingInterestExpense");
+	if (revenue === null || earned === null || paid === null || paid <= 0) {
+		return false;
+	}
+	const net = amount("NetInterestIncome") ?? earned - paid;
+	const other = amount("NoninterestIncome") ?? 0;
+	return (
+		!isNear(revenue, net + other, revenue) &&
+		isNear(revenue, earned + other, revenue)
+	);
+}
+
+/** Whether two amounts are equal but for rounding, relative to the revenue. */
+function isNear(one: number, two: number, revenue: number): boolean {
+	return Math.abs(one - two) <= Math.abs(revenue) * MAX_ROUNDING_SHARE;
+}
+
+function bankLines(amount: LineReader, revenue: number): Statement {
 	const earned = amount("OperatingInterestIncome");
 	const paid = amount("OperatingInterestExpense");
 	const hasInterest = earned !== null && paid !== null && paid > 0;
 	const filedNet = amount("NetInterestIncome");
 	const net = filedNet ?? (hasInterest ? earned - paid : null);
-	const other = amount("NoninterestIncome") ?? 0;
-	const isNear = (one: number, two: number) =>
-		Math.abs(one - two) <= revenue * MAX_ROUNDING_SHARE;
-	const isBeforeInterest =
-		hasInterest &&
-		!isNear(revenue, (net ?? 0) + other) &&
-		isNear(revenue, earned + other);
+	const isBeforeInterest = isRevenueBeforeInterest(amount);
 	const splits =
-		hasInterest && net !== null && net > 0 && isNear(earned - paid, net);
+		hasInterest &&
+		net !== null &&
+		net > 0 &&
+		isNear(earned - paid, net, revenue);
 	return {
 		name: isBeforeInterest ? "Total revenue" : "Net revenue",
 		sources: held([
@@ -438,7 +466,7 @@ function bankLines(amount: Amount, revenue: number): Statement {
 	};
 }
 
-function insurerLines(amount: Amount): Statement {
+function insurerLines(amount: LineReader): Statement {
 	return {
 		name: "Total revenue",
 		sources: held([

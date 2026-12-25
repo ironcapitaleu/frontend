@@ -461,6 +461,54 @@ export function firstRowsStory(
 	};
 }
 
+/** A story of the income statement of `file` at 1280 px. Its play test checks the rows of the bridge in card 2.3. */
+export function bridgeRowsStory(
+	file: CompanyFile,
+	expectedResult: readonly string[],
+): Story {
+	return {
+		args: { file },
+		globals: { ...WIDTHS.desktop, theme: "light" },
+		play: async ({ canvasElement }) => {
+			const bridge = within(canvasElement).getByRole("table", {
+				name: "2.3 Revenue to Net Income",
+			});
+
+			const result = within(bridge)
+				.getAllByRole("rowheader")
+				.map((row) => row.textContent);
+
+			await expect(result).toEqual(expectedResult);
+		},
+	};
+}
+
+/** A story of the income statement of `file` at 1280 px. Its play test checks the caption and the legend of card 2.4. */
+export function costStructureStory(
+	file: CompanyFile,
+	expectedResult: { readonly caption: string; readonly legend: string[] },
+): Story {
+	return {
+		args: { file },
+		globals: { ...WIDTHS.desktop, theme: "light" },
+		play: async ({ canvasElement }) => {
+			const card = within(canvasElement).getByRole("region", {
+				name: "2.4 Cost Structure",
+			});
+
+			const result = {
+				caption: card.querySelector('[data-slot="card-description"]')
+					?.textContent,
+				legend: within(card)
+					.queryAllByRole("listitem")
+					.map((item) => item.textContent),
+			};
+
+			await expect(result).toEqual(expectedResult);
+		},
+	};
+}
+
 /** The pressed period headers of card 2.1. */
 export function pinnedHeaders(root: HTMLElement): string[] {
 	return Array.from(

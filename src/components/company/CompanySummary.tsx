@@ -41,13 +41,16 @@ const TABLE = [
  *
  * A visitor with JavaScript never sees it. A script in `index.html` puts the class `js` on the
  * document before the first paint, and the class hides the summary. The app then shows the same
- * facts. The component uses no hook and no context, because the function renders it once to text.
+ * facts, with the name of the company in capitals. The component uses no hook and no context, because
+ * the function renders it once to text.
  */
 function CompanySummary({ file, tab }: { file: CompanyFile; tab: TabKey }) {
 	const tables = tabFiguresOf(file, tab);
 	return (
 		<main className="[.js_&]:hidden w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">
-			<CompanyMasthead company={file.company} />
+			<CompanyMasthead
+				company={{ ...file.company, name: file.company.filedName }}
+			/>
 			<TabLinks company={file.company} current={tab} />
 			{tables.length === 0 && <Overview file={file} />}
 			{tables.map((figures) => (

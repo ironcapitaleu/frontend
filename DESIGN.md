@@ -837,7 +837,8 @@ generates each new piece with its full file set.
   readers of `companies.json`, of a company file, and of `screener.json` write
   the filed name in capitals and drop its state tag, such as ` /DE/`, so the
   search, the masthead, the chips, and the screener show one name, such as
-  `JPMORGAN CHASE & CO` ([ADR 0034](./docs/adr/0034-company-names-in-capitals.md)).
+  `JPMORGAN CHASE & CO` ([ADR 0034](./docs/adr/0034-company-names-in-capitals.md)). The title of the
+  document and the text for search engines keep the case of the filed name, such as `Apple Inc.`.
 - **Company search.** The home search, the search of the screener, and the search of Side by Side
   share one listbox. The screener adds a last entry (§7 "Search"). The matches sit in two groups under small `muted-foreground`
   labels: "Identifiers" (a ticker or the CIK) and then "Names". A hairline
@@ -1164,6 +1165,8 @@ header, a link, or the Back button.
 - **The footer steps aside for a long page.** It fades out as the page arrives, and fades in on the
   way back. On a page that fits the window, it stays and moves to its place. A page that still loads
   counts by the height of its loading state, so its footer leaves the window when the data shows.
+  Without a travel, the loading state of a company page is as tall as the window. So the footer waits
+  below and does not jump when the data shows. Each loaded company page is at least that tall.
 - **The page the visitor left keeps its address** until the travel ends, so it neither changes nor
   redirects on the way.
 - **On a phone, the menu closes first.** A press on a link in the menu closes it at once, without
@@ -1226,8 +1229,8 @@ These parts stay off the page until their data exists.
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.8.
-> Financials draws cards 2.1 to 2.4 for each statement. Segments draws cards
-> 3.1 to 3.5. Capital structure draws cards 5.1 to 5.6. Filings draws card
+> Financials draws up to four cards, 2.1 to 2.4, for each statement. Segments
+> draws cards 3.1 to 3.5. Capital structure draws cards 5.1 to 5.6. Filings draws card
 > 6.1. Each other tab shows an empty panel until the build ticket of the tab
 > in the "Company page" milestone of the MVP Integration epic draws its cards.
 
@@ -1340,7 +1343,8 @@ Overview address and the address of each tab with figures of its own to
 `sitemap-companies.xml`.
 
 The title of the document names the company, its first ticker, and the content
-of the tab. It names only what the company reports, so "Region" stands in the
+of the tab. The name keeps the case of the filing, such as `Apple Inc.`, while the
+masthead of the app shows capitals. The title names only what the company reports, so "Region" stands in the
 title of Segments only if the company reports its revenue by region. Without the
 company file, or without a figure for the tab, it names the tab in general words.
 `src/lib/head/tabTexts.ts` holds these rules. A company without a ticker shows its
@@ -1569,7 +1573,8 @@ neither margin has one. The caption names a margin that stands alone, such as
 ### Financials
 
 The statement switch (Income statement, Balance sheet, Cash flow) sits above
-the cards. Each statement shows four cards.
+the cards. Each statement shows four cards. If no cost has a share of revenue,
+the income statement shows three.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
@@ -1743,10 +1748,42 @@ file lacks both tax and pretax income. It takes a row only when the
 rest is not zero. It lights the row "Other items after tax" of card 2.1. Gross profit and cost of revenue each fill in from the
 other. A line that the file lacks takes no row.
 Without revenue or net income, the card says that the file lacks a line of the
-bridge. Card 2.4, "Cost Structure", draws cost of revenue, R&D, and SG&A and
+bridge.
+
+For a bank and an insurer, card 2.3 follows the income statement of the layout
+([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md), Amendment
+4). Each line takes its label from the layout. It runs from `Revenue`, minus
+each cost between the revenue and the income before tax, to `PretaxIncome`,
+minus `IncomeTaxExpense`, to `NetIncome`. It never shows a cost of revenue or a
+gross profit. If a cost has no value, its parts stand in for it, such as the
+benefits and claims of an insurer. If the revenue of a bank holds the interest
+income, the interest expense is a cost, as on card 3.5, and the revenue reads
+"Total revenue". One row before `PretaxIncome` holds what the costs leave open:
+"Other income" above zero, "Other expenses" below zero, or "Costs and expenses"
+when the file has no cost. If the file lacks the income before tax, the bridge
+adds the income tax to the net income, and a line under the bridge says so. If
+it lacks the income tax, the row after tax reads "Income tax and other items".
+If it lacks both, that row reads "Costs, income tax and other items".
+
+Card 2.4, "Cost Structure", draws cost of revenue, R&D, and SG&A and
 other as a share of revenue, as lines over the periods of the window. A share
 is missing where revenue is not above zero. A cost with no share in the window
-takes no line.
+takes no line. If one line remains, the caption names it. If none remains, the
+page leaves out card 2.4, and card 2.3 takes the full width.
+
+For a bank and an insurer, card 2.4 draws the costs of the layout that card 2.3
+subtracts (ADR 0056, Amendment 5). The parts of a cost take its place, such as
+the salaries and the occupancy of a bank, and one more line holds the rest of
+the cost. A part takes a line if more than half of the periods with the cost or
+a part hold it. A part of fewer periods stays in the rest. If the file holds no
+total, there is no rest, so each part takes a line. If no part takes a line, the
+cost itself does. The window of a desktop decides this, so a phone draws the
+same lines. A drawn part without a value in the periods of a phone takes no line
+there, and the rest holds what the other parts leave. If no drawn part has a
+value there, the cost itself takes the line. The rest differs from the rest of
+card 2.1 in two cases. In a period that lacks a part with a line, card 2.4 shows
+no rest, and card 2.1 counts the part as zero. In a period with a part of too
+few periods, card 2.1 shows that part in its own row, so its rest is smaller.
 
 **The cash bridge.** Card 2.3 runs from net income to the net change in cash
 for one period: the newest pinned period that its select lists, or else the
