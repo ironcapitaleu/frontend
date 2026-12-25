@@ -36,7 +36,7 @@ export interface FieldFormProps {
 	error: string | null;
 	/** Whether the error comes from the text of the field. The field is then marked. */
 	invalid: boolean;
-	/** Gets the text of the field, unchecked and with the spaces around it. */
+	/** Gets the value of the field. The form does not check or trim it. */
 	onSubmit: (text: string) => void;
 }
 
