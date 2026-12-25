@@ -617,7 +617,7 @@ describe("overviewCards card 1.8", () => {
 
 	it("should name the years without goodwill or intangible assets when the file leaves them out", () => {
 		const expectedResult =
-			"Tangible equity is the equity less goodwill and intangible assets. The company file has no goodwill for FY2018 to FY2026, and no intangible assets for FY2018 to FY2024. The return counts a missing value as zero.";
+			"Tangible equity is the equity less goodwill and intangible assets. The company file has no goodwill for FY2018 to FY2026, and no intangible assets for FY2018 to FY2024. The return on tangible equity counts a missing value as zero.";
 
 		const result = cardOf(apple, "annual", "1.8").note;
 
@@ -636,7 +636,7 @@ describe("overviewCards card 1.8", () => {
 		);
 
 		const expectedResult =
-			"Tangible equity is the equity less goodwill and intangible assets. The company file has no goodwill for FY2022 and FY2024. The return counts a missing value as zero.";
+			"Tangible equity is the equity less goodwill and intangible assets. The company file has no goodwill for FY2022 and FY2024. The return on tangible equity counts a missing value as zero.";
 
 		const result = cardOf(file, "annual", "1.8").note;
 
