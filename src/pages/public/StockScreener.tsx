@@ -396,13 +396,13 @@ function ScreenerResults({
 				{noneActive ? null : (
 					<div className="flex min-h-11 items-center gap-x-3 md:gap-x-5 md:min-h-[36px] md:pointer-coarse:min-h-11">
 						{rows === null ? null : (
-							// A fixed height, so the line does not grow when the mono font
+							// A fixed height, so the line does not grow when the web font
 							// or "Clear all filters" arrives.
 							<p
 								aria-live="polite"
 								className="h-8 text-left leading-8 whitespace-nowrap pointer-coarse:h-11 pointer-coarse:leading-11 max-[389px]:flex max-[389px]:items-center max-[389px]:gap-2"
 							>
-								<span className="font-monospace text-[1.667rem] leading-none font-medium tracking-tight md:text-[2rem]">
+								<span className="font-sans-serif text-[1.667rem] leading-none font-medium tracking-tight tabular-nums md:text-[2rem]">
 									{results.length.toLocaleString("en-US")}
 								</span>{" "}
 								{/* Beside "Filters", the narrowest phones have room for two short lines. */}

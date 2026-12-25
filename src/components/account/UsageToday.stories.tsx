@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router";
 import { expect, within } from "storybook/test";
 
 import type { ApiUsage } from "@/lib/usage/gateway";
+import { commaToDigitWidth } from "../../test/commaWidth";
 import { fakeUsage } from "../../test/fixtures/usage/usage";
 import { UsageToday } from "./UsageToday";
 
@@ -54,6 +55,20 @@ export const OneCall: Story = {
 		const result = mark?.getBoundingClientRect().width;
 
 		await expect(result).toBeGreaterThanOrEqual(expectedResult);
+	},
+};
+
+/** The comma of a long count is narrower than a digit, so it does not split the number. */
+export const ManyCallsWithANarrowComma: Story = {
+	args: { usage: { ...withCallsToday(1_234), dailyLimit: 5_000 } },
+	play: async ({ canvasElement }) => {
+		await document.fonts.ready;
+
+		const expectedResult = 0.5;
+
+		const result = commaToDigitWidth(within(canvasElement).getByText("1,234"));
+
+		await expect(result).toBeLessThan(expectedResult);
 	},
 };
 
