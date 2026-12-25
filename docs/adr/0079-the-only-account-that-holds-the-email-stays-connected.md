@@ -55,10 +55,9 @@ Read on 2026-12-25 in the source of the Supabase server.
 
 ## Open Questions
 
-- Does the hosted project replace the email as the source says? To answer this before a page uses
-  the port, remove the only identity that holds the email of a test user, with a direct call to
-  Supabase. The user needs a second identity with another email. If the email stays, the decision
-  is open again.
+- Does the hosted project replace the email as the source says? Test this before a page uses the
+  port. Give a test user two identities with different emails. Then remove the one that holds the
+  email of the user, with a direct call to Supabase. If the email stays, the decision is open again.
 
 ## Sources
 
