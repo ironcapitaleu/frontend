@@ -11,3 +11,9 @@ https://:project.pages.dev/*
 
 https://:version.:project.pages.dev/*
   X-Robots-Tag: noindex
+
+# Cloudflare Pages lets every website load every file. This rule takes that away for the data, so a
+# browser gives the files only to pages of the same host. It does not stop a program that is no
+# browser.
+/data/*
+  ! Access-Control-Allow-Origin

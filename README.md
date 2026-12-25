@@ -141,7 +141,9 @@ This application is configured for Cloudflare Pages deployment:
 - `public/_headers` sends `X-Robots-Tag: noindex` on `arkadic.dev` and on every
   `pages.dev` host. The header asks search engines to list only `arkadic.com`
   ([Headers](https://developers.cloudflare.com/pages/configuration/headers/),
-  accessed 2026-12-24).
+  accessed 2026-12-25).
+  The file also removes `Access-Control-Allow-Origin` from the files under `/data/`, so a browser
+  refuses them to other websites. A program that is no browser can still load them.
 
 ### Search Engines and AI Tools
 

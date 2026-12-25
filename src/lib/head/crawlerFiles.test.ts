@@ -35,7 +35,19 @@ describe("_headers", () => {
 			"https://:version.:project.pages.dev/*": noindex,
 		};
 
-		const result = headerRules();
+		const result = Object.fromEntries(
+			Object.entries(headerRules()).filter(([, lines]) =>
+				lines.some((line) => line.startsWith("X-Robots-Tag")),
+			),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should take the data files away from other websites when a browser asks for them", () => {
+		const expectedResult = ["! Access-Control-Allow-Origin"];
+
+		const result = headerRules()["/data/*"];
 
 		expect(result).toEqual(expectedResult);
 	});
