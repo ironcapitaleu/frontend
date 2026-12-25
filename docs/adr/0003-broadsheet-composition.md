@@ -149,6 +149,23 @@ Every other selection control keeps the ink of Amendment 2.
 - The color of a picked button matches the icon of the mark in the panel.
 - A tint is a weaker sign than ink. The border and `aria-pressed` carry the state too.
 
+## Amendment 5: The Alpha Tag Is a Pill
+
+Date: 2026-12-25. Decided by the owner, in the chat
+([ironcapitaleu/frontend#PRNO](https://github.com/ironcapitaleu/frontend/pull/PRNO), accessed
+2026-12-25).
+
+**Context.** The header shows the tag "Alpha" beside the brand mark. The first design gave it a
+small radius. The owner found it a bit too edgy and asked for more of a radius.
+
+**Decision.** The tag is a pill: a 1 px outline with `rounded-full`. The rule on pills holds for
+every other tag, badge, and control.
+
+**Consequences.**
+
+- The shape sets the tag apart from the buttons and the badges of the pages.
+- The tag leaves the header when the product leaves alpha, and this amendment then has no subject.
+
 ## Options Considered
 
 Drawn on 2026-12-04 on the design canvas

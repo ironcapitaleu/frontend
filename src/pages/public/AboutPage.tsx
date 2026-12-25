@@ -5,6 +5,7 @@ import { Link } from "react-router";
 import { Heading } from "@/components/ui/heading";
 import { Text, TextLink } from "@/components/ui/text";
 import { useSendFeedback } from "@/contexts/SendFeedbackContext";
+import { useScrollToHash } from "@/hooks/useScrollToHash";
 
 /**
  * A real figure and the two filed values behind it, in billion USD. The owner chose Apple for this
@@ -75,6 +76,8 @@ const MISSING = [
 
 /** The About page: what Arkadic gives, how a figure comes from a report, and what is missing. */
 function AboutPage() {
+	useScrollToHash();
+
 	return (
 		<div className="mx-auto w-full max-w-6xl px-4">
 			<Statement />
