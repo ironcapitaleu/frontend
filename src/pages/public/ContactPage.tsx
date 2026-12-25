@@ -309,7 +309,7 @@ function ContactForm({
 						<div className="flex flex-col gap-1">
 							<label
 								htmlFor="privacyConsent"
-								className="text-sm text-muted-foreground cursor-pointer leading-snug group-data-[disabled]:cursor-not-allowed group-data-[disabled]:opacity-50"
+								className="text-sm text-muted-foreground cursor-pointer leading-snug group-data-[disabled]:cursor-not-allowed"
 							>
 								I have read and accept the{" "}
 								<TextLink render={<Link to="/privacy" />}>
