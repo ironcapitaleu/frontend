@@ -96,8 +96,8 @@ in `{{ .Email }}`, and the setting that turns the notice on. `stubSendMessage` i
 [`src/pages/public/ContactPage.tsx` at `9e8958d`](https://github.com/ironcapitaleu/frontend/blob/9e8958d8a194e884176aab4af8ad0e47fcc04ca9/src/pages/public/ContactPage.tsx),
 accessed 2026-12-25: the contact form waits and sends nothing.
 ([Supabase Auth, `templatemailer.go`](https://github.com/supabase/auth/blob/513f51435e080d9c41b2844ff1ed007a2b198192/internal/mailer/templatemailer/templatemailer.go),
-accessed 2026-12-25): `EmailChangeMail` also sends the change email to the current address if the
-secure change is on.
+accessed 2026-12-25): `EmailChangeMail` also sends the change email to the current address if
+`double_confirm_changes` is on.
 
 ## Options Considered
 
