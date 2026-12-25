@@ -32,7 +32,19 @@ describe("inMemorySavedItems", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should replace the name and the settings only when a save repeats an ID", async () => {
+	it("should hold the settings when a new screen is saved", async () => {
+		const gateway = inMemorySavedItems();
+		const saved = screen("1", "Profitable");
+
+		const expectedResult = saved.settings;
+
+		await gateway.saveScreen(saved);
+		const result = (await gateway.listScreens())[0].settings;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should replace only the name and the settings when a save repeats an ID", async () => {
 		const savedAt = new Date("2026-12-01T12:00:00Z");
 		const newest = {
 			id: "2",

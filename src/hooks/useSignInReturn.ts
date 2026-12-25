@@ -14,8 +14,11 @@ import {
 } from "../lib/savedItems/pendingSave";
 
 /**
- * The page to return to after a sign-in. The hook reads the stored values once,
- * when the component mounts.
+ * The page to return to after a sign-in, and the company to save there. The hook
+ * reads the stored values once, when the component mounts.
+ *
+ * `returnPath` and `saving` are each `null` if there is none. A stored company can
+ * outlive its path, so `saving` can be set while `returnPath` is `null`.
  *
  * The link to the sign-in page names the path in the router state, and the company
  * that the visitor asked to save. A provider and the link of the mail open the app
@@ -39,6 +42,7 @@ export function useSignInReturn() {
 
 	return {
 		returnPath,
+		saving,
 		keep: () => {
 			storeReturnPath(localStorageOrNull(), returnPath, Date.now());
 			storePendingSave(localStorageOrNull(), saving, Date.now());
