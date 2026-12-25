@@ -14,7 +14,7 @@ const meta: Meta<typeof CompanySummary> = {
 	title: "Company/CompanySummary",
 	component: CompanySummary,
 	tags: ["autodocs"],
-	args: { file: parseCompanyFile(goldCompanyFiles.AAPL) },
+	args: { file: parseCompanyFile(goldCompanyFiles.AAPL), tab: "overview" },
 };
 
 export default meta;
@@ -47,6 +47,33 @@ export const Phone: Story = {
 export const FewFigures: Story = {
 	args: { file: parseCompanyFile(minimalCompanyFile()) },
 	globals: { ...desktop, theme: "light" },
+};
+
+/** The Financials tab of Apple: the main figures of the last five fiscal years. */
+export const Financials: Story = {
+	args: { tab: "financials" },
+	globals: { ...desktop, theme: "light" },
+};
+
+/** The Segments tab of Apple, in the dark theme. */
+export const Segments: Story = {
+	args: { tab: "segments" },
+	globals: { ...desktop, theme: "dark" },
+};
+
+/** The Financials tab on a phone. The table scrolls, and the page keeps its width. */
+export const FinancialsOnPhone: Story = {
+	args: { tab: "financials" },
+	globals: { ...phone, theme: "light" },
+	play: async () => {
+		const page = document.documentElement;
+
+		const expectedResult = page.clientWidth;
+
+		const result = page.scrollWidth;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /**

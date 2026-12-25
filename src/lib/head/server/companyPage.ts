@@ -1,6 +1,6 @@
 import { parseCompanyFile } from "../../company/parseCompanyFile";
-import type { CompanyListing } from "../../company/source";
 import { findTab } from "../../company/tabs";
+import type { TabKey } from "../../company/types";
 import { Ticker } from "../../domain/ticker";
 import { log } from "../../log/log";
 import { companyAddress, companyHead } from "../pageHead";
@@ -21,7 +21,7 @@ export interface CompanyPageHost {
 /**
  * Answers the request for a company page with the HTML of the app, the head of the company, its
  * structured data, and its summary. A reader without JavaScript gets the title, the link preview,
- * and the key figures. An unknown company or tab gets the status 404, and the app shows its "not
+ * and the main figures of the tab. An unknown company or tab gets the status 404, and the app shows its "not
  * found" page.
  *
  * The head is the one that the app writes after it loads. If a step fails, the visitor gets the
@@ -47,17 +47,18 @@ export async function answerCompanyPage(
 			address.segment,
 			listing === null ? [] : [listing],
 		);
+		const tab = findTab(address.segment);
 		const headers = new Headers(page.headers);
 		// The tag names the file without the head, so a browser must not keep it for this page.
 		headers.delete("ETag");
 		headers.delete("Content-Length");
 		const html = withPageHead(await page.text(), head);
 		const filled =
-			listing !== null && head.indexable
+			listing !== null && tab !== null
 				? await addSummary(
-						addCompanyData(html, listing, address.segment),
+						withStructuredData(html, companyData(listing, tab)),
 						pathname,
-						listing.cik,
+						{ cik: listing.cik, tab: tab.key },
 						host,
 					)
 				: html;
@@ -71,31 +72,18 @@ export async function answerCompanyPage(
 	}
 }
 
-/** Adds the structured data of the company and the tab to `html`. */
-function addCompanyData(
-	html: string,
-	listing: CompanyListing,
-	segment: string | undefined,
-): string {
-	const tab = findTab(segment);
-	// Only the type needs the check, because the caller passes no unknown tab.
-	return tab === null
-		? html
-		: withStructuredData(html, companyData(listing, tab));
-}
-
-/** Adds the summary of the company to `html`. Returns `html` as it is if that fails. */
+/** Adds the summary of one tab of a company to `html`. Returns `html` as it is if that fails. */
 async function addSummary(
 	html: string,
 	pathname: string,
-	cik: string,
+	{ cik, tab }: { readonly cik: string; readonly tab: TabKey },
 	host: CompanyPageHost,
 ): Promise<string> {
 	try {
 		const file = await loadFile(`/data/companies/${cik}.json`, host);
 		return withSummary(
 			html,
-			renderSummary(parseCompanyFile(await file.json())),
+			renderSummary(parseCompanyFile(await file.json()), tab),
 		);
 	} catch (error) {
 		logFailure("A company page went out without its summary", pathname, error);

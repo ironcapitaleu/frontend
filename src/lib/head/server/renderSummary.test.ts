@@ -16,7 +16,10 @@ describe("renderSummary", () => {
 	it("should name the ticker and the CIK when the company has both", () => {
 		const expectedResult = "AAPL · CIK 0000320193";
 
-		const result = renderSummary(parseCompanyFile(goldCompanyFiles.AAPL));
+		const result = renderSummary(
+			parseCompanyFile(goldCompanyFiles.AAPL),
+			"overview",
+		);
 
 		expect(result).toContain(expectedResult);
 	});
@@ -26,7 +29,7 @@ describe("renderSummary", () => {
 
 		const result = countOf(
 			"<li",
-			renderSummary(parseCompanyFile(goldCompanyFiles.AAPL)),
+			renderSummary(parseCompanyFile(goldCompanyFiles.AAPL), "overview"),
 		);
 
 		expect(result).toBe(expectedResult);
@@ -37,7 +40,7 @@ describe("renderSummary", () => {
 
 		const expectedResult = "Newest SEC filings";
 
-		const result = renderSummary({ ...file, filings: [] });
+		const result = renderSummary({ ...file, filings: [] }, "overview");
 
 		expect(result).not.toContain(expectedResult);
 	});
@@ -48,7 +51,7 @@ describe("renderSummary", () => {
 
 		const expectedResult = { filings: 1, links: 0 };
 
-		const html = renderSummary({ ...file, filings });
+		const html = renderSummary({ ...file, filings }, "overview");
 		const result = {
 			filings: countOf("<li", html),
 			links: countOf("<a ", html),
