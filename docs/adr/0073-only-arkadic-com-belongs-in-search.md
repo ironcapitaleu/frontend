@@ -37,7 +37,9 @@ arkadic.com. A search engine can list these copies in place of the real site. Th
 **Decision.** `robots.txt` blocks no search engine on these hosts. This replaces point 2 of the
 decision.
 
-**Consequences.** If a crawler for AI training obeys the file, it does not see the header `noindex`. Search engines still see it.
+**Consequences.** If a crawler for AI training obeys the file, it does not see the header
+`noindex`. Search engines still see it. ByteDance publishes no purpose for `Bytespider`. If it also
+serves a search, that search does not see the header.
 
 ## Options Considered
 

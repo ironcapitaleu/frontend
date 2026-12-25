@@ -66,8 +66,8 @@ font from another origin, and a browser refuses a font without the header.
 | Ticket | [STA-1073](https://linear.app/state-machine/issue/STA-1073), accessed 2026-12-25 |
 
 **Reason.** The owner does not want others to use the work of the company. A crawler for training
-sends no visitor. OpenAI, Anthropic, and Apple use another name for search, so a site can refuse one
-and allow the other.
+sends no visitor. OpenAI, Anthropic, Meta, and Apple use another name for search, so a site can refuse
+one and allow the other.
 
 **Decision.** `robots.txt` refuses six names and allows every other crawler. This replaces point 1 of
 the decision.
@@ -77,7 +77,7 @@ the decision.
 | `GPTBot` | OpenAI trains with the pages it collects | `OAI-SearchBot`, for the search of ChatGPT |
 | `ClaudeBot` | Anthropic trains with the pages it collects | `Claude-SearchBot` and `Claude-User`, for the answers of Claude |
 | `CCBot` | Common Crawl publishes the pages it collects as a free data set, and AI projects train with it | |
-| `meta-externalagent` | Meta trains with the pages it collects, and also uses them to improve its products | |
+| `meta-externalagent` | Meta trains with the pages it collects, and also uses them to improve its products | `Meta-WebIndexer`, for the search of Meta AI |
 | `Applebot-Extended` | It fetches no page. It tells Apple not to train with the pages of `Applebot` | `Applebot`, for search on Apple devices |
 | `Bytespider` | ByteDance publishes no purpose. Cloudflare lists it as a crawler for training | |
 
@@ -85,9 +85,14 @@ the decision.
 the Google Search index to the model at prompt time)". If the file refuses `Google-Extended`, Gemini finds
 fewer facts on the site.
 
+**Rule for a name that serves training and a product:** it stays out if the company searches with
+another name, as Meta does. It stays allowed if an AI search needs it, as Gemini does.
+
 **Consequences.**
 
 - The block covers six names only. A crawler for training with another name stays allowed.
+- `Amazonbot` is on the list of Cloudflare too. It stays allowed. The owner was not asked about it,
+  and the agent did not check whether a search needs it.
 - The products of Meta can show less of the site, because `meta-externalagent` also serves them.
 - Reports disagree on whether `Bytespider` obeys the file.
 - Google can still train its models with the pages, because `Google-Extended` stays allowed.
@@ -95,8 +100,8 @@ fewer facts on the site.
   `/data/` stays open.
 - The block is a request. A crawler that ignores the file still reads the site.
 - The block covers later visits only. A model keeps the text that it learned before.
-- A later AI model can know less about Arkadic from its training. AI tools with a search still find
-  the site.
+- A later AI model can know less about Arkadic from its training. AI tools whose
+  search uses an allowed name still find the site.
 - The setting "Bot Preference Sync" of Cloudflare can add rules to the file, and its rules refuse
   `Google-Extended`. Keep it off.
 
@@ -112,13 +117,13 @@ fewer facts on the site.
 - Google: the quote on grounding
   ([Google-Extended](https://developers.google.com/crawling/docs/google-extended)).
 - Meta: the crawler serves "training foundation AI models or improving products by indexing content
-  directly" ([Meta Web Crawlers](https://developers.facebook.com/docs/sharing/webmasters/web-crawlers),
+  directly". `Meta-WebIndexer` serves the results of Meta AI ([Meta Web Crawlers](https://developers.facebook.com/docs/sharing/webmasters/web-crawlers),
   as an excerpt in a web search, for the same reason).
 - Apple: a site opts out of training through `Applebot-Extended`, and `Applebot` serves search
   ([About Applebot](https://support.apple.com/en-us/119829), as an excerpt in a web search, for the
   same reason).
-- `Bytespider`: the reports on its behavior
-  ([ppc.land](https://ppc.land/bytespider/), as an excerpt in a web search).
+- `Bytespider`: Fortune reported in 2024 that it ignores `robots.txt`. Others report that it stops
+  after it reads a changed file ([ppc.land](https://ppc.land/bytespider/), as an excerpt in a web search).
 - Cloudflare: its list of names for training, and the rules that the setting adds
   ([robots.txt setting](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/)).
 
