@@ -30,11 +30,13 @@ function blockOf(
 function sharesOf(
 	template: IndustryTemplate,
 	lines: Record<string, readonly (number | null)[]>,
+	phone = false,
 ) {
 	return layoutCostShares(
 		blockOf(annual, lines),
 		statementLayouts[template].income,
 		"annual",
+		phone,
 	).series.map(({ name, points }) => [name, points.map(({ value }) => value)]);
 }
 
@@ -146,26 +148,18 @@ describe("layoutCostShares", () => {
 	});
 
 	it("should draw the latest five fiscal years when the screen is a phone", () => {
-		const block = blockOf(annual, {
+		const lines = {
 			Revenue: [100, 100, 100, 100, 100, 100],
 			OperatingInterestIncome: [100, 100, 100, 100, 100, 100],
 			OperatingInterestExpense: [1, 2, 3, 4, 5, 6],
 			NoninterestExpense: [10, 20, 30, 40, 50, 60],
-		});
+		};
 		const expectedResult = [
 			["Interest expense", [0.02, 0.03, 0.04, 0.05, 0.06]],
 			["Noninterest expense", [0.2, 0.3, 0.4, 0.5, 0.6]],
 		];
 
-		const result = layoutCostShares(
-			block,
-			statementLayouts.bank.income,
-			"annual",
-			true,
-		).series.map(({ name, points }) => [
-			name,
-			points.map(({ value }) => value),
-		]);
+		const result = sharesOf("bank", lines, true);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -226,7 +220,7 @@ describe("layoutCostShares", () => {
 	});
 
 	it("should draw the cost itself on a phone when its parts end before the window", () => {
-		const block = blockOf(annual, {
+		const lines = {
 			Revenue: [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
 			NoninterestExpense: [50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50],
 			CompensationExpense: [
@@ -242,43 +236,27 @@ describe("layoutCostShares", () => {
 				null,
 				null,
 			],
-		});
+		};
 		const expectedResult = [["Noninterest expense", [0.5, 0.5, 0.5, 0.5, 0.5]]];
 
-		const result = layoutCostShares(
-			block,
-			statementLayouts.bank.income,
-			"annual",
-			true,
-		).series.map(({ name, points }) => [
-			name,
-			points.map(({ value }) => value),
-		]);
+		const result = sharesOf("bank", lines, true);
 
 		expect(result).toEqual(expectedResult);
 	});
 
 	it("should draw the rest on a phone when one of the parts ends before the window", () => {
-		const block = blockOf(annual, {
+		const lines = {
 			Revenue: [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
 			NoninterestExpense: [50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50],
 			CompensationExpense: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
 			OccupancyExpense: [10, 10, 10, 10, 10, 10, null, null, null, null, null],
-		});
+		};
 		const expectedResult = [
 			["Salaries and benefits", [0.3, 0.3, 0.3, 0.3, 0.3]],
 			["Other noninterest expense", [0.2, 0.2, 0.2, 0.2, 0.2]],
 		];
 
-		const result = layoutCostShares(
-			block,
-			statementLayouts.bank.income,
-			"annual",
-			true,
-		).series.map(({ name, points }) => [
-			name,
-			points.map(({ value }) => value),
-		]);
+		const result = sharesOf("bank", lines, true);
 
 		expect(result).toEqual(expectedResult);
 	});

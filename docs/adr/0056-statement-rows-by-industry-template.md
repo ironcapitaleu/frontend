@@ -190,7 +190,7 @@ insurer file none of them, so the card was empty.
    periods, so its own window can split the same cost in another way. A drawn part without a value
    in the periods of the phone takes no line there, and the rest holds what the other parts leave. If no
    drawn part has a value there, the cost itself takes the line.
-5. **The rest has no share in a period that lacks a drawn part**, because it holds that part too. The
+5. **The rest has no share in a period that lacks a part with a line**, because it holds that part too. The
    table of card 2.1 counts the missing part as zero, so its rest shows a value there. The table also
    gives a part of too few periods its own row, so its rest is smaller in those periods.
 6. **The page leaves out card 2.4 when no cost has a share**, for every template.

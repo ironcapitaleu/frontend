@@ -1777,9 +1777,9 @@ cost itself does. The window of a desktop decides this, so a phone draws the
 same lines. A drawn part without a value in the periods of a phone takes no line
 there, and the rest holds what the other parts leave. If no drawn part has a
 value there, the cost itself takes the line. The rest differs from the rest of
-card 2.1 in two cases. In a period that lacks a drawn part, card 2.4 shows no
-rest, and card 2.1 counts the part as zero. In a period with a part of too few
-periods, card 2.1 shows that part in its own row, so its rest is smaller.
+card 2.1 in two cases. In a period that lacks a part with a line, card 2.4 shows
+no rest, and card 2.1 counts the part as zero. In a period with a part of too
+few periods, card 2.1 shows that part in its own row, so its rest is smaller.
 
 **The cash bridge.** Card 2.3 runs from net income to the net change in cash
 for one period: the newest pinned period that its select lists, or else the

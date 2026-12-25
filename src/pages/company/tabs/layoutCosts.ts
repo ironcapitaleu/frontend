@@ -104,7 +104,10 @@ function drawnParts(
 	});
 }
 
-/** Returns the lines of one cost: the parts `drawn` and the rest of it, or the cost itself when no part of `drawn` has a value. */
+/**
+ * Returns the lines of one cost: each part of `drawn` with a value, and the
+ * rest. If no part has a value, returns the cost itself.
+ */
 function costLines(
 	{ row, rest }: CostRow,
 	drawn: readonly ConceptRow[],
