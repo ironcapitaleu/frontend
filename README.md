@@ -124,8 +124,9 @@ This application is configured for Cloudflare Pages deployment:
   description, the canonical link, and the link preview of the company to the HTML of the app.
   It also writes the component `CompanySummary` into the body: the name, the key figures of the
   last fiscal year, and the newest filings. A crawler reads both without JavaScript, and a visitor
-  with JavaScript never sees the summary. An unknown company or tab answers 404. If a step throws
-  an error, the function logs `company_page_failure` and the page opens without that part.
+  with JavaScript never sees the summary. An unknown company or tab answers 404. If the head
+  fails, the page opens without both parts. If only the summary fails, the page keeps its head. The
+  log then has a line `company_page_failure`.
   Above the CPU limit of Cloudflare, the visitor gets Error 1102, and the log has no such line.
   Set the project to "Fail open" under Settings > Runtime. Above the daily requests of Cloudflare,
   the page then opens without both parts

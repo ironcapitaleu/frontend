@@ -1,7 +1,7 @@
 import { amountFormat } from "@/components/screener/format";
 import type { CompanyFile, FiscalPeriod } from "@/lib/company/companyFile";
 import type { Nullable } from "@/lib/company/types";
-import { formatPercent } from "@/pages/company/tabs/chartSeries";
+import { formatInUnit } from "./format";
 
 /** One key figure as the summary prints it, such as `Revenue` and `$416.2B`. */
 export interface KeyFigure {
@@ -30,7 +30,9 @@ export function lastYearOf({
 	const figures = [
 		keyFigure("Revenue", line("Revenue")[last], amount),
 		keyFigure("Net income", line("NetIncome")[last], amount),
-		keyFigure("Net margin", metrics.netMargin[last], formatPercent),
+		keyFigure("Net margin", metrics.netMargin[last], (value) =>
+			formatInUnit(value, "percent"),
+		),
 		keyFigure("Free cash flow", metrics.freeCashFlow[last], amount),
 	].filter((figure) => figure !== null);
 	return figures.length === 0 ? null : { period: periods[last], figures };

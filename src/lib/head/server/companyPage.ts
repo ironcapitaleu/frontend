@@ -22,8 +22,8 @@ export interface CompanyPageHost {
  *
  * The head is the one that the app writes after it loads. If a step fails, the visitor gets the
  * page without the head and the summary, and the failure is logged. If only the summary fails, the
- * page keeps its head. The host also answers any address that is not
- * the address of a company page, and one with a slash at the end.
+ * page keeps its head. The host also answers any address that is not the address of a company page,
+ * and one with a slash at the end.
  */
 export async function answerCompanyPage(
 	pathname: string,
@@ -50,7 +50,7 @@ export async function answerCompanyPage(
 		const html = withPageHead(await page.text(), head);
 		const filled =
 			listing !== null && head.indexable
-				? await addSummary(html, listing.cik, host)
+				? await addSummary(html, pathname, listing.cik, host)
 				: html;
 		return new Response(filled, {
 			status: head.indexable ? 200 : 404,
@@ -65,18 +65,18 @@ export async function answerCompanyPage(
 /** Adds the summary of the company to `html`. Returns `html` as it is if that fails. */
 async function addSummary(
 	html: string,
+	pathname: string,
 	cik: string,
 	host: CompanyPageHost,
 ): Promise<string> {
-	const path = `/data/companies/${cik}.json`;
 	try {
-		const file = await loadFile(path, host);
+		const file = await loadFile(`/data/companies/${cik}.json`, host);
 		return withSummary(
 			html,
 			renderSummary(parseCompanyFile(await file.json())),
 		);
 	} catch (error) {
-		logFailure("A company page went out without its summary", path, error);
+		logFailure("A company page went out without its summary", pathname, error);
 		return html;
 	}
 }
