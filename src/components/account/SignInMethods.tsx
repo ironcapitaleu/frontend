@@ -1,12 +1,6 @@
-import {
-	type ComponentProps,
-	type ReactNode,
-	useLayoutEffect,
-	useRef,
-} from "react";
+import { type ReactNode, useLayoutEffect, useRef } from "react";
 
 import { AuthErrorAlert } from "@/components/auth/AuthErrorAlert";
-import { Button } from "@/components/ui/button";
 import {
 	Card,
 	CardContent,
@@ -20,10 +14,10 @@ import {
 	useProviderConnections,
 } from "@/hooks/useProviderConnections";
 import type { OAuthProvider, ProviderConnection } from "@/lib/auth/gateway";
-import { cn } from "@/lib/utils";
 import { AccountCardTitle } from "./AccountCardTitle";
 import { LoadFailure } from "./LoadFailure";
 import { LoadingRows } from "./LoadingRows";
+import { PendingButton } from "./PendingButton";
 
 const PROVIDERS: { id: OAuthProvider; name: string }[] = [
 	{ id: "google", name: "Google" },
@@ -157,13 +151,14 @@ function ProviderRows({
 	if (connections.length === 0) {
 		return (
 			<MethodRow name={name} detail="Not connected">
-				<RowButton
+				<PendingButton
+					variant="outline"
 					aria-label={`Connect ${name}`}
 					disabled={disabled}
 					onClick={onConnect}
 				>
 					Connect
-				</RowButton>
+				</PendingButton>
 			</MethodRow>
 		);
 	}
@@ -179,36 +174,17 @@ function ProviderRows({
 			}
 		>
 			{connection.removable && (
-				<RowButton
+				<PendingButton
+					variant="outline"
 					aria-label={`Disconnect ${name}${connection.email ? `, ${connection.email}` : ""}`}
 					disabled={disabled}
 					onClick={(event) => onDisconnect(connection, event.currentTarget)}
 				>
 					Disconnect
-				</RowButton>
+				</PendingButton>
 			)}
 		</MethodRow>
 	));
-}
-
-function RowButton({
-	disabled,
-	...props
-}: ComponentProps<typeof Button> & { disabled: boolean }) {
-	return (
-		<Button
-			variant="outline"
-			className={cn(
-				"pointer-coarse:min-h-11",
-				// .btn-tactile sits outside the Tailwind layers, so a disabled button leaves it off.
-				disabled ? "pointer-events-none opacity-50" : "btn-tactile",
-			)}
-			disabled={disabled}
-			// Without this prop, the button loses the focus when the request starts.
-			focusableWhenDisabled
-			{...props}
-		/>
-	);
 }
 
 function MethodRow({
