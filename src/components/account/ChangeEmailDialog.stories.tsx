@@ -87,12 +87,14 @@ export const SendingFailed: Story = {
 		}),
 	},
 	play: async ({ canvasElement }) => {
+		const expectedResult = "false";
+
 		const dialog = await submitEmail(canvasElement, "ada.new@example.com");
 		await dialog.findByText("Auth service unavailable");
 
 		const result = dialog.getByRole("textbox", { name: "New email" });
 
-		await expect(result).toBeValid();
+		await expect(result).toHaveAttribute("aria-invalid", expectedResult);
 	},
 };
 
@@ -141,12 +143,14 @@ export const CodeRefused: Story = {
 		}),
 	},
 	play: async ({ canvasElement }) => {
+		const expectedResult = "true";
+
 		const dialog = await submitCode(canvasElement, "123456");
 		await dialog.findByText("Token has expired or is invalid");
 
 		const result = dialog.getByRole("textbox", { name: "Code" });
 
-		await expect(result).toBeInvalid();
+		await expect(result).toHaveAttribute("aria-invalid", expectedResult);
 	},
 };
 

@@ -80,6 +80,8 @@ describe("ChangeEmailDialog", () => {
 	});
 
 	it("should unmark the code field when the next request throws", async () => {
+		const expectedResult = "false";
+
 		const { enterCode } = await sendTo("ada.new@example.com", async () => {
 			throw new Error("offline");
 		});
@@ -88,7 +90,7 @@ describe("ChangeEmailDialog", () => {
 		await screen.findByText(FALLBACK_AUTH_ERROR);
 		const result = screen.getByRole("textbox", { name: "Code" });
 
-		expect(result).toBeValid();
+		expect(result).toHaveAttribute("aria-invalid", expectedResult);
 	});
 
 	it("should report no change when the code is refused", async () => {
@@ -130,6 +132,8 @@ describe("ChangeEmailDialog", () => {
 	});
 
 	it("should leave the code field unmarked when the user corrected the address", async () => {
+		const expectedResult = "false";
+
 		const { user } = await sendTo("ada");
 		await user.type(
 			screen.getByRole("textbox", { name: "New email" }),
@@ -137,16 +141,18 @@ describe("ChangeEmailDialog", () => {
 		);
 		const result = await screen.findByRole("textbox", { name: "Code" });
 
-		expect(result).toBeValid();
+		expect(result).toHaveAttribute("aria-invalid", expectedResult);
 	});
 
 	it("should show an unmarked field when the dialog opens again", async () => {
+		const expectedResult = "false";
+
 		const { user } = await sendTo("ada");
 		await user.click(screen.getByRole("button", { name: "Cancel" }));
 		await user.click(await screen.findByRole("button", { name: "Change" }));
 		const result = await screen.findByRole("textbox", { name: "New email" });
 
-		expect(result).toBeValid();
+		expect(result).toHaveAttribute("aria-invalid", expectedResult);
 	});
 
 	it("should stay open when the user presses Escape during the request", async () => {
