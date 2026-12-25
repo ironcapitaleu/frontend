@@ -41,10 +41,11 @@ const meta: Meta<typeof ColumnPicker> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-/** Waits until `item` has the focus. The menu moves it a frame after the key, and a key before that gets lost. */
+/** Waits until `item` has the focus. The menu moves the focus a frame after a key, so an early key misses `item`. */
 const focusOn = (item: HTMLElement) =>
 	waitFor(() => {
-		if (document.activeElement !== item) throw new Error("no focus yet");
+		if (document.activeElement !== item)
+			throw new Error(`No focus on "${item.textContent}"`);
 	});
 
 /** The menu is closed. */
