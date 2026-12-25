@@ -293,11 +293,6 @@ src/
 
 ## Detailed Feature Overview
 
-### Companies from A to Z
-
-- Links each active company with a ticker at `/companies`, by the first letter of its name
-- Shows the ticker and the name, and no figure
-
 ### Stock Screener
 
 - Reads the latest fundamentals of each company from `screener.json` of the
