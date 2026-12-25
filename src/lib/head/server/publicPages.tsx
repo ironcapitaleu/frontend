@@ -1,4 +1,4 @@
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { StaticRouter } from "react-router";
 
@@ -6,13 +6,18 @@ import Footer from "../../../components/Footer";
 import { CompanyGatewayProvider } from "../../../contexts/CompanyGatewayContext";
 import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "../../../contexts/ScreenerSourceContext";
+import type { CompaniesPageProps } from "../../../pages/public/CompaniesPage";
 import { SITEMAP_MEMBERS } from "../../../pages/public/sitemap";
+import type { FiledListing } from "../../company/source";
 import { pageHead } from "../pageHead";
 import { FailedPageRender } from "./errors";
 import { withPageHead, withStructuredData, withSummary } from "./headHtml";
 import { SITE_DATA } from "./structuredData";
 
-const PAGES = import.meta.glob<ComponentType>(
+/** A public page. Only the page `/companies` reads the prop. */
+type PublicPageComponent = ComponentType<CompaniesPageProps>;
+
+const PAGES = import.meta.glob<PublicPageComponent>(
 	[
 		"../../../pages/public/*.tsx",
 		"!../../../pages/public/*.test.tsx",
@@ -34,19 +39,28 @@ export interface PublicPage {
  * The build writes them to files, so a reader without JavaScript gets the title and the text of the
  * page.
  *
- * The text comes from the component that a visitor sees, in the state before any data loads. A
+ * The text comes from the component that a visitor sees, in the state before any data loads. The
+ * page `/companies` gets its companies from `listings`, so a crawler finds a link to each one,
+ * with the name as filed. The app shows that name in capitals. A
  * visitor with JavaScript never sees this copy, because the class `js` hides it and the app
  * replaces it.
  *
  * @throws MissingHtmlPlace when `appHtml` lacks a place that the head or the text needs.
  * @throws FailedPageRender when a component does not render without a browser.
  */
-export function publicPages(appHtml: string): PublicPage[] {
+export function publicPages(
+	appHtml: string,
+	listings: readonly FiledListing[],
+): PublicPage[] {
+	const filed = listings.map((listing) => ({
+		...listing,
+		name: listing.filedName,
+	}));
 	return SITEMAP_MEMBERS.map(({ module, path }) => ({
 		path,
 		html: withSummary(
 			withSiteData(path, withPageHead(appHtml, pageHead(path))),
-			renderPage(path, PAGES[`../../../pages/public/${module}.tsx`]),
+			renderPage(path, PAGES[`../../../pages/public/${module}.tsx`], filed),
 		),
 	}));
 }
@@ -57,16 +71,24 @@ function withSiteData(path: string, html: string): string {
 }
 
 /** Renders a page to text, and names the page in the error if that fails. */
-function renderPage(path: string, Page: ComponentType): string {
+function renderPage(
+	path: string,
+	Page: PublicPageComponent,
+	listings: CompaniesPageProps["listings"],
+): string {
 	try {
-		return renderToStaticMarkup(<PageCopy path={path} Page={Page} />);
+		return renderToStaticMarkup(
+			<PageCopy path={path}>
+				<Page listings={listings} />
+			</PageCopy>,
+		);
 	} catch (error) {
 		throw new FailedPageRender(path, error);
 	}
 }
 
 /** The page and the footer, with every control off, for a reader without JavaScript. */
-function PageCopy({ path, Page }: { path: string; Page: ComponentType }) {
+function PageCopy({ path, children }: { path: string; children: ReactNode }) {
 	return (
 		<CompanyGatewayProvider>
 			<CompanySourceProvider>
@@ -75,9 +97,7 @@ function PageCopy({ path, Page }: { path: string; Page: ComponentType }) {
 						{/* Without JavaScript, the browser sends an enabled contact form as part of
 						    the address. A disabled fieldset turns every control off and keeps the links. */}
 						<fieldset disabled className="[.js_&]:hidden min-w-0">
-							<main>
-								<Page />
-							</main>
+							<main>{children}</main>
 							<Footer onSendFeedback={() => {}} />
 						</fieldset>
 					</StaticRouter>

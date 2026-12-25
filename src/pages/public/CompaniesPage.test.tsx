@@ -1,0 +1,72 @@
+import { describe, expect, it } from "vitest";
+
+import type { CompanyListing } from "../../lib/company/source";
+import { alwaysFailingCompanyListSource } from "../../test/fixtures/company/always-failing";
+import { render, screen } from "../../test/render";
+import CompaniesPage from "./CompaniesPage";
+
+const LISTINGS: readonly CompanyListing[] = [
+	{ cik: "0000066740", name: "3M CO", tickers: ["MMM"] },
+	{ cik: "0000320193", name: "APPLE INC.", tickers: ["AAPL"] },
+];
+
+/** The `href` of each link that `links` holds. */
+function targets(links: HTMLElement[]) {
+	return links.map((link) => link.getAttribute("href"));
+}
+
+describe("CompaniesPage", () => {
+	it("should link to the page of each company when the list loads", async () => {
+		render(<CompaniesPage />);
+
+		const expectedResult = "/companies/AAPL";
+
+		const result = await screen.findByRole("link", { name: /^AAPL APPLE/ });
+
+		expect(result).toHaveAttribute("href", expectedResult);
+	});
+
+	it("should show the companies at once when the build passes them", () => {
+		render(<CompaniesPage listings={LISTINGS} />);
+
+		const expectedResult = ["/companies/AAPL", "/companies/MMM"];
+
+		const result = targets(screen.getAllByRole("link", { name: /AAPL|MMM/ }));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should lead each letter to its section when the companies show", () => {
+		render(<CompaniesPage listings={LISTINGS} />);
+
+		const expectedResult = ["A", "0–9"];
+
+		const result = targets(screen.getAllByRole("link", { name: /^(A|0–9)$/ }))
+			.map((href) => document.getElementById(href?.split("#")[1] ?? ""))
+			.map((heading) => heading?.textContent);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should move the focus to the letter when the address names it and the list loads", async () => {
+		render(<CompaniesPage />, { initialEntries: ["/companies#m"] });
+
+		const expectedResult = await screen.findByRole("heading", { name: "M" });
+
+		const result = document.activeElement;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should offer to load again when the list fails", async () => {
+		render(<CompaniesPage />, {
+			companyListSource: alwaysFailingCompanyListSource(),
+		});
+
+		const expectedResult = "Retry";
+
+		const result = await screen.findByRole("button");
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+});

@@ -26,6 +26,8 @@ export interface CompanyListOptions {
 	 * can search at once. The default is `false`.
 	 */
 	readonly afterTravel?: boolean;
+	/** Whether to load only the active companies with a ticker, from a smaller file. The default is `false`. */
+	readonly listedOnly?: boolean;
 }
 
 const LOADING: CompanyListState = { status: "loading" };
@@ -44,8 +46,9 @@ const LOADING: CompanyListState = { status: "loading" };
  */
 export function useCompanyList({
 	afterTravel = false,
+	listedOnly = false,
 }: CompanyListOptions = {}): CompanyListLoad {
-	const source = useCompanyListSource();
+	const source = useCompanyListSource(listedOnly);
 	const { whenStill } = usePageTravel();
 	const load = useCallback(async (): Promise<CompanyListState> => {
 		try {

@@ -21,6 +21,9 @@ import type {
 /** The path under which the site serves the gold files. */
 export const GOLD_FILES_URL = "/data";
 
+/** The file with the companies of the page `/companies`. The build writes it in the schema of `companies.json`. */
+export const LISTED_COMPANIES_FILE = "listed-companies.json";
+
 /** The schema version of `companies.json` that the adapter reads. */
 const SCHEMA_VERSION = 2;
 
@@ -28,6 +31,8 @@ const SCHEMA_VERSION = 2;
 export interface FileCompanySourceOptions {
 	/** The URL that holds `companies.json`, `layouts.json`, `companies/`, and the facts files. {@link GOLD_FILES_URL} is the default. */
 	readonly baseUrl?: string;
+	/** The file with the list of companies. The default is `companies.json`. */
+	readonly listFile?: string;
 	/** The function that requests a file. The browser's `fetch` is the default. */
 	readonly fetchFile?: FetchFile;
 }
@@ -48,13 +53,14 @@ export interface FileCompanySourceOptions {
  */
 export function fileCompanySource({
 	baseUrl = GOLD_FILES_URL,
+	listFile = "companies.json",
 	fetchFile = (input) => fetch(input),
 }: FileCompanySourceOptions = {}): CompanySource &
 	CompanyListSource &
 	StatementLayoutSource &
 	ValueOriginSource {
 	const loadCompanyList = keptOnSuccess(async () =>
-		readListedFile(await requestJson(`${baseUrl}/companies.json`, fetchFile)),
+		readListedFile(await requestJson(`${baseUrl}/${listFile}`, fetchFile)),
 	);
 	const loadLayouts = keptOnSuccess(async () =>
 		parseStatementLayouts(

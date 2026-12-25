@@ -35,7 +35,7 @@ interface RenderOptions {
 	companyGateway?: CompanyGateway;
 	/** The company files to arrange; defaults to a source that serves the six gold fixtures. */
 	companySource?: CompanySource;
-	/** The list of companies to arrange; defaults to a source that lists the six gold fixtures. */
+	/** The list of companies to arrange, for the whole list and for the active companies. It defaults to a source that lists the six gold fixtures. */
 	companyListSource?: CompanyListSource;
 	/** The statement rows to arrange. Defaults to a source that serves the gold layouts. */
 	statementLayoutSource?: StatementLayoutSource;
@@ -123,6 +123,7 @@ function AppProviders({
 					<CompanySourceProvider
 						source={companySource}
 						list={companyListSource}
+						listed={companyListSource}
 						layouts={statementLayoutSource}
 						origins={valueOriginSource}
 					>
