@@ -13,20 +13,27 @@ export interface UndoableList<Item> {
 	idOf: (item: Item) => string;
 	/** The name of the item at the start of a toast. */
 	nameOf: (item: Item) => string;
+	/** The word for a removal in a toast, the same as on the button. */
+	removed: "removed" | "deleted";
 	/** Resolves whether the item is off the list. */
 	remove: (item: Item) => Promise<boolean>;
 	/** Resolves whether the item is back on the list. */
 	restore: (item: Item) => Promise<boolean>;
+	/** Whether a removal of the item offers "Undo". Each one does by default. */
+	canRestore?: (item: Item) => boolean;
 }
 
 /**
- * Removes an item from a list and reports the result in a toast. The toast of a removal
- * offers "Undo", and the toast of a failure offers "Try again". Each button acts
- * once, and only while its toast is the newest one of the item. The toasts with a
- * button close when the component unmounts.
+ * Removes an item from a list and reports the result in a toast. The toast of a
+ * removal offers "Undo" if `canRestore` allows it, and the toast of a failure offers
+ * "Try again". Each button acts once, and only while its toast is the newest one of
+ * the item. The toasts with a button close when the component unmounts.
  *
  * `removeItem` needs the pressed button, because the button goes away with the item.
  * The focus then moves to the section, unless the user moved on.
+ *
+ * Call `closeToast` before another change of the item, because the toast acts on the
+ * item as it was.
  *
  * `focusSection` moves the focus to the section and keeps the scroll position.
  */
@@ -34,8 +41,10 @@ export function useUndoableRemoval<Item>({
 	section,
 	idOf,
 	nameOf,
+	removed,
 	remove,
 	restore,
+	canRestore = () => true,
 }: UndoableList<Item>) {
 	/** The newest toast with a button, for each item by ID. */
 	const openToasts = useRef(new Map<string, string | number>());
@@ -53,7 +62,6 @@ export function useUndoableRemoval<Item>({
 	// than the window.
 	const focusSection = () => section.current?.focus({ preventScroll: true });
 
-	/** Closes the toast of the item, because its old button can undo a newer change. */
 	const closeToast = (item: Item) => {
 		const id = openToasts.current.get(idOf(item));
 		if (id !== undefined) toast.dismiss(id);
@@ -90,7 +98,7 @@ export function useUndoableRemoval<Item>({
 		const name = nameOf(item);
 		closeToast(item);
 		if (!(await remove(item))) {
-			offer(item, toast.error, `${name} was not removed.`, "Try again", () =>
+			offer(item, toast.error, `${name} was not ${removed}.`, "Try again", () =>
 				removeItem(item, button),
 			);
 			return;
@@ -98,9 +106,12 @@ export function useUndoableRemoval<Item>({
 		// The button goes away. A user who moved on keeps the focus.
 		const focused = document.activeElement;
 		if (focused === button || focused === document.body) focusSection();
-		offer(item, toast.success, `${name} is removed.`, "Undo", () =>
-			restoreItem(item),
-		);
+		const text = `${name} is ${removed}.`;
+		if (canRestore(item)) {
+			offer(item, toast.success, text, "Undo", () => restoreItem(item));
+		} else {
+			toast.success(text);
+		}
 	};
 
 	const restoreItem = async (item: Item) => {
@@ -115,5 +126,5 @@ export function useUndoableRemoval<Item>({
 		);
 	};
 
-	return { removeItem, focusSection };
+	return { removeItem, closeToast, focusSection };
 }
