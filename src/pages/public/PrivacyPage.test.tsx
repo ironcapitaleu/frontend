@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { render, screen } from "../../test/render";
+import { render, screen, within } from "../../test/render";
 import PrivacyPage from "./PrivacyPage";
 
 describe("PrivacyPage", () => {
@@ -53,5 +53,60 @@ describe("PrivacyPage", () => {
 		const result = screen.getByRole("link", { name: "Linear Privacy Policy" });
 
 		expect(result).toHaveAttribute("href", expectedResult);
+	});
+
+	it("should list what a page view records when listing the collected data", () => {
+		render(<PrivacyPage />);
+
+		const expectedResult = [
+			"the address of the page and of the first page of your visit, without the part after a question mark",
+			"the page that led you here",
+			"your country",
+			"your browser, your operating system, and your type of device",
+			"how fast the page loaded and reacted to you, how much its layout moved, and which parts of the page caused a delay or a movement",
+			"how much memory the page used in your browser",
+		];
+
+		const list = screen.getByRole("list", { name: "Data of a page view" });
+		const result = within(list)
+			.getAllByRole("listitem")
+			.map((item) => item.textContent);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the legal basis of the visit statistics when stating the purposes", () => {
+		render(<PrivacyPage />);
+
+		const expectedResult =
+			"We count visits to learn which pages people use and how fast they load. The legal basis is our legitimate interest in improving this website (Art. 6(1)(f) GDPR and nDSG Art. 31).";
+
+		const result = screen.getByText(/^We count visits to learn/);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should say how long the visit statistics stay visible when stating the retention", () => {
+		render(<PrivacyPage />);
+
+		const expectedResult =
+			"We can see the visit statistics of the last 6 months.";
+
+		const result = screen.getByText(/^We can see the visit statistics/);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should name Cloudflare Web Analytics when listing processors", () => {
+		render(<PrivacyPage />);
+
+		const expectedResult = "Cloudflare Web Analytics";
+
+		const result = screen.getByRole("heading", {
+			level: 3,
+			name: "Cloudflare Web Analytics",
+		});
+
+		expect(result).toHaveTextContent(expectedResult);
 	});
 });

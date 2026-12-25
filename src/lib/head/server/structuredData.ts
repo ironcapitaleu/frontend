@@ -1,5 +1,5 @@
 import { companyPath, pageSymbol, pageTicker } from "../../company/search";
-import type { CompanyListing } from "../../company/source";
+import type { FiledListing } from "../../company/source";
 import { type CompanyTab, tabPath } from "../../company/tabs";
 import { CANONICAL_ORIGIN } from "../pageHead";
 
@@ -34,7 +34,7 @@ export const SITE_DATA: readonly Thing[] = [
  * company.
  */
 export function companyData(
-	listing: CompanyListing,
+	listing: FiledListing,
 	tab: CompanyTab,
 ): readonly Thing[] {
 	const ticker = pageTicker(listing);
@@ -45,7 +45,7 @@ export function companyData(
 			url: pageUrl,
 			about: {
 				"@type": "Corporation",
-				name: listing.name,
+				name: listing.filedName,
 				// `tickerSymbol` of schema.org also needs the exchange, and a listing holds none.
 				identifier: [
 					identifier("CIK", listing.cik),
@@ -62,13 +62,16 @@ function identifier(propertyID: string, value: string): Thing {
 }
 
 function breadcrumbs(
-	listing: CompanyListing,
+	listing: FiledListing,
 	tab: CompanyTab,
 	pageUrl: string,
 ): Thing {
 	const steps = [
 		{ name: SITE_NAME, item: HOME_URL },
-		{ name: listing.name, item: `${CANONICAL_ORIGIN}${companyPath(listing)}` },
+		{
+			name: listing.filedName,
+			item: `${CANONICAL_ORIGIN}${companyPath(listing)}`,
+		},
 		...(tab.segment === null ? [] : [{ name: tab.label, item: pageUrl }]),
 	];
 	return {

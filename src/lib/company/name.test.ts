@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { readableName } from "./name";
+import { readableName, untaggedName } from "./name";
 
 describe("readableName", () => {
 	it("should keep the capitals when the name is filed in capitals", () => {
@@ -58,4 +58,25 @@ describe("readableName", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+});
+
+describe("untaggedName", () => {
+	it.each([
+		["filed in mixed case", "Apple Inc.", "Apple Inc."],
+		["filed in capitals", "3M CO", "3M CO"],
+		["filed with a state tag", "DANAHER CORP /DE/", "DANAHER CORP"],
+		[
+			"filed with a state tag in lower case",
+			"Example Holdings Inc /de/",
+			"Example Holdings Inc",
+		],
+		["filed with a slash inside", "Quad/Graphics, Inc.", "Quad/Graphics, Inc."],
+	])(
+		"should keep the filed case and drop a state tag when the name is %s",
+		(_, filedName, expectedResult) => {
+			const result = untaggedName(filedName);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });

@@ -9,7 +9,7 @@ import { act, render, screen, waitFor } from "../test/render";
 import { DocumentHead } from "./DocumentHead";
 
 const APPLE_TITLE =
-	"APPLE INC. (AAPL) Financials: Revenue, Profit, and Free Cash Flow | Arkadic";
+	"Apple Inc. (AAPL) Financials: Revenue, Profit, and Free Cash Flow | Arkadic";
 
 function renderAt(
 	path: string,
@@ -132,7 +132,7 @@ describe("DocumentHead", () => {
 	});
 
 	it("should keep the head of the host when the name of the company has spaces in a row", () => {
-		serveAppleHead("APPLE     INC. (AAPL) | Arkadic");
+		serveAppleHead("Apple     Inc. (AAPL) | Arkadic");
 		renderAt("/companies/AAPL", pendingListSource);
 
 		const expectedResult = "https://arkadic.com/companies/AAPL";
@@ -146,7 +146,7 @@ describe("DocumentHead", () => {
 		renderAt("/companies/AAPL", undefined, alwaysFailingCompanySource());
 
 		const expectedResult =
-			"APPLE INC. (AAPL) Financials and SEC Filings | Arkadic";
+			"Apple Inc. (AAPL) Financials and SEC Filings | Arkadic";
 
 		await titleIs(expectedResult);
 		const result = document.title;

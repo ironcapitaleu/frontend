@@ -1,4 +1,4 @@
-import { readableName } from "../../src/lib/company/name.ts";
+import { readableName, untaggedName } from "../../src/lib/company/name.ts";
 import {
 	LISTING_SHARDS,
 	shardOf,
@@ -20,7 +20,12 @@ export function buildListingShards({ columns }) {
 		const tickers = columns.tickers[index].map((ticker) =>
 			ticker.toUpperCase(),
 		);
-		const listing = { cik, name: readableName(columns.name[index]), tickers };
+		const listing = {
+			cik,
+			name: readableName(columns.name[index]),
+			filedName: untaggedName(columns.name[index]),
+			tickers,
+		};
 		for (const symbol of [cik, ...tickers]) {
 			shards[shardOf(symbol)][symbol] = listing;
 		}

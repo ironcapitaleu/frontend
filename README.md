@@ -113,6 +113,10 @@ This application is configured for Cloudflare Pages deployment:
 - Publish directory: `dist`
 - `VITE_ACCOUNTS=off` builds the site without accounts. The header then shows no "Sign in", and the
   sign-in and account pages lead to the home page. `wrangler.toml` sets it for production
+- Cloudflare Web Analytics counts the visits to arkadic.com. A setting in the Cloudflare dashboard adds
+  its script, so no file of this repository does. If you change the setting, also change
+  `src/pages/public/PrivacyPage.tsx`, which says what the script records.
+  [ADR 0083](./docs/adr/0083-cloudflare-counts-the-visits.md) says why
 - `scripts/public-pages.mjs`, a step of the build, writes a file for each page of the sitemap, such
   as `about.html`. The file holds the title and the text of the page, so a crawler reads both without
   JavaScript. A visitor with JavaScript never sees this copy of the text. The file of the home page
@@ -127,7 +131,8 @@ This application is configured for Cloudflare Pages deployment:
   says why
 - `functions/companies/[[path]].ts` answers the company pages. It adds the title, the
   description, the canonical link, the link preview, and the structured data of the company to the
-  HTML of the app. It also writes the component `CompanySummary` into the body: the name, and a
+  HTML of the app. The name keeps the case of the filing, such as `Apple Inc.`. The function also
+  writes the component `CompanySummary` into the body: the name, and a
   sample of the main figures of the tab. Overview and Filings get the key figures of the last fiscal
   year and the newest filings. The summary also links to the six tabs. A crawler reads all of it
   without JavaScript, and a visitor with JavaScript never sees the summary. An unknown company or tab

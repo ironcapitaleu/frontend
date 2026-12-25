@@ -525,10 +525,11 @@ describe("parseCompanyList", () => {
 });
 
 describe("parseCompanyListings", () => {
-	it("should list the CIK, the name and the tickers of Alphabet when given the fixture list", () => {
+	it("should list the CIK, both forms of the name and the tickers of Alphabet when given the fixture list", () => {
 		const expectedResult = {
 			cik: "0001652044",
 			name: "ALPHABET INC.",
+			filedName: "Alphabet Inc.",
 			tickers: ["GOOGL", "GOOG", "GOOGN", "GOOGM"],
 		};
 

@@ -9,6 +9,7 @@ import { LISTING_SHARDS, shardOf } from "./listingShard";
 const APPLE = {
 	cik: "0000320193",
 	name: "APPLE INC.",
+	filedName: "Apple Inc.",
 	tickers: ["AAPL"],
 };
 
@@ -67,7 +68,7 @@ describe("answerCompanyPage", () => {
 
 	it("should name the company and its figures in the title when the company is known", async () => {
 		const expectedResult =
-			"<title>APPLE INC. (AAPL) Financials: Revenue, Profit, and Free Cash Flow | Arkadic</title>";
+			"<title>Apple Inc. (AAPL) Financials: Revenue, Profit, and Free Cash Flow | Arkadic</title>";
 
 		const response = await answerCompanyPage("/companies/AAPL", hostOf(FILES));
 		const result = await response.text();
@@ -115,7 +116,7 @@ describe("answerCompanyPage", () => {
 	});
 
 	it.each([
-		["the name", "APPLE INC.</h1>"],
+		["the name", "Apple Inc.</h1>"],
 		["the revenue", "$478.8B"],
 		[
 			"a link to a filing",
@@ -162,7 +163,7 @@ describe("answerCompanyPage", () => {
 			const html = await response.text();
 			const result = {
 				title: html.includes(
-					"<title>APPLE INC. (AAPL) Financials and SEC Filings | Arkadic</title>",
+					"<title>Apple Inc. (AAPL) Financials and SEC Filings | Arkadic</title>",
 				),
 				structuredData: html.includes("application/ld+json"),
 				emptyBody: html.includes('<div id="root"></div>'),

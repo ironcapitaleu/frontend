@@ -3,7 +3,7 @@ import { matchPath } from "react-router";
 import { PROFILE_PATH } from "../account/paths";
 import type { CompanyFile } from "../company/companyFile";
 import { pageSymbol, pageTicker } from "../company/search";
-import type { CompanyListing } from "../company/source";
+import type { FiledListing } from "../company/source";
 import { findTab, tabPath } from "../company/tabs";
 import { Ticker } from "../domain/ticker";
 import { tabTexts } from "./tabTexts";
@@ -128,7 +128,7 @@ export function pageHead(pathname: string): PageHead {
 export function companyHead(
 	symbol: string,
 	segment: string | undefined,
-	listings: readonly CompanyListing[] | null,
+	listings: readonly FiledListing[] | null,
 	file: CompanyFile | null,
 ): PageHead {
 	const ticker = Ticker.tryParse(symbol);
@@ -157,7 +157,7 @@ export function companyHead(
 	if (listing === undefined) {
 		return COMPANY_NOT_FOUND;
 	}
-	const company = `${listing.name} (${pageTicker(listing) ?? `CIK ${listing.cik}`})`;
+	const company = `${listing.filedName} (${pageTicker(listing) ?? `CIK ${listing.cik}`})`;
 	const texts = tabTexts(tab.key, company, file);
 	return {
 		title: `${company} ${texts.title} | Arkadic`,
