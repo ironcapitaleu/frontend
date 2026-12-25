@@ -3,8 +3,8 @@
 // that the build serves. `public/robots.txt` names the file for the crawlers.
 //
 // The step logs the number of addresses, and the number of company files that the
-// app cannot read. Such a company gets no tab in the sitemap. The step exits with 1 on a failure, so the
-// build fails and Pages keeps the last good deployment.
+// app cannot read. Such a company gets no tab in the sitemap. The step exits with
+// 1 on a failure, so the build fails and Pages keeps the last good deployment.
 
 import { readFile, writeFile } from "node:fs/promises";
 
