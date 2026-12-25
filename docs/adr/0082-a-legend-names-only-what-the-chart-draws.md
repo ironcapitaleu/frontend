@@ -55,6 +55,9 @@ series with values.
 - A chart can show fewer series for one company than for another.
 - The card "Cash and Investments Against Long-Term Debt" draws the cash alone if the file holds no debt.
   Its title still names the debt.
+- A side of Capital structure card 5.3 with parts but no total has no legend entry to click. A button
+  under the ring opens it. In the same gold release, 138 of 11,762 company files with annual periods
+  have a year with parts of the liabilities and no total of them.
 - If every part of a ring has a value and the parts still do not add up to the whole, the ring shows
   no line.
 - A series that has values in the annual view and none in the quarterly view leaves the chart when

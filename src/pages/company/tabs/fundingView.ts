@@ -229,6 +229,27 @@ export function fundingRing(
 	};
 }
 
+/**
+ * Returns the closed sides that have no value at `year` while a part of them
+ * has one, in the order of the ring. Such a side has no slice and no legend
+ * entry, so card 5.3 opens it with a button.
+ */
+export function sidesWithoutTotal(
+	file: CompanyFile,
+	opened: readonly FundingSide[],
+	year: number,
+): FundingSide[] {
+	const total = fundingView(file, "total");
+	const holds = ({ points }: FundingPart) =>
+		(points[year]?.value ?? null) !== null;
+	return FUNDING_SIDES.filter(
+		(side) =>
+			!opened.includes(side) &&
+			!total.series.some((part) => part.key === side && holds(part)) &&
+			fundingView(file, side).series.some(holds),
+	);
+}
+
 /** Returns `opened` with `side` open too, in the order of the ring. */
 export function openSide(
 	opened: readonly FundingSide[],

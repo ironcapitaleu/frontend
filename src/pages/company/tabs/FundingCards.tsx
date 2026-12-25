@@ -1,5 +1,6 @@
 import * as React from "react";
 
+import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ChartCard } from "../../../components/company/ChartCard";
 import { PartsDonut } from "../../../components/company/PartsDonut";
@@ -23,6 +24,7 @@ import {
 	openSide,
 	ringName,
 	shadeColor,
+	sidesWithoutTotal,
 } from "./fundingView";
 
 /**
@@ -78,7 +80,8 @@ export function FundingBarsCard({
  * ring, at the fiscal year at `year`. A slice or a legend entry of a side
  * opens its parts, and both sides can be open at once, so the parts of the
  * liabilities stand next to the equity. Each open side shows a chip above
- * the ring whose × closes it.
+ * the ring whose × closes it. A side with parts but no total has no slice
+ * and no legend entry, so a button under the ring opens it.
  */
 export function FundingDonutCard({
 	file,
@@ -136,6 +139,17 @@ export function FundingDonutCard({
 							}}
 						/>
 					)}
+					{sidesWithoutTotal(file, opened, year).map((side) => (
+						<Button
+							key={side}
+							variant="outline"
+							size="sm"
+							className="btn-tactile justify-self-start"
+							onClick={() => setOpened((sides) => openSide(sides, side))}
+						>
+							{`Show the parts of ${LEVEL_NAMES[side].toLowerCase()}`}
+						</Button>
+					))}
 				</div>
 			}
 		/>

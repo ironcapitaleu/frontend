@@ -2211,7 +2211,9 @@ draws no chart.
 Cards 5.2 and 5.3 open on the total: the liabilities and the equity. On
 card 5.2 a switch above the chart, or a click on a bar of a side, shows the
 parts of that side. Card 5.3 has no switch: a click on the slice or the
-legend entry of a side shows its parts. The parts of the liabilities are the
+legend entry of a side shows its parts. A side with parts but no total has
+neither, so a button under the ring, such as "Show the parts of liabilities",
+opens it. The parts of the liabilities are the
 accounts payable, the debt due within a year, the other current liabilities,
 the long-term debt, and the other non-current liabilities. The parts of the
 equity are the paid-in capital and other, the retained earnings, and the
