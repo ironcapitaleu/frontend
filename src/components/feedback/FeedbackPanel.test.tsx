@@ -226,7 +226,7 @@ describe("FeedbackPanel", () => {
 
 		const result = screen.getByRole("button", { name: "Send feedback" });
 
-		expect(result).toBeDisabled();
+		expect(result).toHaveAttribute("aria-disabled", "true");
 	});
 
 	it("should show a hint in the empty note when no kind is picked", async () => {
@@ -321,7 +321,7 @@ describe("FeedbackPanel", () => {
 
 		const result = await screen.findByRole("button", { name: "Send feedback" });
 
-		expect(result).toBeDisabled();
+		expect(result).toHaveAttribute("aria-disabled", "true");
 	});
 
 	it("should keep the send button off when a token arrives after the panel closed", async () => {
@@ -342,7 +342,7 @@ describe("FeedbackPanel", () => {
 
 		const result = await screen.findByRole("button", { name: "Send feedback" });
 
-		expect(result).toBeDisabled();
+		expect(result).toHaveAttribute("aria-disabled", "true");
 	});
 
 	it("should send the screenshot the visitor chose with its note", async () => {
@@ -1047,7 +1047,7 @@ describe("FeedbackPanel", () => {
 
 		const result = await screen.findByRole("button", { name: "Send feedback" });
 
-		expect(result).toBeDisabled();
+		expect(result).toHaveAttribute("aria-disabled", "true");
 	});
 
 	it("should send no screenshot when the visitor removes the mark while its screenshot is taken", async () => {

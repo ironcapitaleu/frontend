@@ -11,6 +11,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { PendingButton } from "@/components/ui/pending-button";
 import {
 	Sheet,
 	SheetBody,
@@ -572,7 +573,7 @@ export function FeedbackPanel({
 										ref={discardButton}
 										type="button"
 										variant="ghost"
-										className="btn-tactile -ml-3"
+										className="btn-tactile -ml-3 pointer-coarse:min-h-11"
 										aria-keyshortcuts="X"
 										onClick={() => setIsDiscarding(true)}
 									>
@@ -583,16 +584,16 @@ export function FeedbackPanel({
 								<Button
 									type="button"
 									variant={hasMarks ? "ghost" : "outline"}
-									className="btn-tactile ml-auto"
+									className="btn-tactile ml-auto pointer-coarse:min-h-11"
 									aria-keyshortcuts="M"
 									onClick={startMarking}
 								>
 									{hasMarks ? "Add a mark" : "Mark the page"}
 									<KeyHint>M</KeyHint>
 								</Button>
-								<Button
+								{/* It can turn off while it has the focus, as after a send, so it can always have the focus. */}
+								<PendingButton
 									type="submit"
-									className="btn-tactile"
 									aria-keyshortcuts="Meta+Enter Control+Enter"
 									disabled={
 										isSending || humanToken === null || pendingImages > 0
@@ -600,7 +601,7 @@ export function FeedbackPanel({
 								>
 									{isSending ? "Sending…" : "Send feedback"}
 									<KeyHint>{SUBMIT_KEYS}</KeyHint>
-								</Button>
+								</PendingButton>
 							</div>
 						)}
 					</form>
