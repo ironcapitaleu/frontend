@@ -1315,8 +1315,9 @@ spelling redirects, with `replace`, to the tab's own URL. The URLs of the tabs
 that wait for data (see "Waits for Data" below) redirect to Overview the same
 way. Any other unknown tab renders the no-such-tab state, which links to
 Overview. Company pages are routes with a parameter, so `public/sitemap.xml`
-does not list them. The build writes the Overview address of each active
-company with a ticker to `sitemap-companies.xml`.
+does not list them. For each active company with a ticker, the build writes the
+Overview address and the address of each tab with figures of its own to
+`sitemap-companies.xml`.
 
 The title of the document names the company, its first ticker, and the content
 of the tab. A company without a ticker shows its CIK there. Every ticker of a

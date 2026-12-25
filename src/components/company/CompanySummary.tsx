@@ -4,6 +4,7 @@ import { formatDate } from "@/lib/company/dates";
 import { pageSymbol } from "@/lib/company/search";
 import { COMPANY_TABS, tabPath } from "@/lib/company/tabs";
 import type { TabKey } from "@/lib/company/types";
+import { cn } from "@/lib/utils";
 import { filingRows } from "@/pages/company/tabs/filingsTable";
 import { CompanyMasthead } from "./CompanyMasthead";
 import { type LastYear, lastYearOf } from "./CompanySummary.logic";
@@ -33,10 +34,10 @@ const TABLE = [
 ].join(" ");
 
 /**
- * One tab of the company page for a reader without JavaScript, such as a crawler: the masthead,
- * the links to the tabs, and the main figures of the tab over the last fiscal years. Overview, Filings, and a tab without
- * figures show the key figures of the last fiscal year and the links to the newest SEC filings. The
- * function of the company pages writes it into the HTML.
+ * One tab of the company page for a reader without JavaScript, such as a crawler. It shows the
+ * masthead, the links to the tabs, and the main figures of the last fiscal years. Overview, Filings,
+ * and a tab without figures show the key figures of the last fiscal year and the links to the newest
+ * SEC filings. The function of the company pages writes it into the HTML.
  *
  * A visitor with JavaScript never sees it. A script in `index.html` puts the class `js` on the
  * document before the first paint, and the class hides the summary. The app then shows the same
@@ -77,7 +78,7 @@ function TabLinks({
 						<a
 							href={tabPath(symbol, tab)}
 							aria-current={tab.key === current ? "page" : undefined}
-							className={LINK}
+							className={cn(LINK, "aria-[current=page]:font-medium")}
 						>
 							{tab.label}
 						</a>
