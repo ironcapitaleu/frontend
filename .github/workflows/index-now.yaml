@@ -1,9 +1,9 @@
 name: IndexNow
 
 # Tells Bing and the other search engines of IndexNow which pages of arkadic.com
-# changed. The site changes at a release or with new data, so most runs send
-# nothing. The cache holds the sitemaps of the last comparison. Without it, one
-# notice names every page.
+# changed. The site changes only at a build of `main`, so most runs send nothing.
+# The cache holds the sitemaps of the last comparison. Without it, one notice
+# names every page.
 
 on:
   schedule:
