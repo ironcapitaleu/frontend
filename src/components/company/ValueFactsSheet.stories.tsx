@@ -68,7 +68,7 @@ const fourthQuarter = {
 const noneReported = {
 	formula: "None reported",
 	reason:
-		"The cash flow statement of the filing is complete and names no purchase of property and equipment, so the capital expenditures of its period are 0.",
+		"The cash flow statement is complete and names no purchase of property and equipment. The capital expenditures of that period are 0.",
 };
 const notCapex =
 	"It pays for intangible or crypto assets, not for property or equipment.";
