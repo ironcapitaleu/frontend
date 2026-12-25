@@ -89,18 +89,31 @@ describe("SaveScreenDialog", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it.each<[string, ScreenSettings["filters"]]>([
-		["Saves the columns and the sort order.", { search: " ", ranges: {} }],
+	it.each<[string, string, Partial<ScreenSettings>]>([
+		[
+			"Saves the columns and the sort order.",
+			"no filter is set",
+			{
+				filters: { search: " ", ranges: { equity: { min: null, max: null } } },
+			},
+		],
 		[
 			"Saves 1 filter, the columns, and the sort order.",
-			{ search: "bank", ranges: {} },
+			"only stopped filers are added",
+			{ filters: { search: "", ranges: {} }, includeStoppedFilers: true },
 		],
 		[
 			"Saves 2 filters, the columns, and the sort order.",
-			{ search: "bank", ranges: { equity: { min: 1, max: null } } },
+			"a search and a range are set",
+			{
+				filters: { search: "bank", ranges: { equity: { min: 1, max: null } } },
+			},
 		],
-	])("should say %j when the filters are %j", async (hint, filters) => {
-		const { field } = await open(undefined, { ...fakeScreenSettings, filters });
+	])("should say %j when %s", async (hint, _, settings) => {
+		const { field } = await open(undefined, {
+			...fakeScreenSettings,
+			...settings,
+		});
 
 		const expectedResult = hint;
 

@@ -1,6 +1,7 @@
 import { type FormEvent, useId, useState } from "react";
 import { toast } from "sonner";
 
+import { describeActiveFilters } from "@/components/screener/screener.logic";
 import {
 	AlertDialog,
 	AlertDialogCancel,
@@ -125,10 +126,11 @@ export function SaveScreenDialog({
 	);
 }
 
-/** Says what a save holds. The search counts as a filter. */
-function summaryOf({ filters }: ScreenSettings): string {
+/** Says what a save holds. The search and the stopped filers count as filters. */
+function summaryOf(settings: ScreenSettings): string {
 	const count =
-		Object.keys(filters.ranges).length + (filters.search.trim() ? 1 : 0);
+		describeActiveFilters(settings.filters).length +
+		(settings.includeStoppedFilers ? 1 : 0);
 	if (count === 0) return "Saves the columns and the sort order.";
 	const noun = count === 1 ? "filter" : "filters";
 	return `Saves ${count} ${noun}, the columns, and the sort order.`;
