@@ -18,8 +18,8 @@ const lookingUp: AuthGateway = {
 };
 
 /**
- * The account page of a signed-in user: the email of the account and "Sign out". Each story injects
- * an auth gateway through the `gateway` parameter.
+ * The account page of a signed-in user: the email of the account and the two ways to sign
+ * out. Each story injects an auth gateway through the `gateway` parameter.
  */
 const meta: Meta<typeof AccountPage> = {
 	title: "Pages/AccountPage",

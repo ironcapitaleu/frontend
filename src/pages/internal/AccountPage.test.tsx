@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import App from "../../App";
 import { PageTravelContext } from "../../contexts/PageTravelContext";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
+import { alwaysFailingAuth } from "../../test/fixtures/auth/always-failing";
 import { signedInUntilSignOutAuth } from "../../test/fixtures/auth/signed-in-until-sign-out";
 import { fakeUser } from "../../test/fixtures/auth/user";
 import { alwaysTravelingPage } from "../../test/fixtures/travel/always-traveling";
@@ -44,7 +45,7 @@ describe("AccountPage", () => {
 
 		const expectedResult = null;
 
-		await screen.findByRole("heading", { name: "Session" });
+		await screen.findByRole("heading", { name: "Sessions" });
 		const result = screen.queryByRole("heading", { name: "Email" });
 
 		expect(result).toBe(expectedResult);
@@ -97,25 +98,35 @@ describe("AccountPage", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should go to the sign-in page when the user signs out", async () => {
-		render(<App />, {
-			gateway: signedInUntilSignOutAuth(),
-			initialEntries: ["/account/profile"],
-		});
-		const user = userEvent.setup();
+	it.each([
+		["Sign out", "signOutEverywhere"],
+		["Sign out on all devices", "signOut"],
+	])(
+		"should go to the sign-in page when the user clicks %s",
+		async (name, other) => {
+			render(<App />, {
+				// The other way to sign out fails, so only the right button gets there.
+				gateway: {
+					...signedInUntilSignOutAuth(),
+					[other]: alwaysFailingAuth().signOut,
+				},
+				initialEntries: ["/account/profile"],
+			});
+			const user = userEvent.setup();
 
-		const expectedResult = SIGN_IN_TITLE;
+			const expectedResult = SIGN_IN_TITLE;
 
-		await screen.findByRole("heading", { name: "Session" });
-		await user.click(
-			within(screen.getByRole("main")).getByRole("button", {
-				name: "Sign out",
-			}),
-		);
-		const result = await screen.findByRole("heading", { name: SIGN_IN_TITLE });
+			await screen.findByRole("heading", { name: "Sessions" });
+			await user.click(
+				within(screen.getByRole("main")).getByRole("button", { name }),
+			);
+			const result = await screen.findByRole("heading", {
+				name: SIGN_IN_TITLE,
+			});
 
-		expect(result).toHaveTextContent(expectedResult);
-	});
+			expect(result).toHaveTextContent(expectedResult);
+		},
+	);
 
 	it("should open the profile when the user picks Profile in the account menu", async () => {
 		render(<App />, {

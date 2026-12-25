@@ -75,4 +75,10 @@ export interface AuthGateway {
 	 * error means that the user can still be signed in here.
 	 */
 	signOut(): Promise<AuthOutcome>;
+	/**
+	 * Signs the current user out on every device, this one included. An app that is
+	 * open on another device can stay signed in until its token expires. An error means
+	 * that other devices can still be signed in.
+	 */
+	signOutEverywhere(): Promise<AuthOutcome>;
 }
