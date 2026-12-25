@@ -1,13 +1,19 @@
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import type { AuthGateway, AuthUser } from "../../lib/auth/gateway";
+import { storeReturnPath } from "../../lib/auth/returnPath";
+import { storePendingSave } from "../../lib/savedItems/pendingSave";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import { alwaysFailingAuth } from "../../test/fixtures/auth/always-failing";
 import { alwaysUnauthenticatedAuth } from "../../test/fixtures/auth/always-unauthenticated";
 import { fakeUser } from "../../test/fixtures/auth/user";
 import { render, screen } from "../../test/render";
 import LoginPage from "./LoginPage";
+
+const nike = { cik: "0000320187", name: "NIKE, Inc." };
+
+afterEach(() => localStorage.clear());
 
 describe("LoginPage", () => {
 	it("should offer a continue button for each provider and for email when the visitor is signed out", async () => {
@@ -47,6 +53,33 @@ describe("LoginPage", () => {
 		const result = screen.queryByText(/^Then we save/);
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should name no company when a company is stored without a page to return to", async () => {
+		storePendingSave(localStorage, nike, Date.now());
+		render(<LoginPage />);
+		await screen.findByRole("heading", {
+			name: "Sign in or create an account",
+		});
+
+		const expectedResult = null;
+
+		const result = screen.queryByText(/^Then we save/);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the company when a provider leads back without a sign-in", async () => {
+		storeReturnPath(localStorage, "/companies/NKE", Date.now());
+		storePendingSave(localStorage, nike, Date.now());
+		render(<LoginPage />);
+
+		const expectedResult =
+			"Then we save NIKE, Inc. and bring you back to its page.";
+
+		const result = await screen.findByText(/^Then we save/);
+
+		expect(result).toHaveTextContent(expectedResult);
 	});
 
 	it("should show the check-your-email step with the address when the sign-in mail is sent", async () => {

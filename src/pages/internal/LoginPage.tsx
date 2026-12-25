@@ -45,7 +45,12 @@ export default function LoginPage() {
 			) : sentTo ? (
 				<CodeStep email={sentTo} onExit={() => setSentTo(null)} />
 			) : (
-				<EmailStep saving={saving?.name} onSent={setSentTo} onStart={keep} />
+				<EmailStep
+					// Without a page to return to, nothing saves the company.
+					companyName={returnPath ? saving?.name : undefined}
+					onSent={setSentTo}
+					onStart={keep}
+				/>
 			)}
 		</AuthPanel>
 	);
@@ -68,16 +73,14 @@ function ReturnStep({ to, onReturn }: { to: string; onReturn: () => void }) {
 	return null;
 }
 
-/**
- * Offers the ways to sign in. Calls `onStart` before each of them. `saving` names
- * the company that the site saves after the sign-in.
- */
+/** Offers the ways to sign in. Calls `onStart` before each of them. */
 function EmailStep({
-	saving,
+	companyName,
 	onSent,
 	onStart,
 }: {
-	saving?: string;
+	/** The company that the site saves after the sign-in. */
+	companyName?: string;
 	onSent: (email: Email) => void;
 	onStart: () => void;
 }) {
@@ -101,16 +104,14 @@ function EmailStep({
 
 	return (
 		<>
-			<div className="flex flex-col gap-2">
-				<Heading level={1} variant="section" className="text-center">
-					Sign in or create an account
-				</Heading>
-				{saving && (
-					<Text font="sans" size="lg" className="text-center wrap-anywhere">
-						Then we save {saving} and bring you back to its page.
-					</Text>
-				)}
-			</div>
+			<Heading level={1} variant="section" className="text-center">
+				Sign in or create an account
+			</Heading>
+			{companyName && (
+				<Text font="sans" size="lg" className="text-center wrap-anywhere">
+					Then we save {companyName} and bring you back to its page.
+				</Text>
+			)}
 			<div className="flex flex-col gap-3">
 				{PROVIDERS.map((provider) => (
 					<Button
