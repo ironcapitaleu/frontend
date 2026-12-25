@@ -77,7 +77,7 @@ export function CashFactsCard({
 					)
 				}
 				chart={
-					<>
+					<div className="grid gap-3">
 						<PeriodBarChart
 							periods={periods}
 							series={series}
@@ -95,7 +95,7 @@ export function CashFactsCard({
 								}
 							/>
 						)}
-					</>
+					</div>
 				}
 			/>
 			{end !== undefined && (

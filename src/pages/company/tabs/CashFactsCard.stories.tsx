@@ -152,6 +152,23 @@ export const OpenedByKeyboardOnPhoneDark: Story = {
 	},
 };
 
+/** Play test: "Facts" shows the amount of the latest quarter, not of the fiscal year that ends on the same day. */
+export const KnownFactsOfAQuarter: Story = {
+	args: cardOf("quarterly"),
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "$765,085,000";
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Facts" }),
+		);
+		const dialog = await screen.findByRole("dialog");
+		const result = dialog.querySelector('[aria-live="polite"]')?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: a value without known facts says so. */
 export const WithoutKnownFacts: Story = {
 	globals: { ...desktop, theme: "dark" },
