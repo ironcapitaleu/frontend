@@ -57,9 +57,9 @@ describe("renderSummary", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	// Wrangler reads only `tsconfig.json` when it bundles the function. Vitest does not use that
-	// file, so the other tests pass without the setting.
-	it("should compile without a React import when Wrangler reads tsconfig.json", () => {
+	// The bundle of Wrangler needs this setting and Vitest does not, so the other tests pass
+	// without it.
+	it("should set the automatic JSX runtime when Wrangler reads tsconfig.json", () => {
 		const expectedResult = /^\s*"jsx": "react-jsx"/m;
 
 		const result = readFileSync("tsconfig.json", "utf8");
