@@ -138,10 +138,26 @@ This application is configured for Cloudflare Pages deployment:
   does not run the function. Use `npm run build && npx wrangler pages dev`
 - `public/robots.txt` allows every crawler and names both sitemaps: `sitemap.xml` with
   the fixed pages, and `sitemap-companies.xml` with the company pages.
+  [ADR 0072](./docs/adr/0072-every-crawler-can-read-arkadic-com.md) says why
 - `public/_headers` sends `X-Robots-Tag: noindex` on `arkadic.dev` and on every
   `pages.dev` host. The header asks search engines to list only `arkadic.com`
   ([Headers](https://developers.cloudflare.com/pages/configuration/headers/),
   accessed 2026-12-24).
+
+### Search Engines and AI Tools
+
+Search engines and AI tools read the HTML that the host sends, and many of them run no JavaScript.
+So each public page holds its title and its text in the HTML. "Deployment" above says how each part
+works. This table names the source of each part and the ADR that says why:
+
+| Part | Source | Decision |
+| ---- | ------ | -------- |
+| Title, description, and link preview of each page | `src/lib/head/pageHead.ts` | [ADR 0064](./docs/adr/0064-one-component-writes-the-head.md) |
+| Text of the public pages, written by the build | `scripts/public-pages.mjs` | [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md), Amendment 2 |
+| Text of the company pages, written for each request | `functions/companies/[[path]].ts` | [ADR 0069](./docs/adr/0069-a-function-answers-the-company-pages.md) |
+| Status 404 for an address without a page | `public/_redirects` | [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md) |
+| Address of a company page | `src/lib/company/search.ts` | [ADR 0018](./docs/adr/0018-company-page-by-cik.md) |
+| Who can read the site, and which host belongs in search | `public/robots.txt`, `public/_headers` | [ADR 0072](./docs/adr/0072-every-crawler-can-read-arkadic-com.md) |
 
 ### Gold Files
 
