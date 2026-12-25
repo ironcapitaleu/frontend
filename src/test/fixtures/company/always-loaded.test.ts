@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
-import { minimalCompanyFile } from "./minimal-company-file";
 
 import { MissingCompany } from "../../../lib/company/errors";
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { Ticker } from "../../../lib/domain/ticker";
 import {
 	alwaysLoadedCompanyListSource,
@@ -10,6 +9,7 @@ import {
 	alwaysLoadedStatementLayoutSource,
 	alwaysLoadedValueOriginSource,
 } from "./always-loaded";
+import { minimalCompanyFile } from "./minimal-company-file";
 
 /** The company to ask for. The fakes answer the same for every company. */
 const FILE = parseCompanyFile(minimalCompanyFile());

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import * as React from "react";
 import {
 	expect,
 	fireEvent,
@@ -10,6 +11,7 @@ import {
 
 import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import type { ValueOriginSource } from "../../../lib/company/source";
+import { failingOnceValueOriginSource } from "../../../test/fixtures/company/failing-once";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
@@ -229,6 +231,36 @@ export const LoadsOnTheFirstClick: Story = {
 		const result = { before, after: requested.length };
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: after a failed load, "Try again" shows the filed facts. The focus
+ * moves to the part that loads, because the button goes away.
+ */
+export const LoadsAfterARetry: Story = {
+	globals: { ...desktop, theme: "light" },
+	decorators: [
+		(Story) => {
+			const [origins] = React.useState(failingOnceValueOriginSource);
+			return (
+				<CompanySourceProvider origins={origins}>
+					<Story />
+				</CompanySourceProvider>
+			);
+		},
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Facts and calculation";
+
+		const dialog = await clickBar(canvasElement, 0, 0);
+		await userEvent.click(
+			await within(dialog).findByRole("button", { name: "Try again" }),
+		);
+		await within(dialog).findByRole("heading", { name: "Filed facts" });
+		const result = document.activeElement?.getAttribute("aria-label");
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

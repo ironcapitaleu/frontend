@@ -117,9 +117,9 @@ export interface ValueFactsSheetProps {
  * filed, each with a link to its filing on SEC EDGAR. "Our calculation" says
  * how the value comes from these facts, and names each fact that does not
  * count with the reason. While the facts load, placeholders stand in for both
- * parts. A failed load says so and offers "Try again". A value without
- * known facts says so. The selects
- * change the value in place, so the keyboard reaches each value of the chart.
+ * parts. A failed load says so and offers "Try again", which moves the focus to
+ * the part that loads. A value without known facts says so. The selects change
+ * the value in place, so the keyboard reaches each value of the chart.
  * The view is a sheet at the right, and at the bottom on a phone. Use it for a
  * value of a chart. For the source of one claim, use `SourceCard`, which lists
  * at most ten inputs.
@@ -138,6 +138,14 @@ export function ValueFactsSheet({
 	onPeriod,
 }: ValueFactsSheetProps) {
 	const phone = usePhone();
+	const factsRegion = React.useRef<HTMLElement>(null);
+
+	const tryAgain = () => {
+		// The button goes away when the load starts.
+		factsRegion.current?.focus();
+		onRetry();
+	};
+
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
 			<SheetContent side={phone ? "bottom" : "right"} className="print:hidden">
@@ -172,18 +180,27 @@ export function ValueFactsSheet({
 							/>
 						</div>
 					</header>
-					{facts && status === "loading" && <LoadingFacts />}
-					{facts && status === "failed" && (
-						<LoadFailure
-							text="The filed facts did not load."
-							onRetry={onRetry}
-						/>
-					)}
-					{facts && status === "loaded" && (
-						<>
-							<FiledFacts facts={facts.facts} />
-							<Calculation parts={facts.parts} value={facts.value} />
-						</>
+					{facts && (
+						<section
+							ref={factsRegion}
+							tabIndex={-1}
+							aria-label="Facts and calculation"
+							className="flex flex-col gap-6 outline-none"
+						>
+							{status === "loading" && <LoadingFacts />}
+							{status === "failed" && (
+								<LoadFailure
+									text="The filed facts did not load."
+									onRetry={tryAgain}
+								/>
+							)}
+							{status === "loaded" && (
+								<>
+									<FiledFacts facts={facts.facts} />
+									<Calculation parts={facts.parts} value={facts.value} />
+								</>
+							)}
+						</section>
 					)}
 				</SheetBody>
 			</SheetContent>

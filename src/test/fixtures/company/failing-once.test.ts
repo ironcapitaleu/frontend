@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
-import { minimalCompanyFile } from "./minimal-company-file";
 
 import { FailedCompanyRequest } from "../../../lib/company/errors";
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import {
 	failingOnceCompanyListSource,
 	failingOnceValueOriginSource,
 } from "./failing-once";
+import { minimalCompanyFile } from "./minimal-company-file";
 
 /** The company to ask for. The fakes answer the same for every company. */
 const FILE = parseCompanyFile(minimalCompanyFile());

@@ -1251,9 +1251,9 @@ describe("parseCompanyFile on the place of the facts", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should name the facts file when the file has a path", () => {
+	it("should name the facts file when the file has a path and the facts", () => {
 		const path = "facts/0001640147/3f2a.json";
-		const file = { ...minimalCompanyFile(), provenance_path: path };
+		const file = { ...provenanceCompanyFile(), provenance_path: path };
 
 		const expectedResult = { kind: "separate", path };
 

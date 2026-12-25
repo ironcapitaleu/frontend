@@ -570,7 +570,7 @@ function readFilings(value: unknown): readonly FiledReport[] {
 	}));
 }
 
-/** Reads where the filed facts are. The build of the site writes `provenance_path`. */
+/** Reads where the filed facts are. `provenance_path` wins over `provenance`. */
 function readFactsPlace(file: Record<string, unknown>): CompanyFacts {
 	if (file.provenance_path !== undefined) {
 		const path = readString(file.provenance_path, "provenance_path");
@@ -590,6 +590,7 @@ function readFactsPlace(file: Record<string, unknown>): CompanyFacts {
  *
  * @throws InvalidCompanyFile when a field is missing or has the wrong type, or
  * when an origin names a rule or a fact that the section does not hold.
+ * @throws UnequalColumnLengths when two columns of `facts` differ in length.
  */
 export function parseValueOrigins(json: unknown): readonly ValueOrigin[] {
 	const section = readObject(json, "provenance");

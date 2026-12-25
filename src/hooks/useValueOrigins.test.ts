@@ -29,12 +29,14 @@ function ended(hook: ReturnType<typeof renderOrigins>) {
 }
 
 describe("useValueOrigins", () => {
-	it("should be loading when the source has not answered", () => {
+	it("should be loading when the source has not answered", async () => {
 		const source: ValueOriginSource = { origins: () => new Promise(() => {}) };
 
 		const expectedResult = "loading";
 
-		const result = renderOrigins(source).current.state.status;
+		const hook = renderOrigins(source);
+		await act(async () => {});
+		const result = hook.current.state.status;
 
 		expect(result).toBe(expectedResult);
 	});

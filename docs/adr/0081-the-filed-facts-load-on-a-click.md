@@ -8,13 +8,23 @@
 
 ## Context
 
-The company file names the filed facts of two lines.
-[STA-1017](https://linear.app/state-machine/issue/STA-1017), accessed 2026-12-25, adds 15 lines, so
-the facts become larger than the rest of the file. Few readers open them, but every page load
-pays for them.
+The company file names the filed facts of two lines. A script measured the release of 2026-12-25. It
+has 15,312 company files, each with the section `provenance`, and 12,641 of them name filed facts. The
+script is not in the repository.
 
-Cloudflare Pages accepts 20,000 files in one deployment. The site has about 15,400, so a second file
-per company does not fit there.
+| Part of the company files | Size | Compressed with gzip |
+| ------------------------- | ---- | -------------------- |
+| The section `provenance` | 196 MB | 20 MB |
+| The rest | 452 MB | 93 MB |
+
+[STA-1017](https://linear.app/state-machine/issue/STA-1017), accessed 2026-12-25, adds 15 lines. If
+each line takes as many bytes as the two lines do on average, the section grows to 1.7 GB, more than
+the rest of the files. A reader needs the facts only to check a value, but every page load downloads
+them.
+
+Cloudflare Pages accepts 20,000 files in one deployment
+([Limits](https://developers.cloudflare.com/pages/platform/limits/), accessed 2026-12-25). The release
+has 15,312 company files, so a second file per company does not fit there.
 
 ## Assumptions
 
@@ -30,13 +40,14 @@ per company does not fit there.
    company file, or in a file of their own that the key `provenance_path` names. The page reads both.
 3. **The files of their own go to R2, one per company.** The name of a file comes from its content,
    so a build uploads only the files that changed, and an older deployment still finds its facts.
+   The site serves them under `/data/`: a Pages Function reads the file from R2. So
+   `provenance_path` is a path, never a full URL, and the bucket stays private.
 4. **A build without access to R2 leaves the facts in the company file.** So a local build, a CI
    build, and a deployment without a bucket show the same facts.
 
 ## Options Considered
 
-A script measured the release of 2026-12-25: 15,312 files with facts, 196 MB, or 20 MB compressed. The
-script is not in the repository. A month has 30 releases.
+The writes count one file for each of the 15,312 companies and 30 releases per month.
 
 | Option | Files per company | Writes per month | New service |
 | ------ | ----------------- | ---------------- | ----------- |
@@ -45,15 +56,16 @@ script is not in the repository. A month has 30 releases.
 | 3,001 shared files in the deployment | 1 file for about 5 companies | None | No |
 | The section `provenance` in the company file | 0 | None | No |
 
-The shared files need no new service. The owner chose one file per company in R2.
+The shared files need no new service, but a click loads the facts of about 5 companies. The owner
+chose one file per company in R2, and gave no reason in the chat.
 
 ## Consequences
 
 - The view needs a loading state and a failed state.
-- R2 has no spending cap in its documentation. Usage above the free tier costs money.
+- The documentation of R2 names no spending cap. Usage above the free tier costs money.
 - Old facts files stay in the bucket until a job deletes them.
 
 ## Open Questions
 
-- How a build uploads the files, and when old files go.
+- How a build uploads the files, and when a job deletes old files.
   [STA-1081](https://linear.app/state-machine/issue/STA-1081), accessed 2026-12-25, answers it.

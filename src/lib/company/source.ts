@@ -64,6 +64,7 @@ export interface ValueOriginSource {
 	 *
 	 * @throws FailedCompanyRequest when the facts file did not load.
 	 * @throws InvalidCompanyFile when the facts file does not match its schema.
+	 * @throws UnequalColumnLengths when two columns of the facts file differ in length.
 	 */
 	origins(file: CompanyFile): Promise<readonly ValueOrigin[]>;
 }
