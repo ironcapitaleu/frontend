@@ -85,9 +85,8 @@ function phoneColumns(shows: PhoneShows) {
 
 /**
  * Card 2.1 of Financials (DESIGN.md §8 "Financials"): the statement as a
- * table whose totals roll up their lines. The toolbar holds the Annual /
- * Quarterly switch, the span chips, "Expand all", and "Download all periods
- * (CSV)". From 768 px it is one line. On a phone each switch fills a
+ * table whose totals roll up their lines. The toolbar holds the span chips,
+ * "Expand all", and "Download all periods (CSV)". From 768 px it is one line. On a phone each switch fills a
  * labelled row, and the two actions sit under the table. The columns run
  * from the oldest period to the newest, like the charts, and a TTM column
  * comes last when there is one. The table opens scrolled to the newest
@@ -113,7 +112,6 @@ export function StatementTreeCard({
 	shown,
 	span,
 	onSpan,
-	periodSwitch,
 	shows,
 	onShows,
 	currency,
@@ -134,7 +132,6 @@ export function StatementTreeCard({
 	/** The label of the chosen span chip, such as `5Y`. */
 	span: string;
 	onSpan: (span: string) => void;
-	periodSwitch: React.ReactNode;
 	/** What a phone shows beside the line names. */
 	shows: PhoneShows;
 	onShows: (shows: PhoneShows) => void;
@@ -239,7 +236,6 @@ export function StatementTreeCard({
 			<CardContent className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_auto] [&>[data-slot=table-container]]:min-w-0 max-md:[&>[data-slot=table-container]]:order-2 md:[&>[data-slot=table-container]]:col-span-2">
 				{/* gap-4 leaves room for the 44 px tap layers of two 28 px rows, 8 px each. */}
 				<div className="flex flex-col gap-4 max-md:order-1 md:col-start-1 md:row-start-1 md:flex-row md:flex-wrap md:items-center md:gap-x-5">
-					<ToolbarRow label="Periods">{periodSwitch}</ToolbarRow>
 					{nodes.length > 0 && (
 						<ToolbarRow label="Span">
 							<SpanChips view={view} value={option.label} onChange={onSpan} />

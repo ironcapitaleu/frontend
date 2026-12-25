@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CompanySourceProvider } from "../../contexts/CompanySourceContext";
 import type { CompanySource } from "../../lib/company/source";
@@ -73,6 +73,101 @@ export const AppleOverview: Story = {
 export const AppleFinancialsQuarterly: Story = {
 	parameters: { path: "/companies/AAPL/financials?period=quarterly" },
 	globals: { ...desktop, theme: "light" },
+};
+
+/** The top of the Annual / Quarterly switch in the window, in pixels, after a scroll far down the cards. */
+async function switchTopAfterScroll(canvasElement: HTMLElement) {
+	const page = within(canvasElement);
+	const group = await page.findByRole("group", { name: "Period" });
+	await page.findAllByRole("region");
+	window.scrollTo({ top: 1500, behavior: "instant" });
+	await waitFor(() => expect(window.scrollY).toBeGreaterThan(1000));
+	return group.getBoundingClientRect().top;
+}
+
+/**
+ * Play test: Apple's Overview at 1280 px. The reader scrolls down the cards.
+ * The Annual / Quarterly switch stays at the top of the window.
+ */
+export const SwitchStaysInView: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = 9;
+
+		const result = await switchTopAfterScroll(canvasElement);
+
+		await expect(result).toBeCloseTo(expectedResult, 0);
+	},
+};
+
+/** Play test: NVIDIA's Financials at 320 px, in the dark theme. The switch stays at the top of the window here too. */
+export const SwitchStaysInViewOnPhone: Story = {
+	parameters: { path: "/companies/NVDA/financials" },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = 9;
+
+		const result = await switchTopAfterScroll(canvasElement);
+
+		await expect(result).toBeCloseTo(expectedResult, 0);
+	},
+};
+
+/**
+ * Play test: Apple's Overview, scrolled far down. A press on "Quarterly" sets
+ * the quarterly view, and the page keeps its place.
+ */
+export const SwitchKeepsThePlace: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await switchTopAfterScroll(canvasElement);
+		const before = window.scrollY;
+		const quarterly = within(canvasElement).getByRole("button", {
+			name: "Quarterly",
+		});
+
+		const expectedResult = { pressed: "true", moved: false };
+
+		await userEvent.click(quarterly);
+		await waitFor(() =>
+			expect(quarterly).toHaveAttribute("aria-pressed", "true"),
+		);
+		const result = {
+			pressed: quarterly.getAttribute("aria-pressed"),
+			moved: Math.abs(window.scrollY - before) > 1,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: a "Data" button under the switch takes the focus. The page
+ * scrolls until the switch no longer covers it (WCAG 2.4.11, Focus Not
+ * Obscured).
+ */
+export const FocusClearsTheSwitch: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await switchTopAfterScroll(canvasElement);
+		const bar = within(canvasElement).getByRole("group", { name: "Period" })
+			.parentElement as HTMLElement;
+		const covered = within(canvasElement).getAllByRole("button", {
+			name: /data/i,
+		})[2];
+		window.scrollBy({
+			top: covered.getBoundingClientRect().top - 5,
+			behavior: "instant",
+		});
+
+		const expectedResult = true;
+
+		covered.focus();
+		const result =
+			covered.getBoundingClientRect().top >= bar.getBoundingClientRect().bottom;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** Apple's Segments at 1280 px, in the light theme. Segments shows no switch. */

@@ -83,8 +83,7 @@ export function FinancialsPanel(props: TabPanelProps) {
 /**
  * The cards of Financials for loaded `layouts`. The statement switch
  * sits above the cards. Card 2.1 shows the statement as a table whose totals
- * roll up their lines, with the Annual / Quarterly switch, the span chips,
- * and the "Download all periods (CSV)" button. Card 2.2 charts the rows
+ * roll up their lines, with the span chips and the "Download all periods (CSV)" button. Card 2.2 charts the rows
  * ticked in the table, over the periods the table shows. The income
  * statement adds the bridge from revenue to net income and the cost
  * structure. The cash flow adds the cash bridge and free cash flow against
@@ -96,7 +95,6 @@ export function FinancialsPanel(props: TabPanelProps) {
 export function FinancialsCards({
 	file,
 	period,
-	periodSwitch,
 	layouts,
 }: TabPanelProps & { readonly layouts: StatementLayouts }) {
 	const phone = usePhone();
@@ -184,7 +182,6 @@ export function FinancialsCards({
 				shown={shown}
 				span={span}
 				onSpan={(next) => setSpans({ ...spans, [period]: next })}
-				periodSwitch={periodSwitch}
 				shows={shows}
 				onShows={setShows}
 				currency={currency}
