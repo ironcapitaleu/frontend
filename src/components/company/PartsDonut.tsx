@@ -15,6 +15,7 @@ import {
 import { markName } from "@/lib/feedback/marks";
 import { cn } from "@/lib/utils";
 import { formatPercent } from "../screener/format";
+import { NO_VALUES } from "./periodChart";
 
 /** How far the read slice moves out of the ring, in pixels. */
 const POP_OUT = 6;
@@ -35,10 +36,15 @@ export interface DonutPart {
 	readonly opens?: boolean;
 }
 
+/** A part that the donut lists: it has a value other than zero. */
+interface ListedPart extends DonutPart {
+	readonly value: number;
+}
+
 /** Props for {@link PartsDonut}. */
 export interface PartsDonutProps
 	extends Omit<React.ComponentProps<"div">, "children"> {
-	/** The parts in the order of the legend. The ring draws them clockwise from the top. */
+	/** The parts in the order of the legend, which leaves out a part with no value or a value of zero. The ring draws them clockwise from the top. */
 	parts: readonly DonutPart[];
 	/** Writes a value, such as `$112.1B`. */
 	format: (value: number) => string;
@@ -46,7 +52,7 @@ export interface PartsDonutProps
 	total: string;
 	/** Names the chart for a screen reader, such as `Liabilities and Equity at the end of FY2026`. */
 	label: string;
-	/** Called with the index of the part that the reader clicks, for a part that `opens`. */
+	/** Called with the index in `parts` of the part that the reader clicks, for a part that `opens`. */
 	onPartClick?: (index: number) => void;
 	/**
 	 * The amount of the whole in the hole. Each part's share is of this amount,
@@ -57,10 +63,11 @@ export interface PartsDonutProps
 
 /**
  * A ring of the parts of one whole at one date (DESIGN.md §3 "Form"), with
- * the whole in the hole and a legend of every part and its value. A part
- * above zero draws a slice. A part at or below zero, or a missing part, draws
- * no slice, and its legend swatch is hollow, so the legend still lists its
- * value. The legend also gives each part its share: of `whole` when the
+ * the whole in the hole and a legend of the parts and their values. A part
+ * above zero draws a slice. A missing part or a part of zero draws nothing, and
+ * the legend leaves it out. A part below zero draws no slice either, but it
+ * changes the whole, so the legend lists its value with a hollow swatch.
+ * A donut with no part to list shows one line that says so. The legend also gives each part its share: of `whole` when the
  * caller passes it, or else of the drawn ring.
  *
  * A part is read when the pointer rests on its slice or its legend row: the
@@ -76,7 +83,7 @@ export interface PartsDonutProps
  * While a legend row holds the keyboard focus, the hole names its part.
  */
 export function PartsDonut({
-	parts,
+	parts: givenParts,
 	format,
 	total,
 	label,
@@ -87,12 +94,12 @@ export function PartsDonut({
 }: PartsDonutProps) {
 	const [hovered, setHovered] = React.useState<number | null>(null);
 	const [pinned, setPinned] = React.useState<readonly string[]>([]);
+	const parts = givenParts.filter(isListed);
 	const slices = parts
 		.map((part, index) => ({ ...part, index }))
-		.filter(({ value }) => value !== null && value > 0);
-	const ring = slices.reduce((sum, { value }) => sum + (value ?? 0), 0);
-	const share = (value: number | null) => {
-		if (value === null) return null;
+		.filter(({ value }) => value > 0);
+	const ring = slices.reduce((sum, { value }) => sum + value, 0);
+	const share = (value: number) => {
 		if (whole !== undefined) {
 			return whole === null || whole === 0
 				? null
@@ -158,8 +165,19 @@ export function PartsDonut({
 			setHovered(index);
 			return;
 		}
-		onPartClick(index);
+		onPartClick(givenParts.findIndex((part) => part.key === key));
 	};
+	if (parts.length === 0) {
+		return (
+			<p
+				data-slot="parts-donut"
+				className={cn("text-sm text-muted-foreground", className)}
+				{...props}
+			>
+				{NO_VALUES}
+			</p>
+		);
+	}
 	return (
 		<div
 			data-slot="parts-donut"
@@ -202,8 +220,7 @@ export function PartsDonut({
 							{slices.map((slice) => (
 								<Cell
 									key={slice.key}
-									// `slices` keeps parts with a value above zero only.
-									{...markName(format(slice.value as number), slice.name)}
+									{...markName(format(slice.value), slice.name)}
 									data-part={slice.key}
 									fill={slice.color}
 									opacity={
@@ -231,7 +248,7 @@ export function PartsDonut({
 						<>
 							<span className="text-xs text-muted-foreground">{read.name}</span>
 							<span className="font-monospace text-lg">
-								{read.value === null ? "—" : format(read.value)}
+								{format(read.value)}
 							</span>
 							<span className="font-monospace text-xs text-muted-foreground">
 								{share(read.value) ?? ""}
@@ -259,6 +276,11 @@ export function PartsDonut({
 			</ul>
 		</div>
 	);
+}
+
+/** Returns `true` when the donut lists the part: it has a value other than zero. */
+function isListed(part: DonutPart): part is ListedPart {
+	return part.value !== null && part.value !== 0;
 }
 
 /** The keys of the parts that a click pins. When the ring opens parts, a part that opens is left out. */
@@ -293,20 +315,18 @@ function togglePartPin(
 
 /**
  * What the hole names for the lit parts at `lit`: nothing when none is lit,
- * the part when one is, or else the count and the sum of their values. The
- * sum skips a missing value, and it is `null` when every value is missing.
+ * the part when one is, or else the count and the sum of their values.
  */
 function readOf(
-	parts: readonly DonutPart[],
+	parts: readonly ListedPart[],
 	lit: ReadonlySet<number>,
-): { name: string; value: number | null } | null {
+): { name: string; value: number } | null {
 	const read = [...lit].flatMap((index) => parts[index] ?? []);
 	if (read.length === 0) return null;
 	if (read.length === 1) return read[0] ?? null;
-	const values = read.flatMap(({ value }) => (value === null ? [] : [value]));
 	return {
 		name: `${read.length} parts`,
-		value: values.length === 0 ? null : values.reduce((a, b) => a + b, 0),
+		value: read.reduce((sum, { value }) => sum + value, 0),
 	};
 }
 
@@ -326,7 +346,7 @@ function LegendEntry({
 	onHover,
 	onFocus,
 }: {
-	part: DonutPart;
+	part: ListedPart;
 	format: (value: number) => string;
 	share: string | null;
 	faded: boolean;
@@ -337,7 +357,7 @@ function LegendEntry({
 	/** Called when the button takes focus. Focus reads the part whatever the pointer. */
 	onFocus: () => void;
 }) {
-	const drawn = part.value !== null && part.value > 0;
+	const drawn = part.value > 0;
 	const content = (
 		<>
 			<span
@@ -351,14 +371,7 @@ function LegendEntry({
 			<span className="flex-1 text-left" data-part="name">
 				{part.name}
 			</span>
-			<span
-				className={cn(
-					"font-monospace",
-					part.value === null && "text-muted-foreground",
-				)}
-			>
-				{part.value === null ? "—" : format(part.value)}
-			</span>
+			<span className="font-monospace">{format(part.value)}</span>
 			<span
 				className="w-12 text-right font-monospace text-muted-foreground"
 				data-part="share"

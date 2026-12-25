@@ -478,7 +478,7 @@ export const SharesOfTheWhole: Story = {
 	},
 };
 
-/** A missing part reads as a dimmed `—` and draws no slice. */
+/** A missing part draws no slice, and the legend leaves it out. A part below zero stays, with a hollow swatch. */
 export const MissingPart: Story = {
 	args: {
 		total: "$57.0B",

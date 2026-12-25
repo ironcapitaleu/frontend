@@ -42,7 +42,7 @@ import {
 	nearestLine,
 	NO_VALUES,
 	offScale,
-	oldestFirst,
+	drawnSeries,
 	restingMarkers,
 	PERIOD_GAP,
 	PERIOD_INTERVAL,
@@ -134,8 +134,9 @@ export interface PeriodLineChartProps
  * takes a solid marker, and each derived value a hollow one. Up to five
  * lines that hold a value in the latest period carry their name and that
  * value at their end, when the labels do not collide and take at most a
- * third of the chart width. The legend names every line of a chart of two or
- * more. The pointer snaps a `border` hairline to the nearest period, marks
+ * third of the chart width. The legend names every drawn line of a chart of two or
+ * more. A series with no value in the periods draws no line, and the legend and
+ * the tooltip leave it out. The other lines keep their colors. The pointer snaps a `border` hairline to the nearest period, marks
  * that period on every line, and shows every series of the period in a
  * {@link PeriodTooltip}. The plot is one tab stop, and the arrow keys move
  * the same tooltip between periods. A chart with no value draws no plot and
@@ -165,12 +166,13 @@ export function PeriodLineChart({
 	className,
 	...props
 }: PeriodLineChartProps) {
-	const colorOf = (index: number) => colors?.[index] ?? seriesColor(index);
 	const limits = bounds ?? null;
-	const { periods, series } = React.useMemo(
-		() => oldestFirst({ periods: givenPeriods, series: givenSeries }),
+	const { periods, series, places } = React.useMemo(
+		() => drawnSeries({ periods: givenPeriods, series: givenSeries }),
 		[givenPeriods, givenSeries],
 	);
+	const colorOf = (index: number) =>
+		colors?.[places[index]] ?? seriesColor(places[index]);
 	const rows = React.useMemo(
 		(): LineRow[] =>
 			periods.map((period, index) => ({
@@ -209,7 +211,7 @@ export function PeriodLineChart({
 	const [labelsShow, setLabelsShow] = React.useState(false);
 	const focus = useSeriesFocus(series.map(({ key }) => key));
 	const linePress = useLinePress(focus);
-	const places = React.useRef<LinePlaces | null>(null);
+	const linePlaces = React.useRef<LinePlaces | null>(null);
 	const plot = React.useRef<HTMLDivElement>(null);
 	useTooltipEscape(plot);
 	// A focused series draws above the faded ones, so the faded lines come first.
@@ -228,9 +230,9 @@ export function PeriodLineChart({
 		}));
 	const nearestKey = (event: React.MouseEvent<HTMLDivElement>) => {
 		const surface = event.currentTarget.querySelector(".recharts-surface");
-		if (!surface || !places.current) return null;
+		if (!surface || !linePlaces.current) return null;
 		const origin = surface.getBoundingClientRect();
-		const { xs, yOf } = places.current;
+		const { xs, yOf } = linePlaces.current;
 		const nearest = nearestLine({
 			x: event.clientX - origin.left,
 			y: event.clientY - origin.top,
@@ -268,7 +270,7 @@ export function PeriodLineChart({
 				mark="line"
 				focus={series.length > 1 ? focus : undefined}
 				entries={
-					series.length > 1
+					givenSeries.length > 1
 						? series.map(({ key, name }, index) => ({
 								key,
 								name,
@@ -492,7 +494,7 @@ export function PeriodLineChart({
 						<LinePlaceProbe
 							ends={rows.map(({ end }) => end)}
 							onMeasure={(measured) => {
-								places.current = measured;
+								linePlaces.current = measured;
 							}}
 						/>
 						<EndLabels

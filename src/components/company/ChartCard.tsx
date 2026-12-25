@@ -22,6 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { MISSING, MISSING_INK } from "../screener/format";
 import { FIXED_ROW_FILL_COLUMN, WRAPPED_ROW_LABEL } from "./format";
+import { hasValue } from "./periodChart";
 
 /** One period of a chart, such as a fiscal year or a quarter. */
 export interface ChartPeriod {
@@ -253,7 +254,7 @@ export function ChartCard({
 			<CardContent id={contentId}>
 				{lead}
 				<SeriesFocusProvider
-					keys={data.series.map(({ key }) => key)}
+					keys={data.series.filter(hasValue).map(({ key }) => key)}
 					focus={focus}
 					onFocusChange={onFocusChange}
 				>

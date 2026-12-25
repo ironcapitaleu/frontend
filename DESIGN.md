@@ -380,8 +380,9 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   of the same parts over time, such as Capital structure card 5.3. The whole
   stands in the hole, and a legend lists each part, its value and its share
   of that whole. A ring with no whole given takes the shares of the ring, and a
-  whole that is missing for the date gives no shares. A part at or below zero draws no slice, and its swatch in the
-  legend is hollow. The pointer on a slice or a legend row reads that part:
+  whole that is missing for the date gives no shares. A part with no value or a value of zero draws nothing, and the legend
+  leaves it out. A part below zero draws no slice either, but it changes the whole,
+  so the legend lists it with a hollow swatch. The pointer on a slice or a legend row reads that part:
   its slice moves 6 px out of the ring, the others fade to 40%, and the hole
   names the part, its value and its share. On a touch screen the first tap
   reads a part. A second tap opens it, if the part opens. A click or a tap on
@@ -519,6 +520,14 @@ reasons.
 - **A legend sits above the plot** when a chart has two or more series. It is
   left-aligned, in `muted-foreground`, in the order of the series. A swatch
   mirrors its mark: a square for a bar, a short line for a line.
+- **A legend names only what the chart draws.** A series with no value in the
+  periods of the chart has no legend entry, no tooltip row, and no bar slot.
+  The other series keep their colors. If one of several series remains, the
+  legend names it, and the entry focuses nothing. A reported zero draws a mark,
+  so its series stays. The "Data" table keeps every series, and a series with
+  no value reads `—` there.
+  [ADR 0082](./docs/adr/0082-a-legend-names-only-what-the-chart-draws.md)
+  records why.
 - **One series takes no legend.** The card title names it. If the title is
   general, such as "Margins", the caption names it. The "Derived quarter" entry
   still shows when a derived value shows.
@@ -612,8 +621,8 @@ card then fades the other series in every card.
   keyboard user leaves a focus without a pointer.
 - **The fade takes 150 ms** on `opacity` alone. With `prefers-reduced-motion`,
   it takes none.
-- **The tooltip and the "Data" table keep every series.** The rows of a faded
-  series take `muted-foreground`.
+- **The tooltip keeps every drawn series, and the "Data" table every series.**
+  The rows of a faded series take `muted-foreground`.
 - **The focus holds for that card** until the page reloads. Side by Side (§9)
   keeps it in the URL instead.
 
