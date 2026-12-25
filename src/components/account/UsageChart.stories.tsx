@@ -32,6 +32,18 @@ export const Default: Story = {
 	},
 };
 
+/** The last day draws in ink. */
+export const LastDayInInk: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "var(--primary)";
+
+		await waitFor(() => {
+			const result = canvasElement.querySelector('[data-period="29"]');
+			expect(result).toHaveAttribute("fill", expectedResult);
+		});
+	},
+};
+
 /** "Data" shows a table, the newest day first. */
 export const Data: Story = {
 	play: async ({ canvasElement }) => {
