@@ -372,33 +372,34 @@ function sharesCard(file: CompanyFile): OverviewCard {
 }
 
 /**
- * Draws card 1.8, the return on equity and the return on assets of each
- * fiscal year. Each return is the net income over the average of the balance
- * at the start and at the end of the year. A year with no fiscal year right
- * before it has no return, because the annual periods hold no balance at its
- * start. The "Data" table adds the net income, the equity, and the assets.
+ * Draws card 1.8, the return on equity, on assets, and on tangible equity of
+ * each fiscal year. Each return is the net income over the average of the
+ * balance at the start and at the end of the year. A year with no fiscal year
+ * right before it has no return, because the annual periods hold no balance at
+ * its start. The "Data" table adds the net income and each balance.
  */
 function returnsCard(file: CompanyFile): OverviewCard {
 	const { annual } = file.financials;
 	const span = periodSpan(annual.periods);
-	const name = "Return on equity and return on assets";
+	const name = "Return on equity, on assets, and on tangible equity";
 	const netIncome = annual.line("NetIncome");
 	const formatAmount = amountFormat(file.company.currency);
-	const returnOn = (key: string, title: string, line: string): ChartSeries => {
-		const balance = annual.line(line);
-		return {
-			key,
-			name: title,
-			points: netIncome.map((value, year) => ({
-				value: overAverage(
-					value,
-					balanceAtStart(annual.periods, balance, year),
-					balance[year] ?? null,
-				),
-			})),
-			format: formatPercent,
-		};
-	};
+	const returnOn = (
+		key: string,
+		title: string,
+		balance: readonly (number | null)[],
+	): ChartSeries => ({
+		key,
+		name: title,
+		points: netIncome.map((value, year) => ({
+			value: overAverage(
+				value,
+				balanceAtStart(annual.periods, balance, year),
+				balance[year] ?? null,
+			),
+		})),
+		format: formatPercent,
+	});
 	return {
 		number: "1.8",
 		title: "Return on Equity and Assets",
@@ -406,7 +407,7 @@ function returnsCard(file: CompanyFile): OverviewCard {
 			span === "" ? "Annual only" : `Annual only, ${span}`,
 			"net income over the average balance of the year",
 		].join(" · "),
-		note: null,
+		note: tangibleEquityNote(file),
 		label: span === "" ? name : `${name}, ${span}`,
 		form: "lines",
 		span: 2,
@@ -416,16 +417,79 @@ function returnsCard(file: CompanyFile): OverviewCard {
 		data: {
 			periods: annual.periods.map(toChartPeriod),
 			series: [
-				returnOn("returnOnEquity", "Return on equity", "Equity"),
-				returnOn("returnOnAssets", "Return on assets", "Assets"),
+				returnOn("returnOnEquity", "Return on equity", annual.line("Equity")),
+				returnOn("returnOnAssets", "Return on assets", annual.line("Assets")),
+				returnOn(
+					"returnOnTangibleEquity",
+					"Return on tangible equity",
+					tangibleEquity(file),
+				),
 			],
 		},
 		tableSeries: [
 			lineSeries("netIncome", "Net income", "NetIncome"),
 			lineSeries("equity", "Equity", "Equity"),
 			lineSeries("assets", "Assets", "Assets"),
+			lineSeries("goodwill", "Goodwill", "Goodwill"),
+			lineSeries("intangibleAssets", "Intangible assets", "IntangibleAssets"),
 		].map((source) => toChartSeries(annual, "annual", source, formatAmount)),
 	};
+}
+
+/**
+ * Returns the equity less goodwill and intangible assets at the end of each
+ * fiscal year. Goodwill or intangible assets that the file does not hold count
+ * as zero, so every year with an equity has a value.
+ */
+function tangibleEquity({
+	financials: { annual },
+}: CompanyFile): readonly (number | null)[] {
+	const goodwill = annual.line("Goodwill");
+	const intangibles = annual.line("IntangibleAssets");
+	return annual
+		.line("Equity")
+		.map((equity, year) =>
+			equity === null
+				? null
+				: equity - (goodwill[year] ?? 0) - (intangibles[year] ?? 0),
+		);
+}
+
+/**
+ * Says what tangible equity is, and names the fiscal years whose goodwill or
+ * intangible assets the file does not hold, such as `The company file has no
+ * goodwill for FY2018 to FY2026.`
+ */
+function tangibleEquityNote({ financials: { annual } }: CompanyFile): string {
+	const equity = annual.line("Equity");
+	const missing = [
+		{ name: "goodwill", values: annual.line("Goodwill") },
+		{ name: "intangible assets", values: annual.line("IntangibleAssets") },
+	].flatMap(({ name, values }) => {
+		const spans = yearSpans(
+			annual.periods,
+			(year) => equity[year] !== null && values[year] === null,
+		);
+		return spans.length === 0 ? [] : [`no ${name} for ${joinAnd(spans)}`];
+	});
+	const definition =
+		"Tangible equity is the equity less goodwill and intangible assets.";
+	if (missing.length === 0) return definition;
+	return `${definition} The company file has ${missing.join(", and ")}. The return counts a missing value as zero.`;
+}
+
+/** Names each run of fiscal years in a row that `matches`, such as `FY2018 to FY2024`. */
+function yearSpans(
+	periods: CompanyFile["financials"]["annual"]["periods"],
+	matches: (year: number) => boolean,
+): string[] {
+	const runs: (typeof periods)[number][][] = [];
+	periods.forEach((period, year) => {
+		if (!matches(year)) return;
+		if (year > 0 && matches(year - 1)) runs[runs.length - 1].push(period);
+		else runs.push([period]);
+	});
+	return runs.map(periodSpan);
 }
 
 /**

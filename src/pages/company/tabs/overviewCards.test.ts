@@ -106,7 +106,7 @@ describe("overviewCards", () => {
 			["Cash and investments", "Long-term debt"],
 			["Common shares"],
 			["R&D share of revenue"],
-			["Return on equity", "Return on assets"],
+			["Return on equity", "Return on assets", "Return on tangible equity"],
 		];
 
 		const result = overviewCards(apple, "annual").map(({ data }) =>
@@ -430,9 +430,14 @@ function fileWith(
 
 /** The return on equity and the return on assets of `file` in its second fiscal year. */
 function latestReturns(file: ReturnType<typeof parseCompanyFile>) {
-	return cardOf(file, "annual", "1.8").data.series.map(
-		({ points }) => points[1].value,
-	);
+	return cardOf(file, "annual", "1.8")
+		.data.series.slice(0, 2)
+		.map(({ points }) => points[1].value);
+}
+
+/** The return on tangible equity of `file` in its second fiscal year. */
+function returnOnTangibleEquity(file: ReturnType<typeof parseCompanyFile>) {
+	return cardOf(file, "annual", "1.8").data.series[2].points[1].value;
 }
 
 describe("overviewCards card 1.8", () => {
@@ -521,7 +526,7 @@ describe("overviewCards card 1.8", () => {
 	});
 
 	it("should give no return in the first fiscal year when the file has no balance before it", () => {
-		const expectedResult = [null, null];
+		const expectedResult = [null, null, null];
 
 		const result = cardOf(apple, "annual", "1.8").data.series.map(
 			({ points }) => points[0].value,
@@ -558,6 +563,73 @@ describe("overviewCards card 1.8", () => {
 		const result = latestReturns(file);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should take goodwill and intangible assets off the equity when the return is on tangible equity", () => {
+		const file = fileWith({
+			NetIncome: [10, 30],
+			Equity: [100, 200],
+			Goodwill: [30, 40],
+			IntangibleAssets: [10, 20],
+		});
+
+		const expectedResult = 0.3;
+
+		const result = returnOnTangibleEquity(file);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should count goodwill and intangible assets as zero when the file holds neither", () => {
+		const file = fileWith({ NetIncome: [10, 30], Equity: [100, 200] });
+
+		const expectedResult = 0.2;
+
+		const result = returnOnTangibleEquity(file);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no return on tangible equity when goodwill is above the equity", () => {
+		const file = fileWith({
+			NetIncome: [10, 30],
+			Equity: [100, 200],
+			Goodwill: [150, 250],
+		});
+
+		const expectedResult = null;
+
+		const result = returnOnTangibleEquity(file);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no return on tangible equity when the equity is missing", () => {
+		const file = fileWith({ NetIncome: [10, 30], Equity: [null, 200] });
+
+		const expectedResult = null;
+
+		const result = returnOnTangibleEquity(file);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the years without goodwill or intangible assets when the file leaves them out", () => {
+		const expectedResult =
+			"Tangible equity is the equity less goodwill and intangible assets. The company file has no goodwill for FY2018 to FY2026, and no intangible assets for FY2018 to FY2024. The return counts a missing value as zero.";
+
+		const result = cardOf(apple, "annual", "1.8").note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say only what tangible equity is when the file holds goodwill and intangible assets for every year", () => {
+		const expectedResult =
+			"Tangible equity is the equity less goodwill and intangible assets.";
+
+		const result = cardOf(nvidia, "annual", "1.8").note;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should span both columns when the card is 1.8", () => {
@@ -610,7 +682,7 @@ describe("overviewCards card 1.8", () => {
 
 		const expectedResult = {
 			caption: "Annual only · net income over the average balance of the year",
-			label: "Return on equity and return on assets",
+			label: "Return on equity, on assets, and on tangible equity",
 		};
 
 		const card = cardOf(file, "annual", "1.8");
@@ -619,8 +691,14 @@ describe("overviewCards card 1.8", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should add the net income, the equity, and the assets to the Data table when the card is 1.8", () => {
-		const expectedResult = ["Net income", "Equity", "Assets"];
+	it("should add the net income and every balance to the Data table when the card is 1.8", () => {
+		const expectedResult = [
+			"Net income",
+			"Equity",
+			"Assets",
+			"Goodwill",
+			"Intangible assets",
+		];
 
 		const result = cardOf(apple, "annual", "1.8").tableSeries.map(
 			({ name }) => name,

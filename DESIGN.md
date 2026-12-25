@@ -1442,7 +1442,7 @@ On a phone:
 | 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` or the total (see "The debt line") |
 | 1.6 Common Shares Outstanding | Line, one series, at every balance sheet date | `shares.shares_outstanding`, `shares.split_factor` |
 | 1.7 Research and Development | Line, one series, as a share of revenue | `metrics.research_development_share` |
-| 1.8 Return on Equity and Assets | Lines, two series in percent, one value per fiscal year, both columns | `lines.NetIncome` over the average of `lines.Equity`, and over the average of `lines.Assets`, at the start and the end of the year |
+| 1.8 Return on Equity and Assets | Lines, three series in percent, one value per fiscal year, both columns | `lines.NetIncome` over the average of `lines.Equity`, of `lines.Assets`, and of the tangible equity, at the start and the end of the year |
 
 The `metrics.*` and `lines.*` fields come from `financials.annual` or
 `financials.quarterly`, as the switch says. Card 1.6 ignores the switch,
@@ -1467,11 +1467,17 @@ return, and neither has the first one after a move of the year end. A return
 reads a dimmed `—` when an input is missing or the average balance is not above
 zero.
 
+Tangible equity is `lines.Equity` less `lines.Goodwill` and
+`lines.IntangibleAssets`. Goodwill or intangible assets that the file does not
+hold count as zero, so the line shows for every company with an equity. The
+note under the chart names those years
+([ADR 0074](./docs/adr/0074-missing-goodwill-counts-as-zero.md)).
+
 The chart of card 1.8 draws returns to scale between −200% and 200%, and a
 return past a bound draws on the bound as §3 says. A very small equity gives
 such a return. [ADR 0052](./docs/adr/0052-bound-the-axis-of-returns-on-capital.md)
 records why. A loss draws below the zero line. The "Data" table adds the net
-income, the equity, and the assets.
+income, the equity, the assets, the goodwill, and the intangible assets.
 
 Card 1.2 of a bank leaves out a margin that has no value in any period, unless
 neither margin has one. The caption names a margin that stands alone, such as
