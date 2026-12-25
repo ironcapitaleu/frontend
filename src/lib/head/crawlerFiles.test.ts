@@ -76,4 +76,17 @@ describe("index.html", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it("should name the SVG icon for any size when a browser reads it", () => {
+		const html = readFileSync("index.html", "utf8");
+
+		const expectedResult = "/icon.svg";
+
+		const result =
+			/<link rel="icon" type="image\/svg\+xml" sizes="any" href="([^"]+)"/.exec(
+				html,
+			)?.[1];
+
+		expect(result).toBe(expectedResult);
+	});
 });
