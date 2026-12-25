@@ -2,7 +2,7 @@
 // changed. `.github/workflows/index-now.yaml` runs it.
 //
 // The first argument is the file that holds the sitemaps of the last notice. The
-// script replaces the file after a notice. On a failure, it exits with 1 and
+// script replaces the file after each comparison. On a failure, it exits with 1 and
 // keeps the file, so the next run names the same pages again.
 
 import { existsSync } from "node:fs";
@@ -18,9 +18,7 @@ try {
 		? await readFile(stateFile, "utf8")
 		: "";
 	const { xml, sent, compared } = await sendNotice(previousXml, fetch);
-	if (sent > 0) {
-		await writeFile(stateFile, xml);
-	}
+	await writeFile(stateFile, xml);
 	log("info", "index_now_notice", "Compared the pages with the last notice", {
 		sent,
 		compared,

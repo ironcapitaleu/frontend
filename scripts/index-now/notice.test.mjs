@@ -118,6 +118,19 @@ describe("sendNotice", () => {
 		await expect(result).rejects.toThrow(expectedResult);
 	});
 
+	it("should send no notice when the key file is missing", async () => {
+		const { fetch, notices } = fakeSite(entry("AAPL", "2026-11-03"), {
+			[KEY_ADDRESS]: 404,
+		});
+
+		const expectedResult = [];
+
+		await sendNotice("", fetch).catch(() => null);
+		const result = notices;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should name the address in the error when the network fails", async () => {
 		const fetch = async () => {
 			throw new Error("fetch failed");
