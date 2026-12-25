@@ -1,19 +1,15 @@
 /**
- * Error indicating that the backend deleted nothing. The account, its keys, its saved
- * items, and its plan are as before.
+ * Error indicating that no step of the deletion of the account took effect. The
+ * account, its keys, its saved items, and its plan are as before.
  */
 export class FailedAccountDeletion extends Error {
 	/**
-	 * @param reason The reason that the backend gives, such as `The plan did not end`.
+	 * @param reason The reason that the backend gives, such as `The sign-in is too old`.
 	 * An HTTP status alone does not prove that nothing changed.
-	 * @param cause The error that the request threw, kept as `cause` for its stack.
 	 */
-	constructor(reason: string | null = null, cause?: unknown) {
+	constructor(reason: string | null = null) {
 		const text = "[FailedAccountDeletion] The account was not deleted";
-		super(
-			reason ? `${text}, Reason: '${reason}'` : text,
-			cause === undefined ? undefined : { cause },
-		);
+		super(reason ? `${text}, Reason: '${reason}'` : text);
 		this.name = "FailedAccountDeletion";
 	}
 }

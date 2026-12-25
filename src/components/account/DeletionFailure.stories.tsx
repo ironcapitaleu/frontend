@@ -24,7 +24,7 @@ type Story = StoryObj<typeof DeletionFailure>;
 
 /** The backend said that the account is as before. */
 export const Unchanged: Story = {
-	args: { error: new FailedAccountDeletion("The plan did not end") },
+	args: { error: new FailedAccountDeletion("The sign-in is too old") },
 	play: async ({ canvasElement }) => {
 		const expectedResult =
 			"Your account was not deleted.Nothing changed. Try again. If it fails again, write to us.";
@@ -45,5 +45,20 @@ export const UnknownResult: Story = {
 		const result = within(canvasElement).getByRole("alert");
 
 		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+/** The link leads to the contact page. */
+export const ContactLink: Story = {
+	args: { error: new FailedAccountDeletion() },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "/contact";
+
+		const link = within(canvasElement).getByRole("link", {
+			name: "write to us",
+		});
+		const result = link.getAttribute("href");
+
+		await expect(result).toBe(expectedResult);
 	},
 };

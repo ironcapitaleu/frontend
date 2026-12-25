@@ -13,13 +13,13 @@ export function DeletionFailure({ error }: { error: unknown }) {
 	const isUnchanged = error instanceof FailedAccountDeletion;
 
 	return (
-		<Alert variant="destructive" className="text-left">
+		<Alert variant="destructive">
 			<AlertTitle>
 				{isUnchanged
 					? "Your account was not deleted."
 					: "We do not know if the deletion worked."}
 			</AlertTitle>
-			<AlertDescription className="text-left">
+			<AlertDescription>
 				{isUnchanged && "Nothing changed. "}Try again. If it fails again,{" "}
 				<TextLink render={<Link to="/contact" />}>write to us</TextLink>.
 			</AlertDescription>

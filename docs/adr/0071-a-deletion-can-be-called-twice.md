@@ -8,8 +8,8 @@
 
 ## Context
 
-The deletion of an account has several steps. The plan ends, the API keys stop, the saved items go
-away, and the sign-in goes away. Paddle holds the plan, and the backend holds the rest. So no
+The deletion of an account has several steps. The plan ends, the API keys stop, and the backend
+deletes the saved items and the sign-in. Paddle holds the plan, and the backend holds the rest. So no
 database transaction covers all steps. If the plan ended and a later step fails, a rollback does not
 bring the plan back.
 
@@ -29,9 +29,11 @@ choice binds the port of the app, the endpoint of the backend, and the dialog.
 
 ## Decision
 
-1. **The backend says explicitly that nothing changed.** Only then does the app show "Your account
-   was not deleted. Nothing changed." An HTTP status alone is not enough, because a proxy can send
-   one after the backend did the work.
+1. **The backend says explicitly that nothing changed.** It says so only if it knows that no step
+   took effect, in this call or in an earlier one. If a step ended with an unknown result, such as a
+   lost answer from Paddle, the result of the deletion is unknown too. Only after this explicit
+   answer does the app show "Your account was not deleted. Nothing changed." An HTTP status alone is
+   not enough, because a proxy can send one after the backend did the work.
 2. **Every other failure has an unknown result.** The app says so and offers another try.
 3. **A second call does the steps that are left.** It succeeds if the account is already gone.
 

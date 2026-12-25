@@ -7,8 +7,8 @@ describe("FailedAccountDeletion", () => {
 		[
 			"name the reason",
 			"it has one",
-			new FailedAccountDeletion("The plan did not end"),
-			"[FailedAccountDeletion] The account was not deleted, Reason: 'The plan did not end'",
+			new FailedAccountDeletion("The sign-in is too old"),
+			"[FailedAccountDeletion] The account was not deleted, Reason: 'The sign-in is too old'",
 		],
 		[
 			"leave out the reason",
@@ -20,14 +20,6 @@ describe("FailedAccountDeletion", () => {
 		const expectedResult = text;
 
 		const result = error.message;
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should keep the cause when it wraps an error", () => {
-		const expectedResult = new TypeError("Cannot read the answer");
-
-		const result = new FailedAccountDeletion(null, expectedResult).cause;
 
 		expect(result).toBe(expectedResult);
 	});
