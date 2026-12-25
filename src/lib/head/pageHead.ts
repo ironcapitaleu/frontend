@@ -63,6 +63,11 @@ export const PUBLIC_PAGE_TEXTS: Readonly<Record<string, PageTexts>> = {
 		description:
 			"Compare the revenue, income, and cash flow of several companies in one chart, from their SEC filings.",
 	},
+	"/companies": {
+		title: "Companies from A to Z | Arkadic",
+		description:
+			"Each active company that has a ticker and files reports with the SEC, by name, with a link to its page.",
+	},
 	"/sitemap": {
 		title: "Sitemap | Arkadic",
 		description: "The main pages of Arkadic in one list.",

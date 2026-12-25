@@ -26,13 +26,17 @@ export interface CompanySource {
 	load(ticker: Ticker): Promise<CompanyFile>;
 }
 
-/** One company of `companies.json`: its CIK, its name, and its tickers, main ticker first. */
+/** One company of a list: its CIK, its name, and its tickers. */
 export interface CompanyListing {
 	/** The CIK of ten digits, such as `0000320193`. */
 	readonly cik: string;
 	/** The name in the form of `readableName`, such as `APPLOVIN CORP` for the filed `AppLovin Corp`. */
 	readonly name: string;
-	/** Every ticker of the company in upper case. The first is the main ticker. The list is empty for a company without a ticker. */
+	/**
+	 * The tickers of the company in upper case, main ticker first. `companies.json` gives every
+	 * ticker, and an empty list for a company without one. `listed-companies.json` gives only the
+	 * ticker of the address.
+	 */
 	readonly tickers: readonly string[];
 }
 
@@ -43,16 +47,17 @@ export interface FiledListing extends CompanyListing {
 }
 
 /**
- * The app's port for the list of every company that has a company file. The
- * file adapter (`fileCompanySource`) reads `companies.json`. Test fakes
+ * The app's port for a list of companies. The provider holds two: every company
+ * that has a company file, and only the active companies with a ticker. The file
+ * adapter (`fileCompanySource`) reads each list from its own file. Test fakes
  * (`always{Behaviour}CompanyListSource`) implement the same interface.
  */
 export interface CompanyListSource {
 	/**
-	 * Resolves every company, in the order of the list.
+	 * Resolves every company of the list, in its order.
 	 *
 	 * @throws FailedCompanyRequest when the file did not load.
-	 * @throws InvalidCompanyList when `companies.json` does not match its schema.
+	 * @throws InvalidCompanyList when the file does not match its schema.
 	 */
 	list(): Promise<readonly FiledListing[]>;
 }

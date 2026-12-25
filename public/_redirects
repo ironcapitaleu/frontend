@@ -24,5 +24,6 @@
 /sitemap/ /sitemap 301
 /screener/ /screener 301
 /side-by-side/ /side-by-side 301
+/companies/ /companies 301
 /companies/:symbol/ /companies/:symbol 301
 /companies/:symbol/:tab/ /companies/:symbol/:tab 301

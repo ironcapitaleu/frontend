@@ -5,7 +5,8 @@
 //   text of a page. `public/_redirects` and the function of the company pages
 //   use `app.html`.
 // - Each page of the sitemap gets its own file, such as `about.html`, with its
-//   title and its text. The home page takes the place of `index.html`.
+//   title and its text. The home page takes the place of `index.html`. The page
+//   `/companies` gets its companies from the file that `fetch.mjs` wrote.
 //
 // The step exits with 1 on a failure, so the build fails and Pages keeps the
 // last good deployment.
@@ -13,15 +14,23 @@
 import { readFile, writeFile } from "node:fs/promises";
 
 import { withAppModules } from "./appModules.mjs";
+import { LISTED_FILE } from "./gold-files/listedFile.mjs";
 import { log } from "./gold-files/log.mjs";
 
 const OUTPUT_DIR = "dist";
 
 try {
 	const appHtml = await readFile(`${OUTPUT_DIR}/index.html`, "utf8");
+	const listed = JSON.parse(
+		await readFile(`${OUTPUT_DIR}/data/${LISTED_FILE}`, "utf8"),
+	);
 	const pages = await withAppModules(
-		["/src/lib/head/server/publicPages.tsx"],
-		({ publicPages }) => publicPages(appHtml),
+		[
+			"/src/lib/head/server/publicPages.tsx",
+			"/src/lib/company/fileCompanySource.ts",
+		],
+		({ publicPages }, { parseCompanyListings }) =>
+			publicPages(appHtml, parseCompanyListings(listed)),
 	);
 	const files = [
 		["/app", appHtml],

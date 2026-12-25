@@ -34,6 +34,16 @@ describe("_redirects", () => {
 });
 
 describe("_routes.json", () => {
+	it("should keep the list of companies away from the function when Pages reads the file", () => {
+		const expectedResult = ["/companies"];
+
+		const result = JSON.parse(
+			readFileSync("public/_routes.json", "utf8"),
+		).exclude;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should send the company pages to the function when Pages reads the file", () => {
 		const expectedResult = ["/api/*", "/companies/*"];
 

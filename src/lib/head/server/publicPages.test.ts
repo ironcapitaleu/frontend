@@ -8,8 +8,20 @@ import { publicPages } from "./publicPages";
 const APP_HTML =
 	'<head><title>Arkadic</title><meta property="og:title" content="Arkadic" /></head><div id="root"></div>';
 
+const LISTINGS = [
+	{
+		cik: "0000320193",
+		name: "APPLE INC.",
+		filedName: "Apple Inc.",
+		tickers: ["AAPL"],
+	},
+];
+
 function htmlOf(path: string): string {
-	return publicPages(APP_HTML).find((page) => page.path === path)?.html ?? "";
+	return (
+		publicPages(APP_HTML, LISTINGS).find((page) => page.path === path)?.html ??
+		""
+	);
 }
 
 describe("publicPages", () => {
@@ -18,7 +30,7 @@ describe("publicPages", () => {
 			.map(([path, { title }]) => [path, title])
 			.sort();
 
-		const result = publicPages(APP_HTML)
+		const result = publicPages(APP_HTML, LISTINGS)
 			.map(({ path, html }) => [path, /<title>([^<]*)/.exec(html)?.[1]])
 			.sort();
 
@@ -28,7 +40,7 @@ describe("publicPages", () => {
 	it("should name the site only on the home page when the pages come from the sitemap", () => {
 		const expectedResult = ["/"];
 
-		const result = publicPages(APP_HTML)
+		const result = publicPages(APP_HTML, LISTINGS)
 			.filter(({ html }) => html.includes('"@type":"WebSite"'))
 			.map(({ path }) => path);
 
@@ -38,6 +50,7 @@ describe("publicPages", () => {
 	it.each([
 		["/", "Research businesses."],
 		["/about", "From the report to the figure"],
+		["/companies", '<a href="/companies/AAPL"><b>AAPL</b> Apple Inc.</a>'],
 		["/contact", "Get in touch"],
 		["/privacy", "Who We Are"],
 		["/screener", "Amounts are in the currency that each company reports in."],

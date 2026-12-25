@@ -17,6 +17,7 @@ import {
 import {
 	fileCompanySource,
 	GOLD_FILES_URL,
+	LISTED_COMPANIES_FILE,
 	parseCompanyList,
 	parseCompanyListings,
 } from "./fileCompanySource";
@@ -141,6 +142,21 @@ describe("fileCompanySource on the origins of values", () => {
 });
 
 describe("fileCompanySource", () => {
+	it("should request the list that listFile names when a source has one", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({
+			listFile: LISTED_COMPANIES_FILE,
+			fetchFile: servingFixtures(requested),
+		});
+
+		const expectedResult = ["/data/listed-companies.json"];
+
+		await source.list().catch(() => null);
+		const result = requested;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should resolve the company file of the CIK that companies.json lists when loaded with a main ticker", async () => {
 		const source = fileCompanySource({ fetchFile: servingFixtures() });
 
