@@ -16,7 +16,7 @@ import { signInState } from "../../lib/auth/returnPath";
 
 /**
  * The account page of a signed-in user, at `/account/profile`: the email of the
- * account and "Sign out".
+ * account, "Sign out", and "Sign out on all devices".
  *
  * A signed-out visitor goes to the sign-in page and returns after the sign-in.
  * While the first lookup of the user runs, the page shows its title alone.
@@ -43,7 +43,7 @@ export default function AccountPage() {
 }
 
 function Profile({ email }: { email: string | null }) {
-	const { pending, signOut } = useSignOut();
+	const { pending, signOut, signOutEverywhere } = useSignOut();
 
 	return (
 		<div className="max-w-3xl flex flex-col gap-12">
@@ -63,17 +63,25 @@ function Profile({ email }: { email: string | null }) {
 			<Card>
 				<CardHeader>
 					<CardTitle>
-						<h2 className="font-serif text-xl font-normal">Session</h2>
+						<h2 className="font-serif text-xl font-normal">Sessions</h2>
 					</CardTitle>
 				</CardHeader>
-				<CardContent>
+				<CardContent className="flex flex-wrap gap-3">
 					<Button
 						variant="outline"
-						className="btn-tactile"
+						className="btn-tactile pointer-coarse:min-h-11"
 						disabled={pending}
 						onClick={signOut}
 					>
 						Sign out
+					</Button>
+					<Button
+						variant="outline"
+						className="btn-tactile pointer-coarse:min-h-11"
+						disabled={pending}
+						onClick={signOutEverywhere}
+					>
+						Sign out on all devices
 					</Button>
 				</CardContent>
 			</Card>
