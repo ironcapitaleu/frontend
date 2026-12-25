@@ -382,7 +382,8 @@ export function FeedbackPanel({
 				startMarking();
 			}
 		};
-		// A button that is off and has the focus blocks each key, so this listens before the button does.
+		// A button that is off and has the focus calls `preventDefault` on M and X, and `isShortcut`
+		// skips such events. The capture phase runs before the button.
 		window.addEventListener("keydown", pressFooter, true);
 		return () => window.removeEventListener("keydown", pressFooter, true);
 	}, [open, marking, isStarted, isDiscarding, startMarking]);

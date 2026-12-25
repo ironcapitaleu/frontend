@@ -66,7 +66,12 @@ async function focusOffSendButton({
 		/>,
 	);
 	const user = userEvent.setup();
-	// The panel focuses its first button when it opens. The note takes the focus after that.
+	// The panel takes the focus one animation frame after it opens.
+	await waitFor(() => {
+		if (document.activeElement === document.body) {
+			throw new Error("The panel does not have the focus yet");
+		}
+	});
 	await user.type(screen.getByLabelText("What's on your mind?"), "Note");
 	act(() => screen.getByRole("button", { name: "Send feedback" }).focus());
 	return user;

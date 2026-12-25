@@ -20,8 +20,8 @@ export interface PendingButtonProps
  * the focus, pass `focusableWhenDisabled` only while the request runs. Tab then skips the
  * button at other times.
  *
- * A button that is off and has the focus blocks each key except Tab. A shortcut key of the
- * page needs a listener in the capture phase.
+ * A button that is off and has the focus calls `preventDefault` on each key except Tab. A
+ * shortcut that skips such events needs a listener in the capture phase.
  */
 export function PendingButton({
 	className,
