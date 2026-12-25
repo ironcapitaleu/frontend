@@ -23,7 +23,8 @@ function dataFile(date) {
  * Serves both sites and the hook, and counts the builds.
  *
  * @param {object} site
- * @param {string[]} site.production The date that arkadic.com serves at each request. The last one stays.
+ * @param {(string | null)[]} site.production The date that arkadic.com serves at each request, or
+ *   `null` for a 503. The last one stays.
  * @param {string} [site.development] The date that arkadic.dev serves.
  * @param {() => Response} [site.answerHook] The answer of the hook.
  */
@@ -41,7 +42,8 @@ function fakeSites({
 		}
 		if (url === DEVELOPMENT_FILE) return dataFile(development);
 		calls.checks += 1;
-		return dataFile(dates.length > 1 ? dates.shift() : dates[0]);
+		const date = dates.length > 1 ? dates.shift() : dates[0];
+		return date === null ? new Response("", { status: 503 }) : dataFile(date);
 	};
 	return { fetch, calls };
 }
@@ -68,15 +70,7 @@ describe("updateProductionData", () => {
 	});
 
 	it("should read again when arkadic.com does not answer one check", async () => {
-		const { fetch: fetchSites, calls } = fakeSites({ production: [OLD, NEW] });
-		let reads = 0;
-		const fetch = async (url, init) => {
-			if (url === PRODUCTION_FILE) {
-				reads += 1;
-				if (reads === 2) return new Response("", { status: 503 });
-			}
-			return fetchSites(url, init);
-		};
+		const { fetch, calls } = fakeSites({ production: [OLD, null, NEW] });
 
 		const expectedResult = { started: true, date: NEW, builds: 1 };
 
@@ -107,15 +101,7 @@ describe("updateProductionData", () => {
 	);
 
 	it("should name the failed read when arkadic.com answers no check with a date", async () => {
-		const { fetch: fetchSites } = fakeSites({ production: [OLD] });
-		let reads = 0;
-		const fetch = async (url, init) => {
-			if (url === PRODUCTION_FILE) {
-				reads += 1;
-				if (reads > 1) return new Response("", { status: 503 });
-			}
-			return fetchSites(url, init);
-		};
+		const { fetch } = fakeSites({ production: [OLD, null] });
 
 		const expectedResult = `[MissingDataDate] Found no data date in '${PRODUCTION_FILE}', Reason: 'HTTP 503'`;
 
@@ -127,15 +113,7 @@ describe("updateProductionData", () => {
 	});
 
 	it("should name the old data when a later check reads it after a failed read", async () => {
-		const { fetch: fetchSites } = fakeSites({ production: [OLD] });
-		let reads = 0;
-		const fetch = async (url, init) => {
-			if (url === PRODUCTION_FILE) {
-				reads += 1;
-				if (reads === 2) return new Response("", { status: 503 });
-			}
-			return fetchSites(url, init);
-		};
+		const { fetch } = fakeSites({ production: [OLD, null, OLD] });
 
 		const expectedResult = `[MissingUpdate] arkadic.com did not get the new data, Reason: '${OLD} instead of ${NEW}'`;
 
