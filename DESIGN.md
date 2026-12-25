@@ -61,8 +61,10 @@ crisp, fast tool.
 example company, such as in a hint, a legend, a placeholder, or an empty state,
 it names Berkshire Hathaway: the ticker `brk-b`, as SEC writes it, the CIK
 `1067983`, or the name `berkshire`. Each example is written as a person types
-it into the search. [ADR 0032](./docs/adr/0032-berkshire-hathaway-house-example.md)
-records why.
+it into the search. One place names another company: the worked example of the
+About page takes a real figure of Apple back to its report.
+[ADR 0032](./docs/adr/0032-berkshire-hathaway-house-example.md)
+and its Amendment 1 record why.
 
 ### The brand mark
 
@@ -192,10 +194,12 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
 - **Playfair Display (`font-classic`) is the brand voice — use it when we speak
   about who we are and what we believe.** This is the classical pole doing its
   job: statements of principle and values. It is used most deliberately on the
-  About page (our philosophy and method) and belongs on hero statements and
-  section headings across About, Privacy, Sitemap, Contact, and Login. Example
-  from `AboutPage.tsx`:
-  `className="font-classic text-5xl md:text-7xl font-medium leading-tight"`.
+  About page and belongs on hero statements and section headings across About,
+  Privacy, Sitemap, Contact, and Login. An example is the statement at the top of
+  `AboutPage.tsx`: a `Heading` with the variant `hero` (`font-classic text-5xl
+  font-medium`), at `text-60` from 768 px. The facts and the running text of the
+  About page are in `font-sans-serif`, with a straight left edge and an open
+  right one, because its short paragraphs leave wide gaps when justified.
   Reserve it for voice — don't sprinkle it on working UI, where it dilutes the
   contrast that makes the classical moments feel significant.
   The title of a working page, such as Account, and the title of an error state
@@ -209,9 +213,10 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   measure cap on running prose.
 - **Numbers and tickers** in the screener/tables should use `font-monospace`
   for column alignment.
-- **A large count that stands alone** is in `font-sans-serif`, such as the
-  company count above the screener table, the API calls on Account, and the latest
-  share count of card 4.1 on a company page. It needs no column alignment, and in
+- **A large number that stands alone** is in `font-sans-serif`, such as the
+  company count above the screener table, the API calls on Account, the latest
+  share count of card 4.1 on a company page, and the amount at the top of
+  `ValueFactsSheet`. It needs no column alignment, and in
   the mono face its comma is as wide as a digit and splits the number.
   `tabular-nums` keeps the digits at one width while the count changes.
 
@@ -631,8 +636,8 @@ brand colors:
 
 - A black band (`#0D0D0D`) with the white logo: the mark beside the name Arkadic.
 - A white body with a Playfair title at 26px, Inter text at 14px, and a note at 12px.
-- The 6-digit sign-in code in a monospace face at 30px, on a field of the page color.
-- One ink button (`#181613`) with white text, at a contrast above 4.5:1.
+- An optional 6-digit code in a monospace face at 30px, on a field of the page color.
+- An optional ink button (`#181613`) with white text, at a contrast above 4.5:1.
 - A footer at 11px, signed with the small ink mark.
 
 Email apps do not show SVG or gradients, so the logo and the mark are PNG files in
@@ -674,7 +679,7 @@ boxes do not.**
   take the `popover` fill and a shadow. Inline content never casts a shadow.
 - **Page margins.** A wide page, such as the screener (§7) or Side by Side (§9), fills
   up to 90 rem. Its margins are 36 px (`md:px-8`) from 768 px up, and 18 px (`px-4`)
-  below. The header and the company page share a column of 72 rem (`max-w-6xl`) with
+  below. The header, the About page, and the company page share a column of 72 rem (`max-w-6xl`) with
   margins of 18 px, so their edges line up.
 
 ---
@@ -1449,6 +1454,24 @@ On a phone:
 - The cards stack in one column, in the order of their numbers. A chart keeps
   every period and fits the width of the card.
 
+### The Filed Facts of a Value
+
+`ValueFactsSheet` shows what a value rests on, so that a user can check it at the
+SEC. No card opens it. It is a sheet at the right, and at the bottom on a phone.
+It keeps two parts apart, each under the 2 px rule of §4:
+
+- **Filed facts** lists each fact as the company filed it: the element in words
+  and as filed, the amount, the period, and a link to the filing.
+- **Our calculation** adds the lines of the value up to its result. For each line
+  it shows the formula, the reason of the formula, the facts that count, and the
+  facts that do not count with the reason. A derived quarter shows the two values
+  that it comes from.
+
+Amounts print in full, such as `$1,221,942,000`, so that they match the filing. A
+value or a line whose facts are not known says so. The view opens with the title
+and the value, and two selects change the figure and the period in place.
+[ADR 0078](./docs/adr/0078-filed-facts-in-a-side-view.md) records why.
+
 ### Overview
 
 | Card | Form and series | Gold field |
@@ -1460,7 +1483,7 @@ On a phone:
 | 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` or the total (see "The debt line") |
 | 1.6 Common Shares Outstanding | Line, one series, at every balance sheet date | `shares.shares_outstanding`, `shares.split_factor` |
 | 1.7 Research and Development | Line, one series, as a share of revenue | `metrics.research_development_share` |
-| 1.8 Return on Equity and Assets | Lines, two series in percent, one value per fiscal year, both columns | `lines.NetIncome` over the average of `lines.Equity`, and over the average of `lines.Assets`, at the start and the end of the year |
+| 1.8 Return on Equity and Assets | Lines, three series in percent, one value per fiscal year, both columns | `lines.NetIncome` over the average of `lines.Equity`, of `lines.Assets`, and of the tangible equity, at the start and the end of the year |
 
 The `metrics.*` and `lines.*` fields come from `financials.annual` or
 `financials.quarterly`, as the switch says. Card 1.6 ignores the switch,
@@ -1485,11 +1508,19 @@ return, and neither has the first one after a move of the year end. A return
 reads a dimmed `—` when an input is missing or the average balance is not above
 zero.
 
+Tangible equity is `lines.Equity` less `lines.Goodwill` and
+`lines.IntangibleAssets`. Goodwill or intangible assets that the file does not
+hold count as zero, so a company without them still has the line. A year whose
+average tangible equity is not above zero has no value, such as when goodwill is
+above the equity. The note under the chart names the years with a missing line,
+and the years that have a return on equity but none on tangible equity
+([ADR 0076](./docs/adr/0076-missing-goodwill-counts-as-zero.md)).
+
 The chart of card 1.8 draws returns to scale between −200% and 200%, and a
 return past a bound draws on the bound as §3 says. A very small equity gives
 such a return. [ADR 0052](./docs/adr/0052-bound-the-axis-of-returns-on-capital.md)
 records why. A loss draws below the zero line. The "Data" table adds the net
-income, the equity, and the assets.
+income, the equity, the assets, the goodwill, and the intangible assets.
 
 Card 1.2 of a bank leaves out a margin that has no value in any period, unless
 neither margin has one. The caption names a margin that stands alone, such as
@@ -2564,7 +2595,7 @@ desktop and fewer on a narrow window.
 - Style with **semantic tokens**, never raw colors — keep dark mode working.
 - **Playfair (`font-classic`)** for statements of principle, brand display, and
   page titles; serif base headings otherwise; **Inter** for UI and for a
-  large count that stands alone; **Roboto Mono** for other numbers.
+  large number that stands alone; **Roboto Mono** for other numbers.
 - Keep running prose in a **justified, `65ch`, 1.6-leading** column.
 - Buttons get **`.btn-tactile`**; animate height with **`grid-template-rows`**.
 - Reach for a **shadcn/ui primitive** first; add a **Storybook story** for new
