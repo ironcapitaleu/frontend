@@ -1,0 +1,55 @@
+// @vitest-environment node
+// The function runs on Workers, so its tests use the Request of Node, not jsdom.
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+import { onRequest } from "./[[path]]";
+
+/** Sends a request for the page of Apple to the function, with `serve` as the static files. */
+function send(method: string, serve: (url: URL) => Promise<Response>) {
+	return onRequest({
+		request: new Request("https://arkadic.dev/companies/AAPL", { method }),
+		env: { ASSETS: { fetch: serve } },
+		next: async () => new Response("as before"),
+	});
+}
+
+describe("onRequest", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it("should answer as before when the static files throw", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+
+		const expectedResult = "as before";
+
+		const response = await send("GET", async () => {
+			throw new Error("down");
+		});
+		const result = await response.text();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should answer 404 when no shard has the company", async () => {
+		const expectedResult = 404;
+
+		const response = await send("GET", async ({ pathname }) =>
+			pathname === "/"
+				? new Response("<head><title>Arkadic</title></head>")
+				: Response.json({}),
+		);
+		const result = response.status;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should answer as before when the request does not read a page", async () => {
+		const expectedResult = "as before";
+
+		const response = await send("POST", async () => new Response("asset"));
+		const result = await response.text();
+
+		expect(result).toBe(expectedResult);
+	});
+});

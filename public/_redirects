@@ -12,6 +12,7 @@
 /sitemap / 200
 /screener / 200
 /side-by-side / 200
+# A function answers these two routes. The rules serve the page if the function fails.
 /companies/:symbol / 200
 /companies/:symbol/:tab / 200
 
