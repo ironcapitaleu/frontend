@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, within } from "storybook/test";
 
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
@@ -26,10 +26,21 @@ export const Light: Story = { globals: { ...desktop, theme: "light" } };
 /** Apple at 1280 px, in the dark theme. */
 export const Dark: Story = { globals: { ...desktop, theme: "dark" } };
 
-/** Alphabet on a phone. The key figures sit in two columns. */
+/** Alphabet on a phone. The key figures sit in two columns, and each link is at least 44 px high. */
 export const Phone: Story = {
 	args: { file: parseCompanyFile(goldCompanyFiles.GOOGL) },
 	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const links = within(canvasElement).getAllByRole("link");
+
+		const expectedResult: string[] = [];
+
+		const result = links
+			.filter((link) => link.getBoundingClientRect().height < 44)
+			.map((link) => link.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /** A company without a revenue in its last year. The summary leaves the figure out. */
