@@ -168,7 +168,7 @@ export function toggleColumn(
 
 /**
  * The columns after the phone list or a saved screen sorts by `field`. A hidden
- * column joins, so the table shows the column that sorts it once the screen is wide again.
+ * column joins, so the table always shows the column that sorts it.
  */
 export function showSortedColumn(
 	columns: readonly NumberColumn[],

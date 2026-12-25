@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-
 import { useLocation } from "react-router";
 
 import HomeSearch from "@/components/HomeSearch";
@@ -95,40 +94,43 @@ export interface StockScreenerProps {
  * The layout is recorded in DESIGN.md §7.
  *
  * A link opens a saved screen through the router state `screen`, which holds its
- * settings. The page starts with these filters, sort, and columns, and the reader
- * can change them. If the settings are unreadable, the page starts as usual.
+ * settings. The page starts with its filters, sort, columns, and switch for
+ * companies that stopped filing, and the reader can change them. If the settings are
+ * unreadable, the page starts as usual.
  */
 export default function StockScreener({
 	pageSize = PAGE_SIZE,
 }: StockScreenerProps) {
 	const { key, state } = useLocation();
-	const opened = parseScreenSettings(state?.screen);
+	const initialSettings = parseScreenSettings(state?.screen);
 
 	// A new key starts the screener again, so a second screen replaces the first.
+	// Without a saved screen the key stays the same, so a press on "Screener" in the
+	// header keeps the filters.
 	return (
 		<Screener
-			key={opened === null ? "plain" : key}
+			key={initialSettings === null ? "plain" : key}
 			pageSize={pageSize}
-			opened={opened}
+			initialSettings={initialSettings}
 		/>
 	);
 }
 
-/** The screener, which starts with the settings of `opened`. */
+/** The screener, which starts with `initialSettings`. */
 function Screener({
 	pageSize,
-	opened,
+	initialSettings,
 }: {
 	pageSize: number;
 	/** The settings of the saved screen, or `null` for the usual start. */
-	opened: ScreenSettings | null;
+	initialSettings: ScreenSettings | null;
 }) {
 	const { state, retry } = useScreenerSnapshot();
 	const [filters, setFilters] = useState<FilterState>(
-		opened?.filters ?? EMPTY_FILTERS,
+		initialSettings?.filters ?? EMPTY_FILTERS,
 	);
 	const [includeStoppedFilers, setIncludeStoppedFilers] = useState(
-		opened?.includeStoppedFilers ?? false,
+		initialSettings?.includeStoppedFilers ?? false,
 	);
 	const loadedRows = state.status === "loaded" ? state.snapshot.rows : null;
 	const shownRows = useMemo(
@@ -190,7 +192,7 @@ function Screener({
 							rows={shownRows}
 							asOf={state.status === "loaded" ? state.snapshot.asOf : null}
 							pageSize={pageSize}
-							opened={opened}
+							initialSettings={initialSettings}
 							filters={filters}
 							onFiltersChange={setFilters}
 							stoppedFilersShown={
@@ -220,7 +222,7 @@ function ScreenerResults({
 	filters,
 	onFiltersChange,
 	pageSize,
-	opened,
+	initialSettings,
 	stoppedFilersShown,
 	onStoppedFilersChange,
 }: {
@@ -229,7 +231,7 @@ function ScreenerResults({
 	asOf: string | null;
 	pageSize: number;
 	/** The settings of the saved screen, or `null` for the usual start. */
-	opened: ScreenSettings | null;
+	initialSettings: ScreenSettings | null;
 	filters: FilterState;
 	onFiltersChange: (update: (previous: FilterState) => FilterState) => void;
 	/** Whether the results hold the companies that stopped filing, or `null` when none did. */
@@ -237,12 +239,15 @@ function ScreenerResults({
 	onStoppedFilersChange: (shown: boolean) => void;
 }) {
 	const [sortConfig, setSortConfig] = useState<SortConfig>(
-		opened?.sort ?? DEFAULT_SORT,
+		initialSettings?.sort ?? DEFAULT_SORT,
 	);
 	const [columns, setColumns] = useState(
-		opened === null
+		initialSettings === null
 			? DEFAULT_COLUMNS
-			: showSortedColumn(columnsOf(opened.columns), opened.sort.field),
+			: showSortedColumn(
+					columnsOf(initialSettings.columns),
+					initialSettings.sort.field,
+				),
 	);
 	const [selectedCik, setSelectedCik] = useState<string | null>(null);
 	const [previewOpen, setPreviewOpen] = useState(false);

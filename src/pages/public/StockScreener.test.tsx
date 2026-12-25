@@ -7,6 +7,7 @@ import { fileScreenerSource } from "../../lib/screener/fileScreenerSource";
 import type { ScreenerSource } from "../../lib/screener/source";
 import { alwaysLoadedCompanySource } from "../../test/fixtures/company/always-loaded";
 import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
+import { fakeScreenSettings } from "../../test/fixtures/savedItems/settings";
 import { alwaysEmptyScreenerSource } from "../../test/fixtures/screener/always-empty";
 import { alwaysFailingScreenerSource } from "../../test/fixtures/screener/always-failing";
 import { alwaysLoadedScreenerSource } from "../../test/fixtures/screener/always-loaded";
@@ -16,7 +17,6 @@ import {
 	SPARSE_SCREENER_ROW,
 } from "../../test/fixtures/screener/screener-rows";
 import screenerFile from "../../test/fixtures/screener/screener.json";
-import { fakeScreenSettings } from "../../test/fixtures/savedItems/settings";
 import { startOnAScreen } from "../../test/phoneScreen";
 import { render, screen, within } from "../../test/render";
 import StockScreener from "./StockScreener";
@@ -183,6 +183,23 @@ async function selectRow(
 	await screen.findByText(/of \d+ companies/);
 	await user.click(
 		within(screen.getByRole("table")).getByRole("button", { name }),
+	);
+}
+
+/** The screener beside links to itself, as the header holds one. */
+function ScreenerWithLinks() {
+	const second = {
+		...fakeScreenSettings,
+		filters: { search: "alphabet", ranges: {} },
+	};
+	return (
+		<>
+			<StockScreener />
+			<Link to="/screener" state={{ screen: second }}>
+				Second
+			</Link>
+			<Link to="/screener">Plain</Link>
+		</>
 	);
 }
 
@@ -1039,34 +1056,40 @@ describe("StockScreener", () => {
 			expect(result).toBe(expectedResult);
 		});
 
-		it("should show the second screen when a link opens it from the first", async () => {
-			const second = {
-				...fakeScreenSettings,
-				filters: { search: "alphabet", ranges: {} },
-			};
-			render(
-				<>
-					<StockScreener />
-					<Link to="/screener" state={{ screen: second }}>
-						Second screen
-					</Link>
-				</>,
-				{
+		it.each([
+			["the second screen", "Second", "1 of 6 companies"],
+			["every company", "Plain", "6 of 6 companies"],
+		])(
+			"should show %s when the link %s follows the first screen",
+			async (_, link, count) => {
+				render(<ScreenerWithLinks />, {
 					initialEntries: [
 						{ pathname: "/screener", state: { screen: fakeScreenSettings } },
 					],
-				},
-			);
-			await resultCount();
+				});
+				await resultCount();
 
-			const expectedResult = "1 of 6 companies";
+				const expectedResult = count;
 
-			await userEvent.click(
-				screen.getByRole("link", { name: "Second screen" }),
-			);
-			const result = await resultCount();
+				await userEvent.click(screen.getByRole("link", { name: link }));
+				const result = await resultCount();
 
-			expect(result).toBe(expectedResult);
-		});
+				expect(result).toBe(expectedResult);
+			},
+		);
+	});
+
+	it("should keep the filters when a plain link leads to the screener again", async () => {
+		const user = userEvent.setup();
+		render(<ScreenerWithLinks />);
+		await resultCount();
+		await limitTable(user, "alphabet");
+
+		const expectedResult = "1 of 6 companies";
+
+		await user.click(screen.getByRole("link", { name: "Plain" }));
+		const result = await resultCount();
+
+		expect(result).toBe(expectedResult);
 	});
 });

@@ -18,6 +18,7 @@ import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
 } from "@/test/fixtures/company/always-loaded";
+import { fakeScreenSettings } from "@/test/fixtures/savedItems/settings";
 import { alwaysEmptyScreenerSource } from "@/test/fixtures/screener/always-empty";
 import { alwaysFailingScreenerSource } from "@/test/fixtures/screener/always-failing";
 import { alwaysLoadedScreenerSource } from "@/test/fixtures/screener/always-loaded";
@@ -26,7 +27,6 @@ import {
 	STOPPED_FILER_SCREENER_ROW,
 	makeScreenerRow,
 } from "@/test/fixtures/screener/screener-rows";
-import { fakeScreenSettings } from "@/test/fixtures/savedItems/settings";
 
 import StockScreener, { type StockScreenerProps } from "./StockScreener";
 
