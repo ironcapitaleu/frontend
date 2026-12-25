@@ -37,3 +37,32 @@ export function inMemoryConnections(
 		},
 	};
 }
+
+/** A {@link ProviderConnectionGateway} fake whose first load fails. */
+export function failingFirstLoadOfConnections(): ProviderConnectionGateway {
+	const working = inMemoryConnections();
+	let loads = 0;
+	return {
+		...working,
+		getProviderConnections: async () => {
+			loads += 1;
+			if (loads === 1) throw new FailedAuthRequest();
+			return working.getProviderConnections();
+		},
+	};
+}
+
+/**
+ * A {@link ProviderConnectionGateway} fake that disconnects the account and then
+ * reports a failure.
+ */
+export function failingAfterDisconnect(): ProviderConnectionGateway {
+	const working = inMemoryConnections();
+	return {
+		...working,
+		disconnectProvider: async (id) => {
+			await working.disconnectProvider(id);
+			return { error: new FailedAuthRequest() };
+		},
+	};
+}

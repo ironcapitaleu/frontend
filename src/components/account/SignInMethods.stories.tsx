@@ -6,6 +6,8 @@ import { Toaster } from "@/components/ui/sonner";
 import type { ProviderConnectionGateway } from "@/hooks/useProviderConnections";
 import { FailedAuthRequest } from "@/lib/auth/errors";
 import {
+	failingAfterDisconnect,
+	failingFirstLoadOfConnections,
 	fakeGoogleConnection,
 	inMemoryConnections,
 } from "../../test/fixtures/auth/in-memory-connections";
@@ -27,17 +29,18 @@ function WithNewGateway({
 	return <SignInMethods gateway={gateway} email={email} returnTo={returnTo} />;
 }
 
-/** A gateway whose first load fails. */
-function failingFirstLoad(): ProviderConnectionGateway {
+/** A gateway that is offline from the first disconnection until the second reload. */
+function offlineDuringDisconnect(): ProviderConnectionGateway {
 	const working = inMemoryConnections();
 	let loads = 0;
 	return {
 		...working,
 		getProviderConnections: async () => {
 			loads += 1;
-			if (loads === 1) throw new FailedAuthRequest();
+			if (loads === 2) throw new FailedAuthRequest();
 			return working.getProviderConnections();
 		},
+		disconnectProvider: async () => ({ error: new FailedAuthRequest() }),
 	};
 }
 
@@ -97,7 +100,7 @@ export const NotRemovable: Story = {
 	play: async ({ canvas }) => {
 		const expectedResult = null;
 
-		await canvas.findByText(/You cannot disconnect it/);
+		await canvas.findByText(/You cannot disconnect this Google account/);
 		const result = canvas.queryByRole("button", { name: /Disconnect/ });
 
 		await expect(result).toBe(expectedResult);
@@ -160,7 +163,9 @@ export const Failed: Story = {
 
 /** "Try again" loads the accounts after a failure. */
 export const LoadsAgain: Story = {
-	render: (args) => <WithNewGateway {...args} create={failingFirstLoad} />,
+	render: (args) => (
+		<WithNewGateway {...args} create={failingFirstLoadOfConnections} />
+	),
 	play: async ({ canvas }) => {
 		await userEvent.click(
 			await canvas.findByRole("button", { name: "Try again" }),
@@ -169,6 +174,42 @@ export const LoadsAgain: Story = {
 		await expect(
 			await canvas.findByRole("button", { name: /Disconnect Google/ }),
 		).toBeVisible();
+	},
+};
+
+/** The focus moves to the card after "Try again", because the button goes away. */
+export const KeepsFocusAfterRetry: Story = {
+	...LoadsAgain,
+	play: async ({ canvas }) => {
+		await userEvent.click(
+			await canvas.findByRole("button", { name: "Try again" }),
+		);
+		await canvas.findByRole("button", { name: /Disconnect Google/ });
+
+		await expect(
+			canvas.getByRole("region", { name: "Sign-in methods" }),
+		).toHaveFocus();
+	},
+};
+
+/** "Try again" also removes the message of the failed "Disconnect". */
+export const ClearsError: Story = {
+	render: (args) => (
+		<WithNewGateway {...args} create={offlineDuringDisconnect} />
+	),
+	play: async ({ canvas }) => {
+		const expectedResult = null;
+
+		await userEvent.click(
+			await canvas.findByRole("button", { name: /Disconnect Google/ }),
+		);
+		await userEvent.click(
+			await canvas.findByRole("button", { name: "Try again" }),
+		);
+		await canvas.findByRole("button", { name: /Disconnect Google/ });
+		const result = canvas.queryByRole("alert");
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
@@ -200,7 +241,23 @@ export const KeepsFocus: Story = {
 	},
 };
 
-/** A message names the account that "Disconnect" removed. */
+/** A message names the provider and the address of the account. */
+export const ReportsAddress: Story = {
+	...Default,
+	play: async ({ canvas }) => {
+		await userEvent.click(
+			await canvas.findByRole("button", { name: /Disconnect Google/ }),
+		);
+		// An earlier story can leave the same message in the toaster.
+		const [message] = await screen.findAllByText(
+			"The Google account investor@arkadic.test is disconnected.",
+		);
+
+		await waitFor(() => expect(message).toBeVisible());
+	},
+};
+
+/** The message names only the provider if the account has no address. */
 export const ReportsDisconnect: Story = {
 	render: (args) => (
 		<WithNewGateway
@@ -240,6 +297,74 @@ export const DisconnectFails: Story = {
 		await expect(await canvas.findByRole("alert")).toHaveTextContent(
 			"The sign-in service did not answer. Try again.",
 		);
+	},
+};
+
+/** After a failed "Disconnect", the button keeps the focus. */
+export const KeepsFocusAfterFailure: Story = {
+	args: {
+		gateway: {
+			...inMemoryConnections(),
+			disconnectProvider: async () => {
+				// The button is off during the wait, and a button that is off can lose the focus.
+				await new Promise((done) => setTimeout(done, 100));
+				return { error: new FailedAuthRequest() };
+			},
+		},
+	},
+	play: async ({ canvas }) => {
+		const button = await canvas.findByRole("button", {
+			name: /Disconnect Google/,
+		});
+		await userEvent.click(button);
+		await canvas.findByRole("alert");
+
+		await expect(button).toHaveFocus();
+	},
+};
+
+/** The failed request did disconnect the account, and the focus is in the card. */
+export const DisconnectedDespiteFailure: Story = {
+	render: (args) => (
+		<WithNewGateway {...args} create={failingAfterDisconnect} />
+	),
+	play: async ({ canvas }) => {
+		await userEvent.click(
+			await canvas.findByRole("button", { name: /Disconnect Google/ }),
+		);
+		await canvas.findByRole("button", { name: "Connect Google" });
+		const section = canvas.getByRole("region", { name: "Sign-in methods" });
+
+		await waitFor(() => expect(section).toHaveFocus());
+	},
+};
+
+/** A user who moves on during "Disconnect" keeps the focus. */
+export const LeavesFocus: Story = {
+	render: (args) => (
+		<WithNewGateway
+			{...args}
+			create={() => {
+				const working = inMemoryConnections();
+				return {
+					...working,
+					disconnectProvider: async (id) => {
+						await userEvent.tab();
+						return working.disconnectProvider(id);
+					},
+				};
+			}}
+		/>
+	),
+	play: async ({ canvas }) => {
+		await userEvent.click(
+			await canvas.findByRole("button", { name: /Disconnect Google/ }),
+		);
+		await canvas.findByRole("button", { name: "Connect Google" });
+
+		await expect(
+			canvas.getByRole("button", { name: "Connect GitHub" }),
+		).toHaveFocus();
 	},
 };
 

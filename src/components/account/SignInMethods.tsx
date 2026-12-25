@@ -1,4 +1,9 @@
-import { type ReactNode, useRef } from "react";
+import {
+	type ComponentProps,
+	type ReactNode,
+	useLayoutEffect,
+	useRef,
+} from "react";
 
 import { AuthErrorAlert } from "@/components/auth/AuthErrorAlert";
 import { Button } from "@/components/ui/button";
@@ -15,6 +20,7 @@ import {
 	useProviderConnections,
 } from "@/hooks/useProviderConnections";
 import type { OAuthProvider, ProviderConnection } from "@/lib/auth/gateway";
+import { cn } from "@/lib/utils";
 import { AccountCardTitle } from "./AccountCardTitle";
 import { LoadFailure } from "./LoadFailure";
 import { LoadingRows } from "./LoadingRows";
@@ -46,20 +52,39 @@ export function SignInMethods({
 	returnTo: string;
 }) {
 	const { state, retry, disconnect } = useProviderConnections(gateway);
-	const { pending, error, run } = useAuthAction();
+	const { pending, error, run, showError } = useAuthAction();
 	const section = useRef<HTMLElement>(null);
+	const pressed = useRef<HTMLElement | null>(null);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: a new list can remove the pressed button.
+	useLayoutEffect(() => {
+		if (pressed.current === null || pressed.current.isConnected) return;
+		pressed.current = null;
+		// A user who moved on during the request keeps the focus.
+		if (document.activeElement === document.body) {
+			section.current?.focus({ preventScroll: true });
+		}
+	}, [state]);
 
 	const tryAgain = () => {
 		// The button goes away when the load starts.
 		section.current?.focus();
+		showError(null);
 		retry();
 	};
 
-	const disconnectAccount = async (id: string, name: string) => {
+	const disconnectAccount = async (
+		{ id, email: address }: ProviderConnection,
+		name: string,
+		button: HTMLElement,
+	) => {
+		pressed.current = button;
 		if (!(await run(() => disconnect(id)))) return;
-		// The button of the account goes away with its row.
-		section.current?.focus();
-		toast.success(`${name} is disconnected.`);
+		toast.success(
+			address
+				? `The ${name} account ${address} is disconnected.`
+				: `${name} is disconnected.`,
+		);
 	};
 
 	return (
@@ -67,7 +92,7 @@ export function SignInMethods({
 			<CardHeader>
 				<AccountCardTitle>Sign-in methods</AccountCardTitle>
 				<CardDescription>
-					Each of these signs you in to the same account.
+					Each connected method signs you in to the same account.
 				</CardDescription>
 			</CardHeader>
 			<CardContent>
@@ -94,12 +119,14 @@ export function SignInMethods({
 									onConnect={() =>
 										run(() => gateway.connectProvider(provider.id, returnTo))
 									}
-									onDisconnect={(id) => disconnectAccount(id, provider.name)}
+									onDisconnect={(connection, button) =>
+										disconnectAccount(connection, provider.name, button)
+									}
 								/>
 							))}
 					</ul>
 					{state.status === "loading" && (
-						<LoadingRows label="Loading the sign-in methods" />
+						<LoadingRows label="Loading the sign-in methods" count={2} />
 					)}
 					{state.status === "failed" && (
 						<LoadFailure
@@ -125,47 +152,63 @@ function ProviderRows({
 	connections: ProviderConnection[];
 	disabled: boolean;
 	onConnect: () => void;
-	onDisconnect: (id: string) => void;
+	onDisconnect: (connection: ProviderConnection, button: HTMLElement) => void;
 }) {
 	if (connections.length === 0) {
 		return (
 			<MethodRow name={name} detail="Not connected">
-				<Button
-					variant="outline"
-					className="btn-tactile pointer-coarse:min-h-11"
+				<RowButton
 					aria-label={`Connect ${name}`}
 					disabled={disabled}
 					onClick={onConnect}
 				>
 					Connect
-				</Button>
+				</RowButton>
 			</MethodRow>
 		);
 	}
-	return connections.map(({ id, email, removable }) => (
+	return connections.map((connection) => (
 		<MethodRow
-			key={id}
+			key={connection.id}
 			name={name}
-			detail={email ?? "Connected"}
+			detail={connection.email ?? "Connected"}
 			note={
-				removable
+				connection.removable
 					? null
-					: `You cannot disconnect it, because your Arkadic email comes from this ${name} account.`
+					: `You cannot disconnect this ${name} account, because your Arkadic email comes from it.`
 			}
 		>
-			{removable && (
-				<Button
-					variant="outline"
-					className="btn-tactile pointer-coarse:min-h-11"
-					aria-label={`Disconnect ${name}${email ? `, ${email}` : ""}`}
+			{connection.removable && (
+				<RowButton
+					aria-label={`Disconnect ${name}${connection.email ? `, ${connection.email}` : ""}`}
 					disabled={disabled}
-					onClick={() => onDisconnect(id)}
+					onClick={(event) => onDisconnect(connection, event.currentTarget)}
 				>
 					Disconnect
-				</Button>
+				</RowButton>
 			)}
 		</MethodRow>
 	));
+}
+
+function RowButton({
+	disabled,
+	...props
+}: ComponentProps<typeof Button> & { disabled: boolean }) {
+	return (
+		<Button
+			variant="outline"
+			className={cn(
+				"pointer-coarse:min-h-11",
+				// .btn-tactile sits outside the Tailwind layers, so a disabled button leaves it off.
+				disabled ? "pointer-events-none opacity-50" : "btn-tactile",
+			)}
+			disabled={disabled}
+			// Without this prop, the button loses the focus when the request starts.
+			focusableWhenDisabled
+			{...props}
+		/>
+	);
 }
 
 function MethodRow({
@@ -188,7 +231,9 @@ function MethodRow({
 					{detail}
 				</p>
 				{note && (
-					<p className="text-left text-sm text-muted-foreground">{note}</p>
+					<p className="text-left text-sm text-balance text-muted-foreground">
+						{note}
+					</p>
 				)}
 			</div>
 			<div className="shrink-0">{children}</div>
