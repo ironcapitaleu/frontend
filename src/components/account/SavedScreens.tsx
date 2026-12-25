@@ -10,7 +10,7 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { useSavedScreens } from "@/hooks/useSavedScreens";
-import { useScreenerSnapshot } from "@/hooks/useScreenerSnapshot";
+import type { ScreenerSnapshotLoad } from "@/hooks/useScreenerSnapshot";
 import { useUndoableRemoval } from "@/hooks/useUndoableRemoval";
 import type { SavedItemsGateway, SavedScreen } from "@/lib/savedItems/gateway";
 import { LoadFailure } from "./LoadFailure";
@@ -24,18 +24,21 @@ import { SavedScreensList } from "./SavedScreensList";
  * "Undo". A screen without readable settings gets no "Undo", because the app cannot
  * save it again.
  *
- * The numbers of companies come from the source of the nearest
- * `ScreenerSourceProvider`. Without its data, the list shows no numbers.
+ * Without the screener data, the list shows no numbers of companies.
  *
  * Pass the same `gateway` object on every render, because a new one starts a new
  * load. For another user, also pass a new `key`, because an open toast keeps the
  * old gateway.
- *
- * @throws Error when used outside a `ScreenerSourceProvider`.
  */
-export function SavedScreens({ gateway }: { gateway: SavedItemsGateway }) {
+export function SavedScreens({
+	gateway,
+	figures,
+}: {
+	gateway: SavedItemsGateway;
+	/** The load of the screener data, from `useScreenerSnapshot`. */
+	figures: ScreenerSnapshotLoad;
+}) {
 	const saved = useSavedScreens(gateway);
-	const figures = useScreenerSnapshot();
 	const section = useRef<HTMLElement>(null);
 	// The dialog keeps its screen while it closes.
 	const [asked, setAsked] = useState<SavedScreen | null>(null);

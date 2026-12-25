@@ -5,6 +5,7 @@ import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Toaster } from "@/components/ui/sonner";
 import { ScreenerSourceProvider } from "@/contexts/ScreenerSourceContext";
+import { useScreenerSnapshot } from "@/hooks/useScreenerSnapshot";
 import type { SavedItemsGateway, SavedScreen } from "@/lib/savedItems/gateway";
 import { alwaysFailingSavedItems } from "../../test/fixtures/savedItems/always-failing";
 import { inMemorySavedItems } from "../../test/fixtures/savedItems/in-memory";
@@ -18,11 +19,16 @@ const holding = (...screens: SavedScreen[]) => inMemorySavedItems([], screens);
 /** Toasts outlive a story, so each story that shows one names its screen. */
 const named = (name: string): SavedScreen => ({ ...fakeSavedScreens[0], name });
 
+/** The section with a load of its own. */
+function Section({ gateway }: { gateway: SavedItemsGateway }) {
+	return <SavedScreens gateway={gateway} figures={useScreenerSnapshot()} />;
+}
+
 /** Creates the gateway on each mount. A story that changes it can then run again. */
 const withNew = (create: () => SavedItemsGateway) => ({
 	render: function WithNewGateway() {
 		const [gateway] = useState(create);
-		return <SavedScreens gateway={gateway} />;
+		return <Section gateway={gateway} />;
 	},
 });
 
@@ -31,6 +37,7 @@ const meta: Meta<typeof SavedScreens> = {
 	title: "Components/Account/SavedScreens",
 	component: SavedScreens,
 	tags: ["autodocs"],
+	render: ({ gateway }) => <Section gateway={gateway} />,
 	decorators: [
 		(Story) => (
 			<MemoryRouter>

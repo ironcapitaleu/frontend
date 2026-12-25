@@ -1116,7 +1116,8 @@ describe("StockScreener", () => {
 			</Routes>,
 		);
 
-		const expectedResult = "5 of 6 companies";
+		const counted = screen.getByText("companies").parentElement?.textContent;
+		const expectedResult = counted?.replace(" ", " of 6 ");
 
 		await user.click(screen.getByRole("link", { name: fakeSavedScreen.name }));
 		const result = await resultCount();

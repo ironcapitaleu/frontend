@@ -108,6 +108,28 @@ export const Failed: Story = {
 	},
 };
 
+/** The companies did not load. The screens stay in place. */
+export const CompaniesFailed: Story = {
+	args: {
+		gateway: {
+			...filled(),
+			listCompanies: async () => {
+				throw new Error("offline");
+			},
+		},
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		await canvas.findByText("Your saved companies did not load.");
+		const result = await canvas.findByRole("link", {
+			name: fakeSavedScreens[0].name,
+		});
+
+		await expect(result).toBeVisible();
+	},
+};
+
 /** The screens did not load. The companies stay in place. */
 export const ScreensFailed: Story = {
 	args: {
