@@ -3,6 +3,7 @@ import { expect, within } from "storybook/test";
 
 import { LoadingRows } from "./LoadingRows";
 
+/** The gray rows of a list that loads. */
 const meta: Meta<typeof LoadingRows> = {
 	title: "Components/Account/LoadingRows",
 	component: LoadingRows,

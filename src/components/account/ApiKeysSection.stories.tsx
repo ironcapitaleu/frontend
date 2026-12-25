@@ -147,6 +147,13 @@ export const Loading: Story = {
 	args: {
 		gateway: { ...inMemoryApiKeys(), listKeys: () => new Promise(() => {}) },
 	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Loading the API keys";
+
+		const result = within(canvasElement).getByRole("status");
+
+		await expect(result).toHaveAccessibleName(expectedResult);
+	},
 };
 
 /** The keys did not load. */

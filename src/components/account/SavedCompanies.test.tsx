@@ -6,7 +6,7 @@ import type { SavedItemsGateway } from "../../lib/savedItems/gateway";
 import type { ScreenerRow, ScreenerSource } from "../../lib/screener/source";
 import { inMemorySavedItems } from "../../test/fixtures/savedItems/in-memory";
 import { makeScreenerRow } from "../../test/fixtures/screener/screener-rows";
-import { render, screen, waitFor } from "../../test/render";
+import { render, screen, waitFor, within } from "../../test/render";
 import { SavedCompanies } from "./SavedCompanies";
 
 const acme = makeScreenerRow({ cik: "0000000001", name: "ACME CORP" });
@@ -234,6 +234,33 @@ describe("SavedCompanies", () => {
 			const result = document.activeElement;
 
 			expect(result).toBe(expectedResult);
+		});
+
+		it("should restore the first company when the user presses its Undo after a second removal", async () => {
+			const first = { ...acme, name: "FIRST CORP" };
+			const second = { ...zeta, name: "SECOND CORP" };
+			render(
+				<>
+					<SavedCompanies gateway={holding(first, second)} />
+					<Toaster />
+				</>,
+				{ screenerSource: withRows(first, second) },
+			);
+			await press("Remove FIRST CORP");
+			const text = await screen.findByText("FIRST CORP is removed.");
+			await press("Remove SECOND CORP");
+			await screen.findByText("SECOND CORP is removed.");
+			const toast = text.closest<HTMLElement>("[data-sonner-toast]");
+			if (toast === null) throw new Error("no toast");
+
+			const expectedResult = "Remove FIRST CORP";
+
+			await userEvent.click(
+				within(toast).getByRole("button", { name: "Undo" }),
+			);
+			const result = await screen.findByRole("button", { name: /^Remove/ });
+
+			expect(result).toHaveAccessibleName(expectedResult);
 		});
 
 		it("should offer no Undo when the section went away during the removal", async () => {

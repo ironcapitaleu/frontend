@@ -1,4 +1,4 @@
-import { type ReactNode, type RefObject, useEffect, useRef } from "react";
+import { type ReactNode, type RefObject, useRef } from "react";
 import { Link } from "react-router";
 
 import { Button } from "@/components/ui/button";
@@ -9,15 +9,15 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
-import { toast } from "@/components/ui/sonner";
 import { useSavedCompanies } from "@/hooks/useSavedCompanies";
 import { useScreenerSnapshot } from "@/hooks/useScreenerSnapshot";
+import { useUndoableRemoval } from "@/hooks/useUndoableRemoval";
 import {
 	entryName,
 	type SavedCompanyEntry,
 	savedCompanyEntries,
 } from "@/lib/savedItems/companyEntries";
-import type { SavedCompany, SavedItemsGateway } from "@/lib/savedItems/gateway";
+import type { SavedItemsGateway } from "@/lib/savedItems/gateway";
 import { LoadFailure } from "./LoadFailure";
 import { LoadingRows } from "./LoadingRows";
 import { SavedCompaniesTable } from "./SavedCompaniesTable";
@@ -40,91 +40,19 @@ export function SavedCompanies({ gateway }: { gateway: SavedItemsGateway }) {
 	const figures = useScreenerSnapshot();
 	const section = useRef<HTMLElement>(null);
 
-	/** The newest toast with a button, for each company by CIK. */
-	const openToasts = useRef(new Map<string, string | number>());
-
-	useEffect(() => {
-		const toasts = openToasts.current;
-		// A toast outlives the section, and its action cannot change the next list.
-		return () => {
-			for (const id of toasts.values()) toast.dismiss(id);
-			toasts.clear();
-		};
-	}, []);
-
-	// Without `preventScroll`, the browser scrolls to the top of a list that is taller
-	// than the window.
-	const focusSection = () => section.current?.focus({ preventScroll: true });
+	const { removeItem, focusSection } = useUndoableRemoval<SavedCompanyEntry>({
+		section,
+		idOf: ({ company }) => company.cik,
+		nameOf: entryName,
+		remove: ({ company }) => saved.remove(company),
+		restore: ({ company }) => saved.restore(company),
+	});
 
 	const tryAgain = () => {
 		// The button goes away when the load starts.
 		focusSection();
 		if (saved.state.status === "failed") saved.retry();
 		if (figures.state.status === "failed") figures.retry();
-	};
-
-	/** Closes the toast of the company, because its old button can undo a newer change. */
-	const closeToast = ({ cik }: SavedCompany) => {
-		const id = openToasts.current.get(cik);
-		if (id !== undefined) toast.dismiss(id);
-		openToasts.current.delete(cik);
-	};
-
-	const offer = (
-		{ cik }: SavedCompany,
-		show: typeof toast.success,
-		text: string,
-		label: string,
-		act: () => void,
-	) => {
-		if (section.current === null) {
-			show(text);
-			return;
-		}
-		const id = show(text, {
-			action: {
-				label,
-				onClick: ({ currentTarget }) => {
-					// A closing toast still takes a click for a moment.
-					if (openToasts.current.get(cik) !== id) return;
-					// The toaster sends the focus back to a button that can be gone. The list stays.
-					if (document.activeElement === currentTarget) focusSection();
-					act();
-				},
-			},
-		});
-		openToasts.current.set(cik, id);
-	};
-
-	const remove = async (entry: SavedCompanyEntry, button: HTMLElement) => {
-		const { company } = entry;
-		const name = entryName(entry);
-		closeToast(company);
-		if (!(await saved.remove(company))) {
-			offer(company, toast.error, `${name} was not removed.`, "Try again", () =>
-				remove(entry, button),
-			);
-			return;
-		}
-		// The button goes away. A user who moved on keeps the focus.
-		const focused = document.activeElement;
-		if (focused === button || focused === document.body) focusSection();
-		offer(company, toast.success, `${name} is removed.`, "Undo", () =>
-			restore(entry),
-		);
-	};
-
-	const restore = async (entry: SavedCompanyEntry) => {
-		const { company } = entry;
-		const name = entryName(entry);
-		closeToast(company);
-		if (await saved.restore(company)) {
-			toast.success(`${name} is saved.`);
-			return;
-		}
-		offer(company, toast.error, `${name} was not saved.`, "Try again", () =>
-			restore(entry),
-		);
 	};
 
 	return (
@@ -150,7 +78,7 @@ export function SavedCompanies({ gateway }: { gateway: SavedItemsGateway }) {
 						figures.state.snapshot.rows,
 					)}
 					removing={saved.state.removing}
-					onRemove={remove}
+					onRemove={removeItem}
 				/>
 			)}
 		</CompaniesCard>

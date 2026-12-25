@@ -94,6 +94,13 @@ export const Loading: Story = {
 			listCompanies: () => new Promise(() => {}),
 		},
 	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Loading the saved companies";
+
+		const result = within(canvasElement).getByRole("status");
+
+		await expect(result).toHaveAccessibleName(expectedResult);
+	},
 };
 
 /** The companies did not load. */
