@@ -1,9 +1,10 @@
+import type { IsoDate } from "../company/types";
 import type { FailedUsageRequest } from "./errors";
 
 /** The API calls of one day in UTC. */
 export interface DayUsage {
 	/** The day, such as `2026-12-24`. */
-	readonly day: string;
+	readonly day: IsoDate;
 	/** The calls that the API answered. A call that it refused does not count. */
 	readonly calls: number;
 }
@@ -17,9 +18,9 @@ export interface ApiUsage {
 	 */
 	readonly days: readonly DayUsage[];
 	/**
-	 * How many calls the account can make today, or `null` if its plan has no API
-	 * calls. The number comes from the backend, because this repository is public
-	 * and holds no limit of a plan.
+	 * The most calls that the account can make in one day in UTC, with the calls
+	 * it made already, or `null` if its plan has no API calls. The backend sends the
+	 * number.
 	 */
 	readonly dailyLimit: number | null;
 	/** When the count of today starts again at 0. */

@@ -1,3 +1,4 @@
+import type { IsoDate } from "../../../lib/company/types";
 import type { ApiUsage } from "../../../lib/usage/gateway";
 
 /** The calls of 30 days, with fewer calls on each weekend. */
@@ -10,12 +11,14 @@ const FIRST_DAY = Date.UTC(2026, 10, 25);
 const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 /**
- * The usage of an account on 24 December 2026. The numbers are made up, and the
- * limit is the limit of no plan.
+ * The usage of an account on 24 December 2026. The numbers are made up, and
+ * no plan has this limit.
  */
 export const fakeUsage: ApiUsage = {
 	days: CALLS.map((calls, index) => ({
-		day: new Date(FIRST_DAY + index * DAY_IN_MS).toISOString().slice(0, 10),
+		day: new Date(FIRST_DAY + index * DAY_IN_MS)
+			.toISOString()
+			.slice(0, 10) as IsoDate,
 		calls,
 	})),
 	dailyLimit: 1234,

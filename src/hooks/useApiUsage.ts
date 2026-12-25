@@ -16,9 +16,12 @@ interface Settled {
 }
 
 /**
- * Loads the API calls of the account from `gateway`. `retry` loads them again.
- * Pass the same `gateway` object on every render, because a new one drops the
- * calls and starts a new load.
+ * Loads the API calls of the account from `gateway`. `state` is `loading` until
+ * the gateway answers, then `ready` with the usage, or `failed`.
+ *
+ * `retry` starts a new load and returns `state` to `loading`, also after a load
+ * that succeeded. Pass the same `gateway` object on every render, because a new
+ * one does the same.
  *
  * The hook ignores an answer that arrives after the unmount, or for an old
  * gateway or an old attempt.

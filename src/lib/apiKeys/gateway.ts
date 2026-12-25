@@ -32,8 +32,7 @@ export interface ApiKeyList {
 	keys: readonly ApiKey[];
 	/**
 	 * How many active keys the account can hold, or `null` if the backend does
-	 * not say. The number comes from the backend, because this repository is
-	 * public and holds no limit of a plan.
+	 * not say. The backend sends the number.
 	 */
 	maxActive: number | null;
 }

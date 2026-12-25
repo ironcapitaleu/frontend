@@ -23,4 +23,14 @@ describe("FailedUsageRequest", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should keep the cause when it has one", () => {
+		const thrown = new TypeError("Failed to fetch");
+
+		const expectedResult = thrown;
+
+		const result = new FailedUsageRequest(thrown.message, thrown).cause;
+
+		expect(result).toBe(expectedResult);
+	});
 });

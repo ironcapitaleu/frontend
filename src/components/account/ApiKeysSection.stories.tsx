@@ -23,7 +23,7 @@ const activeKeys: ApiKey[] = [
 		lastUsedAt: null,
 	},
 ];
-const fullAccount = Array.from({ length: 10 }, (_, index) => ({
+const fullAccount = Array.from({ length: 7 }, (_, index) => ({
 	...fakeActiveKey,
 	id: `key-${index}`,
 	name: `Server ${index + 1}`,
