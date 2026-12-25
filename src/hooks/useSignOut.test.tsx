@@ -24,6 +24,23 @@ function signOutOnSecondCallAuth(): AuthGateway {
 	};
 }
 
+/** Calls the hook twice, as a page and the header do, with `overrides` in the gateway. */
+async function renderPageAndHeader(overrides: Partial<AuthGateway>) {
+	const gateway: AuthGateway = { ...signedInUntilSignOutAuth(), ...overrides };
+	const { result } = await act(async () =>
+		renderHook(() => ({ page: useSignOut(), header: useSignOut() }), {
+			wrapper: ({ children }) => (
+				<AuthProvider gateway={gateway}>{children}</AuthProvider>
+			),
+		}),
+	);
+	return result;
+}
+
+/** The texts of the open toasts. */
+const shownToasts = () =>
+	toast.getToasts().map((shown) => ("title" in shown ? shown.title : null));
+
 describe("useSignOut", () => {
 	afterEach(() => {
 		toast.dismiss();
@@ -74,26 +91,56 @@ describe("useSignOut", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should close the message of the old failure when a sign-out with another button works", async () => {
-		const gateway: AuthGateway = {
-			...signedInUntilSignOutAuth(),
-			signOutEverywhere: alwaysFailingAuth().signOutEverywhere,
-		};
-		const { result: hook } = await act(async () =>
-			renderHook(() => ({ page: useSignOut(), header: useSignOut() }), {
-				wrapper: ({ children }) => (
-					<AuthProvider gateway={gateway}>{children}</AuthProvider>
-				),
-			}),
-		);
+	it("should close the message of a failed sign-out when another button signs out everywhere", async () => {
+		const hook = await renderPageAndHeader({
+			signOut: alwaysFailingAuth().signOut,
+		});
 
-		const expectedResult = ["You are signed out."];
+		const expectedResult = [
+			"You are signed out. Your other devices follow soon.",
+		];
+
+		await act(() => hook.current.page.signOut());
+		await act(() => hook.current.header.signOutEverywhere());
+		const result = shownToasts();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the warning about other devices when another button signs out here", async () => {
+		const hook = await renderPageAndHeader({
+			signOutEverywhere: alwaysFailingAuth().signOutEverywhere,
+		});
+
+		const expectedResult = expect.arrayContaining([
+			expect.stringMatching(/^Your other devices can still be signed in/),
+		]);
 
 		await act(() => hook.current.page.signOutEverywhere());
 		await act(() => hook.current.header.signOut());
-		const result = toast
-			.getToasts()
-			.map((shown) => ("title" in shown ? shown.title : null));
+		const result = shownToasts();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should close the warning about other devices when the retry works", async () => {
+		let calls = 0;
+		const hook = await renderPageAndHeader({
+			signOutEverywhere: async () => {
+				calls += 1;
+				return calls === 1
+					? alwaysFailingAuth().signOutEverywhere()
+					: { error: null };
+			},
+		});
+
+		const expectedResult = [
+			"You are signed out. Your other devices follow soon.",
+		];
+
+		await act(() => hook.current.page.signOutEverywhere());
+		await act(() => hook.current.page.signOutEverywhere());
+		const result = shownToasts();
 
 		expect(result).toEqual(expectedResult);
 	});
