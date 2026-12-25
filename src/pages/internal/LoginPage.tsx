@@ -26,13 +26,14 @@ const PROVIDERS: { id: OAuthProvider; label: string }[] = [
  *
  * A known email signs in and a new email creates the account, through the same
  * form. After the email step, the page asks for the 6-digit code from the mail.
- * After the sign-in, the visitor returns to the page they came from. A signed-in
+ * After the sign-in, the visitor returns to the page they came from. If the
+ * visitor asked to save a company, the first step names it. A signed-in
  * visitor who opens the page directly sees the email and a sign-out button.
  * While the first lookup of the user runs, the page shows no step.
  */
 export default function LoginPage() {
 	const { user, loading } = useAuthContext();
-	const { returnPath, keep, forget } = useSignInReturn();
+	const { returnPath, saving, keep, forget } = useSignInReturn();
 	const [sentTo, setSentTo] = useState<Email | null>(null);
 
 	return (
@@ -44,7 +45,12 @@ export default function LoginPage() {
 			) : sentTo ? (
 				<CodeStep email={sentTo} onExit={() => setSentTo(null)} />
 			) : (
-				<EmailStep onSent={setSentTo} onStart={keep} />
+				<EmailStep
+					// The line promises a return, so it needs a page to return to.
+					companyName={returnPath ? saving?.name : undefined}
+					onSent={setSentTo}
+					onStart={keep}
+				/>
 			)}
 		</AuthPanel>
 	);
@@ -69,9 +75,12 @@ function ReturnStep({ to, onReturn }: { to: string; onReturn: () => void }) {
 
 /** Offers the ways to sign in. Calls `onStart` before each of them. */
 function EmailStep({
+	companyName,
 	onSent,
 	onStart,
 }: {
+	/** The company that the site saves after the sign-in. */
+	companyName?: string;
 	onSent: (email: Email) => void;
 	onStart: () => void;
 }) {
@@ -98,6 +107,11 @@ function EmailStep({
 			<Heading level={1} variant="section" className="text-center">
 				Sign in or create an account
 			</Heading>
+			{companyName && (
+				<Text font="sans" size="lg" className="text-center wrap-anywhere">
+					Then we save {companyName} and bring you back to its page.
+				</Text>
+			)}
 			<div className="flex flex-col gap-3">
 				{PROVIDERS.map((provider) => (
 					<Button
