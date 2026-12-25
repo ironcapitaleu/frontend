@@ -1471,7 +1471,7 @@ Tangible equity is `lines.Equity` less `lines.Goodwill` and
 `lines.IntangibleAssets`. Goodwill or intangible assets that the file does not
 hold count as zero, so the line shows for every company with an equity. The
 note under the chart names those years
-([ADR 0074](./docs/adr/0074-missing-goodwill-counts-as-zero.md)).
+([ADR 0076](./docs/adr/0076-missing-goodwill-counts-as-zero.md)).
 
 The chart of card 1.8 draws returns to scale between −200% and 200%, and a
 return past a bound draws on the bound as §3 says. A very small equity gives

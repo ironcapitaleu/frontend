@@ -1,4 +1,4 @@
-# ADR 0074: Missing Goodwill Counts as Zero in the Tangible Equity
+# ADR 0076: Missing Goodwill Counts as Zero in the Tangible Equity
 
 | Field | Value |
 | ----- | ----- |
