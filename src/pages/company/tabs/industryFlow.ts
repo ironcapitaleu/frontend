@@ -127,7 +127,7 @@ export function hasRevenueSources({ company }: CompanyFile): boolean {
 	return isBankOrInsurer(company.template);
 }
 
-/** Whether `template` is that of a bank or an insurer. Their layouts hold no operating income, so cards 2.3 and 3.5 draw their statements by other rules. */
+/** Whether `template` is that of a bank or an insurer. Their layouts hold no operating income, so cards 2.3, 2.4, and 3.5 draw their statements by other rules. */
 export function isBankOrInsurer(template: Nullable<IndustryTemplate>): boolean {
 	return template === "bank" || template === "insurer";
 }

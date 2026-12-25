@@ -411,20 +411,25 @@ export const InsurerCostsOneLine = costStructureStory(
 	},
 );
 
-/** Play test: an insurer without a cost has no card 2.4, so card 2.3 stands alone. */
+/** Play test: an insurer without a cost has no card 2.4, so card 2.3 takes the full width. */
 export const InsurerWithoutCosts: Story = {
 	args: {
 		file: travelersWithout("BenefitsLossesAndExpenses", ...INSURER_COST_PARTS),
 	},
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "2.3 Revenue to Net Income";
+		const canvas = within(canvasElement);
+		const bridge = canvas.getByRole("region", {
+			name: "2.3 Revenue to Net Income",
+		});
+		const expectedResult = { costs: null, fullWidth: true };
 
-		const result = within(canvasElement)
-			.getAllByRole("heading", { level: 2 })
-			.at(-1)?.textContent;
+		const result = {
+			costs: canvas.queryByRole("region", { name: "2.4 Cost Structure" }),
+			fullWidth: bridge.offsetWidth === bridge.parentElement?.clientWidth,
+		};
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

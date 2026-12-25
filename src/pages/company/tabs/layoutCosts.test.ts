@@ -13,19 +13,26 @@ const { annual, quarterly } = parseCompanyFile(
 	goldCompanyFiles.AAPL,
 ).financials;
 
+/** The latest periods of `block`, with a value per period in `lines`. */
+function blockOf(
+	block: FinancialsBlock,
+	lines: Record<string, readonly (number | null)[]>,
+): FinancialsBlock {
+	const count = Math.max(...Object.values(lines).map(({ length }) => length));
+	return {
+		...block,
+		periods: block.periods.slice(-count),
+		line: (line) => lines[line] ?? [],
+	};
+}
+
 /** The name and the shares of each line of card 2.4, with a value per fiscal year in `lines`. */
 function sharesOf(
 	template: IndustryTemplate,
 	lines: Record<string, readonly (number | null)[]>,
 ) {
-	const count = Math.max(...Object.values(lines).map(({ length }) => length));
-	const block: FinancialsBlock = {
-		...annual,
-		periods: annual.periods.slice(-count),
-		line: (line) => lines[line] ?? [],
-	};
 	return layoutCostShares(
-		block,
+		blockOf(annual, lines),
 		statementLayouts[template].income,
 		"annual",
 	).series.map(({ name, points }) => [name, points.map(({ value }) => value)]);
@@ -79,15 +86,15 @@ describe("layoutCostShares", () => {
 
 	it("should give the rest no share in a period when one of the parts is missing there", () => {
 		const lines = {
-			Revenue: [100, 100],
-			NoninterestExpense: [50, 50],
-			CompensationExpense: [30, 30],
-			OccupancyExpense: [null, 10],
+			Revenue: [100, 100, 100],
+			NoninterestExpense: [50, 50, 50],
+			CompensationExpense: [30, 30, 30],
+			OccupancyExpense: [null, 10, 10],
 		};
 		const expectedResult = [
-			["Salaries and benefits", [0.3, 0.3]],
-			["Occupancy", [null, 0.1]],
-			["Other noninterest expense", [null, 0.1]],
+			["Salaries and benefits", [0.3, 0.3, 0.3]],
+			["Occupancy", [null, 0.1, 0.1]],
+			["Other noninterest expense", [null, 0.1, 0.1]],
 		];
 
 		const result = sharesOf("bank", lines);
@@ -95,7 +102,7 @@ describe("layoutCostShares", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should draw the cost itself when a period has the cost and none of its parts", () => {
+	it("should draw the cost itself when no part has a value in most periods", () => {
 		const lines = {
 			Revenue: [100, 100],
 			NoninterestExpense: [50, 60],
@@ -104,6 +111,100 @@ describe("layoutCostShares", () => {
 		const expectedResult = [["Noninterest expense", [0.5, 0.6]]];
 
 		const result = sharesOf("bank", lines);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep a part in the rest when only a few periods hold it", () => {
+		const lines = {
+			Revenue: [100, 100, 100],
+			NoninterestExpense: [50, 50, 50],
+			CompensationExpense: [30, 30, 30],
+			OccupancyExpense: [null, null, 10],
+		};
+		const expectedResult = [
+			["Salaries and benefits", [0.3, 0.3, 0.3]],
+			["Other noninterest expense", [0.2, 0.2, 0.2]],
+		];
+
+		const result = sharesOf("bank", lines);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw the parts when only the first period files the total and no part", () => {
+		const lines = {
+			Revenue: [100, 100, 100],
+			BenefitsLossesAndExpenses: [80, null, null],
+			PolicyholderBenefitsAndClaims: [null, 60, 70],
+		};
+		const expectedResult = [["Benefits and claims", [null, 0.6, 0.7]]];
+
+		const result = sharesOf("insurer", lines);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw the latest five fiscal years when the screen is a phone", () => {
+		const block = blockOf(annual, {
+			Revenue: [100, 100, 100, 100, 100, 100],
+			OperatingInterestIncome: [100, 100, 100, 100, 100, 100],
+			OperatingInterestExpense: [1, 2, 3, 4, 5, 6],
+			NoninterestExpense: [10, 20, 30, 40, 50, 60],
+		});
+		const expectedResult = [
+			["Interest expense", [0.02, 0.03, 0.04, 0.05, 0.06]],
+			["Noninterest expense", [0.2, 0.3, 0.4, 0.5, 0.6]],
+		];
+
+		const result = layoutCostShares(
+			block,
+			statementLayouts.bank.income,
+			"annual",
+			true,
+		).series.map(({ name, points }) => [
+			name,
+			points.map(({ value }) => value),
+		]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark the derived quarter of the window when the screen is a phone", () => {
+		const block: FinancialsBlock = {
+			...blockOf(quarterly, {
+				Revenue: [100, 100, 100, 100, 100, 100, 100, 100, 100],
+				NoninterestExpense: [50, 50, 50, 50, 50, 50, 50, 50, 50],
+			}),
+			derived: () => [
+				false,
+				true,
+				false,
+				false,
+				false,
+				false,
+				false,
+				false,
+				false,
+			],
+		};
+		const expectedResult = [
+			true,
+			false,
+			false,
+			false,
+			false,
+			false,
+			false,
+			false,
+		];
+
+		const result = layoutCostShares(
+			block,
+			statementLayouts.bank.income,
+			"quarterly",
+			true,
+		).series[0]?.points.map(({ derived }) => derived);
 
 		expect(result).toEqual(expectedResult);
 	});

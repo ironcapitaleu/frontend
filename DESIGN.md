@@ -1226,8 +1226,8 @@ These parts stay off the page until their data exists.
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.8.
-> Financials draws cards 2.1 to 2.4 for each statement. Segments draws cards
-> 3.1 to 3.5. Capital structure draws cards 5.1 to 5.6. Filings draws card
+> Financials draws up to four cards, 2.1 to 2.4, for each statement. Segments
+> draws cards 3.1 to 3.5. Capital structure draws cards 5.1 to 5.6. Filings draws card
 > 6.1. Each other tab shows an empty panel until the build ticket of the tab
 > in the "Company page" milestone of the MVP Integration epic draws its cards.
 
@@ -1569,7 +1569,8 @@ neither margin has one. The caption names a margin that stands alone, such as
 ### Financials
 
 The statement switch (Income statement, Balance sheet, Cash flow) sits above
-the cards. Each statement shows four cards.
+the cards. Each statement shows four cards. If no cost has a share of revenue,
+the income statement shows three.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
@@ -1769,9 +1770,11 @@ page leaves out card 2.4, and card 2.3 takes the full width.
 For a bank and an insurer, card 2.4 draws the costs of the layout that card 2.3
 subtracts (ADR 0056, Amendment 5). The parts of a cost take its place, such as
 the salaries and the occupancy of a bank, and one more line holds the rest of
-the cost. If the file lacks every part in a period that has the cost, the cost
-itself takes the line in every period. The rest has no share in a period that
-lacks one of the parts.
+the cost. A part takes a line if more than half of the periods of the cost hold
+it. A part of fewer periods stays in the rest. If no part takes a line, the cost
+itself does. The rest has no share in a period that lacks a drawn part, because
+it holds that part too. Card 2.1 counts the missing part as zero there, so its
+rest shows a value.
 
 **The cash bridge.** Card 2.3 runs from net income to the net change in cash
 for one period: the newest pinned period that its select lists, or else the

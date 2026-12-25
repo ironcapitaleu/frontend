@@ -16,7 +16,7 @@ import { roundsToZero } from "./incomeCards";
 import { isRevenueBeforeInterest } from "./industryFlow";
 import { conceptRow, type CostRow, costRows } from "./layoutIncome";
 
-/** One line of card 2.4: its amounts over the window, and the lines of the file that they read. */
+/** One line of card 2.4: its amounts over the window, and the lines of the file behind them. */
 interface CostLine {
 	readonly key: string;
 	readonly name: string;
@@ -29,8 +29,9 @@ interface CostLine {
  * as a share of revenue, as lines over the periods of the window of `view`.
  *
  * - The parts of a cost take its place, and one more line holds the rest of
- *   it. If the file lacks every part in a period that has the cost, the cost
- *   itself takes the line in every period.
+ *   it. A part takes a line when most periods of the cost hold it, so a part
+ *   of a few periods stays in the rest. When no part takes a line, the cost
+ *   itself does.
  * - A share is `null` where the line is missing or the revenue is not above
  *   zero. A line with no share in the window is left out.
  */
@@ -83,16 +84,17 @@ function costLines(
 		reads: [concept],
 	});
 	const whole = line(row);
-	const filed = parts
-		.map(line)
-		.filter(({ amounts }) => amounts.some((amount) => amount !== null));
-	const splits =
-		filed.length > 0 &&
-		whole.amounts.every(
-			(amount, at) =>
-				amount === null || filed.some(({ amounts }) => amounts[at] !== null),
-		);
-	if (!splits) return [whole];
+	const candidates = parts.map(line);
+	const held = whole.amounts.flatMap((_, at) =>
+		[whole, ...candidates].some(({ amounts }) => amounts[at] !== null)
+			? [at]
+			: [],
+	);
+	const filed = candidates.filter(
+		({ amounts }) =>
+			held.filter((at) => amounts[at] !== null).length > held.length / 2,
+	);
+	if (filed.length === 0) return [whole];
 	// Without one of the parts, the rest holds that part too, so it takes no value.
 	const left = whole.amounts.map((amount, at) => {
 		const values = filed.map(({ amounts }) => amounts[at]);

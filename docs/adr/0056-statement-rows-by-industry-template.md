@@ -178,15 +178,18 @@ insurer file none of them, so the card was empty.
 
 1. **For a bank and an insurer, card 2.4 draws the costs that card 2.3 subtracts, split into their
    parts.** One more line holds the rest of a cost.
-2. **If the file lacks every part in a period that has the cost, the cost itself takes the line in
-   every period.** A line that changes its meaning between two periods shows a change that did not
-   happen.
-3. **The page leaves out card 2.4 when no cost has a share**, for every template.
+2. **A part takes a line if more than half of the periods in which the file holds the cost or a part
+   hold it.** A part of fewer periods stays in the rest. If no part takes a line, the cost itself does.
+   With a line for each part, 24 companies have no rest in most fiscal years. With a line only for a
+   part without a gap, 18 companies lose a part that one or two years lack.
+3. **The rest has no share in a period that lacks a drawn part**, because it holds that part too. The
+   table of card 2.1 counts the missing part as zero, so its rest shows a value there.
+4. **The page leaves out card 2.4 when no cost has a share**, for every template.
 
 ### Consequences
 
 - In the annual view, card 2.4 has a line for 704 of 707 banks and for 187 of 190 insurers.
-- For 12 companies, the parts exceed the cost in some fiscal year, so the line of the rest is below
+- For 11 companies, the parts exceed the cost in some fiscal year, so the line of the rest is below
   zero there. The card draws the lines as the file holds them. For State Auto Financial, the file holds
   a total of 7.3 million USD in FY2014 and 472.6 million USD of parts, so the total in gold needs a
   check.
