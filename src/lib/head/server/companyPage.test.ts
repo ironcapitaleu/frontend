@@ -140,7 +140,7 @@ describe("answerCompanyPage", () => {
 		["does not load", undefined],
 		["does not match its schema", "{}"],
 	])(
-		"should keep the head and the empty body when the company file %s",
+		"should keep the head, the structured data, and the empty body when the company file %s",
 		async (_, text) => {
 			vi.spyOn(console, "error").mockImplementation(() => {});
 			const { "/data/companies/0000320193.json": _file, ...rest } = FILES;
@@ -149,7 +149,11 @@ describe("answerCompanyPage", () => {
 					? rest
 					: { ...rest, "/data/companies/0000320193.json": text };
 
-			const expectedResult = { title: true, emptyBody: true };
+			const expectedResult = {
+				title: true,
+				structuredData: true,
+				emptyBody: true,
+			};
 
 			const response = await answerCompanyPage(
 				"/companies/AAPL",
@@ -158,6 +162,7 @@ describe("answerCompanyPage", () => {
 			const html = await response.text();
 			const result = {
 				title: html.includes("<title>APPLE INC. (AAPL)"),
+				structuredData: html.includes("application/ld+json"),
 				emptyBody: html.includes('<div id="root"></div>'),
 			};
 
