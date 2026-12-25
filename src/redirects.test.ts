@@ -17,7 +17,7 @@ describe("_redirects", () => {
 		const paths = appRoutes()
 			.map(({ path }) => path)
 			.filter((path) => path !== "/");
-		// The build writes a file for each public page, and a rule would win over the file.
+		// The build writes a file for each public page, and a rule wins over the file.
 		const publicPaths = SITEMAP_MEMBERS.map(({ path }) => path);
 
 		const expectedResult = [

@@ -8,6 +8,7 @@ import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "../../../contexts/ScreenerSourceContext";
 import { SITEMAP_MEMBERS } from "../../../pages/public/sitemap";
 import { pageHead } from "../pageHead";
+import { FailedPageRender } from "./errors";
 import { withPageHead, withSummary } from "./headHtml";
 
 const PAGES = import.meta.glob<ComponentType>(
@@ -37,6 +38,7 @@ export interface PublicPage {
  * replaces it.
  *
  * @throws MissingHtmlPlace when `appHtml` lacks a place that the head or the text needs.
+ * @throws FailedPageRender when a component does not render without a browser.
  */
 export function publicPages(appHtml: string): PublicPage[] {
 	return SITEMAP_MEMBERS.map(({ module, path }) => ({
@@ -48,14 +50,24 @@ export function publicPages(appHtml: string): PublicPage[] {
 	}));
 }
 
+/** Renders a page to text, and names the page in the error if that fails. */
 function renderPage(path: string, Page: ComponentType): string {
-	return renderToStaticMarkup(
+	try {
+		return renderToStaticMarkup(<PageCopy path={path} Page={Page} />);
+	} catch (error) {
+		throw new FailedPageRender(path, error);
+	}
+}
+
+/** The page and the footer, with every control off, for a reader without JavaScript. */
+function PageCopy({ path, Page }: { path: string; Page: ComponentType }) {
+	return (
 		<CompanyGatewayProvider>
 			<CompanySourceProvider>
 				<ScreenerSourceProvider>
 					<StaticRouter location={path}>
-						{/* Without JavaScript, the browser would send the contact form as part of the
-						    address. A disabled fieldset turns every control off and keeps the links. */}
+						{/* Without JavaScript, the browser sends an enabled contact form as part of
+						    the address. A disabled fieldset turns every control off and keeps the links. */}
 						<fieldset disabled className="[.js_&]:hidden min-w-0">
 							<main>
 								<Page />
@@ -65,6 +77,6 @@ function renderPage(path: string, Page: ComponentType): string {
 					</StaticRouter>
 				</ScreenerSourceProvider>
 			</CompanySourceProvider>
-		</CompanyGatewayProvider>,
+		</CompanyGatewayProvider>
 	);
 }

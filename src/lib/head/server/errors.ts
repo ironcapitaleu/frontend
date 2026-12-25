@@ -9,7 +9,7 @@ abstract class CompanyPageFailure extends Error {
 	}
 }
 
-/** The HTML of the app lacks a place that the function writes to. */
+/** The HTML of the app lacks a place that the function or the build writes to. */
 export class MissingHtmlPlace extends CompanyPageFailure {
 	constructor(place: string) {
 		super(
@@ -28,5 +28,17 @@ export class FailedAssetRequest extends CompanyPageFailure {
 			"A static file did not load",
 			`${path} answered ${status}`,
 		);
+	}
+}
+
+/** The component of a public page did not render in the build. */
+export class FailedPageRender extends Error {
+	constructor(path: string, cause: unknown) {
+		const inner = cause instanceof Error ? cause.message : `${cause}`;
+		super(
+			`[FailedPageRender] The page ${path} did not render without a browser, Caused by: ${inner}`,
+			{ cause },
+		);
+		this.name = "FailedPageRender";
 	}
 }

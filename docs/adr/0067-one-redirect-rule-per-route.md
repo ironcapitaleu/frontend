@@ -62,9 +62,9 @@ page.
 
 **Decision.** The build writes one HTML file for each page of the sitemap, with its head and the
 text of its component before any data loads. A public page has no rule with the status 200, because
-a rule wins over a file. Every other route, and the function of the company pages, use `app.html`, a
-copy of the HTML without the text of a page. `index.html` holds the text of the home page, so no
-other route can use it.
+a rule wins over a file (see Sources). Every other route, and the function of the company pages, use
+`app.html`, a copy of the HTML without the text of a page. `index.html` holds the text of the home
+page, so no other route can use it.
 
 **Options.** A function can write the same text, as on the company pages. But the text changes only
 with a build, and a file needs no code for each request.
@@ -112,5 +112,8 @@ option. The function ran on the company pages only, in the prototype of STA-1037
 - The route table: `src/App.tsx` at commit `ac00ac8`.
 - The answers of Pages without `404.html`:
   ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/), accessed 2026-12-24).
+- A rule and a file for one address: "Redirects are always followed, regardless of whether or not an
+  asset matches the incoming request"
+  ([Redirects](https://developers.cloudflare.com/pages/configuration/redirects/), accessed 2026-12-25).
 - The rules and placeholders:
   ([Redirects](https://developers.cloudflare.com/pages/configuration/redirects/), accessed 2026-12-24).

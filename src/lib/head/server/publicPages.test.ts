@@ -41,7 +41,7 @@ describe("publicPages", () => {
 		expect(result).toContain(expectedResult);
 	});
 
-	// A browser without JavaScript would send the message as part of the address.
+	// A browser without JavaScript sends an enabled form as part of the address.
 	it("should turn the controls off when the page has a form", () => {
 		const expectedResult =
 			/<div id="root"><fieldset disabled=""[^>]*>.*<form.*<\/fieldset><\/div>/s;
@@ -51,7 +51,7 @@ describe("publicPages", () => {
 		expect(result).toMatch(expectedResult);
 	});
 
-	it("should hide the text from a visitor with JavaScript when the class `js` is set", () => {
+	it("should give the text the class that hides it when a page renders", () => {
 		const expectedResult = '<fieldset disabled="" class="[.js_&amp;]:hidden';
 
 		const result = htmlOf("/about");

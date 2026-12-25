@@ -24,7 +24,8 @@ async function renderPages(appHtml) {
 		mode: "production",
 		appType: "custom",
 		logLevel: "error",
-		server: { middlewareMode: true, hmr: false, ws: false },
+		// Without `watch: null`, Vite watches every file of the project, with all data files.
+		server: { middlewareMode: true, hmr: false, ws: false, watch: null },
 	});
 	try {
 		const { publicPages } = await vite.ssrLoadModule(
