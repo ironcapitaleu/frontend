@@ -8,3 +8,29 @@ export const fakeSavedScreen: SavedScreen = {
 	settings: fakeScreenSettings,
 	savedAt: new Date("2026-12-01"),
 };
+
+/** Three saved screens, the newest save first. The last one has no filter. */
+export const fakeSavedScreens: readonly SavedScreen[] = [
+	fakeSavedScreen,
+	{
+		id: "3b7a90e2-1c4d-4f0b-9a35-7e8c5d2f6a41",
+		name: "Large, no net debt",
+		settings: {
+			...fakeScreenSettings,
+			filters: {
+				search: "",
+				ranges: {
+					revenueTtm: { min: 10_000_000_000, max: null },
+					netDebt: { min: null, max: 0 },
+				},
+			},
+		},
+		savedAt: new Date("2026-11-20"),
+	},
+	{
+		id: "c58e1f07-6d29-4b8e-b1f4-0a9d3e7c2b56",
+		name: "All companies by net margin",
+		settings: { ...fakeScreenSettings, filters: { search: "", ranges: {} } },
+		savedAt: new Date("2026-11-02"),
+	},
+];
