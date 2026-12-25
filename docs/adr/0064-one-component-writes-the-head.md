@@ -32,6 +32,24 @@ A company page has several addresses. Each of its tickers and its CIK open the s
    first valid ticker, or the CIK if there is none. It leaves out the query.
 4. **A private page and an address without a page carry `noindex`.**
 
+## Amendment 1: A Function Also Writes the Head of a Company Page
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-25 |
+| Decided by | The owner, in the chat |
+| Ticket | [STA-1040](https://linear.app/state-machine/issue/STA-1040), accessed 2026-12-25 |
+
+**Reason.** A reader without JavaScript got no head. The owner chose a function for the company
+pages ([ADR 0069](0069-a-function-answers-the-company-pages.md)).
+
+**Decision.** For a company page, a function also writes the head into the HTML. The component
+still writes the head of every page in the browser. It keeps the head of the function until the
+list of companies loads.
+
+**Consequences.** Both use `companyHead`. Only the function writes the link preview. All other
+pages still get their head from JavaScript.
+
 ## Options Considered
 
 | Option | Heads during the travel of the logo | Check that every route has a title |

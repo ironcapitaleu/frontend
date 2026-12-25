@@ -121,11 +121,14 @@ This application is configured for Cloudflare Pages deployment:
   accessed 2026-12-24). [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md)
   says why
 - `functions/companies/[[path]].ts` answers the company pages. It adds the title, the
-  description, the canonical link, and the link preview of the company to the HTML of the app, so
-  a crawler reads them without JavaScript. It also writes the summary of the company, the
-  component `CompanySummary`, into the body: the name, the key figures of the last fiscal year,
-  and the newest filings. A visitor with JavaScript never sees the summary. An unknown company or tab answers 404. If a
-  step fails, the function logs `company_page_failure` and the page opens without that part.
+  description, the canonical link, and the link preview of the company to the HTML of the app.
+  It also writes the component `CompanySummary` into the body: the name, the key figures of the
+  last fiscal year, and the newest filings. A crawler reads both without JavaScript, and a visitor
+  with JavaScript never sees the summary. An unknown company or tab answers 404. If a step fails,
+  the function logs `company_page_failure` and the page opens without that part.
+  A limit of Cloudflare, such as the daily requests, stops the function before it can do that. So
+  the setting Settings > Runtime of the Pages project must be "Fail open"
+  ([Routing](https://developers.cloudflare.com/pages/functions/routing/), accessed 2026-12-25).
   [ADR 0069](./docs/adr/0069-a-function-answers-the-company-pages.md) says why. `npm run dev`
   does not run the function. Use `npm run build && npx wrangler pages dev`
 - `public/robots.txt` allows every crawler and names both sitemaps: `sitemap.xml` with
