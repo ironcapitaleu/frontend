@@ -11,36 +11,41 @@ import { useSignOut } from "./useSignOut";
 function signOutOnSecondCallAuth(): AuthGateway {
 	const gateway = signedInUntilSignOutAuth();
 	let calls = 0;
+	const signOut: AuthGateway["signOut"] = () => {
+		calls += 1;
+		return calls === 1 ? new Promise(() => {}) : gateway.signOut();
+	};
 	return {
 		...gateway,
-		signOut: () => {
-			calls += 1;
-			return calls === 1 ? new Promise(() => {}) : gateway.signOut();
-		},
+		signOut,
+		signOutEverywhere: signOut,
 	};
 }
 
 describe("useSignOut", () => {
-	it("should keep the user when a second call comes while the first one runs", async () => {
-		const gateway = signOutOnSecondCallAuth();
-		const { result: hook } = await act(async () =>
-			renderHook(() => ({ ...useSignOut(), user: useAuthContext().user }), {
-				wrapper: ({ children }) => (
-					<AuthProvider gateway={gateway}>{children}</AuthProvider>
-				),
-			}),
-		);
+	it.each(["signOut", "signOutEverywhere"] as const)(
+		"should keep the user when %s is called while a sign-out runs",
+		async (second) => {
+			const gateway = signOutOnSecondCallAuth();
+			const { result: hook } = await act(async () =>
+				renderHook(() => ({ ...useSignOut(), user: useAuthContext().user }), {
+					wrapper: ({ children }) => (
+						<AuthProvider gateway={gateway}>{children}</AuthProvider>
+					),
+				}),
+			);
 
-		const expectedResult = fakeUser;
+			const expectedResult = fakeUser;
 
-		await act(async () => {
-			hook.current.signOut();
-		});
-		await act(async () => {
-			hook.current.signOut();
-		});
-		const result = hook.current.user;
+			await act(async () => {
+				hook.current.signOut();
+			});
+			await act(async () => {
+				hook.current[second]();
+			});
+			const result = hook.current.user;
 
-		expect(result).toEqual(expectedResult);
-	});
+			expect(result).toEqual(expectedResult);
+		},
+	);
 });

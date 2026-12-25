@@ -3,8 +3,8 @@ import { useAuthContext } from "../contexts/AuthContext";
 import { useAuthAction } from "./useAuthAction";
 
 /**
- * Signs the current user out and reports the outcome in a toast. `signOut` does it on
- * this device, and `signOutEverywhere` on every device.
+ * Signs the current user out and reports the outcome in a toast. `signOut`
+ * ends the session of this device. `signOutEverywhere` ends the session of every device.
  *
  * Each component that calls this hook has its own `pending`. While it is `true`,
  * a further call of either one from that component does nothing.
@@ -13,19 +13,29 @@ export function useSignOut() {
 	const { signOut, signOutEverywhere } = useAuthContext();
 	const { pending, run } = useAuthAction();
 
-	const runAndReport = async (action: typeof signOut, success: string) => {
+	const runAndReport = async (
+		action: typeof signOut,
+		success: string,
+		failure: string,
+	) => {
 		if (pending) return;
 		if (await run(action)) toast.success(success);
-		else toast.error("The sign-out did not work. Try again.");
+		else toast.error(failure);
 	};
 
 	return {
 		pending,
-		signOut: () => runAndReport(signOut, "You are signed out."),
+		signOut: () =>
+			runAndReport(
+				signOut,
+				"You are signed out.",
+				"The sign-out did not work. Try again.",
+			),
 		signOutEverywhere: () =>
 			runAndReport(
 				signOutEverywhere,
 				"You are signed out. Your other devices follow soon.",
+				"Your other devices can still be signed in. Try again. If you are signed out here, sign in first.",
 			),
 	};
 }
