@@ -139,7 +139,7 @@ This application is configured for Cloudflare Pages deployment:
   does not run the function. Use `npm run build && npx wrangler pages dev`
 - `public/robots.txt` refuses six names that stand for the training of AI models:
   `GPTBot`, `ClaudeBot`, `CCBot`, `meta-externalagent`, `Applebot-Extended`, and `Bytespider`. It
-  also refuses four names of companies that sell SEO data: `AhrefsBot`, `SemrushBot`, `MJ12bot`, and
+  also refuses four crawlers of companies that sell SEO data: `AhrefsBot`, `SemrushBot`, `MJ12bot`, and
   `DotBot`. It allows every other crawler. It names both sitemaps: `sitemap.xml`
   with the fixed pages, and `sitemap-companies.xml` with the company pages.
 - `public/_headers` sends `X-Robots-Tag: noindex` on `arkadic.dev` and on every

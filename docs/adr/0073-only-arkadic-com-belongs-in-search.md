@@ -41,6 +41,24 @@ decision.
 `noindex`. Search engines still see it. ByteDance publishes no purpose for `Bytespider`. If it also
 serves a search, that search does not see the header.
 
+## Amendment 2: `robots.txt` Blocks One Search Engine, Yep
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-25 |
+| Decided by | The owner, through [ADR 0072](0072-every-crawler-can-read-arkadic-com.md), Amendment 3 |
+| Ticket | None |
+
+**Reason.** `robots.txt` refuses `AhrefsBot`, and every host serves the same file. `AhrefsBot` is the
+primary source of the search engine Yep ([YepBot](https://yep.com/yepbot/), accessed 2026-12-25, as an
+excerpt in a web search).
+
+**Decision.** `robots.txt` blocks no search engine on these hosts except Yep. This replaces the
+decision of Amendment 1.
+
+**Consequences.** `AhrefsBot` does not see the header `noindex`. So Yep can list an address of
+arkadic.dev or `pages.dev` if another site links to it.
+
 ## Options Considered
 
 | Option | A search engine reads the copies | A search engine can list the copies |

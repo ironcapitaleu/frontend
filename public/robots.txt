@@ -9,8 +9,8 @@ User-agent: Applebot-Extended
 User-agent: Bytespider
 Disallow: /
 
-# These four names collect pages for companies that sell SEO data. They send no visitor, so they stay
-# out too.
+# These four names belong to companies that sell SEO data, so they stay out too. `AhrefsBot` also
+# collects pages for the small search engine Yep.
 User-agent: AhrefsBot
 User-agent: SemrushBot
 User-agent: MJ12bot
@@ -19,7 +19,7 @@ Disallow: /
 
 # Every other crawler can read every page. arkadic.dev and the preview deployments serve this file
 # too. They stay out of search through the `noindex` header in `_headers`. A search engine sees that
-# header only if it can read the page, so this file blocks no search engine.
+# header only if it can read the page, so this file blocks no search engine except Yep.
 User-agent: *
 Allow: /
 

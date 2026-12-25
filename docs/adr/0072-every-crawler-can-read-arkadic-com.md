@@ -138,10 +138,13 @@ searches with `Meta-WebIndexer`, so `meta-externalagent` stays out.
 
 **Reason.** On 2026-12-25 the owner saw a jump of the visitors of arkadic.com in Cloudflare. Of ten
 lines in a sample of the log, nine came from addresses on the list of Ahrefs. Ahrefs sells data about
-websites, and so do Semrush, Majestic, and Moz. Their crawlers send no visitor, and no ranking in Google
-or Bing depends on them. A competitor can read in their data which pages of the site exist and who
+websites, and so do Semrush, Majestic, and Moz. Google and Bing collect pages with their own crawlers.
+A competitor can read in their data which pages of the site exist and who
 links to them. Each company page that they open also sends a request to the function of the company
 pages.
+
+The agent recommended the block without naming one cost: `AhrefsBot` also fills the index of Yep, a search
+engine of Ahrefs. The review of the PR found this after the owner decided, and the agent then told the owner.
 
 **Decision.** `robots.txt` also refuses four names. Every other crawler stays allowed, except the six
 names of Amendment 2.
@@ -157,15 +160,21 @@ names of Amendment 2.
 
 - The tools of these companies show less about arkadic.com, also to the owner. Google Search Console and
   Bing Webmaster Tools show the searches of the site without them.
-- They still learn about the site from the links on other websites.
-- Semrush and Moz use more names for single tools, such as `SiteAuditBot` and `rogerbot`. These stay
-  allowed.
+- Yep can lose the pages of arkadic.com, and with them any visitor that it sends. The agent found no
+  figure for its share of searches ([ADR 0073](0073-only-arkadic-com-belongs-in-search.md),
+  Amendment 2, covers the other hosts).
+- The four companies still learn about the site from the links on other websites.
+- Ahrefs, Semrush, and Moz use more names for single tools, such as `AhrefsSiteAudit`,
+  `SiteAuditBot`, and `rogerbot`. These stay allowed.
+- The sample of the log shows addresses, not names of crawlers. If the visits came from another crawler
+  of Ahrefs, they go on.
 - The block is a request. It does not stop a program that copies the data. STA-1073 covers that.
 
 **Sources**, all accessed 2026-12-25, as excerpts in a web search:
 
-- Ahrefs: its bot follows `robots.txt` ([Ahrefs Bots](https://ahrefs.com/robot/site-audit)), and the
+- Ahrefs: its crawlers follow `robots.txt` ([Ahrefs Bots](https://ahrefs.com/robot/site-audit)), and the
   [list of its addresses](https://help.ahrefs.com/getting-started-with-ahrefs/ahrefs-explained/what-is-the-list-of-your-ip-ranges).
+- Yep: `AhrefsBot` is the primary source of its data ([YepBot](https://yep.com/yepbot/)).
 - Semrush: the names of its crawlers, and the rule for `SemrushBot`
   ([SemrushBot](https://semrush.com/bot.html)).
 - Majestic: `MJ12bot` follows `robots.txt` ([About MJ12Bot](https://mj12bot.com/)).
