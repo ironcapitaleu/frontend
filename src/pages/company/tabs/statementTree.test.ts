@@ -5,18 +5,24 @@ import type {
 	FinancialsBlock,
 } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
-import { bankCompanyFile } from "../../../test/fixtures/company/bank-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { statementLayouts } from "../../../test/fixtures/company/gold-statement-layouts";
+import {
+	jpmorganCompanyFile,
+	travelersCompanyFile,
+} from "../../../test/fixtures/company/template-company-files";
 import type { StatementKey } from "./statementTable";
 import {
 	cellText,
+	allNodes,
 	defaultSpan,
+	isDerived,
+	layoutOf,
 	OPEN_AT_START,
 	parentKeys,
 	presentNodes,
 	shownRow,
 	SPAN_OPTIONS,
-	STATEMENT_TREES,
 	type StatementColumn,
 	spanColumns,
 	spokenCell,
@@ -31,12 +37,22 @@ import {
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const microsoft = parseCompanyFile(goldCompanyFiles.MSFT);
 
+const jpmorgan = parseCompanyFile(jpmorganCompanyFile);
+const travelers = parseCompanyFile(travelersCompanyFile);
+
+/** The rows of each statement for the template `industrial`. */
+const INDUSTRIAL: Readonly<Record<StatementKey, readonly TreeNode[]>> = {
+	income: statementTree("income", statementLayouts.industrial),
+	balance: statementTree("balance", statementLayouts.industrial),
+	cashFlow: statementTree("cashFlow", statementLayouts.industrial),
+};
+
 const BILLIONS = { label: "USD billions", divisor: 1e9 };
 
 /** The rows of `statement` that Apple's annual columns show. */
 function appleNodes(statement: StatementKey): TreeNode[] {
 	return presentNodes(
-		STATEMENT_TREES[statement],
+		INDUSTRIAL[statement],
 		statementColumns(apple, statement, "annual"),
 	);
 }
@@ -88,6 +104,7 @@ describe("visibleRows", () => {
 			"Assets",
 			"CurrentAssets",
 			"NonCurrentAssets",
+			"LiabilitiesAndEquity",
 			"Liabilities",
 			"CurrentLiabilities",
 			"NonCurrentLiabilities",
@@ -97,22 +114,20 @@ describe("visibleRows", () => {
 		const result = visibleRows(
 			appleNodes("balance"),
 			new Set(OPEN_AT_START.balance),
-		).map(({ node }) => node.key);
+		).map(({ key }) => key);
 
 		expect(result).toEqual(expectedResult);
 	});
 
 	it("should list only the top rows when no row is open", () => {
 		const expectedResult = [
-			"OperatingCashFlow",
-			"InvestingCashFlow",
-			"FinancingCashFlow",
 			"NetChangeInCash",
+			"CashAndRestrictedCash",
 			"freeCashFlow",
 		];
 
 		const result = visibleRows(appleNodes("cashFlow"), new Set()).map(
-			({ node }) => node.key,
+			({ key }) => key,
 		);
 
 		expect(result).toEqual(expectedResult);
@@ -124,7 +139,7 @@ describe("visibleRows", () => {
 		const result = visibleRows(
 			appleNodes("balance"),
 			new Set(["Assets", "CurrentAssets"]),
-		).find(({ node }) => node.key === "Inventory")?.depth;
+		).find(({ key }) => key === "Inventory")?.depth;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -147,7 +162,7 @@ describe("parentKeys", () => {
 
 describe("presentNodes", () => {
 	it("should leave out the other row when the parts add up to the total in every column", () => {
-		const expectedResult = ["ResearchDevelopment", "SellingGeneralAdmin"];
+		const expectedResult = ["SellingGeneralAdmin", "ResearchDevelopment"];
 
 		const result = nodeOf(
 			appleNodes("income"),
@@ -160,7 +175,7 @@ describe("presentNodes", () => {
 	it("should leave out a row when no column holds a value of it", () => {
 		const expectedResult: TreeNode[] = [];
 
-		const result = presentNodes(STATEMENT_TREES.cashFlow, [columnOf({})]);
+		const result = presentNodes(INDUSTRIAL.cashFlow, [columnOf({})]);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -169,11 +184,9 @@ describe("presentNodes", () => {
 		const expectedResult = ["OperatingExpenses", "ResearchDevelopment"];
 
 		const result = visibleRows(
-			presentNodes(STATEMENT_TREES.income, [
-				columnOf({ ResearchDevelopment: 10 }),
-			]),
+			presentNodes(INDUSTRIAL.income, [columnOf({ ResearchDevelopment: 10 })]),
 			new Set(["OperatingExpenses"]),
-		).map(({ node }) => node.key);
+		).map(({ key }) => key);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -195,10 +208,9 @@ describe("tree values", () => {
 		const column = columnOf({ CurrentLiabilities: null, AccountsPayable: 5 });
 		const expectedResult = null;
 
-		const result = nodeOf(
-			STATEMENT_TREES.balance,
-			"otherCurrentLiabilities",
-		).value(column.read);
+		const result = nodeOf(INDUSTRIAL.balance, "otherCurrentLiabilities").value(
+			column.read,
+		);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -207,7 +219,7 @@ describe("tree values", () => {
 		const column = columnOf({ CostOfRevenue: 40 });
 		const expectedResult = 40;
 
-		const result = nodeOf(STATEMENT_TREES.income, "CostOfRevenue").value(
+		const result = nodeOf(INDUSTRIAL.income, "CostOfRevenue").value(
 			column.read,
 		);
 
@@ -218,7 +230,7 @@ describe("tree values", () => {
 		const column = columnOf({ FinancingCashFlow: -50 });
 		const expectedResult = -50;
 
-		const result = nodeOf(STATEMENT_TREES.cashFlow, "otherFinancing").value(
+		const result = nodeOf(INDUSTRIAL.cashFlow, "otherFinancingCashFlow").value(
 			column.read,
 		);
 
@@ -232,7 +244,7 @@ describe("tree values", () => {
 		});
 		const expectedResult = 70;
 
-		const result = nodeOf(STATEMENT_TREES.cashFlow, "freeCashFlow").value(
+		const result = nodeOf(INDUSTRIAL.cashFlow, "freeCashFlow").value(
 			column.read,
 		);
 
@@ -272,6 +284,19 @@ describe("statementColumns", () => {
 		const expectedResult = { label: "Latest", assets: 779_403_000_000 };
 
 		const result = { label: column.label, assets: column.read("Assets") };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read the latest quarter when a line of the cash flow states a moment", () => {
+		const column = statementColumns(jpmorgan, "cashFlow", "annual")[0];
+
+		const expectedResult = { label: "TTM", cash: 326_271_000_000 };
+
+		const result = {
+			label: column.label,
+			cash: column.read("CashAndRestrictedCash"),
+		};
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -428,7 +453,7 @@ describe("tableUnit", () => {
 		const expectedResult = { label: "EUR millions", divisor: 1e6 };
 
 		const result = tableUnit(
-			STATEMENT_TREES.income,
+			INDUSTRIAL.income,
 			[columnOf({ Revenue: 250_000_000 })],
 			"EUR",
 		);
@@ -442,7 +467,7 @@ describe("tableUnit when every amount is small", () => {
 		const expectedResult = "USD thousands";
 
 		const result = tableUnit(
-			STATEMENT_TREES.income,
+			INDUSTRIAL.income,
 			[columnOf({ Revenue: 0 })],
 			"USD",
 		).label;
@@ -597,7 +622,7 @@ describe("shownRow", () => {
 		const expectedResult = "CashAndEquivalents";
 
 		const result = shownRow(
-			STATEMENT_TREES.balance,
+			INDUSTRIAL.balance,
 			new Set(["Assets", "CurrentAssets"]),
 			"CashAndEquivalents",
 		);
@@ -609,7 +634,7 @@ describe("shownRow", () => {
 		const expectedResult = "CurrentAssets";
 
 		const result = shownRow(
-			STATEMENT_TREES.balance,
+			INDUSTRIAL.balance,
 			new Set(["Assets"]),
 			"CashAndEquivalents",
 		);
@@ -620,31 +645,126 @@ describe("shownRow", () => {
 	it("should give no row when the key names no row", () => {
 		const expectedResult = null;
 
-		const result = shownRow(STATEMENT_TREES.balance, new Set(), "Nothing");
+		const result = shownRow(INDUSTRIAL.balance, new Set(), "Nothing");
 
 		expect(result).toBe(expectedResult);
 	});
 });
 
-describe("statementTree", () => {
-	it("should show the income before tax in place of other income when the company is a bank", () => {
-		const bank = parseCompanyFile(bankCompanyFile());
-		const columns = statementColumns(bank, "income", "annual");
+/** The rows of `file` as card 2.1 opens them, in the newest fiscal year, in millions. */
+function newestYear(file: CompanyFile, statement: StatementKey) {
+	const columns = statementColumns(file, statement, "annual").filter(
+		({ ttm }) => !ttm,
+	);
+	const layout = layoutOf(statementLayouts, file.company.template);
+	return visibleRows(
+		presentNodes(statementTree(statement, layout), columns),
+		new Set(OPEN_AT_START[statement]),
+	).map(({ label, depth, kind, value }) => {
+		const amount = value(columns[0].read);
+		const isAmount = kind !== "perShare" && amount !== null;
+		return [depth, label, isAmount ? amount / 1e6 : amount];
+	});
+}
 
+describe("statementTree", () => {
+	it("should start with the interest income when the company is JPMorgan", () => {
 		const expectedResult = [
-			"Revenue",
-			"GrossProfit",
-			"PretaxIncome",
-			"pretaxMargin",
-			"IncomeTaxExpense",
-			"NetIncome",
-			"netMargin",
-			"EarningsPerShareDiluted",
+			[2, "Interest income", 193_341],
+			[2, "Interest expense", 97_898],
+			[1, "Net interest income", 95_443],
+			[1, "Noninterest income", 87_004],
+			[0, "Net revenue", 182_447],
+			[1, "Provision for credit losses", 14_212],
+			[1, "Noninterest expense", 95_640],
+			[0, "Income before tax", 72_595],
+			[1, "Income tax", 15_547],
+			[0, "Net income", 57_048],
+			[1, "Attributable to the parent", 57_048],
+			[1, "Other comprehensive income", 8_166],
+			[0, "Comprehensive income", 65_214],
+			[0, "Basic EPS, split-adjusted", 20.05],
+			[0, "Diluted EPS, split-adjusted", 20.02],
 		];
 
-		const result = presentNodes(statementTree("income", "bank"), columns)
-			.flatMap((node) => [node, ...node.children])
-			.map(({ key }) => key);
+		const result = newestYear(jpmorgan, "income");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put the premiums and the investment income above the revenue when the company is Travelers", () => {
+		const expectedResult = [
+			[1, "Premiums earned", 43_914],
+			[1, "Net investment income", 3_959],
+			[1, "Other revenue", 955],
+			[0, "Total revenue", 48_828],
+			[1, "Benefits, losses and expenses", 41_032],
+		];
+
+		const result = newestYear(travelers, "income").slice(0, 5);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put the steps to the operating cash flow above it when the statement is the cash flow", () => {
+		const expectedResult = [
+			"Net change in cash",
+			"Net income",
+			"Depreciation and amortization",
+			"Share-based compensation",
+			"Working capital and other",
+			"Operating cash flow",
+			"Investing cash flow",
+			"Financing cash flow",
+			"Exchange rate effect",
+			"Cash and restricted cash at the end",
+			"Free cash flow",
+		];
+
+		const result = newestYear(apple, "cashFlow").map(([, label]) => label);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should close the parts of an expense when the row stands under a total of the income statement", () => {
+		const expectedResult = [
+			"CompensationExpense",
+			"OccupancyExpense",
+			"otherNoninterestExpense",
+		];
+
+		const result = nodeOf(
+			statementTree("income", statementLayouts.bank),
+			"NoninterestExpense",
+		).children.map(({ key }) => key);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read a total as a subtotal when its parts stand above it", () => {
+		const expectedResult = "subtotal";
+
+		const result = nodeOf(
+			statementTree("income", statementLayouts.bank),
+			"NetInterestIncome",
+		).kind;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should use each key once when the tree holds the rows of any template", () => {
+		const trees = Object.values(statementLayouts).flatMap((layout) => [
+			statementTree("income", layout),
+			statementTree("balance", layout),
+			statementTree("cashFlow", layout),
+		]);
+
+		const expectedResult: string[] = [];
+
+		const result = trees.flatMap((tree) => {
+			const keys = allNodes(tree).map(({ key }) => key);
+			return keys.filter((key, at) => keys.indexOf(key) !== at);
+		});
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -660,8 +780,7 @@ describe("statementTree", () => {
 
 			const expectedResult = [null, null];
 
-			const result = statementTree("income", "bank")
-				.flatMap((node) => [node, ...node.children])
+			const result = allNodes(statementTree("income", statementLayouts.bank))
 				.filter(({ kind }) => kind === "margin")
 				.map(({ value }) => value((line) => lines[line] ?? null));
 
@@ -669,29 +788,120 @@ describe("statementTree", () => {
 		},
 	);
 
-	it("should hold the pretax margin and the net margin alone when the company is a bank", () => {
-		const expectedResult = ["pretaxMargin", "netMargin"];
+	it.each([
+		["industrial", ["grossMargin", "operatingMargin", "netMargin"]],
+		["bank", ["pretaxMargin", "netMargin"]],
+		["insurer", ["pretaxMargin", "netMargin"]],
+	] as const)(
+		"should hold the margins of its totals when the template is %s",
+		(template, expectedResult) => {
+			const result = allNodes(
+				statementTree("income", statementLayouts[template]),
+			)
+				.filter(({ kind }) => kind === "margin")
+				.map(({ key }) => key);
 
-		const result = statementTree("income", "bank")
-			.flatMap((node) => [node, ...node.children])
-			.filter(({ kind }) => kind === "margin")
-			.map(({ key }) => key);
+			expect(result).toEqual(expectedResult);
+		},
+	);
+});
 
-		expect(result).toEqual(expectedResult);
+describe("layoutOf", () => {
+	it.each([
+		[null, statementLayouts.industrial],
+		["insurer", statementLayouts.insurer],
+	] as const)(
+		"should return the layout of the company when the template is %s",
+		(template, expectedResult) => {
+			const result = layoutOf(statementLayouts, template);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+});
+
+describe("other rows", () => {
+	/** "Other assets" of a company with current and non-current assets. */
+	const otherAssets = nodeOf(INDUSTRIAL.balance, "otherAssets");
+
+	it("should take out the children of a term when the term has no value", () => {
+		const { read } = columnOf({
+			Assets: 100,
+			CashAndEquivalents: 20,
+			Inventory: 10,
+			NonCurrentAssets: 60,
+			Goodwill: 40,
+		});
+
+		const expectedResult = 10;
+
+		const result = otherAssets.value(read);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hold no value when the start of the step is missing", () => {
+		const { read } = columnOf({ OperatingCashFlow: 100 });
+
+		const expectedResult = null;
+
+		const result = nodeOf(INDUSTRIAL.cashFlow, "otherOperatingCashFlow").value(
+			read,
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should add the outflows back when the row is other investing", () => {
+		const { read } = columnOf({
+			InvestingCashFlow: -50,
+			CapitalExpenditures: 30,
+			InvestmentProceeds: 5,
+		});
+
+		const expectedResult = -25;
+
+		const result = nodeOf(INDUSTRIAL.cashFlow, "otherInvestingCashFlow").value(
+			read,
+		);
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it.each([
-		"industrial",
-		"insurer",
-		"broker_dealer",
-		"real_estate",
-		null,
-	] as const)(
-		"should return the rows of every company when the template is %s",
-		(template) => {
-			const expectedResult = STATEMENT_TREES.income;
+		["the term has a value", 30, false],
+		["the child stands in for the term", null, true],
+	])(
+		"should tell whether a derived child counts when %s",
+		(_condition, currentAssets, expectedResult) => {
+			const column = {
+				...columnOf({
+					Assets: 100,
+					CurrentAssets: currentAssets,
+					Inventory: 10,
+				}),
+				derived: (line: string) => line === "Inventory",
+			};
 
-			const result = statementTree("income", template);
+			const result = isDerived(otherAssets, column);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+});
+
+describe("signs", () => {
+	it.each([
+		["balance", "TreasuryStock"],
+		["cashFlow", "CapitalExpenditures"],
+	] as const)(
+		"should show the %s row %s below zero when it reduces its total",
+		(statement, line) => {
+			const { read } = columnOf({ [line]: 7 });
+
+			const expectedResult = -7;
+
+			const result = nodeOf(INDUSTRIAL[statement], line).value(read);
 
 			expect(result).toBe(expectedResult);
 		},

@@ -316,7 +316,7 @@ export const ReadSliceMovesOut: Story = {
 		parts: [
 			{
 				key: "oci",
-				name: "Other comprehensive income",
+				name: "Accumulated other comprehensive income",
 				value: -6.4e9,
 				color: "var(--chart-3)",
 			},
@@ -423,7 +423,7 @@ export const NegativePart: Story = {
 			},
 			{
 				key: "oci",
-				name: "Other comprehensive income",
+				name: "Accumulated other comprehensive income",
 				value: -6.4e9,
 				color: "var(--chart-3)",
 			},
@@ -461,7 +461,7 @@ export const SharesOfTheWhole: Story = {
 			},
 			{
 				key: "oci",
-				name: "Other comprehensive income",
+				name: "Accumulated other comprehensive income",
 				value: -6.4e9,
 				color: "var(--chart-3)",
 			},
@@ -498,7 +498,7 @@ export const MissingPart: Story = {
 			},
 			{
 				key: "oci",
-				name: "Other comprehensive income",
+				name: "Accumulated other comprehensive income",
 				value: null,
 				color: "var(--chart-3)",
 			},

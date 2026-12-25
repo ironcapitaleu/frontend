@@ -5,7 +5,7 @@ import { MAX_ENTRY_LENGTH } from "./report";
 /** The facts of the page that a report carries for the team. The panel reads them when it opens. */
 export interface PageFacts {
 	readonly url: string;
-	/** The title of the page, such as "Apple Inc. | Arkadic". */
+	/** The title of the page, such as "About | Arkadic". */
 	readonly title: string;
 	/** The page where the visitor began the draft. It differs from `url` after a visit to another page. */
 	readonly startUrl: string;

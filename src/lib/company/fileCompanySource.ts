@@ -1,4 +1,5 @@
 import { readableName } from "./name";
+import { isCik } from "../domain/cik";
 import type { Ticker } from "../domain/ticker";
 import type { FetchFile } from "../screener/fileScreenerSource";
 import type { CompanyFile } from "./companyFile";
@@ -8,10 +9,12 @@ import {
 	MissingCompany,
 } from "./errors";
 import { parseCompanyFile } from "./parseCompanyFile";
+import { parseStatementLayouts } from "./parseStatementLayouts";
 import type {
 	CompanyListSource,
 	CompanyListing,
 	CompanySource,
+	StatementLayoutSource,
 } from "./source";
 
 /** The path under which the site serves the gold files. */
@@ -22,38 +25,38 @@ const SCHEMA_VERSION = 2;
 
 /** Where {@link fileCompanySource} reads the files, and how. */
 export interface FileCompanySourceOptions {
-	/** The URL that holds `companies.json` and `companies/`. {@link GOLD_FILES_URL} is the default. */
+	/** The URL that holds `companies.json`, `layouts.json`, and `companies/`. {@link GOLD_FILES_URL} is the default. */
 	readonly baseUrl?: string;
 	/** The function that requests a file. The browser's `fetch` is the default. */
 	readonly fetchFile?: FetchFile;
 }
 
 /**
- * The {@link CompanySource} and {@link CompanyListSource} that read the gold
- * files. It lists the companies of `companies.json`, and loads a company by
- * resolving its ticker or its CIK to a CIK there, then reading
- * `companies/{cik}.json`.
+ * The {@link CompanySource}, {@link CompanyListSource}, and
+ * {@link StatementLayoutSource} that read the gold files. It lists the
+ * companies of `companies.json`, and loads a company by resolving its ticker or
+ * its CIK to a CIK there, then reading `companies/{cik}.json`. It reads the
+ * statement rows from `layouts.json`.
  *
- * One source requests `companies.json` once and keeps the list for every
- * later load. A failed request keeps nothing, so the next load asks again.
+ * One source requests `companies.json` once and `layouts.json` once, and keeps
+ * each for every later load. A failed request keeps nothing, so the next load
+ * asks again.
  * Create one source per page load, at module scope.
  */
 export function fileCompanySource({
 	baseUrl = GOLD_FILES_URL,
 	fetchFile = (input) => fetch(input),
-}: FileCompanySourceOptions = {}): CompanySource & CompanyListSource {
-	let companyList: Promise<ListedFile> | null = null;
-	const loadCompanyList = (): Promise<ListedFile> => {
-		if (companyList === null) {
-			companyList = requestJson(`${baseUrl}/companies.json`, fetchFile).then(
-				readListedFile,
-			);
-			companyList.catch(() => {
-				companyList = null;
-			});
-		}
-		return companyList;
-	};
+}: FileCompanySourceOptions = {}): CompanySource &
+	CompanyListSource &
+	StatementLayoutSource {
+	const loadCompanyList = keptOnSuccess(async () =>
+		readListedFile(await requestJson(`${baseUrl}/companies.json`, fetchFile)),
+	);
+	const loadLayouts = keptOnSuccess(async () =>
+		parseStatementLayouts(
+			await requestJson(`${baseUrl}/layouts.json`, fetchFile),
+		),
+	);
 	return {
 		list: async () => (await loadCompanyList()).listings,
 		load: async (ticker: Ticker): Promise<CompanyFile> => {
@@ -65,6 +68,21 @@ export function fileCompanySource({
 				await requestJson(`${baseUrl}/companies/${cik}.json`, fetchFile),
 			);
 		},
+		layouts: loadLayouts,
+	};
+}
+
+/** Returns `load` with its first success kept for every later call. A failure is not kept. */
+function keptOnSuccess<T>(load: () => Promise<T>): () => Promise<T> {
+	let kept: Promise<T> | null = null;
+	return () => {
+		if (kept === null) {
+			kept = load();
+			kept.catch(() => {
+				kept = null;
+			});
+		}
+		return kept;
 	};
 }
 
@@ -178,10 +196,6 @@ function readObject(value: unknown, label: string): Record<string, unknown> {
 		throw new InvalidCompanyList(`${label} is not an object`);
 	}
 	return value as Record<string, unknown>;
-}
-
-function isCik(entry: unknown): entry is string {
-	return typeof entry === "string" && /^[0-9]{10}$/.test(entry);
 }
 
 function isText(entry: unknown): entry is string {

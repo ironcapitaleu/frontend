@@ -10,6 +10,7 @@ import {
 } from "@/test/fixtures/screener/screener-rows";
 
 import { ScreenerTable } from "./ScreenerTable";
+import { ALL_COLUMNS } from "./ScreenerTable.logic";
 import {
 	DEFAULT_SORT,
 	EMPTY_FILTERS,
@@ -61,6 +62,7 @@ const meta: Meta<typeof ScreenerTable> = {
 		onSelect: fn(),
 	},
 	argTypes: {
+		columns: { control: { disable: true } },
 		rows: { control: { disable: true } },
 		matched: { control: { disable: true } },
 		companies: { control: { disable: true } },
@@ -467,3 +469,9 @@ export const HeaderNameLeavesOutTheBars: Story = {
 		await expect(header).toHaveAccessibleName(expectedResult);
 	},
 };
+
+/** Every number column. The table scrolls sideways in its frame. */
+export const EveryColumn: Story = { args: { columns: ALL_COLUMNS } };
+
+/** The reader turned every number column off. The company column stays. */
+export const NoNumberColumn: Story = { args: { columns: [] } };

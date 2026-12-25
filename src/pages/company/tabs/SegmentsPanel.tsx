@@ -53,9 +53,12 @@ import type {
 	SegmentAxis,
 } from "../../../lib/company/companyFile";
 import type { TabPanelProps } from "./index";
+import { revenueSourcesCard } from "./industryFlow";
 import { operatingIncomeFlowCard } from "./operatingIncomeFlow";
 import {
 	AXIS_LABELS,
+	ENTRY_NOUN,
+	partsLink,
 	type SegmentChartCard,
 	type SegmentSort,
 	type SegmentSortField,
@@ -66,14 +69,11 @@ import {
 	type SwitchAxis,
 	segmentsWithParts,
 } from "./segmentCards";
-import { segmentFlowCard } from "./segmentFlow";
+import { type SegmentFlowCard, segmentFlowCard } from "./segmentFlow";
 
 /** The line that a company with no segments shows in place of the cards. */
 export const NO_SEGMENTS =
 	"The company file holds no segments or products for this company.";
-
-/** The text of the button that opens the parts of a business segment. */
-const PARTS_LINK = "Parts";
 
 /** The text of the button that leaves the parts of a segment. */
 export const BACK_TO_SEGMENTS = "Business segments";
@@ -84,7 +84,8 @@ export const BACK_TO_SEGMENTS = "Business segments";
  * segments first. When the file also holds geographic segments or products, a
  * switch above the cards shows them. On a desktop the cards fill two columns, and
  * below 1024 px they stack in the order of their numbers. A company with no
- * segments shows one line that says so.
+ * segments shows one line that says so. A bank or an insurer shows card 3.5
+ * under that line, because its flow starts at the revenue sources.
  */
 export function SegmentsPanel({ file }: TabPanelProps) {
 	const axes = React.useMemo(() => segmentAxes(file.segments), [file]);
@@ -107,8 +108,8 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 			? segmentCards(file, axis)
 			: segmentCards(file, "subsegment", parent);
 	}, [file, axis, parent]);
-	// The back button unmounts on the click, so the focus moves to the "Parts"
-	// button of the segment that the reader left.
+	// The back button unmounts on the click, so the focus moves to the button of
+	// the segment that the reader left.
 	React.useEffect(() => {
 		if (parent !== null || leftParts.current === null) return;
 		panelRef.current
@@ -120,9 +121,12 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 	}, [parent]);
 	if (axis === undefined || cards === null) {
 		return (
-			<Text font="sans" size="lg" className="text-left text-muted-foreground">
-				{NO_SEGMENTS}
-			</Text>
+			<div className="flex flex-col gap-6">
+				<Text font="sans" size="lg" className="text-left text-muted-foreground">
+					{NO_SEGMENTS}
+				</Text>
+				<SegmentFlow file={file} axis={null} parent={null} />
+			</div>
 		);
 	}
 	const [revenue, operatingIncome] = cards.charts;
@@ -184,7 +188,7 @@ function PartsHeader({ name, onBack }: { name: string; onBack: () => void }) {
 				ref={headingRef}
 				tabIndex={-1}
 				className="font-serif text-xl font-normal outline-none"
-			>{`Parts of ${name}`}</h2>
+			>{`Business lines of ${name}`}</h2>
 		</div>
 	);
 }
@@ -261,18 +265,16 @@ function SegmentChart({ card }: { card: SegmentChartCard }) {
 	);
 }
 
-/** What card 3.5 can show, in the order of its switch. */
-const FLOW_MEASURES = [
-	{ key: "revenue", label: "Revenue" },
-	{ key: "operatingIncome", label: "Operating income" },
-] as const;
-
-type FlowMeasure = (typeof FLOW_MEASURES)[number]["key"];
+/** What card 3.5 can show: the flow from the revenue sources, from the revenue of the parts, or from their operating income. */
+type FlowMeasure = "sources" | "revenue" | "operatingIncome";
 
 /**
  * Card 3.5: the flow of the parts through the revenue to the net income
  * in one fiscal year. When two parts hold an operating income, a switch above
- * the chart shows the flow of the operating income in its place. The picker
+ * the chart shows the flow of the operating income in its place. For a bank or
+ * an insurer, the switch also shows the flow from the revenue sources. The card
+ * opens with that flow when the latest fiscal year has no flow from two parts,
+ * or when `axis` is `null` because the file holds no segments. The picker
  * lists the years newest first. The chosen year and the chosen flow stay when
  * the axis changes, while the axis holds them. A year with no flow shows the
  * reason and keeps the picker, and has no "Data" button.
@@ -283,25 +285,26 @@ function SegmentFlow({
 	parent,
 }: {
 	file: CompanyFile;
-	axis: SegmentAxis;
+	axis: SegmentAxis | null;
 	parent: string | null;
 }) {
 	const phone = usePhone();
 	const [chosen, setChosen] = React.useState<string | null>(null);
-	const [measure, setMeasure] = React.useState<FlowMeasure>("revenue");
-	const revenueCard = React.useMemo(
-		() => segmentFlowCard(file, axis, parent, chosen, phone),
+	const [picked, setPicked] = React.useState<FlowMeasure | null>(null);
+	const flows = React.useMemo(
+		() => flowsOf(file, axis, parent, chosen, phone),
 		[file, axis, parent, chosen, phone],
 	);
-	const incomeCard = React.useMemo(
-		() => operatingIncomeFlowCard(file, axis, parent, chosen),
-		[file, axis, parent, chosen],
+	const opening = React.useMemo(
+		() => openingMeasure(file, axis, parent),
+		[file, axis, parent],
 	);
-	const showsIncome =
-		incomeCard !== null &&
-		(measure === "operatingIncome" || revenueCard === null);
-	const card = showsIncome ? incomeCard : revenueCard;
-	if (card === null) return null;
+	const shown =
+		flows.find(({ measure }) => measure === picked) ??
+		flows.find(({ measure }) => measure === opening) ??
+		flows[0];
+	if (shown === undefined) return null;
+	const { card } = shown;
 	const { content, year } = card;
 	const flow = content.kind === "flow" && {
 		flow: content.flow,
@@ -319,23 +322,22 @@ function SegmentFlow({
 			note={content.kind === "flow" ? content.note : undefined}
 			className="min-w-0 lg:col-span-2"
 			lead={
-				revenueCard &&
-				incomeCard && (
+				flows.length > 1 && (
 					<ToggleGroup
 						aria-label="Flow of"
 						variant="outline"
 						size="sm"
 						className="mb-4"
-						value={[showsIncome ? "operatingIncome" : "revenue"]}
+						value={[shown.measure]}
 						onValueChange={(next) => {
-							const picked = FLOW_MEASURES.find(({ key }) => key === next[0]);
-							if (picked) setMeasure(picked.key);
+							const one = flows.find(({ measure }) => measure === next[0]);
+							if (one) setPicked(one.measure);
 						}}
 					>
-						{FLOW_MEASURES.map(({ key, label }) => (
+						{flows.map(({ measure, label }) => (
 							<ToggleGroupItem
-								key={key}
-								value={key}
+								key={measure}
+								value={measure}
 								className="btn-tactile max-md:h-11"
 							>
 								{label}
@@ -382,10 +384,67 @@ function SegmentFlow({
 	);
 }
 
+/** Returns the flows that card 3.5 can show, in the order of its switch. */
+function flowsOf(
+	file: CompanyFile,
+	axis: SegmentAxis | null,
+	parent: string | null,
+	endsOn: string | null,
+	compact: boolean,
+): { measure: FlowMeasure; label: string; card: SegmentFlowCard }[] {
+	const sources =
+		parent === null ? revenueSourcesCard(file, endsOn, compact) : null;
+	const revenue = axis && segmentFlowCard(file, axis, parent, endsOn, compact);
+	const income = axis && operatingIncomeFlowCard(file, axis, parent, endsOn);
+	return [
+		...(revenue
+			? [
+					{
+						measure: "revenue" as const,
+						label: sources && axis ? `${ENTRY_NOUN[axis]}s` : "Revenue",
+						card: revenue,
+					},
+				]
+			: []),
+		...(sources
+			? [
+					{
+						measure: "sources" as const,
+						label: "Sources",
+						card: sources,
+					},
+				]
+			: []),
+		...(income
+			? [
+					{
+						measure: "operatingIncome" as const,
+						label: "Operating income",
+						card: income,
+					},
+				]
+			: []),
+	];
+}
+
+/** Returns the flow that card 3.5 opens with: that of the parts when the latest fiscal year draws one, or else the revenue sources. */
+function openingMeasure(
+	file: CompanyFile,
+	axis: SegmentAxis | null,
+	parent: string | null,
+): FlowMeasure {
+	const latest = axis && segmentFlowCard(file, axis, parent, null);
+	if (latest?.content.kind !== "flow") return "sources";
+	const sources = parent === null ? revenueSourcesCard(file, null) : null;
+	return sources !== null && sources.year.end > latest.year.end
+		? "sources"
+		: "revenue";
+}
+
 /**
  * Card 3.3: a table of the latest fiscal year, one row per segment, product,
  * or part, and the muted note of the card under it. A row of a segment in
- * `withParts` carries a "Parts" button that calls `onOpenParts` with its
+ * `withParts` carries a button that names the count of its parts and calls `onOpenParts` with its
  * member. Each figure header sorts its column: descending, ascending, then
  * off, and it carries `aria-sort`. A card that is a table has no "Data" button
  * (DESIGN.md §8).
@@ -396,7 +455,7 @@ function SegmentTable({
 	onOpenParts,
 }: {
 	card: SegmentTableCard;
-	withParts: ReadonlySet<string> | null;
+	withParts: ReadonlyMap<string, number> | null;
 	onOpenParts: (member: string) => void;
 }) {
 	const titleId = React.useId();
@@ -423,10 +482,10 @@ function SegmentTable({
 								<TableHead scope="col" className={FIXED_COLUMN}>
 									{card.rowHeading}
 								</TableHead>
-								{SORT_COLUMNS.map(({ field, label }) => (
+								{card.columns.map((field) => (
 									<TableSortHead
 										key={field}
-										label={label}
+										label={COLUMN_LABELS[field]}
 										direction={sort?.field === field ? sort.direction : null}
 										onSort={() => setSort(nextColumnSort(sort, field))}
 									/>
@@ -434,45 +493,46 @@ function SegmentTable({
 							</TableRow>
 						</TableHeader>
 						<TableBody>
-							{sortSegmentRows(card.rows, sort).map((row) => (
-								<TableRow key={row.key}>
-									<TableHead
-										scope="row"
-										className={`${FIXED_COLUMN} font-normal`}
-									>
-										<span
-											className={cn(
-												ROW_LABEL_WIDTH,
-												"flex flex-wrap items-center gap-x-2",
-											)}
+							{sortSegmentRows(card.rows, sort).map((row) => {
+								const parts = withParts?.get(row.key);
+								return (
+									<TableRow key={row.key}>
+										<TableHead
+											scope="row"
+											className={`${FIXED_COLUMN} font-normal`}
 										>
-											<span className={WRAPPED_ROW_LABEL}>{row.name}</span>
-											{withParts?.has(row.key) ? (
-												<Button
-													variant="link"
-													size="sm"
-													className="btn-tactile h-auto px-0 py-2 pointer-coarse:min-h-11 pointer-coarse:px-2"
-													data-parts-member={row.key}
-													aria-label={`Parts of ${row.name}`}
-													onClick={() => onOpenParts(row.key)}
-												>
-													{PARTS_LINK}
-													<ChevronRight aria-hidden="true" />
-												</Button>
-											) : null}
-										</span>
-									</TableHead>
-									<Figure
-										text={row.revenue}
-										sorted={sort?.field === "revenue"}
-									/>
-									<Figure
-										text={row.operatingIncome}
-										sorted={sort?.field === "operatingIncome"}
-									/>
-									<Figure text={row.margin} sorted={sort?.field === "margin"} />
-								</TableRow>
-							))}
+											<span
+												className={cn(
+													ROW_LABEL_WIDTH,
+													"flex flex-wrap items-center gap-x-2",
+												)}
+											>
+												<span className={WRAPPED_ROW_LABEL}>{row.name}</span>
+												{parts !== undefined ? (
+													<Button
+														variant="link"
+														size="sm"
+														className="btn-tactile h-auto px-0 py-2 pointer-coarse:min-h-11 pointer-coarse:px-2"
+														data-parts-member={row.key}
+														aria-label={`${partsLink(parts)} of ${row.name}`}
+														onClick={() => onOpenParts(row.key)}
+													>
+														{partsLink(parts)}
+														<ChevronRight aria-hidden="true" />
+													</Button>
+												) : null}
+											</span>
+										</TableHead>
+										{card.columns.map((field) => (
+											<Figure
+												key={field}
+												text={row[field]}
+												sorted={sort?.field === field}
+											/>
+										))}
+									</TableRow>
+								);
+							})}
 						</TableBody>
 					</Table>
 				)}
@@ -482,15 +542,12 @@ function SegmentTable({
 	);
 }
 
-/** The figure columns of card 3.3, in their order. */
-const SORT_COLUMNS: readonly {
-	readonly field: SegmentSortField;
-	readonly label: string;
-}[] = [
-	{ field: "revenue", label: "Revenue" },
-	{ field: "operatingIncome", label: "Operating income" },
-	{ field: "margin", label: "Operating margin" },
-];
+/** The header of each figure column of card 3.3. */
+const COLUMN_LABELS: Readonly<Record<SegmentSortField, string>> = {
+	revenue: "Revenue",
+	operatingIncome: "Operating income",
+	margin: "Operating margin",
+};
 
 /**
  * A figure cell: mono and right-aligned, or a dimmed `—` when the figure is

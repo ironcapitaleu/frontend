@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 import type { ChartSeriesProps } from "../../../components/company/ChartCard";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { statementLayouts } from "../../../test/fixtures/company/gold-statement-layouts";
+import { bridgeRows, cashBridge } from "./cashBridge";
 import {
 	BRIDGE_ROWS,
 	DEFAULT_TICKS,
@@ -15,15 +17,17 @@ import {
 	togglePin,
 } from "./statementLink";
 import {
+	allNodes,
 	presentNodes,
-	STATEMENT_TREES,
 	statementColumns,
+	statementTree,
 } from "./statementTree";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const microsoft = parseCompanyFile(goldCompanyFiles.MSFT);
 const columns = statementColumns(microsoft, "income", "annual");
-const nodes = presentNodes(STATEMENT_TREES.income, columns);
+const income = statementTree("income", statementLayouts.industrial);
+const nodes = presentNodes(income, columns);
 
 const identity = (value: number) => String(value);
 
@@ -212,10 +216,7 @@ describe("tickedChart", () => {
 		const expectedResult = true;
 
 		const result = tickedChart(
-			tickedRows(
-				presentNodes(STATEMENT_TREES.income, quarters),
-				DEFAULT_TICKS.income,
-			),
+			tickedRows(presentNodes(income, quarters), DEFAULT_TICKS.income),
 			quarters,
 			identity,
 		).series[0].points.some(({ derived }) => derived === true);
@@ -308,6 +309,23 @@ describe("pinnedTotals", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should give no sum when a row of the cash flow states a moment", () => {
+		const chart = {
+			...DATA,
+			series: [{ ...DATA.series[0], key: "CashAndRestrictedCash" }],
+		};
+
+		const expectedResult = null;
+
+		const result = pinnedTotals(
+			chart,
+			["2024-06-30", "2025-06-30", "2026-06-30"],
+			"cashFlow",
+		)[0].sum;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should give no sum when a pinned value is missing", () => {
 		const expectedResult = null;
 
@@ -323,12 +341,28 @@ describe("pinnedTotals", () => {
 
 describe("BRIDGE_ROWS", () => {
 	it("should name a row of the cash flow table when the bridge lights a row", () => {
-		const walk = (list: typeof STATEMENT_TREES.cashFlow): string[] =>
-			list.flatMap((one) => [one.key, ...walk(one.children)]);
-		const keys = new Set(walk(STATEMENT_TREES.cashFlow));
+		const cashFlow = statementTree("cashFlow", statementLayouts.industrial);
+		const keys = new Set(allNodes(cashFlow).map(({ key }) => key));
 		const expectedResult: string[] = [];
 
 		const result = Object.values(BRIDGE_ROWS).filter((key) => !keys.has(key));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name a row for each row of the cash bridge when the company is Microsoft", () => {
+		const { annual } = microsoft.financials;
+		const bridge = cashBridge(annual, "annual", annual.periods.length - 1);
+		if (bridge === null) {
+			throw new Error(
+				"[MissingData] Microsoft has no cash bridge in the latest fiscal year",
+			);
+		}
+		const expectedResult: string[] = [];
+
+		const result = bridgeRows(bridge)
+			.map(({ key }) => key)
+			.filter((key) => !(key in BRIDGE_ROWS));
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -337,12 +371,12 @@ describe("BRIDGE_ROWS", () => {
 describe("defaultTicks", () => {
 	it.each([
 		["bank", ["Revenue", "PretaxIncome", "NetIncome"]],
-		["insurer", ["Revenue", "OperatingIncome", "NetIncome"]],
-		[null, ["Revenue", "OperatingIncome", "NetIncome"]],
+		["insurer", ["Revenue", "PretaxIncome", "NetIncome"]],
+		["industrial", ["Revenue", "OperatingIncome", "NetIncome"]],
 	] as const)(
 		"should return the rows that card 2.2 starts with when the template is %s",
 		(template, expectedResult) => {
-			const result = defaultTicks(template).income;
+			const result = defaultTicks(statementLayouts[template]).income;
 
 			expect(result).toEqual(expectedResult);
 		},

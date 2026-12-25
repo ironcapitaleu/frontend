@@ -10,13 +10,21 @@ import { PeriodSwitch } from "../components/company/PeriodSwitch";
 import type { CompanyFile, FinancialsBlock } from "../lib/company/companyFile";
 import { parseCompanyFile } from "../lib/company/parseCompanyFile";
 import { COMPANY_TABS, type PeriodView } from "../lib/company/tabs";
-import { goldCompanyFiles } from "./fixtures/company/gold-company-files";
-import { FinancialsPanel } from "../pages/company/tabs/FinancialsPanel";
+import {
+	FinancialsCards,
+	type FinancialsPanel,
+} from "../pages/company/tabs/FinancialsPanel";
 import {
 	STATEMENTS,
 	type StatementKey,
 } from "../pages/company/tabs/statementTable";
-import { STATEMENT_TREES } from "../pages/company/tabs/statementTree";
+import { allNodes, statementTree } from "../pages/company/tabs/statementTree";
+import { goldCompanyFiles } from "./fixtures/company/gold-company-files";
+import { statementLayouts } from "./fixtures/company/gold-statement-layouts";
+import {
+	jpmorganCompanyFile,
+	travelersCompanyFile,
+} from "./fixtures/company/template-company-files";
 import { VIEWPORTS } from "./viewports";
 
 /** The gold company file of Apple. */
@@ -31,6 +39,12 @@ export const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 /** The gold company file of NVIDIA. */
 export const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 
+/** The gold company file of JPMorgan Chase, with the template `bank`. */
+export const jpmorgan = parseCompanyFile(jpmorganCompanyFile);
+
+/** The gold company file of Travelers, with the template `insurer`. */
+export const travelers = parseCompanyFile(travelersCompanyFile);
+
 /** Apple's file with research and development ten thousand times its size. */
 export const appleWithWideChild = parseCompanyFile(
 	widenResearch(goldCompanyFiles.AAPL),
@@ -44,12 +58,12 @@ export const WIDTHS = {
 
 /** The args, viewports, render, and frame that every story file of the Financials panel shares. */
 export const FINANCIALS_PANEL_META: Meta<typeof FinancialsPanel> = {
-	component: FinancialsPanel,
 	args: { tab: COMPANY_TABS[1], file: apple, period: "annual" },
 	parameters: { viewport: { options: VIEWPORTS } },
 	render: (args) => (
-		<FinancialsPanel
+		<FinancialsCards
 			{...args}
+			layouts={statementLayouts}
 			periodSwitch={<PeriodSwitch value={args.period} onChange={() => {}} />}
 		/>
 	),
@@ -86,7 +100,7 @@ export const TABLE_CAPTIONS: Record<
 /** The title of card 2.2 at the start: the rows that each statement ticks first. */
 export const CHART_TITLES: Record<StatementKey, string> = {
 	income: "2.2 Total revenue, Operating income, Net income",
-	balance: "2.2 Total assets, Total liabilities, Shareholders’ equity",
+	balance: "2.2 Total assets, Total liabilities, Total equity",
 	cashFlow: "2.2 Operating cash flow, Investing cash flow, Financing cash flow",
 };
 
@@ -391,9 +405,9 @@ export function withoutLines(
 
 /** The lines that the balance sheet of card 2.1 reads. */
 export const BALANCE_LINES = new Set(
-	STATEMENT_TREES.balance.flatMap(function reads(one): string[] {
-		return [...one.reads, ...one.children.flatMap(reads)];
-	}),
+	allNodes(statementTree("balance", statementLayouts.industrial)).map(
+		({ key }) => key,
+	),
 );
 
 /** Apple's file without a line of the balance sheet. */
@@ -404,6 +418,55 @@ export const appleWithoutBalance: CompanyFile = {
 		quarterly: withoutLines(apple.financials.quarterly, BALANCE_LINES),
 	},
 };
+
+/**
+ * A story of the statement `name` of `file` at 390 px. Its play test opens
+ * every line, shows the trends, and checks that the table fits its card.
+ */
+export function trendsFitStory(file: CompanyFile, name: string): Story {
+	return {
+		args: { file },
+		globals: { ...WIDTHS.phone, theme: "light" },
+		play: async ({ canvasElement }) => {
+			const canvas = within(canvasElement);
+			await userEvent.click(canvas.getByRole("button", { name }));
+			const card = within(canvas.getByRole("region", { name: /^2\.1 / }));
+			await userEvent.click(card.getByRole("button", { name: "Expand all" }));
+			await userEvent.click(card.getByRole("button", { name: "Trends" }));
+			const container = card
+				.getByRole("table")
+				.closest('[data-slot="table-container"]') as HTMLElement;
+
+			const expectedResult = true;
+
+			const result = container.scrollWidth <= container.clientWidth;
+
+			await expect(result).toBe(expectedResult);
+		},
+	};
+}
+
+/**
+ * A story of the income statement of `file` in the light theme at 1280 px. Its
+ * play test checks the first rows of card 2.1 from the top.
+ */
+export function firstRowsStory(
+	file: CompanyFile,
+	expectedResult: readonly string[],
+): Story {
+	return {
+		args: { file },
+		globals: { ...WIDTHS.desktop, theme: "light" },
+		play: async ({ canvasElement }) => {
+			const result = within(statementTableOf(canvasElement))
+				.getAllByRole("rowheader")
+				.slice(0, expectedResult.length)
+				.map((row) => row.getAttribute("aria-label"));
+
+			await expect(result).toEqual(expectedResult);
+		},
+	};
+}
 
 /** The pressed period headers of card 2.1. */
 export function pinnedHeaders(root: HTMLElement): string[] {

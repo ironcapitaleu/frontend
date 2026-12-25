@@ -10,6 +10,7 @@ import {
 	minimalCompanyFile,
 	minimalMetrics,
 } from "../../../test/fixtures/company/minimal-company-file";
+import { totalDebtCompanyFile } from "../../../test/fixtures/company/total-debt-company-file";
 import {
 	formatShares,
 	overviewCards,
@@ -26,6 +27,7 @@ const bankWithoutRevenue = parseCompanyFile(bankCompanyFile(["Revenue"]));
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 const meta = parseCompanyFile(goldCompanyFiles.META);
+const totalDebt = parseCompanyFile(totalDebtCompanyFile());
 
 /** One balance sheet date a year from `firstYear`, with each split factor of `factors`. */
 function shareCounts(
@@ -241,6 +243,26 @@ describe("overviewCards", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it.each(["annual", "quarterly"] as const)(
+		"should draw the total long-term debt of every period on card 1.5 when the long-term part ends early and the view is %s",
+		(view) => {
+			const expectedResult = {
+				name: "Total long-term debt",
+				values: apple.financials[view]
+					.line("LongTermDebtIncludingCurrentMaturities")
+					.slice(-3),
+			};
+
+			const debt = cardOf(totalDebt, view, "1.5").data.series[1];
+			const result = {
+				name: debt.name,
+				values: debt.points.slice(-3).map(({ value }) => value),
+			};
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
 
 	it("should mark no cash or debt value derived when the view is quarterly", () => {
 		const expectedResult = [[], []];
@@ -512,6 +534,12 @@ describe("overviewCards card 1.8", () => {
 		[
 			"no return when the year before ended more than a year earlier",
 			"2024-12-31",
+			"2026-06-30",
+			[null, null],
+		],
+		[
+			"no return when the year before ended less than a year earlier",
+			"2025-12-31",
 			"2026-06-30",
 			[null, null],
 		],

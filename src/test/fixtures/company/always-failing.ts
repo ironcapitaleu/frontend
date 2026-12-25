@@ -1,7 +1,11 @@
-import { FailedCompanyRequest } from "../../../lib/company/errors";
+import {
+	FailedCompanyRequest,
+	InvalidStatementLayouts,
+} from "../../../lib/company/errors";
 import type {
 	CompanyListSource,
 	CompanySource,
+	StatementLayoutSource,
 } from "../../../lib/company/source";
 
 /**
@@ -26,6 +30,20 @@ export function alwaysFailingCompanyListSource(): CompanyListSource {
 	return {
 		list: async () => {
 			throw new FailedCompanyRequest();
+		},
+	};
+}
+
+/**
+ * A {@link StatementLayoutSource} fake where `layouts.json` has a schema
+ * version that the app does not read. `layouts` rejects with
+ * {@link InvalidStatementLayouts}. Use it to arrange the failed state of the
+ * statements.
+ */
+export function alwaysFailingStatementLayoutSource(): StatementLayoutSource {
+	return {
+		layouts: async () => {
+			throw new InvalidStatementLayouts("schema_version is not 1");
 		},
 	};
 }

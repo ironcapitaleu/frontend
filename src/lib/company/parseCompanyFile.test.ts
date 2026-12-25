@@ -716,6 +716,25 @@ describe("parseCompanyFile on a made-up file", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+	it("should read the full name of a segment when the file holds one", () => {
+		const file = minimalCompanyFile();
+		const segment = {
+			...file.segments.segments[0],
+			name: "Berkshire Hathaway…",
+			full_name: "Berkshire Hathaway Insurance Group",
+		};
+		const fileWithFullName = {
+			...file,
+			segments: { ...file.segments, segments: [segment] },
+		};
+
+		const expectedResult = "Berkshire Hathaway Insurance Group";
+
+		const result = parseCompanyFile(fileWithFullName).segments.segments[0].name;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should read a null parent member when a version 2 segment carries a parent member", () => {
 		const file = minimalCompanyFile();
 		const segment = { ...file.segments.segments[0], parent_member: "x" };

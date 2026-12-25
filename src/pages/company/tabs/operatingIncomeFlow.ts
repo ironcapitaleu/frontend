@@ -23,9 +23,8 @@ import {
 	netLinks,
 	netNodes,
 	node,
-	type SegmentFlowCard,
-	totalOf,
-} from "./segmentFlow";
+} from "./flowLinks";
+import { type SegmentFlowCard, totalOf } from "./segmentFlow";
 
 /** A part with its operating income in one fiscal year, below zero for a loss. */
 export interface IncomePart {
@@ -75,7 +74,7 @@ export function operatingIncomeFlow(
 		[
 			...earning,
 			node("incomeOutside", `Income outside the ${plural(noun)}`),
-			node("profit", `${noun} profit`),
+			node("profit", `${noun[0]}${noun.slice(1).toLowerCase()} profit`),
 			taxBenefit,
 			otherIncome,
 			node("operatingIncome", "Operating income"),

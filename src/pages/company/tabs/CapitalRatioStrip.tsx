@@ -26,7 +26,7 @@ export function CapitalRatioStrip({ tiles }: { tiles: readonly RatioTile[] }) {
 		setIsOpen(!isOpen || label !== shownLabel);
 		setShownLabel(label);
 	};
-	// On a phone, the panel can lie below the screen when a top "?" opens it.
+	// When a top "?" opens the panel on a phone, the panel can lie below the screen.
 	const reveal = () => panelRef.current?.scrollIntoView({ block: "nearest" });
 	// biome-ignore lint/correctness/useExhaustiveDependencies: A swap of the text of an open panel runs no transition, so the new text reveals itself here.
 	React.useEffect(() => {

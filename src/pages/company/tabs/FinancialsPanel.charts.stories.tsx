@@ -517,9 +517,9 @@ export const TickOrderKeepsColors: Story = {
 };
 
 /**
- * Play test: Apple's cash flow at 1280 px. The pointer on the depreciation
- * step of the cash bridge lights no row of card 2.1, since the table keeps
- * that row closed under operating cash flow. The pointer on the operating
+ * Play test: Apple's cash flow at 1280 px. The pointer on the capital
+ * expenditures step of the cash bridge lights no row of card 2.1, since the
+ * table keeps that row closed under investing cash flow. The pointer on the operating
  * cash flow step lights its row, which the table shows.
  */
 export const CashBridgeLightsOnlyAShownRow: Story = {
@@ -532,7 +532,7 @@ export const CashBridgeLightsOnlyAShownRow: Story = {
 		);
 		const table = canvas.getByRole("region", { name: /^2\.1 / });
 		await userEvent.hover(
-			bridge.getByRole("rowheader", { name: /^Depreciation/ }),
+			bridge.getByRole("rowheader", { name: /^Capital expenditures/ }),
 		);
 		const closed = table.querySelectorAll("tr.bg-accent").length;
 		await userEvent.hover(
