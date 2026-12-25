@@ -10,7 +10,7 @@ User-agent: Bytespider
 Disallow: /
 
 # These four names belong to companies that sell SEO data, so they stay out too. `AhrefsBot` also
-# collects pages for the small search engine Yep. `YepBot`, the other crawler of Yep, stays allowed.
+# collects pages for the search engine Yep. `YepBot`, the other crawler of Yep, stays allowed.
 User-agent: AhrefsBot
 User-agent: SemrushBot
 User-agent: MJ12bot

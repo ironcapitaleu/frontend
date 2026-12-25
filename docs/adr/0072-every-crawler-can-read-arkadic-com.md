@@ -162,7 +162,7 @@ names of Amendment 2.
 - The tools of these companies show less about arkadic.com, also to the owner. Google Search Console and
   Bing Webmaster Tools show the searches of the site without them.
 - Yep can lose pages of arkadic.com, and then it sends fewer visitors. Its second crawler, `YepBot`,
-  stays allowed. The agent found no figure for its share of searches ([ADR 0073](0073-only-arkadic-com-belongs-in-search.md),
+  stays allowed. The agent found no figure for the share of Yep in all searches ([ADR 0073](0073-only-arkadic-com-belongs-in-search.md),
   Amendment 2, covers the other hosts).
 - The four companies still learn about the site from the links on other websites.
 - Ahrefs, Semrush, and Moz use more names for single tools, such as `AhrefsSiteAudit`,
