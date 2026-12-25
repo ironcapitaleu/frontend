@@ -44,6 +44,7 @@ export function SavedCompanies({ gateway }: { gateway: SavedItemsGateway }) {
 		section,
 		idOf: ({ company }) => company.cik,
 		nameOf: entryName,
+		removed: "removed",
 		remove: ({ company }) => saved.remove(company),
 		restore: ({ company }) => saved.restore(company),
 	});
