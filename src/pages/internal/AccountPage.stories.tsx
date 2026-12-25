@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { AuthProvider } from "../../contexts/AuthContext";
 import type { AuthGateway } from "../../lib/auth/gateway";
+import { failSlowly } from "../../test/failSlowly";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import AccountPage from "./AccountPage";
 
@@ -69,3 +70,46 @@ export const NoEmail: Story = { parameters: { gateway: withoutEmail } };
 
 /** During the first lookup of the user, the page shows its title alone. */
 export const LookingUpUser: Story = { parameters: { gateway: lookingUp } };
+
+const failing: AuthGateway = {
+	...signedIn,
+	signOut: () => failSlowly(),
+	signOutEverywhere: () => failSlowly(),
+};
+
+/** Presses the button `name` and returns it once its request failed. */
+const failToSignOut = async (canvasElement: HTMLElement, name: string) => {
+	const button = await within(canvasElement).findByRole("button", { name });
+	await userEvent.click(button);
+	const isOff = () => button.getAttribute("aria-disabled") === "true";
+	await waitFor(() => {
+		if (!isOff()) throw new Error("no request yet");
+	});
+	await waitFor(() => {
+		if (isOff()) throw new Error("still running");
+	});
+	return button;
+};
+
+/** The sign-out fails, and its button still has the focus. */
+export const SignOutFailed: Story = {
+	parameters: { gateway: failing },
+	play: async ({ canvasElement }) => {
+		const result = await failToSignOut(canvasElement, "Sign out");
+
+		await expect(result).toHaveFocus();
+	},
+};
+
+/** The sign-out on all devices fails, and its button still has the focus. */
+export const SignOutEverywhereFailed: Story = {
+	parameters: { gateway: failing },
+	play: async ({ canvasElement }) => {
+		const result = await failToSignOut(
+			canvasElement,
+			"Sign out on all devices",
+		);
+
+		await expect(result).toHaveFocus();
+	},
+};

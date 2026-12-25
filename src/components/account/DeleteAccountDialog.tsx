@@ -9,12 +9,12 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { FailedAccountDeletion } from "@/lib/account/errors";
 import type { AccountGateway } from "@/lib/account/gateway";
 import { DeletionFailure } from "./DeletionFailure";
+import { PendingButton } from "./PendingButton";
 
 /** Props for {@link DeleteAccountDialog}. */
 export interface DeleteAccountDialogProps {
@@ -126,14 +126,15 @@ export function DeleteAccountDialog({
 						>
 							{isUnknown ? "Close" : "Keep account"}
 						</AlertDialogCancel>
-						<Button
+						<PendingButton
 							type="submit"
 							variant="destructive"
-							className="btn-tactile pointer-coarse:min-h-11"
 							disabled={!isConfirmed || pending}
+							// Without the confirmation, Tab skips the button.
+							focusableWhenDisabled={pending}
 						>
 							{pending ? "Deleting…" : failure ? "Try again" : "Delete account"}
-						</Button>
+						</PendingButton>
 					</AlertDialogFooter>
 				</form>
 			</AlertDialogContent>

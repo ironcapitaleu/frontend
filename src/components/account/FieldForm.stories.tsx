@@ -1,7 +1,9 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useState } from "react";
 import { expect, fn, screen, userEvent } from "storybook/test";
 
 import { AlertDialog, AlertDialogContent } from "@/components/ui/alert-dialog";
+import { failSlowly } from "@/test/failSlowly";
 import { FieldForm } from "./FieldForm";
 
 /** The form in an open dialog. The texts are samples. */
@@ -89,10 +91,49 @@ export const Pending: Story = {
 
 		await screen.findByRole("textbox", { name: "City" });
 		const result = screen
-			.getAllByRole<HTMLButtonElement>("button")
-			.filter((button) => button.disabled)
+			.getAllByRole("button")
+			.filter((button) => button.matches(":disabled, [aria-disabled=true]"))
 			.map((button) => button.textContent);
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The request fails, and the pressed button still has the focus. */
+export const FailedByButton: Story = {
+	render: function Render(args) {
+		const [pending, setPending] = useState(false);
+		const [error, setError] = useState<string | null>(null);
+		const submit = async () => {
+			setPending(true);
+			await failSlowly().catch(() => {});
+			setPending(false);
+			setError("The request did not work. Try again.");
+		};
+		return (
+			<FieldForm {...args} pending={pending} error={error} onSubmit={submit} />
+		);
+	},
+	play: async () => {
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Save city" }),
+		);
+		await screen.findByText("The request did not work. Try again.");
+		const result = screen.getByRole("button", { name: "Save city" });
+
+		await expect(result).toHaveFocus();
+	},
+};
+
+/** Enter in the field during the request sends nothing. */
+export const EnterDuringRequest: Story = {
+	args: { pending: true, onSubmit: fn() },
+	play: async ({ args }) => {
+		await userEvent.type(
+			await screen.findByRole("textbox", { name: "City" }),
+			"{Enter}",
+		);
+
+		await expect(args.onSubmit).not.toHaveBeenCalled();
 	},
 };

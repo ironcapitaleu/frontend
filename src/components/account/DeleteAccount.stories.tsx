@@ -4,6 +4,7 @@ import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { alwaysDeletingAccount } from "../../test/fixtures/account/always-deleting";
 import { alwaysFailingAccount } from "../../test/fixtures/account/always-failing";
+import { failSlowly } from "../../test/failSlowly";
 import { DeleteAccount } from "./DeleteAccount";
 
 const EMAIL = "ada@example.com";
@@ -105,6 +106,40 @@ export const UnknownResult: Story = {
 		const result = await dialog.findByRole("button", { name: "Close" });
 
 		await expect(result).toBeEnabled();
+	},
+};
+
+/** The deletion fails, and the pressed button still has the focus. */
+export const FailedByButton: Story = {
+	args: { gateway: { deleteAccount: () => failSlowly() } },
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+		await userEvent.type(dialog.getByRole("textbox"), EMAIL);
+
+		await userEvent.click(
+			dialog.getByRole("button", { name: "Delete account" }),
+		);
+		const result = await dialog.findByRole("button", { name: "Try again" });
+
+		await expect(result).toHaveFocus();
+	},
+};
+
+const deleteOnce = fn(() => new Promise<void>(() => {}));
+
+/** A second Enter during the request sends no second request. */
+export const DoubleEnter: Story = {
+	args: { gateway: { deleteAccount: deleteOnce } },
+	play: async ({ canvasElement }) => {
+		deleteOnce.mockClear();
+		const expectedResult = 1;
+
+		const dialog = await confirm(canvasElement, EMAIL);
+		await dialog.findByRole("button", { name: "Deleting…" });
+		await userEvent.keyboard("{Enter}");
+		const result = deleteOnce.mock.calls.length;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
