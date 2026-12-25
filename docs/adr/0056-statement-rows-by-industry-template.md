@@ -148,8 +148,10 @@ billion USD into "Other items", and the file holds the lines behind that amount.
 2. **Every other template keeps the lines of card 2.3.** Their layouts hold an operating income.
 3. **One row holds what the costs leave open before tax.** Its words are those of card 3.5. The
    layout of a bank holds no such row, so the pointer lights nothing in the table.
-4. **If the file lacks the income before tax, the card computes it and says so**, as card 3.5 does
-   ([ADR 0059](0059-bank-and-insurer-flow-from-the-revenue-sources.md)).
+4. **If the file lacks the income before tax, the card adds the income tax to the net income and says
+   so**, as card 3.5 does
+   ([ADR 0059](0059-bank-and-insurer-flow-from-the-revenue-sources.md)). If the file lacks the income
+   tax too, the card shows no income before tax.
 
 ### Consequences
 
