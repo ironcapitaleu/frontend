@@ -61,6 +61,33 @@ that opens the link first breaks the sign-in. The code holds at commit `154c46e`
 accessed 2026-12-12): the template variables `{{ .Token }}`, `{{ .TokenHash }}`, and
 `{{ .SiteURL }}`.
 
+## Amendment 2: Two Emails for a Change of the Address
+
+Date: 2026-12-25. Decided by the agent of
+([STA-1032](https://linear.app/state-machine/issue/STA-1032), accessed 2026-12-25).
+
+**Reason.** Amendment 1 says that the export holds two emails, and that each email has a code and
+a button. In the approved design of STA-1032, a user can change the email of the account with a
+code from a mail to the new address. The old address then gets a notice. Supabase sends both mails
+from their own templates.
+
+**Decision.**
+
+1. **The export also holds the change of the email and its notice.** The files are
+   `change-email.html` and `email-changed.html`.
+2. **The code and the button of the frame are optional.** The change shows `{{ .Token }}` and no
+   button, because the change needs the code. The notice shows `{{ .Email }}`, the new address, and
+   a button to the contact page. It has no code.
+
+**Consequences.**
+
+- The notice tells the old address which address the account now uses.
+- Supabase sends the notice only if the project turns on "Email address changed".
+
+**Sources.** ([Supabase: Email Templates](https://supabase.com/docs/guides/auth/auth-email-templates),
+accessed 2026-12-25): the two templates, the example text of the notice, which puts the new address
+in `{{ .Email }}`, and the setting that turns the notice on.
+
 ## Options Considered
 
 Measured on 2026-12-12 with `npm view` and `npm install` on branch `feat/auth-emails`.

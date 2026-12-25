@@ -3,7 +3,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { render } from "@react-email/render";
 import { expect, waitFor, within } from "storybook/test";
 
-import { ConfirmSignUpEmail, MagicLinkEmail } from "./authEmails";
+import {
+	ChangeEmailEmail,
+	ConfirmSignUpEmail,
+	EmailChangedEmail,
+	MagicLinkEmail,
+} from "./authEmails";
 
 /** The rendered HTML of one email, as an email app receives it. */
 interface EmailPreviewProps {
@@ -25,8 +30,8 @@ const STORYBOOK_EXAMPLE_CODE = "482913";
 
 /**
  * Each story renders an email to HTML and shows it in a frame, as an email app
- * shows it. The pictures come from `public/email/`. The button opens an example
- * address and shows an example code, where the exported file holds the Supabase
+ * shows it. The pictures come from `public/email/`. The code, the
+ * link, and the address are examples, where the exported file holds the Supabase
  * template variables.
  */
 const meta: Meta<typeof EmailPreview> = {
@@ -83,6 +88,26 @@ export const MagicLink: Story = {
 				actionUrl={STORYBOOK_EXAMPLE_URL}
 				assetOrigin=""
 			/>,
+		),
+	],
+};
+
+/** The email with the code that Supabase sends to the new address of an account. */
+export const ChangeEmail: Story = {
+	loaders: [
+		loadEmail(
+			"Change email",
+			<ChangeEmailEmail code={STORYBOOK_EXAMPLE_CODE} assetOrigin="" />,
+		),
+	],
+};
+
+/** The notice that Supabase sends to the old address after a change. */
+export const EmailChanged: Story = {
+	loaders: [
+		loadEmail(
+			"Email changed notice",
+			<EmailChangedEmail newEmail="ada.new@example.com" assetOrigin="" />,
 		),
 	],
 };

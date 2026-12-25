@@ -1,11 +1,12 @@
 // Writes the auth emails as HTML files for the Supabase dashboard.
 //
-// Run `npm run emails:export`. Each file holds the Supabase template variables
-// `{{ .Token }}` for the code and `{{ .TokenHash }}` in its link, and loads its
-// pictures from the production site. Paste only after the release to `main`
+// Run `npm run emails:export`. Each file holds the Supabase template variables of
+// its email, such as `{{ .Token }}` for the code, and loads its pictures from the
+// production site. Paste only after the release to `main`
 // serves https://arkadic.com/email/logo.png. Paste each file into
 // Authentication, Emails, Templates in the Supabase dashboard, with the subject
-// this script prints.
+// this script prints. `email-changed.html` belongs to the security notification
+// "Email address changed", which someone must also turn on.
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
