@@ -209,6 +209,11 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   measure cap on running prose.
 - **Numbers and tickers** in the screener/tables should use `font-monospace`
   for column alignment.
+- **A large count that stands alone** is in `font-sans-serif`, such as the
+  company count above the screener table, the API calls on Account, and the latest
+  share count of card 4.1 on a company page. It needs no column alignment, and in
+  the mono face its comma is as wide as a digit and splits the number.
+  `tabular-nums` keeps the digits at one width while the count changes.
 
 ### Type scales
 
@@ -945,7 +950,7 @@ The page has these regions, from top to bottom:
 
 1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy, and the search. Nothing in
    it waits for the file, so it holds still while the file loads.
-2. **Count.** The number of matches out of the companies the screener shows, large and in mono,
+2. **Count.** The number of matches out of the companies the screener shows, large and in Inter (§2),
    with "Clear all filters" beside it. From 768 px, the "Columns" button sits at the right end.
    The line below gives the number of companies that lack a value for one or more filters and meet
    all the others.
@@ -2019,7 +2024,7 @@ line marks each end. The bars outside the range fade, and so do the changes
 outside it. A line above the bars states the change in large mono figures, in
 the color of its sign: the percent, the shares, and the range, such as
 `−11.5%  −1.9B shares  Q4 FY2021 → Q4 FY2026`. Without a range it states the
-latest count. A click on the plot, a click outside it, or `Escape` clears the
+latest count in Inter (§2). A click on the plot, a click outside it, or `Escape` clears the
 range. Only a chart of levels takes a range, and a chart that pins periods
 takes none ([ADR 0026](./docs/adr/0026-pick-a-range-on-charts-of-levels.md)).
 
@@ -2558,8 +2563,8 @@ desktop and fewer on a narrow window.
   and the data colors when the user is doing work.
 - Style with **semantic tokens**, never raw colors — keep dark mode working.
 - **Playfair (`font-classic`)** for statements of principle, brand display, and
-  page titles; serif base headings otherwise; **Inter** for UI; **Roboto Mono**
-  for numbers.
+  page titles; serif base headings otherwise; **Inter** for UI and for a
+  large count that stands alone; **Roboto Mono** for other numbers.
 - Keep running prose in a **justified, `65ch`, 1.6-leading** column.
 - Buttons get **`.btn-tactile`**; animate height with **`grid-template-rows`**.
 - Reach for a **shadcn/ui primitive** first; add a **Storybook story** for new
