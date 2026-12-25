@@ -7,7 +7,6 @@ import {
 	CardContent,
 	CardDescription,
 	CardHeader,
-	CardTitle,
 } from "@/components/ui/card";
 import { useSavedCompanies } from "@/hooks/useSavedCompanies";
 import type { ScreenerSnapshotLoad } from "@/hooks/useScreenerSnapshot";
@@ -18,6 +17,7 @@ import {
 	savedCompanyEntries,
 } from "@/lib/savedItems/companyEntries";
 import type { SavedItemsGateway } from "@/lib/savedItems/gateway";
+import { AccountCardTitle } from "./AccountCardTitle";
 import { LoadFailure } from "./LoadFailure";
 import { LoadingRows } from "./LoadingRows";
 import { SavedCompaniesTable } from "./SavedCompaniesTable";
@@ -99,9 +99,7 @@ function CompaniesCard({
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>
-					<h2 className="font-serif text-xl font-normal">Companies</h2>
-				</CardTitle>
+				<AccountCardTitle>Companies</AccountCardTitle>
 				<CardDescription>
 					Newest filing first. The figures cover the last twelve months.
 				</CardDescription>

@@ -61,7 +61,6 @@ const meta: Meta<typeof OverviewPanel> = {
 		tab: COMPANY_TABS[0],
 		file: apple,
 		period: "annual",
-		periodSwitch: null,
 	},
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [

@@ -93,7 +93,6 @@ const meta: Meta<typeof CapitalStructurePanel> = {
 		tab: COMPANY_TABS.find(({ key }) => key === "capitalStructure"),
 		file: apple,
 		period: "annual",
-		periodSwitch: null,
 	},
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
