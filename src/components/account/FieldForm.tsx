@@ -64,8 +64,8 @@ export function FieldForm({
 	onSubmit,
 }: FieldFormProps) {
 	const id = useId();
-	// The focus can be in the field already when the description appears, so a
-	// screen reader gets the description through the field.
+	// The description can appear in a dialog that is already open. A screen reader does
+	// not always read it then, so the field names it too.
 	const describedBy = [
 		description && `${id}-description`,
 		hint && `${id}-hint`,

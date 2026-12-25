@@ -48,7 +48,7 @@ export const Default: Story = {
 	},
 };
 
-/** A description below the title says more. A screen reader reads it with the field. */
+/** The form with a description below the title. A screen reader reads it with the field. */
 export const WithDescription: Story = {
 	args: { description: "The home page shows this city first." },
 	play: async () => {
