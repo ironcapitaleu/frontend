@@ -54,8 +54,7 @@ primary source of the search engine Yep, and `YepBot` is its second crawler
 ([YepBot](https://yep.com/yepbot/), accessed 2026-12-25, as an excerpt in a web search).
 
 **Decision.** `robots.txt` blocks no search engine on these hosts, except the crawler `AhrefsBot` of Yep.
-`YepBot` stays allowed. This replaces the
-decision of Amendment 1.
+`YepBot` stays allowed. This replaces the decision of Amendment 1.
 
 **Consequences.** `AhrefsBot` does not see the header `noindex`. If `YepBot` does not read
 the page either, Yep can list an address of arkadic.dev or `pages.dev` that another site links to.

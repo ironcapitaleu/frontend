@@ -145,7 +145,7 @@ their own crawlers, so the block does not affect them.
 
 The agent recommended the block without naming one cost: `AhrefsBot` also fills the index of Yep, a search
 engine of Ahrefs. The review of the PR found this after the owner decided, and the agent then told the owner.
-The agent kept the block, because one line in `robots.txt` reverses it.
+The agent kept the block, because it is easy to reverse: remove the line from `robots.txt` and from its test.
 
 **Decision.** `robots.txt` also refuses four names. Every other crawler stays allowed, except the six
 names of Amendment 2.
@@ -161,9 +161,8 @@ names of Amendment 2.
 
 - The tools of these companies show less about arkadic.com, also to the owner. Google Search Console and
   Bing Webmaster Tools show the searches of the site without them.
-- Yep can lose pages of arkadic.com, and with them visitors that it sends. Its second crawler, `YepBot`,
-  stays allowed. The agent found no
-  figure for its share of searches ([ADR 0073](0073-only-arkadic-com-belongs-in-search.md),
+- Yep can lose pages of arkadic.com, and then it sends fewer visitors. Its second crawler, `YepBot`,
+  stays allowed. The agent found no figure for its share of searches ([ADR 0073](0073-only-arkadic-com-belongs-in-search.md),
   Amendment 2, covers the other hosts).
 - The four companies still learn about the site from the links on other websites.
 - Ahrefs, Semrush, and Moz use more names for single tools, such as `AhrefsSiteAudit`,

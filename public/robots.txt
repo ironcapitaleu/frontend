@@ -19,7 +19,7 @@ Disallow: /
 
 # Every other crawler can read every page. arkadic.dev and the preview deployments serve this file
 # too. They stay out of search through the `noindex` header in `_headers`. A search engine sees that
-# header only if it can read the page, so this file shuts no search engine out completely.
+# header only if it can read the page, so every search engine keeps at least one allowed crawler.
 User-agent: *
 Allow: /
 
