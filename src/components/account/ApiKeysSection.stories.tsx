@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Toaster } from "@/components/ui/sonner";
 import { FailedApiKeyRequest, MissingApiAccess } from "@/lib/apiKeys/errors";
@@ -23,7 +23,7 @@ const activeKeys: ApiKey[] = [
 		lastUsedAt: null,
 	},
 ];
-const fullAccount = Array.from({ length: 10 }, (_, index) => ({
+const fullAccount = Array.from({ length: 7 }, (_, index) => ({
 	...fakeActiveKey,
 	id: `key-${index}`,
 	name: `Server ${index + 1}`,
@@ -137,7 +137,7 @@ export const NoActiveKey: Story = {
 /** An account with no key. */
 export const Empty: Story = { args: { gateway: inMemoryApiKeys([]) } };
 
-/** Ten active keys, where the backend allows ten. */
+/** The account holds as many active keys as the backend allows. */
 export const LimitReached: Story = {
 	args: { gateway: inMemoryApiKeys(fullAccount, fullAccount.length) },
 };
@@ -146,6 +146,13 @@ export const LimitReached: Story = {
 export const Loading: Story = {
 	args: {
 		gateway: { ...inMemoryApiKeys(), listKeys: () => new Promise(() => {}) },
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Loading the API keys";
+
+		const result = within(canvasElement).getByRole("status");
+
+		await expect(result).toHaveAccessibleName(expectedResult);
 	},
 };
 
@@ -305,6 +312,32 @@ export const RevokeCanceled: Story = {
 		const result = within(canvasElement).getByLabelText("Revoke Data export");
 
 		await waitFor(() => expect(result).toHaveFocus());
+	},
+};
+
+const revokeKey = fn(inMemoryApiKeys(activeKeys).revokeKey);
+
+/** The user cancels and presses Enter while the dialog closes. No key is revoked. */
+export const EnterIgnoredAfterCancel: Story = {
+	args: { gateway: { ...inMemoryApiKeys(activeKeys), revokeKey } },
+	play: async ({ canvasElement }) => {
+		revokeKey.mockClear();
+		const expectedResult = { buttonFocused: true, requests: 0 };
+		const dialog = within(await askToRevoke(canvasElement));
+		const button = dialog.getByRole("button", { name: "Revoke key" });
+		// The dialog moves the focus one frame after it opens.
+		await waitFor(() => {
+			const cancel = dialog.getByRole("button", { name: "Cancel" });
+			if (document.activeElement !== cancel) throw new Error("no focus yet");
+		});
+
+		await userEvent.tab();
+		await userEvent.keyboard("{Escape}");
+		const buttonFocused = document.activeElement === button;
+		await userEvent.keyboard("{Enter}");
+		const result = { buttonFocused, requests: revokeKey.mock.calls.length };
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

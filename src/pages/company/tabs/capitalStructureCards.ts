@@ -209,7 +209,7 @@ function bucketColumn(
 		return {
 			label,
 			end: OPEN_END,
-			months: `After ${lastMonth(yearsAfter(yearEnd, DATED_YEARS))}`,
+			detail: `After ${lastMonth(yearsAfter(yearEnd, DATED_YEARS))}`,
 		};
 	return { label, end: yearsAfter(yearEnd, bucket.years) };
 }

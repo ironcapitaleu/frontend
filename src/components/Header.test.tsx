@@ -5,7 +5,7 @@ import { alwaysAuthenticatedAuth } from "../test/fixtures/auth/always-authentica
 import { alwaysFailingAuth } from "../test/fixtures/auth/always-failing";
 import { signedInUntilSignOutAuth } from "../test/fixtures/auth/signed-in-until-sign-out";
 import { fakeUser } from "../test/fixtures/auth/user";
-import { act, render, screen, within } from "../test/render";
+import { act, fireEvent, render, screen, within } from "../test/render";
 import Header from "./Header";
 import { Toaster, toast } from "./ui/sonner";
 
@@ -81,6 +81,60 @@ describe("Header", () => {
 			.getAttribute("aria-expanded");
 
 		expect(result).toBe(expectedResult);
+	});
+
+	describe("right after a press on a menu link", () => {
+		const press = (name: string) =>
+			fireEvent.click(screen.getByRole("button", { name }));
+
+		/** Opens the menu and presses "About" the given number of times. */
+		const renderPressed = (presses: number) => {
+			const { unmount } = render(<Header />);
+			vi.useFakeTimers();
+			press("Open menu");
+			const menu = screen.getByRole("navigation", {
+				name: "Mobile navigation",
+			});
+			for (let count = 0; count < presses; count += 1) {
+				fireEvent.click(within(menu).getByRole("link", { name: "About" }));
+			}
+			return { unmount };
+		};
+
+		afterEach(() => {
+			vi.useRealTimers();
+		});
+
+		it.each([
+			["one press", 1],
+			["two presses", 2],
+		])("should leave no timer when it goes away after %s", (_, presses) => {
+			const { unmount } = renderPressed(presses);
+
+			const expectedResult = 0;
+
+			unmount();
+			const result = vi.getTimerCount();
+
+			expect(result).toBe(expectedResult);
+		});
+
+		it("should keep the menu open when the reader opens it again", () => {
+			renderPressed(1);
+
+			const expectedResult = "true";
+
+			press("Close menu");
+			press("Open menu");
+			act(() => {
+				vi.advanceTimersByTime(300);
+			});
+			const result = screen
+				.getByRole("button", { name: /^(Open|Close) menu$/ })
+				.getAttribute("aria-expanded");
+
+			expect(result).toBe(expectedResult);
+		});
 	});
 
 	it("should keep the mobile menu open when a tap inside it removes its own target", async () => {

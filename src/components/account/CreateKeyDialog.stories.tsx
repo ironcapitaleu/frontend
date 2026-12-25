@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
 	expect,
+	fn,
 	screen,
 	spyOn,
 	userEvent,
@@ -66,6 +67,26 @@ export const NameRefused: Story = {
 		const result = await dialog.findByRole("alert");
 
 		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+const createKey = fn(inMemoryApiKeys().createKey);
+
+/** The user cancels and presses Enter while the dialog closes. No key is created. */
+export const EnterIgnoredAfterCancel: Story = {
+	args: { onCreate: createKey },
+	play: async ({ canvasElement }) => {
+		createKey.mockClear();
+		const expectedResult = { fieldFocused: true, requests: 0 };
+		const dialog = await open(canvasElement);
+		const field = dialog.getByRole("textbox");
+
+		await userEvent.type(field, "Data export{Escape}");
+		const fieldFocused = document.activeElement === field;
+		await userEvent.keyboard("{Enter}");
+		const result = { fieldFocused, requests: createKey.mock.calls.length };
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

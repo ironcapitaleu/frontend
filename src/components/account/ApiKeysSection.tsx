@@ -9,13 +9,14 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useApiKeys } from "@/hooks/useApiKeys";
 import { MissingApiAccess } from "@/lib/apiKeys/errors";
 import type { ApiKey, ApiKeyGateway, ApiKeyList } from "@/lib/apiKeys/gateway";
 import { cn } from "@/lib/utils";
 import { ApiKeyTable, REVOKED_COLUMN } from "./ApiKeyTable";
 import { CreateKeyDialog } from "./CreateKeyDialog";
+import { LoadFailure } from "./LoadFailure";
+import { LoadingRows } from "./LoadingRows";
 import { RevokeKeyDialog } from "./RevokeKeyDialog";
 
 /**
@@ -41,7 +42,7 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 	if (state.status === "loading") {
 		return (
 			<KeysCard section={section}>
-				<LoadingRows />
+				<LoadingRows label="Loading the API keys" />
 			</KeysCard>
 		);
 	}
@@ -88,36 +89,6 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 	);
 }
 
-function LoadFailure({
-	text,
-	onRetry,
-}: {
-	text: string;
-	onRetry: () => Promise<void>;
-}) {
-	const [pending, setPending] = useState(false);
-
-	const tryAgain = async () => {
-		setPending(true);
-		await onRetry();
-		setPending(false);
-	};
-
-	return (
-		<div role="alert" className="flex flex-col items-start gap-4">
-			<p className="text-left text-base">{text}</p>
-			<Button
-				variant="outline"
-				className="btn-tactile pointer-coarse:min-h-11"
-				disabled={pending}
-				onClick={tryAgain}
-			>
-				{pending ? "Loading…" : "Try again"}
-			</Button>
-		</div>
-	);
-}
-
 function KeysCard({
 	section,
 	action,
@@ -132,7 +103,7 @@ function KeysCard({
 		<Card>
 			<CardHeader>
 				<CardTitle>
-					<h2 className="font-serif text-lg font-normal">API keys</h2>
+					<h2 className="font-serif text-xl font-normal">API keys</h2>
 				</CardTitle>
 				<CardDescription>
 					A key lets your code call the Arkadic API as you.
@@ -273,19 +244,6 @@ function RevokedKeys({ keys }: { keys: ApiKeyList["keys"] }) {
 					</div>
 				</div>
 			</div>
-		</div>
-	);
-}
-
-function LoadingRows() {
-	return (
-		<div role="status" aria-label="Loading the API keys">
-			{["w-2/3", "w-1/2", "w-3/5"].map((width) => (
-				<div key={width} className="flex h-14 items-center justify-between">
-					<Skeleton className={`h-4 ${width}`} />
-					<Skeleton className="h-8 w-18" />
-				</div>
-			))}
 		</div>
 	);
 }

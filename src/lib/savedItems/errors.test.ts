@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { FailedSavedItemsRequest, UnknownSavedScreen } from "./errors";
+import {
+	FailedSavedItemsRequest,
+	UnknownSavedScreen,
+	UnreadableScreenSettings,
+} from "./errors";
 
 describe("FailedSavedItemsRequest", () => {
 	it.each([
@@ -27,6 +31,17 @@ describe("UnknownSavedScreen", () => {
 			"[UnknownSavedScreen] The account has no saved screen with this ID";
 
 		const result = new UnknownSavedScreen().message;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("UnreadableScreenSettings", () => {
+	it("should use the display format when it is created", () => {
+		const expectedResult =
+			"[UnreadableScreenSettings] The app cannot read the settings of this screen";
+
+		const result = new UnreadableScreenSettings().message;
 
 		expect(result).toBe(expectedResult);
 	});

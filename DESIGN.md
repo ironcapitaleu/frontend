@@ -429,7 +429,9 @@ Berkshire Hathaway. Drawn to scale, the small value is a fraction of a pixel.
 chart raises such a value to a floor rather than changing its form. The
 distribution of a screener column (§7, "Columns") and the bars of the ratio
 strip (§8, "Capital Structure") each have their own floor, no note, and no
-figure for each bar.
+figure for each bar. The bar of a meter, such as the API calls of today, draws at
+least 8 px for a value other than zero. It has no note, because the exact value
+stands above it.
 
 - **No value that is not zero vanishes.** A bar or a part of a stack that
   holds a value other than zero always draws a mark the reader sees.
@@ -525,7 +527,7 @@ reasons.
   the series name in `muted-foreground`, and a short line in the series color.
   A missing value reads "no value". A derived value adds "derived". A quiet line
   under the rows, in `muted-foreground` at the size of a row, names the period
-  and its months, such as `Q3 FY2025 · Apr – Jun 2025`.
+  and its months, such as `Q3 FY2025 · Apr – Jun 2025`, or the day and its weekday.
 - **The tooltip is a floating surface.** It takes the `popover` fill and the
   shadow of §4. It never covers the period under the pointer.
 - **A keyboard reaches every value.** The plot is one tab stop. Focus shows
@@ -1010,6 +1012,9 @@ because it always shows.
   column needs 105 px more. The page holds at most 12 number columns. On a narrower screen, or with
   more columns, the table scrolls sideways, and its head scrolls away with the page.
 - **The choice holds until the reader leaves the page.** The preview and the phone list do not follow it.
+- **A saved screen sets the start.** If the reader opens one, the page starts with its filters, sort,
+  and columns, and with its switch for companies that stopped filing. A figure that sorts always
+  shows as a column. From there, the link "Screener" in the header starts the usual screener.
 
 **The table opens in the order of the names, A to Z,** so the page favors no company by size or by
 result ([ADR 0057](./docs/adr/0057-screener-opens-in-alphabetical-order.md)). A press on the name of

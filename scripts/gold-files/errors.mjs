@@ -99,13 +99,13 @@ export class InvalidCompanySitemap extends GoldFilesFailure {
 	}
 }
 
-/** The build output has no `404.html`, so Pages answers every unknown address with 200. */
-export class MissingNotFoundPage extends GoldFilesFailure {
+/** The build output lacks an HTML file that an address needs. */
+export class MissingPageFile extends GoldFilesFailure {
 	/** @param {string} path The path of the missing file. */
 	constructor(path) {
 		super(
-			"MissingNotFoundPage",
-			"An unknown address needs a page with the status 404",
+			"MissingPageFile",
+			"An address has no HTML file",
 			`${path} does not exist`,
 		);
 	}

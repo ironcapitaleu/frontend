@@ -126,7 +126,7 @@ describe("DocumentHead", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should write its own head when the host left the title of index.html", () => {
+	it("should write its own head when the host left the title of app.html", () => {
 		serveAppleHead("Arkadic");
 		renderAt("/companies/AAPL", pendingListSource);
 

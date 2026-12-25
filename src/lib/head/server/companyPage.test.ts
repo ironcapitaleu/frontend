@@ -13,7 +13,8 @@ const APPLE = {
 };
 
 const FILES: Readonly<Record<string, string>> = {
-	"/": '<head><title>Arkadic</title><meta property="og:title" content="Arkadic" /></head><div id="root"></div>',
+	"/app":
+		'<head><title>Arkadic</title><meta property="og:title" content="Arkadic" /></head><div id="root"></div>',
 	"/data/companies/0000320193.json": JSON.stringify(goldCompanyFiles.AAPL),
 	...Object.fromEntries(
 		Array.from({ length: LISTING_SHARDS }, (_, index) => [
@@ -154,13 +155,13 @@ describe("answerCompanyPage", () => {
 	});
 
 	it.each([
-		["the HTML of the app does not load", { ...FILES, "/": undefined }],
-		["the shard does not load", { "/": FILES["/"] }],
+		["the HTML of the app does not load", { ...FILES, "/app": undefined }],
+		["the shard does not load", { "/app": FILES["/app"] }],
 		[
 			"the shard is not JSON",
 			{ ...FILES, [`/data/listings/${shardOf("AAPL")}.json`]: "<html>" },
 		],
-		["the HTML of the app has no head", { ...FILES, "/": "<body></body>" }],
+		["the HTML of the app has no head", { ...FILES, "/app": "<body></body>" }],
 	])("should answer as before when %s", async (_, files) => {
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		const present = Object.fromEntries(

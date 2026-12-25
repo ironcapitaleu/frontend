@@ -1,25 +1,15 @@
-import { type FormEvent, type RefObject, useId, useRef, useState } from "react";
+import { type RefObject, useRef, useState } from "react";
 
 import {
 	AlertDialog,
-	AlertDialogCancel,
 	AlertDialogContent,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
 	AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-	Field,
-	FieldDescription,
-	FieldError,
-	FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { useKeyAction } from "@/hooks/useKeyAction";
 import type { CreatedApiKey } from "@/lib/apiKeys/gateway";
-import { ITEM_NAME_MAX_LENGTH, ItemName } from "@/lib/domain/itemName";
+import { ITEM_NAME_MAX_LENGTH, type ItemName } from "@/lib/domain/itemName";
+import { NameForm } from "./NameForm";
 import { NewKeyStep } from "./NewKeyStep";
 
 /**
@@ -45,33 +35,21 @@ export function CreateKeyDialog({
 }) {
 	const [open, setOpen] = useState(false);
 	const [created, setCreated] = useState<CreatedApiKey | null>(null);
-	const [nameError, setNameError] = useState<string | null>(null);
 	const { pending, error, run, clearError } = useKeyAction(
 		// A failed request can still have created a key, and nobody saw that key.
 		"The request did not work. Before you try again, close this dialog and look for the new key in the list. If it is there, revoke it.",
 	);
 	const hasRequested = useRef(false);
-	const id = useId();
 
 	const changeOpen = (next: boolean) => {
 		if (pending || (open && created)) return;
 		setCreated(null);
 		clearError();
-		setNameError(null);
 		if (next) hasRequested.current = false;
 		setOpen(next);
 	};
 
-	const create = async (event: FormEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		const input = new FormData(event.currentTarget).get("name");
-		const name = ItemName.tryParse(String(input));
-		if (name === null) {
-			clearError();
-			setNameError(`Enter a name of 1 to ${ITEM_NAME_MAX_LENGTH} characters.`);
-			return;
-		}
-		setNameError(null);
+	const create = async (name: ItemName) => {
 		hasRequested.current = true;
 		setCreated(await run(() => onCreate(name)));
 	};
@@ -108,43 +86,15 @@ export function CreateKeyDialog({
 				{created ? (
 					<NewKeyStep created={created} onStored={close} />
 				) : (
-					<form onSubmit={create} noValidate className="grid gap-4">
-						<AlertDialogHeader className="place-items-start text-left">
-							<AlertDialogTitle className="font-serif text-xl font-normal">
-								Create an API key
-							</AlertDialogTitle>
-						</AlertDialogHeader>
-						<Field>
-							<FieldLabel htmlFor={id}>Name</FieldLabel>
-							<Input
-								id={id}
-								name="name"
-								autoComplete="off"
-								aria-invalid={nameError !== null}
-								aria-describedby={`${id}-hint ${id}-error`}
-							/>
-							<FieldDescription id={`${id}-hint`}>
-								Name the place that uses the key. 1 to {ITEM_NAME_MAX_LENGTH}{" "}
-								characters.
-							</FieldDescription>
-							<FieldError id={`${id}-error`}>{nameError ?? error}</FieldError>
-						</Field>
-						<AlertDialogFooter>
-							<AlertDialogCancel
-								className="btn-tactile pointer-coarse:min-h-11"
-								disabled={pending}
-							>
-								Cancel
-							</AlertDialogCancel>
-							<Button
-								type="submit"
-								className="btn-tactile pointer-coarse:min-h-11"
-								disabled={pending}
-							>
-								{pending ? "Creating…" : "Create key"}
-							</Button>
-						</AlertDialogFooter>
-					</form>
+					<NameForm
+						title="Create an API key"
+						submitLabel={{ idle: "Create key", pending: "Creating…" }}
+						hint={`Name the place that uses the key. 1 to ${ITEM_NAME_MAX_LENGTH} characters.`}
+						open={open}
+						pending={pending}
+						requestError={error}
+						onSubmit={create}
+					/>
 				)}
 			</AlertDialogContent>
 		</AlertDialog>

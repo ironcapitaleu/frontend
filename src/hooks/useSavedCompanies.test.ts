@@ -20,6 +20,11 @@ const failingChanges = (): SavedItemsGateway => ({
 	listCompanies: async () => [nike, apple],
 });
 
+/** A call that throws instead of rejecting. */
+const throwing = (): never => {
+	throw new TypeError("Cannot read the answer");
+};
+
 /** Renders the hook and waits for the first load. */
 async function renderLoaded(first: SavedItemsGateway) {
 	const view = renderHook(({ gateway }) => useSavedCompanies(gateway), {
@@ -47,9 +52,15 @@ describe("useSavedCompanies", () => {
 			"ready with the companies",
 			"works",
 			inMemorySavedItems([nike, apple]),
-			{ status: "ready", companies: [nike, apple], removing: NONE },
+			{ status: "ready", items: [nike, apple], removing: NONE },
 		],
 		["failed", "fails", alwaysFailingSavedItems(), { status: "failed" }],
+		[
+			"failed",
+			"throws instead of rejecting",
+			{ ...alwaysFailingSavedItems(), listCompanies: throwing },
+			{ status: "failed" },
+		],
 	])(
 		"should be %s when the load %s",
 		async (_, __, gateway, expectedResult) => {
@@ -71,7 +82,7 @@ describe("useSavedCompanies", () => {
 			},
 		});
 
-		const expectedResult = { status: "ready", companies: [apple] };
+		const expectedResult = { status: "ready", items: [apple] };
 
 		await act(async () => hook.current.retry());
 		const result = hook.current.state;
@@ -97,7 +108,7 @@ describe("useSavedCompanies", () => {
 
 		const expectedResult = {
 			worked: true,
-			state: { status: "ready", companies: [apple], removing: NONE },
+			state: { status: "ready", items: [apple], removing: NONE },
 			stored: [apple],
 		};
 
@@ -119,7 +130,7 @@ describe("useSavedCompanies", () => {
 
 		const expectedResult = {
 			status: "ready",
-			companies: [nike, apple],
+			items: [nike, apple],
 			removing: new Set([nike.cik, apple.cik]),
 		};
 
@@ -144,7 +155,7 @@ describe("useSavedCompanies", () => {
 
 		const expectedResult = {
 			status: "ready",
-			companies: [apple],
+			items: [apple],
 			removing: new Set([apple.cik]),
 		};
 
@@ -161,7 +172,7 @@ describe("useSavedCompanies", () => {
 
 			const expectedResult = {
 				worked: false,
-				state: { status: "ready", companies: [nike, apple], removing: NONE },
+				state: { status: "ready", items: [nike, apple], removing: NONE },
 			};
 
 			const worked = await act(() => hook.current[change](nike));
@@ -177,7 +188,7 @@ describe("useSavedCompanies", () => {
 		await act(() => hook.current.remove(nike));
 
 		const expectedResult = {
-			companies: [apple, nike],
+			items: [nike, apple],
 			stored: [nike.cik, apple.cik],
 		};
 
@@ -189,7 +200,7 @@ describe("useSavedCompanies", () => {
 		});
 		const { state } = hook.current;
 		const result = {
-			companies: state.status === "ready" ? state.companies : null,
+			items: state.status === "ready" ? state.items : null,
 			stored: (await gateway.listCompanies()).map(({ cik }) => cik),
 		};
 
@@ -226,7 +237,7 @@ describe("useSavedCompanies", () => {
 		rerender({ gateway: inMemorySavedItems([nike]) });
 		await act(async () => {});
 
-		const expectedResult = { status: "ready", companies: [nike] };
+		const expectedResult = { status: "ready", items: [nike] };
 
 		await act(async () => answer([apple]));
 		const result = hook.current.state;
@@ -253,7 +264,7 @@ describe("useSavedCompanies", () => {
 
 		await act(async () => answer());
 		const { state } = hook.current;
-		const result = state.status === "ready" ? state.companies : null;
+		const result = state.status === "ready" ? state.items : null;
 
 		expect(result).toEqual(expectedResult);
 	});

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-	checkNotFoundPage,
+	checkPageFiles,
 	checkPagesFileLimit,
 	countFiles,
 } from "./fileCount.mjs";
@@ -59,25 +59,42 @@ describe("checkPagesFileLimit", () => {
 	});
 });
 
-describe("checkNotFoundPage", () => {
-	it("should pass when the build output holds 404.html", async () => {
-		const dir = await mkdtemp(join(tmpdir(), "not-found-test-"));
-		await writeFile(join(dir, "404.html"), "");
+describe("checkPageFiles", () => {
+	const PAGES = ["app.html", "404.html", "index.html", "about.html"];
+
+	/** Writes a build output with a sitemap of two pages, without the file `missing`. */
+	async function outputWithout(missing) {
+		const dir = await mkdtemp(join(tmpdir(), "page-files-test-"));
+		await writeFile(
+			join(dir, "sitemap.xml"),
+			"<loc>https://arkadic.com/</loc><loc>https://arkadic.com/about</loc>",
+		);
+		for (const page of PAGES.filter((file) => file !== missing)) {
+			await writeFile(join(dir, page), "");
+		}
+		return dir;
+	}
+
+	it("should pass when the build output holds every file", async () => {
+		const dir = await outputWithout(null);
 
 		const expectedResult = undefined;
 
-		const result = await checkNotFoundPage(dir);
+		const result = await checkPageFiles(dir);
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should fail with the path when the build output has no 404.html", async () => {
-		const dir = await mkdtemp(join(tmpdir(), "not-found-test-"));
+	it.each(PAGES)(
+		"should fail with the path when the build output has no %s",
+		async (missing) => {
+			const dir = await outputWithout(missing);
 
-		const expectedResult = `[MissingNotFoundPage] An unknown address needs a page with the status 404, Reason: '${join(dir, "404.html")} does not exist'`;
+			const expectedResult = `[MissingPageFile] An address has no HTML file, Reason: '${join(dir, missing)} does not exist'`;
 
-		const result = checkNotFoundPage(dir);
+			const result = checkPageFiles(dir);
 
-		await expect(result).rejects.toThrow(expectedResult);
-	});
+			await expect(result).rejects.toThrow(expectedResult);
+		},
+	);
 });

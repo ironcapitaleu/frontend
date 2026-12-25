@@ -62,7 +62,7 @@ function CompanyHead({
 
 /**
  * Whether the document still has the head of the host. The host writes the title
- * of the company into `og:title`, and `index.html` holds only the name of the site.
+ * of the company into `og:title`, and `app.html` holds only the name of the site.
  * `document.title` collapses spaces, so the comparison does too.
  */
 function hasServedHead(): boolean {

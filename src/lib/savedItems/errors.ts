@@ -26,3 +26,13 @@ export class UnknownSavedScreen extends Error {
 		this.name = "UnknownSavedScreen";
 	}
 }
+
+/** Error indicating that the app cannot read the settings of a saved screen. */
+export class UnreadableScreenSettings extends Error {
+	constructor() {
+		super(
+			"[UnreadableScreenSettings] The app cannot read the settings of this screen",
+		);
+		this.name = "UnreadableScreenSettings";
+	}
+}

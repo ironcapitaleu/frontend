@@ -1,0 +1,139 @@
+import { type ReactNode, type RefObject, useRef } from "react";
+import { Link } from "react-router";
+
+import { Button } from "@/components/ui/button";
+import {
+	Card,
+	CardContent,
+	CardDescription,
+	CardHeader,
+	CardTitle,
+} from "@/components/ui/card";
+import { useSavedCompanies } from "@/hooks/useSavedCompanies";
+import type { ScreenerSnapshotLoad } from "@/hooks/useScreenerSnapshot";
+import { useUndoableRemoval } from "@/hooks/useUndoableRemoval";
+import {
+	entryName,
+	type SavedCompanyEntry,
+	savedCompanyEntries,
+} from "@/lib/savedItems/companyEntries";
+import type { SavedItemsGateway } from "@/lib/savedItems/gateway";
+import { LoadFailure } from "./LoadFailure";
+import { LoadingRows } from "./LoadingRows";
+import { SavedCompaniesTable } from "./SavedCompaniesTable";
+
+/**
+ * The saved companies of the signed-in account with their figures, the newest
+ * filing first. "Remove" takes a company off the list, and the toast after it
+ * offers "Undo". The toast of a failure offers "Try again".
+ *
+ * Pass the same `gateway` object on every render, because a new one starts a new
+ * load. For another user, also pass a new `key`, because an open toast keeps the
+ * old gateway.
+ */
+export function SavedCompanies({
+	gateway,
+	figures,
+}: {
+	gateway: SavedItemsGateway;
+	/** The load of the screener data, from `useScreenerSnapshot`. */
+	figures: ScreenerSnapshotLoad;
+}) {
+	const saved = useSavedCompanies(gateway);
+	const section = useRef<HTMLElement>(null);
+
+	const { removeItem, focusSection } = useUndoableRemoval<SavedCompanyEntry>({
+		section,
+		idOf: ({ company }) => company.cik,
+		nameOf: entryName,
+		removed: "removed",
+		remove: ({ company }) => saved.remove(company),
+		restore: ({ company }) => saved.restore(company),
+	});
+
+	const tryAgain = () => {
+		// The button goes away when the load starts.
+		focusSection();
+		if (saved.state.status === "failed") saved.retry();
+		if (figures.state.status === "failed") figures.retry();
+	};
+
+	return (
+		<CompaniesCard section={section}>
+			{saved.state.status === "failed" || figures.state.status === "failed" ? (
+				<LoadFailure
+					text={
+						saved.state.status === "failed"
+							? "Your saved companies did not load."
+							: "The figures of your saved companies did not load."
+					}
+					onRetry={tryAgain}
+				/>
+			) : saved.state.status === "loading" ||
+				figures.state.status === "loading" ? (
+				<LoadingRows label="Loading the saved companies" />
+			) : saved.state.items.length === 0 ? (
+				<NoCompanies />
+			) : (
+				<SavedCompaniesTable
+					entries={savedCompanyEntries(
+						saved.state.items,
+						figures.state.snapshot.rows,
+					)}
+					removing={saved.state.removing}
+					onRemove={removeItem}
+				/>
+			)}
+		</CompaniesCard>
+	);
+}
+
+function CompaniesCard({
+	section,
+	children,
+}: {
+	/** Takes the focus when the button that had it goes away. */
+	section: RefObject<HTMLElement | null>;
+	children: ReactNode;
+}) {
+	return (
+		<Card>
+			<CardHeader>
+				<CardTitle>
+					<h2 className="font-serif text-xl font-normal">Companies</h2>
+				</CardTitle>
+				<CardDescription>
+					Newest filing first. The figures cover the last twelve months.
+				</CardDescription>
+			</CardHeader>
+			<CardContent>
+				<section
+					ref={section}
+					tabIndex={-1}
+					aria-label="Saved companies"
+					className="outline-none"
+				>
+					{children}
+				</section>
+			</CardContent>
+		</Card>
+	);
+}
+
+function NoCompanies() {
+	return (
+		<div className="flex flex-col items-start gap-4">
+			<p className="text-left text-base">
+				You have no saved companies. Press “Save” on a company page to keep it
+				here.
+			</p>
+			<Button
+				variant="outline"
+				className="btn-tactile pointer-coarse:min-h-11"
+				render={<Link to="/" />}
+			>
+				Find a company
+			</Button>
+		</div>
+	);
+}

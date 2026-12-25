@@ -7,12 +7,23 @@ import {
 	DEFAULT_COLUMNS,
 	cellInk,
 	cellText,
+	columnsOf,
 	companyNote,
 	headerName,
 	showSortedColumn,
 	tableWidths,
 	toggleColumn,
 } from "./ScreenerTable.logic";
+
+describe("columnsOf", () => {
+	it("should hold each column once in the order of the table when a field repeats", () => {
+		const expectedResult = [COLUMNS.revenueTtm, COLUMNS.netDebt];
+
+		const result = columnsOf(["netDebt", "revenueTtm", "netDebt"]);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
 
 describe("companyNote", () => {
 	it.each([

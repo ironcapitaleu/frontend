@@ -51,7 +51,7 @@ function Profile({ email }: { email: string | null }) {
 				<Card>
 					<CardHeader>
 						<CardTitle>
-							<h2 className="font-serif text-lg font-normal">Email</h2>
+							<h2 className="font-serif text-xl font-normal">Email</h2>
 						</CardTitle>
 						<CardDescription>
 							If you sign in by email, we send the code here.
@@ -63,7 +63,7 @@ function Profile({ email }: { email: string | null }) {
 			<Card>
 				<CardHeader>
 					<CardTitle>
-						<h2 className="font-serif text-lg font-normal">Session</h2>
+						<h2 className="font-serif text-xl font-normal">Session</h2>
 					</CardTitle>
 				</CardHeader>
 				<CardContent>

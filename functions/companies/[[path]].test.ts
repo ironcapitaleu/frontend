@@ -41,7 +41,7 @@ describe("onRequest", () => {
 			const expectedResult = 404;
 
 			const response = await send(method, async ({ pathname }) =>
-				pathname === "/" ? new Response(APP_HTML) : Response.json({}),
+				pathname === "/app" ? new Response(APP_HTML) : Response.json({}),
 			);
 			const result = response.status;
 
@@ -57,7 +57,7 @@ describe("onRequest", () => {
 
 		await send("GET", async ({ host, pathname }) => {
 			hosts.add(host);
-			return pathname === "/" ? new Response(APP_HTML) : Response.json({});
+			return pathname === "/app" ? new Response(APP_HTML) : Response.json({});
 		});
 		const result = [...hosts];
 

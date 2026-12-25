@@ -1,29 +1,18 @@
-import { type FormEvent, useEffect, useId, useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { countActiveFilters } from "@/components/screener/screener.logic";
 import {
 	AlertDialog,
-	AlertDialogCancel,
 	AlertDialogContent,
-	AlertDialogFooter,
-	AlertDialogHeader,
-	AlertDialogTitle,
 	AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
-import {
-	Field,
-	FieldDescription,
-	FieldError,
-	FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/sonner";
 import { savingOfState } from "@/lib/auth/returnPath";
-import { ITEM_NAME_MAX_LENGTH, ItemName } from "@/lib/domain/itemName";
+import type { ItemName } from "@/lib/domain/itemName";
 import type { SavedItemsGateway } from "@/lib/savedItems/gateway";
 import type { ScreenSettings } from "@/lib/savedItems/screenSettings";
+import { NameForm } from "./NameForm";
 import { SaveScreenButton } from "./SaveScreenButton";
 
 /** Props for {@link SaveScreenDialog}. */
@@ -51,20 +40,13 @@ export function SaveScreenDialog({
 	const [open, setOpen] = useState(false);
 	const [screenId, setScreenId] = useState("");
 	const [pending, setPending] = useState(false);
-	const [nameError, setNameError] = useState<string | null>(null);
 	const [saveError, setSaveError] = useState<string | null>(null);
-	const id = useId();
 	const location = useLocation();
 	const navigate = useNavigate();
 
-	const clearErrors = () => {
-		setNameError(null);
-		setSaveError(null);
-	};
-
 	const changeOpen = (next: boolean) => {
 		if (pending) return;
-		clearErrors();
+		setSaveError(null);
 		// Each try in one open dialog saves the same screen.
 		setScreenId(crypto.randomUUID());
 		setOpen(next);
@@ -80,15 +62,8 @@ export function SaveScreenDialog({
 		changeOpen(true);
 	}, []);
 
-	const save = async (event: FormEvent<HTMLFormElement>) => {
-		event.preventDefault();
-		clearErrors();
-		const input = new FormData(event.currentTarget).get("name");
-		const name = ItemName.tryParse(String(input));
-		if (name === null) {
-			setNameError(`Enter a name of 1 to ${ITEM_NAME_MAX_LENGTH} characters.`);
-			return;
-		}
+	const save = async (name: ItemName) => {
+		setSaveError(null);
 		setPending(true);
 		try {
 			await gateway.saveScreen({ id: screenId, name, settings });
@@ -105,42 +80,15 @@ export function SaveScreenDialog({
 		<AlertDialog open={open} onOpenChange={changeOpen}>
 			<AlertDialogTrigger render={<SaveScreenButton />} />
 			<AlertDialogContent>
-				<form onSubmit={save} noValidate className="grid gap-4">
-					<AlertDialogHeader className="place-items-start text-left">
-						<AlertDialogTitle className="font-serif text-xl font-normal">
-							Save this screen
-						</AlertDialogTitle>
-					</AlertDialogHeader>
-					<Field>
-						<FieldLabel htmlFor={id}>Name</FieldLabel>
-						<Input
-							id={id}
-							name="name"
-							autoComplete="off"
-							aria-invalid={nameError !== null}
-							aria-describedby={`${id}-hint ${id}-error`}
-						/>
-						<FieldDescription id={`${id}-hint`}>
-							{summaryOf(settings)}
-						</FieldDescription>
-						<FieldError id={`${id}-error`}>{nameError ?? saveError}</FieldError>
-					</Field>
-					<AlertDialogFooter>
-						<AlertDialogCancel
-							className="btn-tactile pointer-coarse:min-h-11"
-							disabled={pending}
-						>
-							Cancel
-						</AlertDialogCancel>
-						<Button
-							type="submit"
-							className="btn-tactile pointer-coarse:min-h-11"
-							disabled={pending}
-						>
-							{pending ? "Saving…" : "Save screen"}
-						</Button>
-					</AlertDialogFooter>
-				</form>
+				<NameForm
+					title="Save this screen"
+					submitLabel={{ idle: "Save screen", pending: "Saving…" }}
+					hint={summaryOf(settings)}
+					open={open}
+					pending={pending}
+					requestError={saveError}
+					onSubmit={save}
+				/>
 			</AlertDialogContent>
 		</AlertDialog>
 	);
