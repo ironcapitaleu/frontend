@@ -107,6 +107,40 @@ describe("PeriodLineChart", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should tint the gap from marker to marker when two periods share a label", () => {
+		const labels = ["Q3 FY2019", "Q4 FY2019", "Q4 FY2019", "Q1 FY2020"];
+		const ends = ["2019-09-30", "2019-10-25", "2019-12-31", "2020-03-31"];
+		const periods = labels.map((label, index) => ({ label, end: ends[index] }));
+		// A derived value keeps its marker, so every period shows its place.
+		const flat = (name: string, value: number) =>
+			seriesOf(
+				name,
+				periods.map(() => ({ value, derived: true })),
+			);
+
+		const { container } = render(
+			<PeriodLineChart
+				label="Margins"
+				periods={periods}
+				series={[flat("Gross margin", 0.4), flat("Net margin", 0.2)]}
+				tintsGap
+			/>,
+		);
+		const expectedResult = {
+			pieces: 3,
+			starts: [...container.querySelectorAll('[data-marker][data-series="0"]')]
+				.slice(0, -1)
+				.map((marker) => Number(marker.getAttribute("cx"))),
+		};
+
+		const starts = [
+			...container.querySelectorAll('[data-slot="gap-tint"] path'),
+		].map((path) => Number.parseFloat(path.getAttribute("d")?.slice(1) ?? ""));
+		const result = { pieces: starts.length, starts };
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should mark the latest value, each derived value, and each value alone when no pointer rests", () => {
 		const series = [
 			seriesOf("Margin", [
