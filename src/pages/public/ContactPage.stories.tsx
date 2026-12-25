@@ -12,14 +12,15 @@ import {
 } from "../../test/touchScreens";
 import ContactPage from "./ContactPage";
 
+/** Delivers every message, so the page shows its form. */
+const deliver = async (): Promise<void> => {};
+
 /**
- * The contact page: a two-column band with the get-in-touch heading, the
- * address and email column, and the message form built from the form-control
- * primitives. The form waits for a captcha token before it enables the submit
- * button. Each story injects a fake captcha, so no story loads the Turnstile
- * script from the network. The decorator mirrors `Layout` (a full-height
- * flex column) so the band fills the viewport, and a router backs the
- * Privacy Policy link in the consent row.
+ * The contact page: the heading, the place, and the message form. The page shows the form only if
+ * `sendMessage` can deliver a message. The form waits for a captcha token before it enables the
+ * submit button. Each story with a form injects a fake captcha, so no story loads the Turnstile
+ * script from the network. The decorator mirrors `Layout` (a full-height flex column) so the band
+ * fills the viewport, and a router backs the Privacy Policy link in the consent row.
  */
 const meta: Meta<typeof ContactPage> = {
 	title: "Pages/ContactPage",
@@ -42,10 +43,14 @@ const meta: Meta<typeof ContactPage> = {
 export default meta;
 type Story = StoryObj<typeof ContactPage>;
 
+/** The page without an action that delivers a message: it shows no form. */
+export const WithoutForm: Story = {};
+
 /** The contact form before the captcha passes, so the submit button is disabled. */
 export const Default: Story = {
 	args: {
 		captcha: alwaysBlockingCaptcha,
+		sendMessage: deliver,
 	},
 };
 
@@ -53,6 +58,7 @@ export const Default: Story = {
 export const ReadyToSend: Story = {
 	args: {
 		captcha: alwaysPassingCaptcha,
+		sendMessage: deliver,
 	},
 };
 

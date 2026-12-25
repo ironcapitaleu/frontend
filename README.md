@@ -236,7 +236,7 @@ src/
 │   ├── HomePage.tsx       # Landing page
 │   ├── StockScreener.tsx  # Stock filtering tool
 │   ├── AboutPage.tsx      # Company information
-│   └── ContactPage.tsx    # Contact form
+│   └── ContactPage.tsx    # Contact page
 ├── App.tsx           # Main app component with routing
 ├── index.css         # Global styles and design system
 └── main.tsx         # Application entry point

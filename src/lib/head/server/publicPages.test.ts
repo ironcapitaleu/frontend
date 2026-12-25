@@ -41,12 +41,12 @@ describe("publicPages", () => {
 		expect(result).toContain(expectedResult);
 	});
 
-	// A browser without JavaScript sends an enabled form as part of the address.
-	it("should turn the controls off when the page has a form", () => {
+	// Without JavaScript, a control does nothing, and a form puts its fields into the address.
+	it("should turn the controls off when the page has a field", () => {
 		const expectedResult =
-			/<div id="root"><fieldset disabled=""[^>]*>.*<form.*<\/fieldset><\/div>/s;
+			/<div id="root"><fieldset disabled=""[^>]*>.*<input.*<\/fieldset><\/div>/s;
 
-		const result = htmlOf("/contact");
+		const result = htmlOf("/");
 
 		expect(result).toMatch(expectedResult);
 	});

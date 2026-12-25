@@ -1,7 +1,7 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 
-import { Mail, MapPin, Send } from "lucide-react";
+import { MapPin, Send } from "lucide-react";
 import { Link } from "react-router";
 
 import {
@@ -55,27 +55,7 @@ function ContactInfoItem({ icon, value }: ContactInfoItemProps) {
 	);
 }
 
-interface ContactLinkItemProps {
-	icon: React.ReactNode;
-	value: string;
-	href: string;
-}
-
-function ContactLinkItem({ icon, value, href }: ContactLinkItemProps) {
-	return (
-		<a
-			href={href}
-			className="flex items-center gap-3 text-muted-foreground hover:text-foreground transition-colors"
-		>
-			{icon}
-			<Text render={<span />} font="sans" size="sm" tone="default">
-				{value}
-			</Text>
-		</a>
-	);
-}
-
-/** The validated message handed to {@link ContactFormProps.sendMessage}. */
+/** The validated message handed to {@link ContactPageProps.sendMessage}. */
 export interface ContactMessage {
 	fullName: string;
 	email: string;
@@ -84,12 +64,11 @@ export interface ContactMessage {
 	captchaToken: string | null;
 }
 
-export interface ContactFormProps {
+/** The props of {@link ContactPage}. */
+export interface ContactPageProps {
 	/**
-	 * The action that delivers a validated message. Defaults to the built-in
-	 * stub (a 1.5s delay — there is no real gateway or email service yet). A
-	 * test injects a fake to drive the success or failure path without a
-	 * network.
+	 * The action that delivers a validated message. Without it, the page shows
+	 * no form, so a visitor never writes a message that goes nowhere.
 	 */
 	sendMessage?: (message: ContactMessage) => Promise<void>;
 	/**
@@ -102,15 +81,13 @@ export interface ContactFormProps {
 	captcha?: CaptchaWidget;
 }
 
+type ContactFormProps = ContactPageProps &
+	Required<Pick<ContactPageProps, "sendMessage">>;
+
 const SUBJECTS = ["General", "Technical"] as const;
 
-/** The stub used until a real message gateway is wired up (see the TODOs). */
-const stubSendMessage = async (): Promise<void> => {
-	await new Promise((resolve) => setTimeout(resolve, 1500));
-};
-
 function ContactForm({
-	sendMessage = stubSendMessage,
+	sendMessage,
 	captcha: Captcha = turnstileCaptcha,
 }: ContactFormProps) {
 	const [form, setForm] = useState<ContactFormValues>(EMPTY_CONTACT_FORM);
@@ -169,9 +146,8 @@ function ContactForm({
 		setSubmitError(null);
 
 		try {
-			// TODO: [SECURITY] The default `sendMessage` stub does nothing with the
-			//   token. A real gateway must send `captchaToken` in the payload and
-			//   verify it server-side via POST
+			// TODO: [SECURITY] The gateway behind `sendMessage` must send
+			//   `captchaToken` in the payload and verify it server-side via POST
 			//   https://challenges.cloudflare.com/turnstile/v0/siteverify with the
 			//   secret key — client-side token presence alone is NOT sufficient.
 			await sendMessage({
@@ -390,7 +366,11 @@ function ContactForm({
 	);
 }
 
-function ContactPage({ sendMessage, captcha }: ContactFormProps) {
+/**
+ * The contact page: where Arkadic is, and the message form if `sendMessage` can deliver a
+ * message. Without it, the page says that it takes no messages.
+ */
+function ContactPage({ sendMessage, captcha }: ContactPageProps) {
 	return (
 		<Section className="flex-1 bg-background">
 			<Container
@@ -403,8 +383,9 @@ function ContactPage({ sendMessage, captcha }: ContactFormProps) {
 							Get in touch
 						</Heading>
 						<Text font="sans" tone="muted" className="max-w-sm">
-							Connect with our team for questions about our tools. We typically
-							respond within 24 hours.
+							{sendMessage
+								? "Write to us with a question about our tools."
+								: "Arkadic is in development. We do not take messages here yet."}
 						</Text>
 					</div>
 
@@ -413,15 +394,12 @@ function ContactPage({ sendMessage, captcha }: ContactFormProps) {
 							icon={<MapPin size={18} />}
 							value="Zürich, Switzerland"
 						/>
-						<ContactLinkItem
-							icon={<Mail size={18} />}
-							value="contact@ironcapital.eu"
-							href="mailto:contact@ironcapital.eu"
-						/>
 					</div>
 				</div>
 
-				<ContactForm sendMessage={sendMessage} captcha={captcha} />
+				{sendMessage && (
+					<ContactForm sendMessage={sendMessage} captcha={captcha} />
+				)}
 			</Container>
 		</Section>
 	);
