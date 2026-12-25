@@ -25,8 +25,8 @@ const EVERY_LETTER: readonly CompanyListing[] = [
 }));
 
 /**
- * The page with a link to each active company, from A to Z, on the six gold fixtures. Each story sets
- * the source of the list in its `parameters`.
+ * The page with a link to each active company, from A to Z. The list comes from the source in
+ * `parameters`, by default the six gold fixtures. `Phone` passes its own companies instead.
  */
 const meta: Meta<typeof CompaniesPage> = {
 	title: "Pages/CompaniesPage",
