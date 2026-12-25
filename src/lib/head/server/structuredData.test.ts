@@ -6,7 +6,12 @@ import { COMPANY_TABS } from "../../company/tabs";
 import { companyData, SITE_DATA } from "./structuredData";
 
 const [OVERVIEW, FINANCIALS] = COMPANY_TABS;
-const APPLE = { cik: "0000320193", name: "APPLE INC.", tickers: ["AAPL"] };
+const APPLE = {
+	cik: "0000320193",
+	name: "APPLE INC.",
+	filedName: "Apple Inc.",
+	tickers: ["AAPL"],
+};
 
 describe("companyData", () => {
 	it("should name the company and the path to the tab when the tab is not Overview", () => {
@@ -16,7 +21,7 @@ describe("companyData", () => {
 				url: "https://arkadic.com/companies/AAPL/financials",
 				about: {
 					"@type": "Corporation",
-					name: "APPLE INC.",
+					name: "Apple Inc.",
 					identifier: [
 						{
 							"@type": "PropertyValue",
@@ -43,7 +48,7 @@ describe("companyData", () => {
 					{
 						"@type": "ListItem",
 						position: 2,
-						name: "APPLE INC.",
+						name: "Apple Inc.",
 						item: "https://arkadic.com/companies/AAPL",
 					},
 					{
@@ -62,7 +67,7 @@ describe("companyData", () => {
 	});
 
 	it("should end the path at the company when the tab is Overview", () => {
-		const expectedResult = ["Arkadic", "APPLE INC."];
+		const expectedResult = ["Arkadic", "Apple Inc."];
 
 		const [, path] = companyData(APPLE, OVERVIEW);
 		const result = (path.itemListElement as { name: string }[]).map(

@@ -2,13 +2,13 @@ import { useCallback } from "react";
 
 import { useCompanyListSource } from "../contexts/CompanySourceContext";
 import { usePageTravel } from "../contexts/PageTravelContext";
-import type { CompanyListing } from "../lib/company/source";
+import type { FiledListing } from "../lib/company/source";
 import { useLoad } from "./useLoad";
 
 /** The state of one load of the list of companies. */
 export type CompanyListState =
 	| { readonly status: "loading" }
-	| { readonly status: "loaded"; readonly listings: readonly CompanyListing[] }
+	| { readonly status: "loaded"; readonly listings: readonly FiledListing[] }
 	| { readonly status: "failed"; readonly error: unknown };
 
 /** What `useCompanyList` returns: the state, and a way to load again. */

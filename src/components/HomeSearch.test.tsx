@@ -3,7 +3,7 @@ import { Route, Routes, useParams } from "react-router";
 import { describe, expect, it, vi } from "vitest";
 
 import { FailedCompanyRequest } from "../lib/company/errors";
-import type { CompanyListing, CompanyListSource } from "../lib/company/source";
+import type { FiledListing, CompanyListSource } from "../lib/company/source";
 import { alwaysLoadedCompanyListSource } from "../test/fixtures/company/always-loaded";
 import { failingOnceCompanyListSource } from "../test/fixtures/company/failing-once";
 import { render, screen } from "../test/render";
@@ -33,8 +33,18 @@ function renderSearch(
 /** A list source that holds Apple and one company without a ticker. */
 const withTickerlessCompany: CompanyListSource = {
 	list: async () => [
-		{ cik: "0000320193", name: "APPLE INC.", tickers: ["AAPL"] },
-		{ cik: "0000000002", name: "APPLE HOSPITALITY TRUST", tickers: [] },
+		{
+			cik: "0000320193",
+			name: "APPLE INC.",
+			filedName: "Apple Inc.",
+			tickers: ["AAPL"],
+		},
+		{
+			cik: "0000000002",
+			name: "APPLE HOSPITALITY TRUST",
+			filedName: "APPLE HOSPITALITY TRUST",
+			tickers: [],
+		},
 	],
 };
 
@@ -47,7 +57,7 @@ function answeredByTest(): {
 	const loaded = alwaysLoadedCompanyListSource();
 	let answer = () => {};
 	let fail = () => {};
-	const listings = new Promise<readonly CompanyListing[]>((resolve, reject) => {
+	const listings = new Promise<readonly FiledListing[]>((resolve, reject) => {
 		answer = () => {
 			loaded.list().then(resolve);
 		};

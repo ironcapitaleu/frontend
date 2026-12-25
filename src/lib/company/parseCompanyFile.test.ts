@@ -162,6 +162,7 @@ describe("parseCompanyFile on a made-up file", () => {
 		const expectedResult = {
 			cik: "0000000001",
 			name: "EXAMPLE CORP",
+			filedName: "EXAMPLE CORP",
 			tickers: ["EXMP"],
 			currency: "USD",
 			fiscalYearEndMonth: 1,

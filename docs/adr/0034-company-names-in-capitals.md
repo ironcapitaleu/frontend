@@ -31,6 +31,23 @@ defines them.
 2. **The readers of the three gold files apply the rule, once,** as ADR 0031, decision 2 says. The
    search matches the readable name, and no component formats a name again.
 
+## Amendment 1: Search Engines Get the Name as Filed
+
+Date: 2026-12-25.
+
+**Reason.** A search result shows the title of the page. On 2026-12-25 the project lead approved the
+proposal "Write names normally" for search results, with `Apple Inc.` in place of `APPLE INC.`.
+
+**Decision.** The title and the description of the document, the structured data, and the summary in
+the HTML of a company page show the filed name without its state tag. The case stays as filed, so a
+name filed in capitals, such as `NVIDIA CORP`, stays in capitals. Every visible part of a page keeps
+the readable name in capitals.
+
+**Consequences.** 3,302 of the 5,182 companies in the sitemap get a name in mixed case, 64%, counted
+on 2026-12-25 with `listedCompanies` and `untaggedName` over the gold files of 2026-12-24. The title
+in the browser tab shows the filed name, and the masthead shows capitals. No rule guesses the case of
+a name.
+
 ## Options Considered
 
 The counts come from [ADR 0031](./0031-company-names-in-title-case.md), measured on 2026-12-12 on

@@ -36,6 +36,12 @@ export interface CompanyListing {
 	readonly tickers: readonly string[];
 }
 
+/** A company of the list, with the name that search engines get. */
+export interface FiledListing extends CompanyListing {
+	/** The name in the form of `untaggedName`, such as `AppLovin Corp`. */
+	readonly filedName: string;
+}
+
 /**
  * The app's port for the list of every company that has a company file. The
  * file adapter (`fileCompanySource`) reads `companies.json`. Test fakes
@@ -48,7 +54,7 @@ export interface CompanyListSource {
 	 * @throws FailedCompanyRequest when the file did not load.
 	 * @throws InvalidCompanyList when `companies.json` does not match its schema.
 	 */
-	list(): Promise<readonly CompanyListing[]>;
+	list(): Promise<readonly FiledListing[]>;
 }
 
 /**
