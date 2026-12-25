@@ -182,9 +182,7 @@ export function PartsDonut({
 				className={cn("text-sm text-muted-foreground", className)}
 				{...props}
 			>
-				{givenParts.some(({ value }) => value === 0)
-					? "Every part of this chart is zero."
-					: NO_VALUES}
+				{emptyText(givenParts)}
 			</p>
 		);
 	}
@@ -287,7 +285,7 @@ export function PartsDonut({
 				</ul>
 				{unexplained.length > 0 && (
 					<p className="px-2 text-xs text-muted-foreground">
-						{`The company file holds no value for: ${unexplained.join(", ")}.`}
+						{missingLine(unexplained)}
 					</p>
 				)}
 			</div>
@@ -316,6 +314,19 @@ function missingNames(
 	return complete
 		? []
 		: parts.flatMap(({ name, value }) => (value === null ? [name] : []));
+}
+
+/** The line in place of the ring, for parts that are each zero or missing. */
+function emptyText(parts: readonly DonutPart[]): string {
+	const missing = parts.filter(({ value }) => value === null);
+	if (missing.length === parts.length) return NO_VALUES;
+	if (missing.length === 0) return "Every part of this chart is zero.";
+	return `${missingLine(missing.map(({ name }) => name))} Every other part is zero.`;
+}
+
+/** The line that names the parts with no value. */
+function missingLine(names: readonly string[]): string {
+	return `The company file holds no value for: ${names.join(", ")}.`;
 }
 
 /** The keys of the parts that a click pins. When the ring opens parts, a part that opens is left out. */

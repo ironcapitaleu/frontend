@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { SeriesFocusProvider } from "@/components/ui/chart";
 import { ChartCard, type ChartSeriesProps, toDataTable } from "./ChartCard";
 
 const percent = (value: number) => `${value.toFixed(1)}%`;
@@ -208,6 +209,30 @@ describe("ChartCard", () => {
 		const expectedResult = ["Gross", "Operating"];
 
 		const result = fadedRows(focus);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the row of a series with no value when the focus of the page names it", () => {
+		const focus = ["gross"];
+		render(
+			<SeriesFocusProvider keys={["gross", "operating", "net"]} focus={focus}>
+				<ChartCard
+					title="Margins"
+					caption="FY2023"
+					chart={<div>Plot</div>}
+					data={MARGINS}
+					showsTable
+				/>
+			</SeriesFocusProvider>,
+		);
+
+		const expectedResult = ["Operating", "Net"];
+
+		const result = screen
+			.getAllByRole("rowheader")
+			.filter((header) => header.closest("[data-faded]") !== null)
+			.map((header) => header.textContent);
 
 		expect(result).toEqual(expectedResult);
 	});

@@ -433,6 +433,22 @@ describe("PartsDonut", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should name the missing part when the other parts are zero", () => {
+		const { container } = renderDonut({
+			parts: [
+				{ key: "zero", name: "Zero", value: 0, color: "grey" },
+				{ key: "gap", name: "Gap", value: null, color: "grey" },
+			],
+		});
+
+		const expectedResult =
+			"The company file holds no value for: Gap. Every other part is zero.";
+
+		const result = container.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should say every part is zero when no part has another value", () => {
 		const { container } = renderDonut({
 			parts: [{ key: "zero", name: "Zero", value: 0, color: "grey" }],

@@ -32,7 +32,7 @@ The choice binds `PeriodBarChart`, `PeriodLineChart`, `PartsDonut`, and each lat
 4. **A ring leaves out a part with no value or a value of zero.** It still lists a part below zero with
    a hollow swatch. The part changes the whole, so without it the listed parts do not add up.
    If the listed parts do not add up to the whole, a line under the legend names the parts with no
-   value, so the ring never hides a gap.
+   value.
 5. **The readout strip of Side by Side keeps a company with no value, and says "no value".** The
    reader picked that company, so the strip answers for it.
 
@@ -55,6 +55,8 @@ series with values.
 - A chart can show fewer series for one company than for another.
 - The card "Cash and Investments Against Long-Term Debt" draws the cash alone if the file holds no debt.
   Its title still names the debt.
+- If every part of a ring has a value and the parts still do not add up to the whole, the ring shows
+  no line.
 - A series that has values in the annual view and none in the quarterly view leaves the chart when
   the reader switches.
 

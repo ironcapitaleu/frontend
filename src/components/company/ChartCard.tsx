@@ -343,11 +343,15 @@ function ChartDataTable({
 	labelledBy: string;
 }) {
 	const focus = useSeriesFocus(table.rows.map(({ key }) => key));
-	// The chart does not draw a series with no value, so the focus does not know
-	// its key. Its row fades with the others while a focus holds.
+	// A card that holds its own focus leaves out a series with no value, so the
+	// focus does not know its key. Its row fades while a focus holds, unless the
+	// focus or the preview of an outer provider names it.
 	const fades = ({ key, cells }: DataRow) =>
 		focus.isFaded(key) ||
-		(focus.focus.length > 0 && cells.every(({ kind }) => kind === "missing"));
+		(focus.focus.length > 0 &&
+			!focus.focus.includes(key) &&
+			focus.preview !== key &&
+			cells.every(({ kind }) => kind === "missing"));
 	return (
 		<Table aria-labelledby={labelledBy}>
 			<TableHeader>
