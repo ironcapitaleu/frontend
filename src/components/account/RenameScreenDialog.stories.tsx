@@ -1,0 +1,177 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { useRef, useState } from "react";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
+
+import { Button } from "@/components/ui/button";
+import { Toaster } from "@/components/ui/sonner";
+import type { RenameResult } from "@/hooks/useSavedScreens";
+import { fakeSavedScreen } from "@/test/fixtures/savedItems/screens";
+import { RenameScreenDialog } from "./RenameScreenDialog";
+
+/** Records each request and gives it the answer `result`. */
+const answering = (result: RenameResult) =>
+	fn(async (): Promise<RenameResult> => result);
+
+/** The dialog that renames a saved screen, with the button that opens it. */
+const meta: Meta<typeof RenameScreenDialog> = {
+	title: "Components/Account/RenameScreenDialog",
+	component: RenameScreenDialog,
+	tags: ["autodocs"],
+	args: { screen: fakeSavedScreen, onRename: answering("renamed") },
+	render: function Render(args) {
+		const [open, setOpen] = useState(false);
+		const list = useRef<HTMLElement>(null);
+		return (
+			<section ref={list} tabIndex={-1} aria-label="Saved screens">
+				<Button variant="outline" onClick={() => setOpen(true)}>
+					Rename
+				</Button>
+				<RenameScreenDialog
+					{...args}
+					open={open}
+					onOpenChange={setOpen}
+					focusAfterGone={list}
+				/>
+				<Toaster />
+			</section>
+		);
+	},
+};
+
+export default meta;
+type Story = StoryObj<typeof RenameScreenDialog>;
+
+/** Opens the dialog and returns its queries. The dialog renders outside the canvas. */
+const openDialog = async (canvasElement: HTMLElement) => {
+	await userEvent.click(
+		within(canvasElement).getByRole("button", { name: "Rename" }),
+	);
+	return within(await screen.findByRole("alertdialog"));
+};
+
+/** Replaces the name in the open dialog and sends it. */
+const submit = async (dialog: ReturnType<typeof within>, name: string) => {
+	const input = dialog.getByRole("textbox", { name: "Name" });
+	await userEvent.clear(input);
+	await userEvent.type(input, `${name}{Enter}`);
+};
+
+/** The field holds the name of today. */
+export const Open: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = fakeSavedScreen.name;
+
+		const dialog = await openDialog(canvasElement);
+		const result = dialog.getByRole("textbox", { name: "Name" });
+
+		await expect(result).toHaveValue(expectedResult);
+	},
+};
+
+/** The rename works, so the dialog closes and a toast shows the new name. */
+export const Renamed: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "The screen is now called “High margins”.";
+
+		await submit(await openDialog(canvasElement), "  High margins ");
+		const result = await screen.findByText(/^The screen is now called/);
+
+		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+const requests = answering("renamed");
+
+/** An empty name shows an error, and the dialog sends no request. */
+export const EmptyName: Story = {
+	args: { onRename: requests },
+	play: async ({ canvasElement }) => {
+		requests.mockClear();
+		const expectedResult = {
+			error: "Enter a name of 1 to 100 characters.",
+			requests: 0,
+		};
+
+		const dialog = await openDialog(canvasElement);
+		await submit(dialog, " ");
+		const result = {
+			error: (await dialog.findByRole("alert")).textContent,
+			requests: requests.mock.calls.length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The request runs. Both buttons are off, and Escape does not close the dialog. */
+export const Pending: Story = {
+	args: { onRename: () => new Promise(() => {}) },
+	play: async ({ canvasElement }) => {
+		const expectedResult = { open: true, buttonsOff: [true, true] };
+		await submit(await openDialog(canvasElement), "High margins");
+
+		await userEvent.keyboard("{Escape}");
+		const dialog = screen.getByRole("alertdialog");
+		const result = {
+			// A closing dialog stays on the page for a moment.
+			open: dialog.hasAttribute("data-open"),
+			buttonsOff: within(dialog)
+				.getAllByRole<HTMLButtonElement>("button")
+				.map((button) => button.disabled),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The request fails, so the dialog stays open and keeps the new name. */
+export const Failed: Story = {
+	args: { onRename: answering("failed") },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			error: "The request did not work. Try again.",
+			name: "High margins",
+		};
+
+		const dialog = await openDialog(canvasElement);
+		await submit(dialog, "High margins");
+		const result = {
+			error: (await dialog.findByRole("alert")).textContent,
+			name: dialog.getByRole<HTMLInputElement>("textbox").value,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The screen was deleted in another tab, so the dialog closes and a toast says so. */
+export const Gone: Story = {
+	args: {
+		screen: { ...fakeSavedScreen, name: "Cheap banks" },
+		onRename: answering("gone"),
+	},
+	play: async ({ canvasElement }) => {
+		await submit(await openDialog(canvasElement), "High margins");
+		await screen.findByText("“Cheap banks” is no longer saved.");
+		const result = within(canvasElement).getByRole("region", {
+			name: "Saved screens",
+		});
+
+		await waitFor(() => expect(result).toHaveFocus());
+	},
+};
+
+/** "Cancel" gives the focus back to the button that opened the dialog. */
+export const Canceled: Story = {
+	play: async ({ canvasElement }) => {
+		const dialog = await openDialog(canvasElement);
+
+		await userEvent.click(dialog.getByRole("button", { name: "Cancel" }));
+		const result = within(canvasElement).getByRole("button", {
+			name: "Rename",
+			hidden: true,
+		});
+
+		await waitFor(() => expect(result).toHaveFocus());
+	},
+};
