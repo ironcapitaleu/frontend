@@ -15,6 +15,16 @@ describe("Footer", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
+	it("should link to the list of every company", () => {
+		render(<Footer onSendFeedback={() => {}} />);
+
+		const expectedResult = "/companies";
+
+		const result = screen.getByRole("link", { name: "Companies" });
+
+		expect(result).toHaveAttribute("href", expectedResult);
+	});
+
 	it("should link to the privacy policy", () => {
 		render(<Footer onSendFeedback={() => {}} />);
 

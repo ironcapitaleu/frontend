@@ -32,6 +32,18 @@ The data of the companies is the product, so the page must not publish it.
 5. **The app loads the list from `/data/listed-companies.json`**, which the build writes in the
    schema of `companies.json`.
 
+## Amendment 1: The Footer Links to the Page
+
+2026-12-25. Decided by the owner, in the chat. The question was "Should I merge the "Companies" footer
+link into `dev` and release it to arkadic.com?", and the answer was "Yes".
+
+- **Reason:** with a link on the sitemap page alone, a visitor needs two steps from any page. A
+  link in the footer needs one.
+- **Decision:** the footer links to `/companies` as "Companies", before "Privacy Policy".
+- **Consequences:** the HTML of each public page that the build writes holds the link, because it
+  holds the footer. This answers the open question below. The footer has one more link, which is
+  one more line on a phone.
+
 ## Options Considered
 
 Measured on 2026-12-25 on the output of

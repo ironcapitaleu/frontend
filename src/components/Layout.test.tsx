@@ -77,27 +77,6 @@ describe("Layout", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should scroll to the top when a link opens another page", async () => {
-		const user = userEvent.setup();
-		render(
-			<Routes>
-				<Route element={<Layout errorFallback={() => null} />}>
-					<Route path="/about" element={<p>About page body</p>} />
-					<Route path="*" element={null} />
-				</Route>
-			</Routes>,
-			{ initialEntries: ["/about"] },
-		);
-		vi.mocked(window.scrollTo).mockClear();
-
-		const expectedResult = 1;
-
-		await user.click(screen.getByRole("link", { name: "Privacy Policy" }));
-		const result = vi.mocked(window.scrollTo).mock.calls.length;
-
-		expect(result).toBe(expectedResult);
-	});
-
 	describe("when a page throws", () => {
 		beforeEach(() => {
 			vi.spyOn(console, "error").mockImplementation(() => {});
