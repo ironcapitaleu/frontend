@@ -1010,6 +1010,9 @@ because it always shows.
   column needs 105 px more. The page holds at most 12 number columns. On a narrower screen, or with
   more columns, the table scrolls sideways, and its head scrolls away with the page.
 - **The choice holds until the reader leaves the page.** The preview and the phone list do not follow it.
+- **A saved screen sets the start.** If the reader opens one, the page starts with its filters, sort,
+  and columns, and with its switch for companies that stopped filing. A figure that sorts always
+  shows as a column. From there, the link "Screener" in the header starts the usual screener.
 
 **The table opens in the order of the names, A to Z,** so the page favors no company by size or by
 result ([ADR 0057](./docs/adr/0057-screener-opens-in-alphabetical-order.md)). A press on the name of
