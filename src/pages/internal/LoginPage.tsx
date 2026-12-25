@@ -15,6 +15,7 @@ import { useSignInReturn } from "../../hooks/useSignInReturn";
 import type { OAuthProvider } from "../../lib/auth/gateway";
 import { parseSignInCode } from "../../lib/auth/signInCode";
 import { Email } from "../../lib/domain/email";
+import type { PendingSave } from "../../lib/savedItems/pendingSave";
 
 const PROVIDERS: { id: OAuthProvider; label: string }[] = [
 	{ id: "google", label: "Google" },
@@ -27,7 +28,7 @@ const PROVIDERS: { id: OAuthProvider; label: string }[] = [
  * A known email signs in and a new email creates the account, through the same
  * form. After the email step, the page asks for the 6-digit code from the mail.
  * After the sign-in, the visitor returns to the page they came from. If the
- * visitor asked to save a company, the first step names it. A signed-in
+ * visitor asked to save an item, the first step says so. A signed-in
  * visitor who opens the page directly sees the email and a sign-out button.
  * While the first lookup of the user runs, the page shows no step.
  */
@@ -47,13 +48,20 @@ export default function LoginPage() {
 			) : (
 				<EmailStep
 					// The line promises a return, so it needs a page to return to.
-					companyName={returnPath ? saving?.name : undefined}
+					promise={returnPath && saving ? promiseOf(saving) : null}
 					onSent={setSentTo}
 					onStart={keep}
 				/>
 			)}
 		</AuthPanel>
 	);
+}
+
+/** Says what the site does with the item `saving` after the sign-in. */
+function promiseOf(saving: PendingSave): string {
+	return "screen" in saving
+		? "Then we bring you back to your screen, and you can save it."
+		: `Then we save ${saving.name} and bring you back to its page.`;
 }
 
 /** Leads to the page `to` and shows nothing. Calls `onReturn` on the way. */
@@ -75,12 +83,12 @@ function ReturnStep({ to, onReturn }: { to: string; onReturn: () => void }) {
 
 /** Offers the ways to sign in. Calls `onStart` before each of them. */
 function EmailStep({
-	companyName,
+	promise,
 	onSent,
 	onStart,
 }: {
-	/** The company that the site saves after the sign-in. */
-	companyName?: string;
+	/** What happens after the sign-in, or `null` for no line about it. */
+	promise: string | null;
 	onSent: (email: Email) => void;
 	onStart: () => void;
 }) {
@@ -107,9 +115,9 @@ function EmailStep({
 			<Heading level={1} variant="section" className="text-center">
 				Sign in or create an account
 			</Heading>
-			{companyName && (
+			{promise && (
 				<Text font="sans" size="lg" className="text-center wrap-anywhere">
-					Then we save {companyName} and bring you back to its page.
+					{promise}
 				</Text>
 			)}
 			<div className="flex flex-col gap-3">

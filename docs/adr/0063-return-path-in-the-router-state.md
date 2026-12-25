@@ -50,6 +50,26 @@ no company removes a stored company at that moment.
 - A sign-in page that a visitor left open still carries the company in its router state. If another
   person signs in there, that person gets the company.
 
+## Amendment 2: The Router State Also Carries a Screen to Save
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-25 |
+| Decided by | The agent of STA-1026 |
+
+**Reason:** The screener keeps its filters in the page only, so a sign-in loses them. A screen also
+needs a name, so the page cannot save it alone.
+
+**Decision:** `saving` holds a company or the settings of a screen
+([ADR 0066](0066-a-saved-screen-is-its-settings.md)). After the sign-in, the page sets the filters
+from the settings and opens the dialog that asks for a name.
+
+**Consequences:**
+
+- The browser can hold one item to save. A new one replaces it.
+- The cases of Amendment 1 hold for a screen too. The next person then sees the dialog with the
+  settings, and nothing is saved until that person enters a name.
+
 ## Options Considered
 
 | Option | Another site can set the target | Extra addresses for one page | Entries in the redirect list of Supabase |

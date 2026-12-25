@@ -14,16 +14,16 @@ import {
 } from "../lib/savedItems/pendingSave";
 
 /**
- * The page to return to after a sign-in, and the company to save there. The hook
+ * The page to return to after a sign-in, and the item to save there. The hook
  * reads the stored values once, when the component mounts.
  *
- * `returnPath` and `saving` are each `null` if there is none. A stored company can
+ * `returnPath` and `saving` are each `null` if there is none. A stored item can
  * outlive its path, so `saving` can be set while `returnPath` is `null`.
  *
- * The link to the sign-in page names the path in the router state, and the company
+ * The link to the sign-in page names the path in the router state, and the item
  * that the visitor asked to save. A provider and the link of the mail open the app
  * again without that state. Call `keep` before the visitor leaves the app, and
- * `forget` when the visitor returns. `forget` leaves the company, because the page
+ * `forget` when the visitor returns. `forget` leaves the item, because the page
  * that the visitor returns to saves it.
  */
 export function useSignInReturn() {
@@ -36,8 +36,8 @@ export function useSignInReturn() {
 	);
 	const linkedPath = returnPathOfState(state);
 	const returnPath = linkedPath ?? stored;
-	// A link without a company starts a new sign-in, so it drops an older company.
-	// If the company stays stored, the next person on this browser gets it.
+	// A link without an item starts a new sign-in, so it drops an older item.
+	// If the item stays stored, the next person on this browser gets it.
 	const saving = linkedPath === null ? storedSave : savingOfState(state);
 
 	return {

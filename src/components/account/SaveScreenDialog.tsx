@@ -1,4 +1,4 @@
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
 import { toast } from "sonner";
 
 import { describeActiveFilters } from "@/components/screener/screener.logic";
@@ -20,22 +20,36 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { ITEM_NAME_MAX_LENGTH, ItemName } from "@/lib/domain/itemName";
+import { localStorageOrNull } from "@/lib/recentStorage";
 import type { SavedItemsGateway } from "@/lib/savedItems/gateway";
+import {
+	readPendingSave,
+	storePendingSave,
+} from "@/lib/savedItems/pendingSave";
 import type { ScreenSettings } from "@/lib/savedItems/screenSettings";
+
+/** Props for {@link SaveScreenDialog}. */
+export interface SaveScreenDialogProps {
+	gateway: SavedItemsGateway;
+	/** How the user set the screener. */
+	settings: ScreenSettings;
+	/** Sets the screener to the settings from before the sign-in. */
+	onRestore: (settings: ScreenSettings) => void;
+}
 
 /**
  * The button "Save screen" and its dialog, for a signed-in user. The dialog asks
  * for a name and saves the screen. If the save fails, the dialog stays open with
  * the name and shows an error. While the save runs, nothing closes the dialog.
+ *
+ * If the user asked for a save before the sign-in, the component calls
+ * `onRestore` with those settings and opens the dialog by itself.
  */
 export function SaveScreenDialog({
 	gateway,
 	settings,
-}: {
-	gateway: SavedItemsGateway;
-	/** How the user set the screener. */
-	settings: ScreenSettings;
-}) {
+	onRestore,
+}: SaveScreenDialogProps) {
 	const [open, setOpen] = useState(false);
 	const [screenId, setScreenId] = useState("");
 	const [pending, setPending] = useState(false);
@@ -49,6 +63,16 @@ export function SaveScreenDialog({
 		setScreenId(crypto.randomUUID());
 		setOpen(next);
 	};
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: Only the return from the sign-in opens the dialog, not a new callback
+	useEffect(() => {
+		const storage = localStorageOrNull();
+		const asked = readPendingSave(storage, Date.now());
+		if (asked === null || !("screen" in asked)) return;
+		storePendingSave(storage, null, Date.now());
+		onRestore(asked.screen);
+		changeOpen(true);
+	}, []);
 
 	const save = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
