@@ -142,6 +142,7 @@ export const OpenedAgain: Story = {
 		const card = within(canvasElement).getByRole("button");
 		const dialog = await confirm(canvasElement, EMAIL);
 		const button = await dialog.findByRole("button", { name: "Close" });
+		// `click()` acts at once, so the second opening lands inside the fade of 100 ms.
 		button.click();
 		await waitFor(() => {
 			if (button.closest("[data-open]")) throw new Error("still open");
