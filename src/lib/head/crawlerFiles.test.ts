@@ -55,3 +55,38 @@ describe("robots.txt", () => {
 		expect(result).toEqual(expectedResult);
 	});
 });
+
+describe("index.html", () => {
+	it("should name a PNG icon of 96 by 96 px when a search engine reads it", () => {
+		const html = readFileSync("index.html", "utf8");
+		const [, sizes, href] =
+			/<link rel="icon" type="image\/png" sizes="([^"]+)" href="([^"]+)"/.exec(
+				html,
+			) ?? [];
+
+		const expectedResult = { sizes: "96x96", width: 96, height: 96 };
+
+		// The header of a PNG holds the width at byte 16 and the height at byte 20.
+		const png = readFileSync(`public${href}`);
+		const result = {
+			sizes,
+			width: png.readUInt32BE(16),
+			height: png.readUInt32BE(20),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the SVG icon for any size when a browser reads it", () => {
+		const html = readFileSync("index.html", "utf8");
+
+		const expectedResult = "/icon.svg";
+
+		const result =
+			/<link rel="icon" type="image\/svg\+xml" sizes="any" href="([^"]+)"/.exec(
+				html,
+			)?.[1];
+
+		expect(result).toBe(expectedResult);
+	});
+});

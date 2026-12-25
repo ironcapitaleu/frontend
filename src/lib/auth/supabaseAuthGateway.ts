@@ -4,6 +4,7 @@ import {
 } from "@supabase/supabase-js";
 
 import { supabase } from "../supabase";
+import { FailedAuthRequest } from "./errors";
 import type { AuthGateway, AuthOutcome, AuthUser } from "./gateway";
 import { toAuthFailure, toAuthUser } from "./mappers";
 
@@ -83,6 +84,28 @@ export function supabaseAuthGateway(): AuthGateway {
 			if (userError) return toAuthOutcome(userError);
 			const { error } = await supabase.auth.signOut({ scope: "global" });
 			return toAuthOutcome(error);
+		},
+		sendEmailChangeCode: async (newEmail) => {
+			const { error } = await supabase.auth.updateUser({
+				email: newEmail.value,
+			});
+			return toAuthOutcome(error);
+		},
+		confirmEmailChange: async (newEmail, code) => {
+			const { data, error } = await supabase.auth.verifyOtp({
+				email: newEmail.value,
+				token: code,
+				type: "email_change",
+			});
+			if (error) return toAuthOutcome(error);
+			// If the project also asks the old address to confirm, Supabase accepts
+			// the code but returns no user. The account then keeps its old email.
+			if (data.user === null) {
+				return {
+					error: new FailedAuthRequest("Your old address must confirm too."),
+				};
+			}
+			return { error: null };
 		},
 	};
 }
