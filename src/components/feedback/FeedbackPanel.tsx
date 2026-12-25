@@ -11,6 +11,7 @@ import {
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import { PendingButton } from "@/components/ui/pending-button";
 import {
 	Sheet,
 	SheetBody,
@@ -381,8 +382,10 @@ export function FeedbackPanel({
 				startMarking();
 			}
 		};
-		window.addEventListener("keydown", pressFooter);
-		return () => window.removeEventListener("keydown", pressFooter);
+		// A button that is off and has the focus calls `preventDefault` on M and X, and `isShortcut`
+		// skips such events. The capture phase runs before the button.
+		window.addEventListener("keydown", pressFooter, true);
+		return () => window.removeEventListener("keydown", pressFooter, true);
 	}, [open, marking, isStarted, isDiscarding, startMarking]);
 
 	return (
@@ -572,7 +575,7 @@ export function FeedbackPanel({
 										ref={discardButton}
 										type="button"
 										variant="ghost"
-										className="btn-tactile -ml-3"
+										className="btn-tactile -ml-3 pointer-coarse:min-h-11"
 										aria-keyshortcuts="X"
 										onClick={() => setIsDiscarding(true)}
 									>
@@ -583,16 +586,16 @@ export function FeedbackPanel({
 								<Button
 									type="button"
 									variant={hasMarks ? "ghost" : "outline"}
-									className="btn-tactile ml-auto"
+									className="btn-tactile ml-auto pointer-coarse:min-h-11"
 									aria-keyshortcuts="M"
 									onClick={startMarking}
 								>
 									{hasMarks ? "Add a mark" : "Mark the page"}
 									<KeyHint>M</KeyHint>
 								</Button>
-								<Button
+								{/* This button can turn off while it has the focus, for example after a failed send. So it stays focusable while it is off. */}
+								<PendingButton
 									type="submit"
-									className="btn-tactile"
 									aria-keyshortcuts="Meta+Enter Control+Enter"
 									disabled={
 										isSending || humanToken === null || pendingImages > 0
@@ -600,7 +603,7 @@ export function FeedbackPanel({
 								>
 									{isSending ? "Sending…" : "Send feedback"}
 									<KeyHint>{SUBMIT_KEYS}</KeyHint>
-								</Button>
+								</PendingButton>
 							</div>
 						)}
 					</form>
