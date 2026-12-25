@@ -58,13 +58,12 @@ companies. The prototype of the function had 64 lookup files.
 
 - Code runs for each request of a company page. An error that the function catches costs
   the head, not the page.
-- The function cannot catch a limit of the host, such as the CPU time or the daily requests. The
-  setting "Fail open" of the project serves the static files in place of an error page. It is not
-  checked for this project.
-- A failure shows only in the log of the function, as `company_page_failure`.
-- The function shares the daily requests of the project with the feedback function (ADR 0040), and
-  a crawler that reads every tab of every company sends one request for each.
-- Until the app has the list of companies, it keeps the head that the function wrote.
+- The function cannot catch a limit of the host. Above the daily requests, the setting "Fail open"
+  serves the static files in place of an error page. Nobody has checked the setting yet.
+- Above the CPU time, the visitor gets an error page, whatever the setting is.
+- The function shares the daily requests with the feedback function (ADR 0040). A crawl of every
+  tab of every company sends 91,872 requests.
+- Until the app has the list of companies, the first page keeps the head that the function wrote.
 - The dev server does not run the function, so `npm run dev` shows the page without the head in its
   HTML.
 - An address in lower case, such as `/companies/aapl`, answers 200. Its canonical link names the
@@ -88,4 +87,7 @@ companies. The prototype of the function had 64 lookup files.
 - "Fail open": "static assets will continue to be served, even if Pages Functions would ordinarily
   have run first"
   ([Routing](https://developers.cloudflare.com/pages/functions/routing/), accessed 2026-12-25).
+- The CPU time: "When a Worker exceeds its CPU time limit, Cloudflare returns Error 1102 to the
+  client"
+  ([Limits](https://developers.cloudflare.com/workers/platform/limits/), accessed 2026-12-25).
 - The answers of a site without a function: [ADR 0067](0067-one-redirect-rule-per-route.md).

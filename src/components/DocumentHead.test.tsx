@@ -39,12 +39,12 @@ function headParts() {
 	};
 }
 
-/** Puts the head that the host writes for Apple into the document. */
-function serveAppleHead() {
-	document.title = APPLE_TITLE;
+/** Puts the head that the host writes for Apple into the document, with `title`. */
+function serveAppleHead(title = APPLE_TITLE) {
+	document.title = title;
 	document.head.insertAdjacentHTML(
 		"beforeend",
-		`<meta property="og:title" content="${APPLE_TITLE}"><link rel="canonical" href="https://arkadic.com/companies/AAPL">`,
+		`<meta property="og:title" content="${title}"><link rel="canonical" href="https://arkadic.com/companies/AAPL">`,
 	);
 }
 
@@ -113,6 +113,17 @@ describe("DocumentHead", () => {
 		};
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the head of the host when the name of the company has spaces in a row", () => {
+		serveAppleHead("APPLE     INC. (AAPL) | Arkadic");
+		renderAt("/companies/AAPL", pendingListSource);
+
+		const expectedResult = "https://arkadic.com/companies/AAPL";
+
+		const result = headParts().canonical;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should replace the head of the host when the visitor opens another company before the list loads", async () => {
