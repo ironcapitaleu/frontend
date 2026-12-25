@@ -52,12 +52,12 @@ export function layoutCostShares(
 				.map((_, at) => block.line(concept)[start + at] ?? null);
 	const amountsOf = amountsFrom(from);
 	// The window of a desktop selects the parts, so each screen splits a cost the same way.
-	const selectFrom = amountsFrom(windowStart(block, view));
+	const desktopAmountsOf = amountsFrom(windowStart(block, view));
 	const revenues = amountsOf("Revenue");
 	const lines: CostLine[] = [
 		...interestLine(block, rows, from),
 		...costRows(rows).flatMap((cost) =>
-			costLines(cost, drawnParts(cost, selectFrom), amountsOf),
+			costLines(cost, drawnParts(cost, desktopAmountsOf), amountsOf),
 		),
 	];
 	const series: ChartSeries[] = lines.map(({ key, name, amounts, reads }) => {
@@ -95,15 +95,16 @@ function drawnParts(
 	const held = whole.flatMap((_, at) =>
 		all.some((amounts) => amounts[at] !== null) ? [at] : [],
 	);
-	const hasTotal = whole.some((amount) => amount !== null);
+	const countOf = (amounts: readonly Nullable<number>[]) =>
+		held.filter((at) => amounts[at] !== null).length;
+	const hasTotal = countOf(whole) > 0;
 	return parts.filter(({ concept }) => {
-		const amounts = amountsOf(concept);
-		const count = held.filter((at) => amounts[at] !== null).length;
+		const count = countOf(amountsOf(concept));
 		return hasTotal ? count > held.length / 2 : count > 0;
 	});
 }
 
-/** Returns the lines of one cost: the parts `drawn` and the rest of it, or the cost itself when `drawn` is empty. */
+/** Returns the lines of one cost: the parts `drawn` and the rest of it, or the cost itself when no part of `drawn` has a value. */
 function costLines(
 	{ row, rest }: CostRow,
 	drawn: readonly ConceptRow[],
@@ -117,7 +118,9 @@ function costLines(
 	});
 	const whole = line(row);
 	const filed = drawn.map(line);
-	if (filed.length === 0) return [whole];
+	// A part of the desktop window can lack a value in each period of a phone.
+	if (filed.every(({ amounts }) => amounts.every((amount) => amount === null)))
+		return [whole];
 	// Without one of the parts, the rest holds that part too, so it takes no value.
 	const left = whole.amounts.map((amount, at) => {
 		const values = filed.map(({ amounts }) => amounts[at]);

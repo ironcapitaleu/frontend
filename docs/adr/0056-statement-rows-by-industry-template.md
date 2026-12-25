@@ -183,9 +183,12 @@ insurer file none of them, so the card was empty.
    the rest. If no part takes a line, the cost itself does. With a line for each part, 24 companies have
    no rest in most fiscal years. With a line only for a part without a gap, 18 companies lose a part
    that one or two years lack.
-3. **If the file holds no total, each part takes a line**, because no rest can hold it.
+3. **If the file holds no total, each part takes a line**, because no rest can hold it. A total in a few
+   periods is enough for part 2. If each part took a line until most periods hold the total, GWG
+   Holdings would lose its cost of the latest fiscal year, and no company would gain a line.
 4. **The window of a desktop decides which parts take a line**, on a phone too. A phone shows fewer
-   periods, so its own window can split the same cost in another way.
+   periods, so its own window can split the same cost in another way. If no drawn part has a value in the
+   periods of the phone, the cost itself takes the line there.
 5. **The rest has no share in a period that lacks a drawn part**, because it holds that part too. The
    table of card 2.1 counts the missing part as zero, so its rest shows a value there. The table also
    gives a part of too few periods its own row, so its rest is smaller in those periods.
@@ -198,6 +201,11 @@ insurer file none of them, so the card was empty.
   zero there. The card draws the lines as the file holds them. For State Auto Financial, the file holds
   a total of 7.3 million USD in FY2014 and 472.6 million USD of parts, so the total in gold needs a
   check.
+- Two insurers file a cost for the latest period, but no part that has a line. So that cost has no share
+  there: Voya Retirement Insurance and Annuity in the annual view, and AmerInst Insurance Group in the
+  quarterly view.
+- For Equitable Financial Life Insurance Company of America, the latest quarter has a part and no
+  total. The part has too few quarters for a line, so card 2.4 leaves it out.
 - Of 1,357 sampled companies with another template, 348 had an empty card 2.4. They show card 2.3
   alone.
 
