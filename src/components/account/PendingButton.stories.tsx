@@ -35,11 +35,18 @@ export const KeepsFocus: Story = {
 	},
 	play: async ({ canvas }) => {
 		const button = canvas.getByRole("button", { name: "Remove" });
+
+		const expectedResult = { hasFocus: true, isOff: "true" };
+
 		await userEvent.click(button);
-		// The browser takes the focus from a button that is off in the next frame.
+		// In the next frame, the browser takes the focus from a button that is off.
 		await new Promise((done) => requestAnimationFrame(() => done(null)));
 		await new Promise((done) => setTimeout(done, 100));
+		const result = {
+			hasFocus: document.activeElement === button,
+			isOff: button.getAttribute("aria-disabled"),
+		};
 
-		await expect(button).toHaveFocus();
+		await expect(result).toEqual(expectedResult);
 	},
 };
