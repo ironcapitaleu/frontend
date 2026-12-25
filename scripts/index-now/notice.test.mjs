@@ -39,7 +39,7 @@ function fakeSite(xml, statuses = {}, fixedXml = "") {
 }
 
 describe("sendNotice", () => {
-	it("should name only the new and the changed page when the last notice holds others", async () => {
+	it("should name only the new and the changed page when the last comparison holds others", async () => {
 		const same = entry("AAPL", "2026-11-03");
 		const { fetch, notices } = fakeSite(
 			same + entry("MSFT", "2026-10-28") + entry("NEW", "2026-12-01"),
@@ -77,7 +77,7 @@ describe("sendNotice", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should send nothing when no page changed since the last notice", async () => {
+	it("should send nothing when no page changed since the last comparison", async () => {
 		const { fetch, notices } = fakeSite(entry("AAPL", "2026-11-03"));
 
 		const expectedResult = [];

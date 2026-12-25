@@ -22,9 +22,10 @@ that it holds.
 
 ## Decision
 
-1. **A GitHub workflow compares the live sitemaps with those of the last notice, every three hours.**
+1. **A GitHub workflow compares the live sitemaps with those of the last comparison, every three
+   hours.**
    It names only new addresses and addresses with another `lastmod`.
-2. **The cache of GitHub holds the sitemaps of the last notice.** A failed run does not change them,
+2. **The cache of GitHub holds the sitemaps of the last comparison.** A failed run does not change them,
    so the next run names the same pages again.
 3. **The key is in the repository.** It proves only that a notice names pages of arkadic.com.
 

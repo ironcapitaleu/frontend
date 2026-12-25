@@ -25,9 +25,9 @@ export const ADDRESS_LIMIT = 10_000;
 
 /**
  * Tells the search engines of IndexNow which pages of arkadic.com changed since
- * the last notice. It sends nothing if no page changed.
+ * the last comparison. It sends nothing if no page changed.
  *
- * @param {string} previousXml The sitemaps of the last notice, or an empty text before the first one.
+ * @param {string} previousXml The sitemaps of the last comparison, or an empty text before the first one.
  * @param {typeof globalThis.fetch} fetch The function that sends each request.
  * @returns {Promise<{ xml: string, sent: number, compared: number }>} The sitemaps that the next
  *   call needs, the number of addresses in this notice, and

@@ -1,8 +1,9 @@
 name: IndexNow
 
 # Tells Bing and the other search engines of IndexNow which pages of arkadic.com
-# changed. The site changes at a release, so most runs send nothing. The cache
-# holds the sitemaps of the last notice. Without it, one notice names every page.
+# changed. The site changes at a release or with new data, so most runs send
+# nothing. The cache holds the sitemaps of the last comparison. Without it, one
+# notice names every page.
 
 on:
   schedule:
@@ -30,18 +31,18 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - name: Read the last notice
+      - name: Read the last sitemaps
         uses: actions/cache/restore@v6
         with:
-          path: last-notice.xml
+          path: last-sitemaps.xml
           key: index-now-${{ github.run_id }}
           restore-keys: index-now-
 
       - name: Send the notice
-        run: node scripts/index-now/send.mjs last-notice.xml
+        run: node scripts/index-now/send.mjs last-sitemaps.xml
 
-      - name: Keep the notice
+      - name: Keep the sitemaps
         uses: actions/cache/save@v6
         with:
-          path: last-notice.xml
+          path: last-sitemaps.xml
           key: index-now-${{ github.run_id }}
