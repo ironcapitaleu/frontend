@@ -278,6 +278,42 @@ describe("supabaseAuthGateway", () => {
 		});
 	});
 
+	describe("signOutEverywhere", () => {
+		it("should sign out every device when the session of this device is valid", async () => {
+			auth.getUser.mockResolvedValue({ data: { user: {} }, error: null });
+			auth.signOut.mockResolvedValue({ error: null });
+
+			const expectedArgs = { scope: "global" };
+
+			await supabaseAuthGateway().signOutEverywhere();
+
+			expect(auth.signOut).toHaveBeenCalledWith(expectedArgs);
+		});
+
+		it("should report a failure when the server no longer knows the session of this device", async () => {
+			auth.getUser.mockResolvedValue({
+				data: { user: null },
+				error: new AuthError("Session not found", 403, "session_not_found"),
+			});
+			auth.signOut.mockResolvedValue({ error: null });
+
+			const result = (await supabaseAuthGateway().signOutEverywhere()).error;
+
+			expect(result).toBeInstanceOf(FailedAuthRequest);
+		});
+
+		it("should report a failure when the sign-out fails", async () => {
+			auth.getUser.mockResolvedValue({ data: { user: {} }, error: null });
+			auth.signOut.mockResolvedValue({
+				error: new AuthError("Service down", 503, "unexpected_failure"),
+			});
+
+			const result = (await supabaseAuthGateway().signOutEverywhere()).error;
+
+			expect(result).toBeInstanceOf(FailedAuthRequest);
+		});
+	});
+
 	describe("onUserChange", () => {
 		it("should pass the mapped user to the listener when the vendor emits a session with a user", () => {
 			let vendorCallback: (event: string, session: Session | null) => void =

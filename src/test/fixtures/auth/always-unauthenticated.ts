@@ -19,5 +19,6 @@ export function alwaysUnauthenticatedAuth(): AuthGateway {
 		}),
 		signInWithProvider: async () => ({ error: null }),
 		signOut: async () => ({ error: null }),
+		signOutEverywhere: async () => ({ error: null }),
 	};
 }
