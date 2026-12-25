@@ -115,6 +115,24 @@ keeps room for one such bar.
   year, the tile gives its figure. The year switch offers the latest five fiscal years, so the
   strip gives no figure for an older bar.
 
+## Amendment 4: The Bar of a Meter Has No Note
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-25 |
+| Decided by | The agent of [STA-1028](https://linear.app/state-machine/issue/STA-1028) (accessed 2026-12-25) |
+
+**Reason.** A meter shows one value against its limit in a bar, such as the API calls of today. The
+bar is 8 px high with round ends, so a mark narrower than 8 px loses its shape. The exact value and
+the limit stand above the bar.
+
+**Decision.** In a meter, a value other than zero draws at least 8 px of the width. No note says so.
+
+**Consequences.**
+
+- One call of a million shows as a dot.
+- A reader cannot tell very small values apart from the bar. The text above it gives the value.
+
 ## Options Considered
 
 Measured on 2026-12-21 on the data of Berkshire Hathaway and Alphabet in dev release `61923c10`.

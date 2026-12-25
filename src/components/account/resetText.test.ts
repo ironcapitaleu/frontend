@@ -9,7 +9,6 @@ describe("timeUntil", () => {
 		["in 9 hours", "2026-12-24T15:20:00Z"],
 		["in 1 hour", "2026-12-24T22:40:00Z"],
 		["in less than an hour", "2026-12-24T23:00:01Z"],
-		["in less than an hour", "2026-12-25T02:00:00Z"],
 	])("should write `%s` when the time is %s", (text, now) => {
 		const expectedResult = text;
 

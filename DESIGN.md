@@ -429,7 +429,8 @@ Berkshire Hathaway. Drawn to scale, the small value is a fraction of a pixel.
 chart raises such a value to a floor rather than changing its form. The
 distribution of a screener column (§7, "Columns") and the bars of the ratio
 strip (§8, "Capital Structure") each have their own floor, no note, and no
-figure for each bar.
+figure for each bar. The bar of a meter, such as the API calls of today, draws at
+least 8 px of its width and has no note, because the exact value stands above it.
 
 - **No value that is not zero vanishes.** A bar or a part of a stack that
   holds a value other than zero always draws a mark the reader sees.

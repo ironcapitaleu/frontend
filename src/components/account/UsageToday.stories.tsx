@@ -61,13 +61,18 @@ export const OneCall: Story = {
 export const NoCallsLeft: Story = {
 	args: { usage: withCallsToday(1234) },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "/account/billing";
+		const canvas = within(canvasElement);
+		const expectedResult = {
+			text: "No calls left today. The API answers with an error until 00:00 UTC, in 9 hours. The website still works.",
+			plans: "/account/billing",
+		};
 
-		const result = within(canvasElement).getByRole("link", {
-			name: "See plans",
-		});
+		const result = {
+			text: canvas.getByText("No calls left today.").parentElement?.textContent,
+			plans: canvas.getByRole("link").getAttribute("href"),
+		};
 
-		await expect(result).toHaveAttribute("href", expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
@@ -83,7 +88,7 @@ export const NoCallsYet: Story = {
 		const expectedResult = "/account/api-keys";
 
 		const result = within(canvasElement).getByRole("link", {
-			name: "Create key",
+			name: "API keys",
 		});
 
 		await expect(result).toHaveAttribute("href", expectedResult);
@@ -112,5 +117,18 @@ export const NoApiCalls: Story = {
 		const result = canvasElement;
 
 		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+/** The count started again after the load, so the old count goes away. */
+export const AfterTheReset: Story = {
+	args: { now: new Date("2026-12-25T02:00:00Z") },
+	play: async ({ canvasElement }) => {
+		const expectedResult =
+			"TodayThe count started again at 00:00 UTC. Reload the page to see the calls of today.";
+
+		const result = canvasElement.textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };

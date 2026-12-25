@@ -1,5 +1,4 @@
 import { Meter } from "@base-ui/react/meter";
-import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { Button } from "@/components/ui/button";
@@ -15,13 +14,16 @@ const NUMBER = new Intl.NumberFormat("en-US");
  * The API calls of today against the limit of the plan, and when the count starts
  * again. It has its own text for an account with no calls left, with no calls in
  * the last 30 days, and for a plan without API calls.
+ *
+ * If the count started again after the load, the card asks for a reload in place of
+ * the old count. It sees this only when it renders again.
  */
 export function UsageToday({
 	usage,
 	now = new Date(),
 }: {
 	usage: ApiUsage;
-	/** The time that "in 9 hours" counts from. The default is the current time. */
+	/** The current time. The default is the time of the render. */
 	now?: Date;
 }) {
 	const calls = usage.days.at(-1)?.calls ?? 0;
@@ -31,13 +33,18 @@ export function UsageToday({
 		<Card>
 			<CardHeader>
 				<CardTitle>
-					<h2 className="font-serif text-xl font-normal">Today</h2>
+					<h2 className="font-serif text-lg font-normal">Today</h2>
 				</CardTitle>
 			</CardHeader>
 			<CardContent className="flex flex-col items-start gap-4">
-				{dailyLimit === null ? (
+				{now >= resetsAt ? (
+					<p className="text-left text-base">
+						The count started again at {utcTime(resetsAt)}. Reload the page to
+						see the calls of today.
+					</p>
+				) : dailyLimit === null ? (
 					<>
-						<Text>Your plan has no API calls.</Text>
+						<p className="text-left text-base">Your plan has no API calls.</p>
 						<LinkButton to={BILLING_PATH}>See plans</LinkButton>
 					</>
 				) : (
@@ -104,13 +111,13 @@ function NextStep({
 	if (isFull) {
 		return (
 			<>
-				<Text>
+				<p className="text-left text-base">
 					<strong className="font-medium text-destructive">
 						No calls left today.
 					</strong>{" "}
-					The API answers with an error until {utcTime(resetsAt)}. The website
-					still works.
-				</Text>
+					The API answers with an error until {utcTime(resetsAt)},{" "}
+					{timeUntil(resetsAt, now)}. The website still works.
+				</p>
 				<LinkButton to={BILLING_PATH}>See plans</LinkButton>
 			</>
 		);
@@ -118,8 +125,10 @@ function NextStep({
 	if (isUnused) {
 		return (
 			<>
-				<Text>Your calls show here once your code calls the API.</Text>
-				<LinkButton to={API_KEYS_PATH}>Create key</LinkButton>
+				<p className="text-left text-base">
+					Your calls show here once your code calls the API.
+				</p>
+				<LinkButton to={API_KEYS_PATH}>API keys</LinkButton>
 			</>
 		);
 	}
@@ -129,10 +138,6 @@ function NextStep({
 			All your keys share it.
 		</p>
 	);
-}
-
-function Text({ children }: { children: ReactNode }) {
-	return <p className="max-w-[60ch] text-left text-base">{children}</p>;
 }
 
 function LinkButton({ to, children }: { to: string; children: string }) {

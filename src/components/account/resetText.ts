@@ -10,9 +10,8 @@ const TIME = new Intl.DateTimeFormat("en-GB", {
 export const utcTime = (time: Date): string => `${TIME.format(time)} UTC`;
 
 /**
- * Writes how long it takes from `now` until `time`, to the nearest hour, such as
- * `in 9 hours`. Under one hour, or if `time` is over, it writes
- * `in less than an hour`.
+ * Writes how long it takes from `now` until a later `time`, to the nearest hour,
+ * such as `in 9 hours`. Under one hour, it writes `in less than an hour`.
  */
 export function timeUntil(time: Date, now: Date): string {
 	const hours = (time.getTime() - now.getTime()) / HOUR_IN_MS;
