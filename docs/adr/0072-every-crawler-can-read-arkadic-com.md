@@ -57,7 +57,7 @@ font from another origin, and a browser refuses a font without the header.
 - Another website can still show a whole page in an `<iframe>`. This header does not control that.
 - A tool on another origin that has to read the files in a browser needs its own rule.
 
-## Amendment 2: The Crawlers for AI Training Stay Out
+## Amendment 2: Three Crawlers for AI Training Stay Out
 
 | Field | Value |
 | ----- | ----- |
@@ -84,9 +84,9 @@ fewer facts on the site.
 
 **Consequences.**
 
-- The block covers three names only. Other crawlers that can collect text for training stay allowed,
-  such as `meta-externalagent`, `Applebot-Extended`, and `Bytespider`. The question to the owner did
-  not name them, and the agent did not confirm what each of them also does.
+- The block covers three names only. Other names for training stay allowed, such as
+  `meta-externalagent`, `Applebot-Extended`, and `Bytespider`. The question to the owner did not
+  name them. The agent did not check whether a block of them also affects a search or an assistant.
 - Google can still train its models with the pages, because `Google-Extended` stays allowed.
 - This answers the open question on the crawlers for training. The question on the files under
   `/data/` stays open.

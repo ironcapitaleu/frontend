@@ -37,8 +37,8 @@ arkadic.com. A search engine can list these copies in place of the real site. Th
 **Decision.** `robots.txt` blocks no search engine on these hosts. This replaces point 2 of the
 decision.
 
-**Consequences.** `GPTBot`, `ClaudeBot`, and `CCBot` do not see the header `noindex`, if they obey
-the file. Search engines still see it.
+**Consequences.** If `GPTBot`, `ClaudeBot`, and `CCBot` obey the file, they do not see the header
+`noindex`. Search engines still see it.
 
 ## Options Considered
 
