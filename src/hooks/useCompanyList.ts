@@ -26,7 +26,10 @@ export interface CompanyListOptions {
 	 * can search at once. The default is `false`.
 	 */
 	readonly afterTravel?: boolean;
-	/** Whether to load only the active companies with a ticker, from a smaller file. The default is `false`. */
+	/**
+	 * Whether to load only the active companies with a ticker, each with the one ticker of its
+	 * address. The file is smaller. The default is `false`.
+	 */
 	readonly listedOnly?: boolean;
 }
 
