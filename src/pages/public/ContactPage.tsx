@@ -1,5 +1,5 @@
 import type React from "react";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Mail, MapPin, Send } from "lucide-react";
 import { Link } from "react-router";
@@ -123,9 +123,16 @@ function ContactForm({
 	const captchaRef = useRef<CaptchaHandle>(null);
 	const [isShaking, setIsShaking] = useState(false);
 
+	/** Ends the shake of the invalid fields. `clearTimeout` takes no `null`. */
+	const shakeTimer = useRef<number>(undefined);
+
+	useEffect(() => () => window.clearTimeout(shakeTimer.current), []);
+
 	const triggerShake = () => {
 		setIsShaking(true);
-		setTimeout(() => setIsShaking(false), 400); // 400ms matches the CSS animation duration
+		window.clearTimeout(shakeTimer.current);
+		// 400ms matches the CSS animation duration
+		shakeTimer.current = window.setTimeout(() => setIsShaking(false), 400);
 	};
 
 	const handleChange = (

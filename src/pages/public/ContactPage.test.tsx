@@ -1,9 +1,9 @@
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 
 import { alwaysBlockingCaptcha } from "../../test/fixtures/captcha/always-blocking";
 import { alwaysPassingCaptcha } from "../../test/fixtures/captcha/always-passing";
-import { render, screen } from "../../test/render";
+import { fireEvent, render, screen } from "../../test/render";
 import ContactPage from "./ContactPage";
 
 /** Selects a subject from the Radix combobox. */
@@ -81,6 +81,23 @@ describe("ContactPage", () => {
 		const expectedResult = false;
 
 		const result = submitButton().hasAttribute("disabled");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave no timer when it goes away right after an invalid submit", () => {
+		const { unmount } = render(<ContactPage captcha={alwaysPassingCaptcha} />);
+		vi.useFakeTimers();
+		onTestFinished(() => {
+			vi.useRealTimers();
+		});
+		fireEvent.click(submitButton());
+		fireEvent.click(submitButton());
+
+		const expectedResult = 0;
+
+		unmount();
+		const result = vi.getTimerCount();
 
 		expect(result).toBe(expectedResult);
 	});

@@ -57,7 +57,7 @@ function Header() {
 		? [...NAV_LINKS, { ...SIGN_IN_LINK, state: signInState(location) }]
 		: NAV_LINKS;
 	const header = useRef<HTMLElement>(null);
-	/** Closes the menu soon after a press on one of its links. */
+	/** Closes the menu soon after a press on one of its links. `clearTimeout` takes no `null`. */
 	const closeTimer = useRef<number>(undefined);
 
 	useEffect(() => {
@@ -106,6 +106,7 @@ function Header() {
 		setClosesAtOnce(isTraveling);
 		if (isTraveling) setIsMenuOpen(false);
 		else {
+			window.clearTimeout(closeTimer.current);
 			closeTimer.current = window.setTimeout(() => setIsMenuOpen(false), 300);
 		}
 	};
