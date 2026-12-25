@@ -16,7 +16,7 @@ import { signedOutUntilSignInAuth } from "../../test/fixtures/auth/signed-out-un
 import { alwaysFailingSavedItems } from "../../test/fixtures/savedItems/always-failing";
 import { inMemorySavedItems } from "../../test/fixtures/savedItems/in-memory";
 import { act, render, screen, waitFor } from "../../test/render";
-import { Toaster } from "../ui/sonner";
+import { Toaster, toast } from "../ui/sonner";
 import { SaveCompany } from "./SaveCompany";
 
 const nike = { cik: "0000320187", name: "NIKE, Inc." };
@@ -53,7 +53,12 @@ async function leaveForSignIn() {
 	return user;
 }
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+	act(() => {
+		toast.dismiss();
+	});
+	localStorage.clear();
+});
 
 describe("SaveCompany", () => {
 	it("should save the company when the visitor signs in and comes back", async () => {
