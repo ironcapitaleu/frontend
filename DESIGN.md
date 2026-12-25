@@ -1322,9 +1322,9 @@ it: the page opens with its loader.
   each chart.
 - **The Annual / Quarterly switch** sits above the cards of Overview and
   Financials and sets every chart and table of the tab. It stays at the top of
-  the window while the reader scrolls the cards, on an opaque bar in the page
-  color, so it covers no text in part. A control that takes the focus scrolls
-  clear of the bar. Annual is the default.
+  the window while the reader scrolls the cards, on a bar in the page color.
+  The bar is opaque, so no text shows through it. A control that takes the
+  focus scrolls clear of the bar. Annual is the default.
   Quarterly adds `?period=quarterly` to the URL, so a link keeps the choice,
   and the choice holds when the reader moves between the two tabs. Segments,
   Shareholder returns, and Capital structure show no switch and are annual
@@ -1552,9 +1552,9 @@ margin for a company with the template `bank`. It shows the pretax margin,
 
 The toolbar of the card holds the span chips (3Y, 5Y, 10Y, or All, and 1Y, 2Y,
 or 3Y of quarters in the quarterly view), "Expand all", and "Download all
-periods (CSV)". From 768 px it is one line: the switches at the left and the
-two actions at the right, as outline buttons. The switches carry no label
-there, since their items name themselves. On a phone each switch fills a row of
+periods (CSV)". From 768 px it is one line: the span chips at the left and the
+two actions at the right, as outline buttons. The chips carry no label
+there, since they name themselves. On a phone each switch fills a row of
 its own, beside a small label: "Span" and "Show" for the "Figures | Trends"
 switch. The items of a row share its width, so three chips fill the same row as
 four, and a change of view moves no control. The items keep the height they

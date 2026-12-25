@@ -10,6 +10,11 @@ import {
 	alwaysLoadedStatementLayoutSource,
 } from "../../test/fixtures/company/always-loaded";
 import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
+import {
+	hitsAboveAndBelow,
+	pinnedHeaders,
+} from "../../test/financialsPanelStories";
+import { ON_A_WIDE_TOUCH_SCREEN } from "../../test/touchScreens";
 import CompanyPage from "./CompanyPage";
 
 /** A source that never answers, so the page stays in its loading state. */
@@ -75,14 +80,46 @@ export const AppleFinancialsQuarterly: Story = {
 	globals: { ...desktop, theme: "light" },
 };
 
+/** The top padding of the bar with the switch, in pixels: 0.5rem at the root size of 18 px. */
+const BAR_PADDING = 9;
+
 /** The top of the Annual / Quarterly switch in the window, in pixels, after a scroll far down the cards. */
-async function switchTopAfterScroll(canvasElement: HTMLElement) {
-	const page = within(canvasElement);
-	const group = await page.findByRole("group", { name: "Period" });
-	await page.findAllByRole("region");
-	window.scrollTo({ top: 1500, behavior: "instant" });
-	await waitFor(() => expect(window.scrollY).toBeGreaterThan(1000));
+async function switchTopAfterScroll(canvasElement: HTMLElement, top = 1200) {
+	const group = await within(canvasElement).findByRole("group", {
+		name: "Period",
+	});
+	// The page grows when the cards load, so each try scrolls again.
+	await waitFor(() => {
+		window.scrollTo({ top, behavior: "instant" });
+		expect(window.scrollY).toBe(top);
+	});
 	return group.getBoundingClientRect().top;
+}
+
+/**
+ * Presses "Quarterly" after a scroll to `top`. Returns the pressed state, and
+ * how far the card under the bar moved in the window, in pixels.
+ */
+async function pressAt(canvasElement: HTMLElement, top: number) {
+	await switchTopAfterScroll(canvasElement, top);
+	const page = within(canvasElement);
+	const cardTops = () =>
+		page
+			.getAllByRole("region", { name: /^\d/ })
+			.map((card) => card.getBoundingClientRect().top);
+	const before = cardTops();
+	const index = before.filter((cardTop) => cardTop <= 0).length - 1;
+	const quarterly = page.getByRole("button", { name: "Quarterly" });
+	await userEvent.click(quarterly);
+	await waitFor(() =>
+		expect(quarterly).toHaveAttribute("aria-pressed", "true"),
+	);
+	// Scroll anchoring can move the page in a later frame.
+	await new Promise((resolve) => setTimeout(resolve, 200));
+	return {
+		pressed: quarterly.getAttribute("aria-pressed"),
+		moved: Math.round(Math.abs(cardTops()[index] - before[index])),
+	};
 }
 
 /**
@@ -92,7 +129,7 @@ async function switchTopAfterScroll(canvasElement: HTMLElement) {
 export const SwitchStaysInView: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = 9;
+		const expectedResult = BAR_PADDING;
 
 		const result = await switchTopAfterScroll(canvasElement);
 
@@ -105,7 +142,7 @@ export const SwitchStaysInViewOnPhone: Story = {
 	parameters: { path: "/companies/NVDA/financials" },
 	globals: { ...phone, theme: "dark" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = 9;
+		const expectedResult = BAR_PADDING;
 
 		const result = await switchTopAfterScroll(canvasElement);
 
@@ -115,26 +152,78 @@ export const SwitchStaysInViewOnPhone: Story = {
 
 /**
  * Play test: Apple's Overview, scrolled far down. A press on "Quarterly" sets
- * the quarterly view, and the page keeps its place.
+ * the quarterly view, and the card under the switch keeps its place.
  */
 export const SwitchKeepsThePlace: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		await switchTopAfterScroll(canvasElement);
-		const before = window.scrollY;
-		const quarterly = within(canvasElement).getByRole("button", {
-			name: "Quarterly",
+		const expectedResult = { pressed: "true", moved: 0 };
+
+		const result = await pressAt(canvasElement, 1200);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the same press in the statement table of Apple's Financials. The
+ * table keeps its place. It gets a note at its end, so the cards below it move
+ * down by the height of that note.
+ */
+export const SwitchKeepsThePlaceOnFinancials: Story = {
+	parameters: { path: "/companies/AAPL/financials" },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = { pressed: "true", moved: 0 };
+
+		const result = await pressAt(canvasElement, 600);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on a touch screen, each item of the switch has a tap target 44 px tall. */
+export const SwitchHasTallTapTargets: Story = {
+	...ON_A_WIDE_TOUCH_SCREEN,
+	parameters: {
+		...ON_A_WIDE_TOUCH_SCREEN.parameters,
+		path: "/companies/AAPL",
+	},
+	play: async ({ canvasElement }) => {
+		const group = await within(canvasElement).findByRole("group", {
+			name: "Period",
 		});
 
-		const expectedResult = { pressed: "true", moved: false };
+		const expectedResult = [true, true];
 
-		await userEvent.click(quarterly);
-		await waitFor(() =>
-			expect(quarterly).toHaveAttribute("aria-pressed", "true"),
-		);
+		const result = within(group).getAllByRole("button").map(hitsAboveAndBelow);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's Financials with FY2025 pinned. The reader presses
+ * "Quarterly" and "Annual". Escape clears the pin while the focus is still on
+ * the switch.
+ */
+export const EscapeOnTheSwitchClearsThePin: Story = {
+	parameters: { path: "/companies/AAPL/financials" },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement);
+		await userEvent.click(await page.findByRole("button", { name: /^FY2025/ }));
+		await userEvent.click(page.getByRole("button", { name: "Quarterly" }));
+		await userEvent.click(page.getByRole("button", { name: "Annual" }));
+		await page.findByRole("button", { name: /^FY2025/ });
+		const pinned = pinnedHeaders(canvasElement).length;
+
+		const expectedResult = { pinned: 1, afterEscape: 0 };
+
+		await userEvent.keyboard("{Escape}");
 		const result = {
-			pressed: quarterly.getAttribute("aria-pressed"),
-			moved: Math.abs(window.scrollY - before) > 1,
+			pinned,
+			afterEscape: pinnedHeaders(canvasElement).length,
 		};
 
 		await expect(result).toEqual(expectedResult);

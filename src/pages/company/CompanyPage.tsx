@@ -120,8 +120,7 @@ function LoadedCompany({
 			</div>
 			<section aria-label={tab.label} className="flex flex-col gap-4">
 				{tab.hasPeriodSwitch && (
-					// On a touch screen, an invisible layer makes each tap target 44 px tall.
-					<div className="sticky top-0 z-20 -mx-4 bg-background px-4 py-2 print:static pointer-coarse:[&_[data-slot=toggle-group-item]]:relative pointer-coarse:[&_[data-slot=toggle-group-item]]:after:absolute pointer-coarse:[&_[data-slot=toggle-group-item]]:after:inset-x-0 pointer-coarse:[&_[data-slot=toggle-group-item]]:after:top-1/2 pointer-coarse:[&_[data-slot=toggle-group-item]]:after:h-11 pointer-coarse:[&_[data-slot=toggle-group-item]]:after:-translate-y-1/2">
+					<div className="sticky top-0 z-20 -mx-4 bg-background px-4 py-2 print:static">
 						<PeriodSwitch value={period} onChange={changePeriod} />
 					</div>
 				)}

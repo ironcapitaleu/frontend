@@ -235,18 +235,16 @@ export function StatementTreeCard({
 			{/* The table sits in the container of the Table primitive, so the grid places that container. */}
 			<CardContent className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-[minmax(0,1fr)_auto] [&>[data-slot=table-container]]:min-w-0 max-md:[&>[data-slot=table-container]]:order-2 md:[&>[data-slot=table-container]]:col-span-2">
 				{/* gap-4 leaves room for the 44 px tap layers of two 28 px rows, 8 px each. */}
-				<div className="flex flex-col gap-4 max-md:order-1 md:col-start-1 md:row-start-1 md:flex-row md:flex-wrap md:items-center md:gap-x-5">
-					{nodes.length > 0 && (
+				{nodes.length > 0 && (
+					<div className="flex flex-col gap-4 max-md:order-1 md:col-start-1 md:row-start-1 md:flex-row md:flex-wrap md:items-center md:gap-x-5">
 						<ToolbarRow label="Span">
 							<SpanChips view={view} value={option.label} onChange={onSpan} />
 						</ToolbarRow>
-					)}
-					{nodes.length > 0 && (
 						<ToolbarRow label="Show" className="md:hidden">
 							<PhoneShowsSwitch value={shows} onChange={onShows} />
 						</ToolbarRow>
-					)}
-				</div>
+					</div>
+				)}
 				{/* The actions come before the table in the DOM, so a desktop keyboard reaches the download without tabbing through every row. A phone moves them under the table with order only. */}
 				<div className="flex items-center justify-between gap-3 max-md:order-3 md:col-start-2 md:row-start-1 md:justify-end">
 					{parents.length > 0 && (
@@ -404,8 +402,7 @@ const TOOLBAR_ACTION =
  * that three chips or four fill the same row. The items keep their height
  * from 768 px and take the text size of the line names. An invisible layer
  * centred on each item makes its tap target 44 px tall. From 768 px the
- * label hides, since the switches sit on one line and their items name
- * themselves.
+ * label hides, since only the span chips stay and they name themselves.
  */
 function ToolbarRow({
 	label,

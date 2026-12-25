@@ -157,19 +157,24 @@ export function FinancialsCards({
 			statementCsvName(tickers[0] ?? cik, statement, period),
 			statementCsv(csvTable, currency),
 		);
+	const cards = React.useRef<HTMLDivElement>(null);
+	React.useEffect(() => {
+		if (pins.length === 0) return;
+		const clearPins = (event: KeyboardEvent) => {
+			// The section of the tab also holds the period switch, which sits above the cards.
+			const tab = cards.current?.closest("section") ?? cards.current;
+			if (event.key !== "Escape" || !tab?.contains(event.target as Node)) {
+				return;
+			}
+			// The pin uses the key, so it does not also leave a paused feedback mode.
+			event.preventDefault();
+			setPinsByView((views) => ({ ...views, [period]: [] }));
+		};
+		document.addEventListener("keydown", clearPins);
+		return () => document.removeEventListener("keydown", clearPins);
+	}, [pins, period]);
 	return (
-		// Escape bubbles here from any control of the tab. Each control keeps its own keyboard path.
-		// biome-ignore lint/a11y/noStaticElementInteractions: the panel only listens for Escape, which clears the pin.
-		<div
-			className="flex flex-col gap-6"
-			onKeyDown={(event) => {
-				if (event.key === "Escape" && pins.length > 0) {
-					// The pin uses the key, so it does not also leave a paused feedback mode.
-					event.preventDefault();
-					setPins([]);
-				}
-			}}
-		>
+		<div ref={cards} className="flex flex-col gap-6">
 			<StatementSwitch value={statement} onChange={setStatement} />
 			<StatementTreeCard
 				key={statement}
