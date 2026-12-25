@@ -18,7 +18,10 @@ import type {
 	CompanyFile,
 	FinancialsBlock,
 } from "../../../lib/company/companyFile";
-import type { StatementLayouts } from "../../../lib/company/statementLayouts";
+import type {
+	StatementLayout,
+	StatementLayouts,
+} from "../../../lib/company/statementLayouts";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { saveCsvFile } from "../../../lib/saveCsvFile";
 import { ChangeInAYearCard, OwnsAndOwesCard } from "./BalanceCards";
@@ -28,6 +31,7 @@ import { cashBridge } from "./cashBridge";
 import { amountFormat, formatPercentTick, windowStart } from "./chartSeries";
 import { type ComparisonKey, fcfComparisons } from "./fcfComparison";
 import { costShares, incomeBridge } from "./incomeCards";
+import { layoutBridge, readsLayout } from "./layoutIncome";
 import type { TabPanelProps } from "./index";
 import { statementCsv, statementCsvName } from "./statementCsv";
 import {
@@ -240,6 +244,7 @@ export function FinancialsCards({
 			{statement === "income" && (
 				<IncomePair
 					file={file}
+					layout={layout}
 					view={period}
 					phone={phone}
 					pins={pins}
@@ -446,11 +451,12 @@ function CashFlowPair({
 /**
  * Cards 2.3 and 2.4 of the income statement, side by side on a desktop. The
  * bridge states the newest pinned period that its select lists, or the
- * latest period. Its select pins its period alone. The cost structure draws
+ * latest period. For a bank and an insurer, it follows `layout`. Its select pins its period alone. The cost structure draws
  * every period of the window.
  */
 function IncomePair({
 	file,
+	layout,
 	view,
 	phone,
 	pins,
@@ -458,6 +464,7 @@ function IncomePair({
 	onLightRow,
 }: {
 	file: CompanyFile;
+	layout: StatementLayout;
 	view: PeriodView;
 	phone: boolean;
 	pins: readonly string[];
@@ -478,7 +485,11 @@ function IncomePair({
 				number="2.3"
 				title="Revenue to Net Income"
 				description="Where the revenue of the period goes"
-				bridge={incomeBridge(block, view, index)}
+				bridge={
+					readsLayout(file.company.template)
+						? layoutBridge(block, layout.income, view, index)
+						: incomeBridge(block, view, index)
+				}
 				periods={periods}
 				chosen={chosen}
 				onChoose={onChoose}

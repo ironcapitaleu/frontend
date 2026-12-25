@@ -220,6 +220,6 @@ function share(
  * Whether `value` is zero but for the error of float sums, relative to
  * `scale`, so that a rest of zero takes no row.
  */
-function roundsToZero(value: number, scale: number): boolean {
+export function roundsToZero(value: number, scale: number): boolean {
 	return Math.abs(value) <= Math.abs(scale) * 1e-9;
 }

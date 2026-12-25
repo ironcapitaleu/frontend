@@ -130,6 +130,38 @@ would hide the steps to the next total.
 - Cards 2.3 and 2.4 keep their own lines
   ([STA-932](https://linear.app/state-machine/issue/STA-932), accessed 2026-12-24).
 
+## Amendment 4: The Income Bridge Follows the Layout
+
+Date: 2026-12-25. Decided by the agent of STA-932 and STA-1083.
+
+### Reason
+
+Card 2.3 looked for the costs of an industrial company. For Berkshire Hathaway in FY2025, it put 289.0
+billion USD into "Other items", and the file holds the lines behind that amount.
+
+### Decision
+
+1. **For a bank and an insurer, card 2.3 reads the income statement of the layout.** Its costs are
+   the rows one level below the totals, between the revenue and the income before tax. Never add a
+   list of lines per company.
+2. **Every other template keeps the lines of card 2.3.** Their layouts hold an operating income.
+3. **One row holds what the costs leave open before tax.** Its words are those of card 3.5. The
+   layout of a bank holds no such row, so the pointer lights nothing in the table.
+4. **If the file lacks the income before tax, the card computes it and says so**, as card 3.5 does
+   ([ADR 0059](0059-bank-and-insurer-flow-from-the-revenue-sources.md)).
+
+### Consequences
+
+- In the latest fiscal year of 698 banks, the costs explain the income before tax of 658 up to 0.1 %
+  of the revenue. 15 more pay the interest expense out of the revenue. 157 of the 190 insurers have
+  a total of their costs and an income before tax, filed or computed. The total explains the
+  income of 128 of them.
+- A new cost row in the layout shows on card 2.3 without a change of the app.
+
+### Sources
+
+- The gold release of development of 2026-12-25, read on that date.
+
 ## Options Considered
 
 | Option | Why it lost |

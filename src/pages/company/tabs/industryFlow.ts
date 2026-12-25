@@ -375,21 +375,43 @@ type Statement = Pick<
 	"name" | "sources" | "interestExpense" | "costs" | "computesNetInterest"
 >;
 
+/**
+ * Whether a bank reports a revenue before the interest expense: its revenue is
+ * the interest income plus the noninterest income, and not the net interest
+ * income plus the noninterest income. The interest expense is then a cost.
+ */
+export function isRevenueBeforeInterest(amount: Amount): boolean {
+	const revenue = amount("Revenue");
+	const earned = amount("OperatingInterestIncome");
+	const paid = amount("OperatingInterestExpense");
+	if (revenue === null || earned === null || paid === null || paid <= 0) {
+		return false;
+	}
+	const net = amount("NetInterestIncome") ?? earned - paid;
+	const other = amount("NoninterestIncome") ?? 0;
+	return (
+		!isNear(revenue, net + other, revenue) &&
+		isNear(revenue, earned + other, revenue)
+	);
+}
+
+/** Whether two amounts are equal but for rounding, relative to the revenue. */
+function isNear(one: number, two: number, revenue: number): boolean {
+	return Math.abs(one - two) <= revenue * MAX_ROUNDING_SHARE;
+}
+
 function bankLines(amount: Amount, revenue: number): Statement {
 	const earned = amount("OperatingInterestIncome");
 	const paid = amount("OperatingInterestExpense");
 	const hasInterest = earned !== null && paid !== null && paid > 0;
 	const filedNet = amount("NetInterestIncome");
 	const net = filedNet ?? (hasInterest ? earned - paid : null);
-	const other = amount("NoninterestIncome") ?? 0;
-	const isNear = (one: number, two: number) =>
-		Math.abs(one - two) <= revenue * MAX_ROUNDING_SHARE;
-	const isBeforeInterest =
-		hasInterest &&
-		!isNear(revenue, (net ?? 0) + other) &&
-		isNear(revenue, earned + other);
+	const isBeforeInterest = isRevenueBeforeInterest(amount);
 	const splits =
-		hasInterest && net !== null && net > 0 && isNear(earned - paid, net);
+		hasInterest &&
+		net !== null &&
+		net > 0 &&
+		isNear(earned - paid, net, revenue);
 	return {
 		name: isBeforeInterest ? "Total revenue" : "Net revenue",
 		sources: held([

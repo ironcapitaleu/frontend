@@ -9,6 +9,7 @@ import {
 	type Story,
 	WIDTHS,
 	apple,
+	bridgeRowsStory,
 	firstRowsStory,
 	jpmorgan,
 	statementStory,
@@ -23,6 +24,21 @@ const quartersOnly: CompanyFile = {
 	financials: {
 		...apple.financials,
 		annual: { ...apple.financials.annual, periods: [], line: () => [] },
+	},
+};
+
+/** Travelers without its income before tax and without its benefits, losses and expenses. */
+const travelersWithoutPretax: CompanyFile = {
+	...travelers,
+	financials: {
+		...travelers.financials,
+		annual: {
+			...travelers.financials.annual,
+			line: (concept) =>
+				concept === "PretaxIncome" || concept === "BenefitsLossesAndExpenses"
+					? travelers.financials.annual.periods.map(() => null)
+					: travelers.financials.annual.line(concept),
+		},
 	},
 };
 
@@ -324,6 +340,31 @@ export const InsurerIncomeAnnual = firstRowsStory(travelers, [
 /** The income statement of Travelers at 390 px, in the dark theme. */
 export const InsurerIncomeOnPhoneDark: Story = {
 	args: { file: travelers },
+	globals: { ...WIDTHS.phone, theme: "dark" },
+};
+
+/** Play test: the bridge of JPMorgan runs through its income before tax, with no cost of revenue. */
+export const BankBridge = bridgeRowsStory(jpmorgan, [
+	"Net revenue",
+	"Provision for credit losses",
+	"Noninterest expense",
+	"Income before tax",
+	"Income tax",
+	"Net income",
+]);
+
+/** Play test: the bridge of Travelers runs from its revenue, minus its costs, to its income before tax. */
+export const InsurerBridge = bridgeRowsStory(travelers, [
+	"Total revenue",
+	"Benefits, losses and expenses",
+	"Income before tax",
+	"Income tax",
+	"Net income",
+]);
+
+/** An insurer that files neither its income before tax nor the total of its costs, at 390 px in the dark theme. A line says how the card computes the income before tax. */
+export const InsurerBridgeComputedOnPhoneDark: Story = {
+	args: { file: travelersWithoutPretax },
 	globals: { ...WIDTHS.phone, theme: "dark" },
 };
 
