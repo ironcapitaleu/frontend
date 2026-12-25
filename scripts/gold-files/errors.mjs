@@ -83,3 +83,15 @@ export class ExcessiveFileCount extends GoldFilesFailure {
 		);
 	}
 }
+
+/** The build output has no `404.html`, so Pages answers every address with 200. */
+export class MissingNotFoundPage extends GoldFilesFailure {
+	/** @param {string} path The path of the missing file. */
+	constructor(path) {
+		super(
+			"MissingNotFoundPage",
+			"An unknown address needs a page with the status 404",
+			`${path} does not exist`,
+		);
+	}
+}

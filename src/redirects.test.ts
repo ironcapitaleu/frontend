@@ -12,7 +12,7 @@ function redirectRules(): string[] {
 }
 
 describe("_redirects", () => {
-	it("should serve the app at exactly the routes of the app when a visitor opens an address", () => {
+	it("should hold the two rules of each route when the routes come from the route table", () => {
 		const paths = appRoutes()
 			.map(({ path }) => path)
 			// Pages serves `index.html` at the home page without a rule.

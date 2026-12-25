@@ -111,7 +111,7 @@ This application is configured for Cloudflare Pages deployment:
 
 - Build command: `npm run build`
 - Publish directory: `dist`
-- `public/_redirects` holds two rules for each route of `src/App.tsx`. The route
+- `public/_redirects` holds two rules for each route of `src/App.tsx` other than `/`. The route
   answers with the HTML of the app and the status 200, and the same address with
   a slash at the end leads to it. `src/redirects.test.ts` fails if a route has no
   rules
