@@ -191,4 +191,21 @@ describe("SaveScreen", () => {
 		// The router can apply the new state after the dialog opens.
 		await waitFor(() => expect(result).toHaveTextContent(expectedResult));
 	});
+
+	it("should show nothing when the site has no accounts", () => {
+		const { container } = render(
+			<SaveScreen
+				gateway={inMemorySavedItems()}
+				settings={cleared}
+				onRestore={() => {}}
+			/>,
+			{ hasAccounts: false },
+		);
+
+		const expectedResult = "";
+
+		const result = container.innerHTML;
+
+		expect(result).toBe(expectedResult);
+	});
 });

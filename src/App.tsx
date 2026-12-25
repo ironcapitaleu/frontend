@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router";
 
+import { AccountRoute } from "./components/auth/AccountRoute";
 import Layout from "./components/Layout";
 import { PROFILE_PATH } from "./lib/account/paths";
 import CompanyPage from "./pages/company/CompanyPage";
@@ -28,7 +29,8 @@ import StockScreener from "./pages/public/StockScreener";
  *
  * `/search` leads to the home page, which holds the company search, so an old
  * link to it still works. `/account` leads to the profile, the first screen of
- * the account area.
+ * the account area. If the site has no accounts, the sign-in and the account
+ * pages lead to the home page.
  */
 function App() {
 	return (
@@ -42,13 +44,34 @@ function App() {
 				<Route index element={<HomePage />} />
 				<Route path="/search" element={<Navigate to="/" replace />} />
 				<Route path="/contact" element={<ContactPage />} />
-				<Route path="/login" element={<LoginPage />} />
-				<Route path="/auth/confirm" element={<AuthConfirmPage />} />
+				<Route
+					path="/login"
+					element={
+						<AccountRoute>
+							<LoginPage />
+						</AccountRoute>
+					}
+				/>
+				<Route
+					path="/auth/confirm"
+					element={
+						<AccountRoute>
+							<AuthConfirmPage />
+						</AccountRoute>
+					}
+				/>
 				<Route
 					path="/account"
 					element={<Navigate to={PROFILE_PATH} replace />}
 				/>
-				<Route path={PROFILE_PATH} element={<AccountPage />} />
+				<Route
+					path={PROFILE_PATH}
+					element={
+						<AccountRoute>
+							<AccountPage />
+						</AccountRoute>
+					}
+				/>
 				<Route path="/about" element={<AboutPage />} />
 				<Route path="/privacy" element={<PrivacyPage />} />
 				<Route path="/sitemap" element={<SitemapPage />} />
