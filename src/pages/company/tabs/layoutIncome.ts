@@ -31,7 +31,7 @@ interface LayoutAmounts {
 	/** The income before tax, filed or computed, or `null` when the file lacks it and the income tax. */
 	readonly pretax: Nullable<number>;
 	readonly incomeTax: Nullable<number>;
-	/** What is open after tax. It holds the income tax when the file lacks it. */
+	/** What is open after tax. It also holds each amount that the file lacks and no earlier row holds, such as the income tax. */
 	readonly openAfterTax: number;
 	readonly netIncome: number;
 }
@@ -55,8 +55,9 @@ interface SignedCost {
  *   interest income.
  * - One row holds what the costs leave open before tax, and one what is open
  *   after tax. Each takes a row only when it is not zero.
- * - When the file lacks the income before tax, it is the net income plus the
- *   income tax, and the note says so.
+ * - When the file lacks only the income before tax, it is the net income plus
+ *   the income tax, and the note says so. When the file lacks both, the bridge
+ *   has no row for either.
  *
  * The key of each row is the key of its row in card 2.1, so the pointer lights
  * it. A row that the table does not show lights nothing.
