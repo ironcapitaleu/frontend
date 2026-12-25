@@ -24,6 +24,17 @@ describe("PrivacyPage", () => {
 		expect(result).toHaveAttribute("href", expectedResult);
 	});
 
+	it("should say that the contact form takes no messages when the form is off", () => {
+		render(<PrivacyPage />);
+
+		const expectedResult =
+			"Our contact form takes no messages at the moment. When it does, we collect the following personal data from it:";
+
+		const result = screen.getByRole("link", { name: "contact form" });
+
+		expect(result.parentElement).toHaveTextContent(expectedResult);
+	});
+
 	it("should link to the Resend privacy policy when listing processors", () => {
 		render(<PrivacyPage />);
 
