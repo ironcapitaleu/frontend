@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import * as React from "react";
-import { expect, fn, screen, userEvent, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { ColumnPicker, type ColumnPickerProps } from "./ColumnPicker";
 import { DEFAULT_COLUMNS, toggleColumn } from "./ScreenerTable.logic";
@@ -41,6 +41,12 @@ const meta: Meta<typeof ColumnPicker> = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
+/** Waits until `item` has the focus. The menu moves it a frame after the key, and a key before that gets lost. */
+const focusOn = (item: HTMLElement) =>
+	waitFor(() => {
+		if (document.activeElement !== item) throw new Error("no focus yet");
+	});
+
 /** The menu is closed. */
 export const Default: Story = {};
 
@@ -67,8 +73,13 @@ export const KeyboardTurnsColumnsOn: Story = {
 
 		within(canvasElement).getByRole("button", { name: "Columns" }).focus();
 		await userEvent.keyboard("{Enter}");
-		await screen.findByRole("menu");
-		await userEvent.keyboard("{End}{Enter}{ArrowUp}{Enter}");
+		const items = await screen.findAllByRole("menuitemcheckbox");
+		await focusOn(items[0]);
+		await userEvent.keyboard("{End}");
+		await focusOn(items[items.length - 1]);
+		await userEvent.keyboard("{Enter}{ArrowUp}");
+		await focusOn(items[items.length - 2]);
+		await userEvent.keyboard("{Enter}");
 		const result = (args.onToggle as ReturnType<typeof fn>).mock.calls;
 
 		await expect(result).toEqual(expectedResult);
