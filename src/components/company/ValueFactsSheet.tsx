@@ -36,7 +36,7 @@ export interface ValueFacts {
 export interface FactRow {
 	/** The element in words, such as `Payments to develop software`. */
 	readonly name: string;
-	/** The US GAAP element, such as `PaymentsToDevelopSoftware`. */
+	/** The element, of US GAAP or of the company, such as `PaymentsToDevelopSoftware`. */
 	readonly element: string;
 	readonly period: string;
 	readonly value: string;
@@ -57,7 +57,7 @@ export interface PartRow {
 			readonly formula: string;
 			readonly reason: string;
 		}[];
-		/** One step for each period that the line adds or subtracts. */
+		/** One step for each period that the line adds or subtracts. Empty for a line that the filing does not report. */
 		readonly steps: readonly StepRow[];
 		readonly leftOut: readonly LeftOutRow[];
 	} | null;
@@ -389,7 +389,9 @@ function PartOrigin({ part: { name, origin } }: { part: PartRow }) {
 							</p>
 						</div>
 					))}
-					<h5 className="text-muted-foreground">Facts that count</h5>
+					{origin.steps.length > 0 && (
+						<h5 className="text-muted-foreground">Facts that count</h5>
+					)}
 					{origin.steps.map((step) => (
 						<div key={step.period} className="flex flex-col gap-1">
 							<AmountLine

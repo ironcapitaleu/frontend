@@ -65,6 +65,11 @@ const fourthQuarter = {
 	formula: "Full year − first nine months",
 	reason: "Companies file no report for the fourth quarter alone.",
 };
+const noneReported = {
+	formula: "None reported",
+	reason:
+		"The cash flow statement is complete and names no purchase of property and equipment. The capital expenditures of that period are 0.",
+};
 const notCapex =
 	"It pays for intangible or crypto assets, not for property or equipment.";
 
@@ -396,6 +401,35 @@ export const OneKnownLine: Story = {
 	play: async () => {
 		const expectedResult =
 			"Capital expendituresWe do not know which filed facts give this amount.";
+
+		const result = (
+			await screen.findByRole("heading", { name: "Capital expenditures" })
+		).parentElement?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a line that the filing does not report shows its rule, and no heading for facts. The amounts are made up. */
+export const NoneReported: Story = {
+	args: {
+		facts: {
+			value: "$1,221,942,000",
+			facts: [operatingOfYear],
+			parts: [
+				fiscalYear.parts[0],
+				{
+					name: "Capital expenditures",
+					operator: "−",
+					value: "$0",
+					origin: { rules: [noneReported], steps: [], leftOut: [] },
+				},
+			],
+		},
+	},
+	globals: { ...phone, theme: "light" },
+	play: async () => {
+		const expectedResult = `Capital expenditures${noneReported.formula}${noneReported.reason}`;
 
 		const result = (
 			await screen.findByRole("heading", { name: "Capital expenditures" })

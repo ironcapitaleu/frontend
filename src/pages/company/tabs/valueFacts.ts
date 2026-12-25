@@ -230,7 +230,7 @@ function factRows(
 }
 
 /**
- * Writes the name of a US GAAP element as words, such as `Payments to develop
+ * Writes the name of an element as words, such as `Payments to develop
  * software` for `PaymentsToDevelopSoftware`.
  */
 export function elementWords(element: string): string {

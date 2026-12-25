@@ -299,7 +299,7 @@ export interface ValueRule {
 
 /** One amount as the company filed it, in the currency of the company. */
 export interface FiledFact {
-	/** The US GAAP element, such as `NetCashProvidedByUsedInOperatingActivities`. */
+	/** The element, of US GAAP or of the company, such as `NetCashProvidedByUsedInOperatingActivities`. */
 	readonly element: string;
 	readonly value: number;
 	/** The first day of the period, or `null` where the file does not give it. */
