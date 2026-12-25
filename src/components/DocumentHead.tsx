@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 
 import { useCompanyList } from "../hooks/useCompanyList";
@@ -15,16 +15,22 @@ import { companyAddress, companyHead, pageHead } from "../lib/head/pageHead";
  *
  * Only a company address loads the list of companies, which holds the name.
  * The page of a valid address needs the same list, so this costs no request
- * there.
+ * there. Until the list loads, the head that the host wrote for the first
+ * address stays, because it already names the company.
  */
 export function DocumentHead() {
 	const { pathname } = useLocation();
+	const [servedPath] = useState(pathname);
 	const company = companyAddress(pathname);
 
 	return company === null ? (
 		<FixedHead pathname={pathname} />
 	) : (
-		<CompanyHead symbol={company.symbol} segment={company.segment} />
+		<CompanyHead
+			symbol={company.symbol}
+			segment={company.segment}
+			isServedPath={pathname === servedPath}
+		/>
 	);
 }
 
@@ -36,16 +42,25 @@ function FixedHead({ pathname }: { pathname: string }) {
 function CompanyHead({
 	symbol,
 	segment,
+	isServedPath,
 }: {
 	symbol: string;
 	segment: string | undefined;
+	/** Whether the host answered this address, so the HTML can hold its head. */
+	isServedPath: boolean;
 }) {
 	const { state } = useCompanyList();
 	const listings = state.status === "loaded" ? state.listings : null;
 
-	useEffect(
-		() => applyPageHead(companyHead(symbol, segment, listings)),
-		[symbol, segment, listings],
-	);
+	useEffect(() => {
+		if (listings === null && isServedPath && hasServedHead()) return;
+		applyPageHead(companyHead(symbol, segment, listings));
+	}, [symbol, segment, listings, isServedPath]);
 	return null;
+}
+
+/** Whether the document still has the head of the host. Only the host writes `og:title`. */
+function hasServedHead(): boolean {
+	const served = document.head.querySelector('meta[property="og:title"]');
+	return served?.getAttribute("content") === document.title;
 }

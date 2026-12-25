@@ -17,9 +17,11 @@ The choice binds every address under `/companies/`.
 
 ## Assumptions
 
-- Many crawlers and link previews run no JavaScript.
-- Cloudflare Pages hosts the site and runs its functions.
-- The HTML of the app stays small, so a text edit of it costs little time.
+- Many crawlers and link previews run no JavaScript. False if the crawlers in the log of the host
+  load the files of the app.
+- Cloudflare Pages hosts the site and runs its functions. False if the site moves to another host.
+- The HTML of the app stays small, so a text edit of it costs little time. False if the dashboard
+  shows a CPU time near the limit of the host.
 
 ## Decision
 
@@ -38,7 +40,7 @@ The choice binds every address under `/companies/`.
 
 Measured on 2026-12-25 on preview deployments of two prototypes, with 25 requests for each of three
 companies. The build time and the files come from the gold release of that day, with 15,312
-companies.
+companies. The prototype of the function had 64 lookup files.
 
 | Option | Median time to the first byte | Extra build time | Files of the deployment | Companies |
 | ------ | ----------------------------- | ---------------- | ----------------------- | --------- |
@@ -54,8 +56,13 @@ companies.
 
 ## Consequences
 
-- Code runs for each request of a company page. An error in it costs the head, not the page.
+- Code runs for each request of a company page. An error that the function catches costs
+  the head, not the page.
+- The function cannot catch a limit of the host, such as the CPU time or the daily requests. The
+  setting "Fail open" of the project serves the static files in place of an error page. It is not
+  checked for this project.
 - A failure shows only in the log of the function, as `company_page_failure`.
+- Until the app has the list of companies, it keeps the head that the function wrote.
 - The dev server does not run the function, so `npm run dev` shows the page without the head in its
   HTML.
 - An address in lower case, such as `/companies/aapl`, answers 200. Its canonical link names the
@@ -76,4 +83,7 @@ companies.
 - Crawlers and JavaScript: Google says that "not all bots can run JavaScript"
   ([JavaScript SEO basics](https://developers.google.com/search/docs/crawling-indexing/javascript/javascript-seo-basics),
   accessed 2026-12-25).
+- "Fail open": "static assets will continue to be served, even if Pages Functions would ordinarily
+  have run first"
+  ([Routing](https://developers.cloudflare.com/pages/functions/routing/), accessed 2026-12-25).
 - The answers of a site without a function: [ADR 0067](0067-one-redirect-rule-per-route.md).

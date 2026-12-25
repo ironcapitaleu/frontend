@@ -31,18 +31,21 @@ describe("onRequest", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should answer 404 when no shard has the company", async () => {
-		const expectedResult = 404;
+	it.each(["GET", "HEAD"])(
+		"should answer 404 when the method is %s and no shard has the company",
+		async (method) => {
+			const expectedResult = 404;
 
-		const response = await send("GET", async ({ pathname }) =>
-			pathname === "/"
-				? new Response("<head><title>Arkadic</title></head>")
-				: Response.json({}),
-		);
-		const result = response.status;
+			const response = await send(method, async ({ pathname }) =>
+				pathname === "/"
+					? new Response("<head><title>Arkadic</title></head>")
+					: Response.json({}),
+			);
+			const result = response.status;
 
-		expect(result).toBe(expectedResult);
-	});
+			expect(result).toBe(expectedResult);
+		},
+	);
 
 	it("should answer as before when the request does not read a page", async () => {
 		const expectedResult = "as before";

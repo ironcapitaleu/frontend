@@ -28,7 +28,11 @@ function hostOf(files: Readonly<Record<string, string>>): CompanyPageHost {
 		loadAsset: async (path) =>
 			path in files
 				? new Response(files[path], {
-						headers: { ETag: '"app"', "X-Robots-Tag": "noindex" },
+						headers: {
+							ETag: '"app"',
+							"Content-Length": "36",
+							"X-Robots-Tag": "noindex",
+						},
 					})
 				: new Response(null, { status: 404 }),
 		answerWithoutFunction: async () => new Response("as before"),
@@ -68,8 +72,8 @@ describe("answerCompanyPage", () => {
 		expect(result).toContain(expectedResult);
 	});
 
-	it("should keep the headers of the app without its ETag when it writes a head", async () => {
-		const expectedResult = { etag: null, robots: "noindex" };
+	it("should keep the headers of the app without its ETag and length when it writes a head", async () => {
+		const expectedResult = { etag: null, length: null, robots: "noindex" };
 
 		const { headers } = await answerCompanyPage(
 			"/companies/AAPL",
@@ -77,6 +81,7 @@ describe("answerCompanyPage", () => {
 		);
 		const result = {
 			etag: headers.get("ETag"),
+			length: headers.get("Content-Length"),
 			robots: headers.get("X-Robots-Tag"),
 		};
 
@@ -104,6 +109,17 @@ describe("answerCompanyPage", () => {
 			hostOf(present),
 		);
 		const result = await response.text();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should log the failure when a step fails", async () => {
+		const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+		const expectedResult = "company_page_failure";
+
+		await answerCompanyPage("/companies/AAPL", hostOf({}));
+		const result = JSON.parse(String(error.mock.calls[0]?.[0])).event;
 
 		expect(result).toBe(expectedResult);
 	});
