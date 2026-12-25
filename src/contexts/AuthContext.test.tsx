@@ -1,9 +1,10 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { alwaysAuthenticatedAuth } from "../test/fixtures/auth/always-authenticated";
+import { alwaysUnauthenticatedAuth } from "../test/fixtures/auth/always-unauthenticated";
 import { fakeUser } from "../test/fixtures/auth/user";
-import { render, renderHook, screen } from "../test/render";
-import { useAuthContext } from "./AuthContext";
+import { act, render, renderHook, screen } from "../test/render";
+import { AuthProvider, useAuthContext } from "./AuthContext";
 
 function EmailProbe() {
 	const { user } = useAuthContext();
@@ -28,4 +29,46 @@ describe("useAuthContext", () => {
 
 		expect(result).toHaveTextContent(expectedResult);
 	});
+
+	it("should expose no user when the site has no accounts and the browser holds a session", async () => {
+		render(<EmailProbe />, {
+			gateway: alwaysAuthenticatedAuth(),
+			hasAccounts: false,
+		});
+
+		const expectedResult = "no user";
+
+		// The gateway answers with a user within this wait.
+		await act(async () => {});
+		const result = screen.getByRole("paragraph").textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("AuthProvider", () => {
+	afterEach(() => {
+		vi.stubEnv("VITE_ACCOUNTS", undefined);
+	});
+
+	it.each([
+		["have no accounts", "off", false],
+		["have accounts", undefined, true],
+	])(
+		"should %s when VITE_ACCOUNTS is %s",
+		async (_name, value, expectedResult) => {
+			vi.stubEnv("VITE_ACCOUNTS", value);
+			const gateway = alwaysUnauthenticatedAuth();
+
+			const { result: hook } = renderHook(() => useAuthContext(), {
+				wrapper: ({ children }) => (
+					<AuthProvider gateway={gateway}>{children}</AuthProvider>
+				),
+			});
+			await act(async () => {});
+			const result = hook.current.hasAccounts;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });
