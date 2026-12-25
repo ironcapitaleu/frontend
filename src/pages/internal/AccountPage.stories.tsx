@@ -43,7 +43,7 @@ type Story = StoryObj<typeof AccountPage>;
 /** The profile of a signed-in user. */
 export const Default: Story = {};
 
-/** The title has the display face of the brand, as the other page titles do. */
+/** The title is in the brand font, as the other page titles are. */
 export const TitleInBrandFont: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = "Playfair Display Variable";

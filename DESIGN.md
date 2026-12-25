@@ -182,11 +182,14 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   about who we are and what we believe.** This is the classical pole doing its
   job: statements of principle and values. It is used most deliberately on the
   About page (our philosophy and method) and belongs on hero statements and
-  section headings across About, Privacy, Sitemap, Contact, Login, and Account. Example
+  section headings across About, Privacy, Sitemap, Contact, and Login. Example
   from `AboutPage.tsx`:
   `className="font-classic text-5xl md:text-7xl font-medium leading-tight"`.
   Reserve it for voice — don't sprinkle it on working UI, where it dilutes the
   contrast that makes the classical moments feel significant.
+  The title of a working page, such as Account, and the title of an error state
+  on the company page are in `font-classic` too. The section headings of a
+  working page stay in `font-serif`.
 - **The base layer** already sets `h1`→`font-serif text-36`, `h2`→`text-24`,
   `h3`→`text-18`, so plain headings render as classical serif without extra
   classes. Add `font-classic` when you want the Playfair display voice instead.
