@@ -1,7 +1,7 @@
 import type { PageHead } from "../pageHead";
 import { MissingHtmlPlace } from "./errors";
 
-/** The title of `index.html`, which every page has before the app runs. */
+/** The title of the built `index.html`, before the head of a page takes its place. */
 const TITLE = /<title>[^<]*<\/title>/;
 
 /** The title of the link preview in `index.html`. */

@@ -1,7 +1,7 @@
-import { access, readdir } from "node:fs/promises";
+import { access, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { ExcessiveFileCount, MissingNotFoundPage } from "./errors.mjs";
+import { ExcessiveFileCount, MissingPageFile } from "./errors.mjs";
 
 /** The most files that Cloudflare Pages accepts in one deployment. */
 export const PAGES_FILE_LIMIT = 20_000;
@@ -29,18 +29,36 @@ export function checkPagesFileLimit(count) {
 	}
 }
 
+/** The files with the HTML of the app: for a route without a file, and for an unknown address. */
+const APP_PAGES = ["app.html", "404.html"];
+
 /**
- * Checks that the build output holds the page that Pages sends with the status
- * 404 for an unknown address.
+ * Checks that the build output holds every HTML file that an address needs:
+ *
+ * - `app.html`, which the rules of `public/_redirects` and the function of the
+ *   company pages use.
+ * - `404.html`, which Pages sends with the status 404 for an unknown address.
+ * - The file of each page that `sitemap.xml` lists, such as `about.html`.
  *
  * @param {string} dir The folder of the build output.
- * @throws {MissingNotFoundPage} If `404.html` is not in the folder.
+ * @throws {MissingPageFile} If one of the files is not in the folder.
  */
-export async function checkNotFoundPage(dir) {
-	const path = join(dir, "404.html");
-	try {
-		await access(path);
-	} catch {
-		throw new MissingNotFoundPage(path);
+export async function checkPageFiles(dir) {
+	const files = [...APP_PAGES, ...(await publicPageFiles(dir))];
+	for (const path of files.map((file) => join(dir, file))) {
+		try {
+			await access(path);
+		} catch {
+			throw new MissingPageFile(path);
+		}
 	}
+}
+
+/** Returns the file of each page that `sitemap.xml` lists. */
+async function publicPageFiles(dir) {
+	const sitemap = await readFile(join(dir, "sitemap.xml"), "utf8");
+	return [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map(([, address]) => {
+		const { pathname } = new URL(address);
+		return pathname === "/" ? "index.html" : `${pathname.slice(1)}.html`;
+	});
 }

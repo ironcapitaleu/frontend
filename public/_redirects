@@ -1,20 +1,16 @@
-# Each route of the app answers with the HTML of the app and the status 200. Any other address gets
-# `404.html`, a copy of the same HTML that the build writes, with the status 404. The app then shows
-# its "not found" page. `src/redirects.test.ts` fails if a route of `src/App.tsx` has no rule here.
-/search / 200
-/contact / 200
-/login / 200
-/auth/confirm / 200
-/account / 200
-/account/profile / 200
-/about / 200
-/privacy / 200
-/sitemap / 200
-/screener / 200
-/side-by-side / 200
+# The build writes a file for each public page, such as `about.html`, and Pages serves it without a
+# rule. Each other route of the app answers with `app.html`, the HTML of the app without the text of a
+# page, and the status 200. Any other address gets `404.html`, the same HTML with the status 404. The
+# app then shows its "not found" page. `src/redirects.test.ts` fails if a route of `src/App.tsx` has
+# no rule here.
+/search /app 200
+/login /app 200
+/auth/confirm /app 200
+/account /app 200
+/account/profile /app 200
 # A function answers these two routes. If it fails, the rules serve the page.
-/companies/:symbol / 200
-/companies/:symbol/:tab / 200
+/companies/:symbol /app 200
+/companies/:symbol/:tab /app 200
 
 # A slash at the end leads to the address without it.
 /search/ /search 301

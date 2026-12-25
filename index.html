@@ -10,7 +10,7 @@
       // src/lib/theme/theme.ts.
       (() => {
         const root = document.documentElement;
-        // Hides the summary of a company page, which is for readers without JavaScript.
+        // Hides the text that the HTML of a page holds for readers without JavaScript.
         root.classList.add("js");
         root.classList.add("dark");
         root.style.colorScheme = "dark";
@@ -34,8 +34,8 @@
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <!-- The tags of the link preview. The function of the company pages replaces the title with the
-         title of the company. The HTML of every other page keeps these tags. -->
+    <!-- The tags of the link preview. The build and the function of the company pages replace the
+         title with the title of the page. The HTML of every other page keeps these tags. -->
     <meta property="og:title" content="Arkadic" />
     <meta property="og:site_name" content="Arkadic" />
     <meta property="og:type" content="website" />
