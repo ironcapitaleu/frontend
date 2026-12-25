@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { SITEMAP_MEMBERS } from "../../pages/public/sitemap";
 import { appRoutes } from "../../test/routeTable";
 import { PROFILE_PATH } from "../account/paths";
-import type { CompanyListing } from "../company/source";
+import type { FiledListing } from "../company/source";
 import {
 	companyAddress,
 	companyHead,
@@ -12,14 +12,16 @@ import {
 	pageHead,
 } from "./pageHead";
 
-const ALPHABET: CompanyListing = {
+const ALPHABET: FiledListing = {
 	cik: "0001652044",
 	name: "ALPHABET INC.",
+	filedName: "Alphabet Inc.",
 	tickers: ["GOOGL", "GOOG"],
 };
-const NO_TICKER: CompanyListing = {
+const NO_TICKER: FiledListing = {
 	cik: "0000002034",
 	name: "OLD MILL CORP",
+	filedName: "OLD MILL CORP",
 	tickers: [],
 };
 const LISTINGS = [ALPHABET, NO_TICKER];
@@ -139,9 +141,9 @@ describe("companyAddress", () => {
 describe("companyHead", () => {
 	it("should name the company, its first ticker, and the tab when the list holds the symbol", () => {
 		const expectedResult = {
-			title: "ALPHABET INC. (GOOGL) Shareholder Returns | Arkadic",
+			title: "Alphabet Inc. (GOOGL) Shareholder Returns | Arkadic",
 			description:
-				"Dividends, share buybacks, and share count of ALPHABET INC. (GOOGL), from its filings with the SEC.",
+				"Dividends, share buybacks, and share count of Alphabet Inc. (GOOGL), from its filings with the SEC.",
 			canonical: "https://arkadic.com/companies/GOOGL/returns",
 			indexable: true,
 		};
@@ -173,7 +175,7 @@ describe("companyHead", () => {
 
 	it("should not repeat the SEC filings when the tab lists the filings", () => {
 		const expectedResult =
-			"The SEC filings of ALPHABET INC. (GOOGL) that Arkadic reads.";
+			"The SEC filings of Alphabet Inc. (GOOGL) that Arkadic reads.";
 
 		const result = companyHead("GOOGL", "filings", LISTINGS, null).description;
 
@@ -181,9 +183,10 @@ describe("companyHead", () => {
 	});
 
 	it("should name the last company when two companies list one ticker", () => {
-		const other: CompanyListing = {
+		const other: FiledListing = {
 			cik: "0000000099",
 			name: "OTHER CORP",
+			filedName: "OTHER CORP",
 			tickers: ["GOOGL"],
 		};
 

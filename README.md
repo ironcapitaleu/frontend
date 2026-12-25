@@ -131,7 +131,8 @@ This application is configured for Cloudflare Pages deployment:
   says why
 - `functions/companies/[[path]].ts` answers the company pages. It adds the title, the
   description, the canonical link, the link preview, and the structured data of the company to the
-  HTML of the app. It also writes the component `CompanySummary` into the body: the name, and a
+  HTML of the app. The name keeps the case of the filing, such as `Apple Inc.`. The function also
+  writes the component `CompanySummary` into the body: the name, and a
   sample of the main figures of the tab. Overview and Filings get the key figures of the last fiscal
   year and the newest filings. The summary also links to the six tabs. A crawler reads all of it
   without JavaScript, and a visitor with JavaScript never sees the summary. An unknown company or tab

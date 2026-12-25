@@ -1,4 +1,4 @@
-import type { CompanyListing } from "../../company/source";
+import type { FiledListing } from "../../company/source";
 
 /**
  * The number of files that the build splits the list of companies into. It is a prime, because
@@ -7,7 +7,7 @@ import type { CompanyListing } from "../../company/source";
 export const LISTING_SHARDS = 61;
 
 /** One part of the list of companies: each listing under every ticker of the company and under its CIK. */
-export type ListingShard = Readonly<Record<string, CompanyListing>>;
+export type ListingShard = Readonly<Record<string, FiledListing>>;
 
 /**
  * Returns the number of the shard that holds `symbol`, a ticker in upper case or a CIK. The build

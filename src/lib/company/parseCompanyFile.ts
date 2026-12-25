@@ -1,4 +1,4 @@
-import { readableName } from "./name";
+import { readableName, untaggedName } from "./name";
 import type {
 	CompanyFacts,
 	CompanyFile,
@@ -259,9 +259,11 @@ function readCompany(
 	version: SchemaVersion,
 ): CompanyProfile {
 	const company = readObject(file.company, "company");
+	const name = readString(company.name, "company.name");
 	return {
 		cik: readString(company.cik, "company.cik"),
-		name: readableName(readString(company.name, "company.name")),
+		name: readableName(name),
+		filedName: untaggedName(name),
 		tickers: readArray(company.tickers, "company.tickers", readString),
 		currency: readCurrencyCode(company.currency, "company.currency"),
 		fiscalYearEndMonth: nullable(readMonth)(

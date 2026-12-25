@@ -837,7 +837,8 @@ generates each new piece with its full file set.
   readers of `companies.json`, of a company file, and of `screener.json` write
   the filed name in capitals and drop its state tag, such as ` /DE/`, so the
   search, the masthead, the chips, and the screener show one name, such as
-  `JPMORGAN CHASE & CO` ([ADR 0034](./docs/adr/0034-company-names-in-capitals.md)).
+  `JPMORGAN CHASE & CO` ([ADR 0034](./docs/adr/0034-company-names-in-capitals.md)). The title of the
+  document and the text for search engines keep the case of the filed name, such as `Apple Inc.`.
 - **Company search.** The home search, the search of the screener, and the search of Side by Side
   share one listbox. The screener adds a last entry (§7 "Search"). The matches sit in two groups under small `muted-foreground`
   labels: "Identifiers" (a ticker or the CIK) and then "Names". A hairline
@@ -1340,7 +1341,8 @@ Overview address and the address of each tab with figures of its own to
 `sitemap-companies.xml`.
 
 The title of the document names the company, its first ticker, and the content
-of the tab. It names only what the company reports, so "Region" stands in the
+of the tab. The name keeps the case of the filing, such as `Apple Inc.`, while the
+masthead of the app shows capitals. The title names only what the company reports, so "Region" stands in the
 title of Segments only if the company reports its revenue by region. Without the
 company file, or without a figure for the tab, it names the tab in general words.
 `src/lib/head/tabTexts.ts` holds these rules. A company without a ticker shows its

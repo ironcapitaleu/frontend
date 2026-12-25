@@ -1,4 +1,4 @@
-import { readableName } from "./name";
+import { readableName, untaggedName } from "./name";
 import { isCik } from "../domain/cik";
 import type { Ticker } from "../domain/ticker";
 import type { FetchFile } from "../screener/fileScreenerSource";
@@ -12,7 +12,7 @@ import { parseCompanyFile, parseFactsFile } from "./parseCompanyFile";
 import { parseStatementLayouts } from "./parseStatementLayouts";
 import type {
 	CompanyListSource,
-	CompanyListing,
+	FiledListing,
 	CompanySource,
 	StatementLayoutSource,
 	ValueOriginSource,
@@ -116,7 +116,7 @@ type CompanyList = ReadonlyMap<string, string>;
 /** `companies.json` as the adapter keeps it: the CIKs by ticker, and the listings. */
 interface ListedFile {
 	readonly ciks: CompanyList;
-	readonly listings: readonly CompanyListing[];
+	readonly listings: readonly FiledListing[];
 }
 
 /**
@@ -133,11 +133,11 @@ export function parseCompanyList(json: unknown): CompanyList {
 /**
  * Reads the `cik`, `name` and `tickers` columns of a parsed `companies.json`, schema
  * version 2, into one listing per company. The tickers turn upper case, and the
- * name takes the form of `readableName`.
+ * name takes the forms of `readableName` and `untaggedName`.
  *
  * @throws InvalidCompanyList when the file does not match its schema.
  */
-export function parseCompanyListings(json: unknown): CompanyListing[] {
+export function parseCompanyListings(json: unknown): FiledListing[] {
 	return [...readListedFile(json).listings];
 }
 
@@ -168,7 +168,12 @@ function readListedFile(json: unknown): ListedFile {
 		for (const ticker of upper) {
 			list.set(ticker, cik);
 		}
-		return { cik, name: readableName(names[index]), tickers: upper };
+		return {
+			cik,
+			name: readableName(names[index]),
+			filedName: untaggedName(names[index]),
+			tickers: upper,
+		};
 	});
 	return { ciks: list, listings };
 }
