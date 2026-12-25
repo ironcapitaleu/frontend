@@ -32,7 +32,12 @@ function PeriodSwitch({ value, onChange }: PeriodSwitchProps) {
 			}}
 		>
 			{VIEWS.map((view) => (
-				<ToggleGroupItem key={view.value} value={view.value}>
+				<ToggleGroupItem
+					key={view.value}
+					value={view.value}
+					// On a touch screen, an invisible layer makes the tap target 44 px tall.
+					className="pointer-coarse:relative pointer-coarse:after:absolute pointer-coarse:after:inset-x-0 pointer-coarse:after:top-1/2 pointer-coarse:after:h-11 pointer-coarse:after:-translate-y-1/2"
+				>
 					{view.label}
 				</ToggleGroupItem>
 			))}
