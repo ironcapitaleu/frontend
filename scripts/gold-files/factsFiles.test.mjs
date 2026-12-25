@@ -13,7 +13,7 @@ const WITHOUT_VALUES = "0000320193";
 const WITHOUT_SECTION = "0000789019";
 const MALFORMED = "0001018724";
 
-/** Returns the values of a section, and rejects a section without a list of facts, as the parser of the page does. */
+/** Returns the values of a section, and throws if `facts` is not a list. It stands in for the parser of the page. */
 function parseOrigins({ values, facts }) {
 	if (!Array.isArray(facts)) throw new TypeError("facts is no list");
 	return values;
@@ -97,6 +97,14 @@ describe("writeFactsFiles", () => {
 		const result = await readdir(join(dir, "facts"));
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should throw when the parser is missing", async () => {
+		const expectedResult = new TypeError("parseOrigins is not a function");
+
+		const result = writeFactsFiles("no-folder", undefined);
+
+		await expect(result).rejects.toEqual(expectedResult);
 	});
 
 	it("should count the files and the companies in them when it ends", async () => {

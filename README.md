@@ -200,7 +200,8 @@ Then `fetch.mjs` moves the section `provenance` of each company file into
 opens them. `<n>` is the CIK modulo 2,000. A facts file holds the sections of its
 companies by CIK, and the company file names it in `provenance_path`. If a section
 names no value, the step drops it. If the parser of the page rejects a section, the
-section stays in its company file, and the sitemap step logs the company
+section stays in its company file. If the sitemap lists that company, the sitemap step
+logs it
 ([ADR 0081](./docs/adr/0081-the-filed-facts-load-on-a-click.md)).
 
 After `vite build`, `scripts/gold-files/sitemap.mjs` writes `dist/sitemap-companies.xml`. The file

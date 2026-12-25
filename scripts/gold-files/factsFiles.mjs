@@ -17,15 +17,21 @@ const PARALLEL_FILES = 16;
  * companies by CIK. If a section names no value, the step drops it.
  *
  * A section that `parseOrigins` rejects stays in its company file. So the step that writes the sitemap
- * also rejects the file: it logs the company, or fails the build if no file is readable.
+ * also rejects the file: it logs the company if the sitemap lists it, or fails the build if no file is
+ * readable.
  *
  * @param {string} dataDir The folder of the gold files, such as `public/data`.
  * @param {(section: unknown) => readonly unknown[]} parseOrigins The parser of the page. It returns one
  *   entry per value, and throws if the section is malformed.
  * @returns {Promise<{ files: number, companies: number }>} The number of facts files, and the
  *   number of companies in them.
+ * @throws {TypeError} If `parseOrigins` is not a function.
  */
 export async function writeFactsFiles(dataDir, parseOrigins) {
+	// Without this check, `countValues` takes a missing parser for a malformed section.
+	if (typeof parseOrigins !== "function") {
+		throw new TypeError("parseOrigins is not a function");
+	}
 	const names = await readdir(join(dataDir, "companies"));
 	const groups = Map.groupBy(
 		names.map((name) => name.replace(".json", "")),
