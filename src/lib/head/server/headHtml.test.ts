@@ -1,0 +1,82 @@
+import { readFileSync } from "node:fs";
+
+import { describe, expect, it } from "vitest";
+
+import type { PageHead } from "../pageHead";
+import { withPageHead } from "./headHtml";
+
+const HTML = "<html><head><title>Arkadic</title></head><body></body></html>";
+
+const HEAD: PageHead = {
+	title: 'AT&T "A" $& <CO> | Arkadic',
+	description: "Revenue of AT&T.",
+	canonical: "https://arkadic.com/companies/T",
+	indexable: true,
+};
+
+describe("withPageHead", () => {
+	it("should write every escaped tag when the head has all parts", () => {
+		const title = "AT&amp;T &quot;A&quot; $&amp; &lt;CO&gt; | Arkadic";
+
+		const expectedResult = [
+			`<html><head><title>${title}</title>`,
+			'<meta name="description" content="Revenue of AT&amp;T.">',
+			'<link rel="canonical" href="https://arkadic.com/companies/T">',
+			'<meta property="og:site_name" content="Arkadic">',
+			'<meta property="og:type" content="website">',
+			`<meta property="og:title" content="${title}">`,
+			'<meta property="og:description" content="Revenue of AT&amp;T.">',
+			'<meta property="og:url" content="https://arkadic.com/companies/T">',
+			'<meta name="twitter:card" content="summary">',
+			"</head><body></body></html>",
+		].join("");
+
+		const result = withPageHead(HTML, HEAD);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should ask search engines not to list the page when the head is not indexable", () => {
+		const head: PageHead = {
+			title: "Company Not Found | Arkadic",
+			description: null,
+			canonical: null,
+			indexable: false,
+		};
+
+		const expectedResult = [
+			"<html><head><title>Company Not Found | Arkadic</title>",
+			'<meta name="robots" content="noindex">',
+			'<meta property="og:site_name" content="Arkadic">',
+			'<meta property="og:type" content="website">',
+			'<meta property="og:title" content="Company Not Found | Arkadic">',
+			'<meta name="twitter:card" content="summary">',
+			"</head><body></body></html>",
+		].join("");
+
+		const result = withPageHead(HTML, head);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should find its places when the HTML is the index.html of the app", () => {
+		const html = readFileSync("index.html", "utf8");
+
+		const expectedResult = "<title>Test</title>";
+
+		const result = withPageHead(html, { ...HEAD, title: "Test" });
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it.each([
+		["title", "<head></head>", "<title>"],
+		["end of the head", "<title>Arkadic</title>", "</head>"],
+	])("should throw when the HTML has no %s", (_, html, marker) => {
+		const expectedResult = `[MissingHeadMarker] The HTML of the app has no place for the head of a page, Reason: '${marker}'`;
+
+		const result = () => withPageHead(html, HEAD);
+
+		expect(result).toThrow(expectedResult);
+	});
+});
