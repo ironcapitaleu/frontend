@@ -362,10 +362,22 @@ export const InsurerBridge = bridgeRowsStory(travelers, [
 	"Net income",
 ]);
 
-/** An insurer that files neither its income before tax nor the total of its costs, at 390 px in the dark theme. A line says how the card computes the income before tax. */
+/**
+ * Play test: an insurer that files neither its income before tax nor the total
+ * of its costs, at 390 px in the dark theme. A line says how the card computes
+ * the income before tax.
+ */
 export const InsurerBridgeComputedOnPhoneDark: Story = {
 	args: { file: travelersWithoutPretax },
 	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const result =
+			within(canvasElement).queryByText(/holds no income before tax/) !== null;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** The panel at 1280 px, in the light theme, when the layouts do not load. */

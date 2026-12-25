@@ -152,8 +152,8 @@ billion USD into "Other items", and the file holds the lines behind that amount.
 
 ### Consequences
 
-- In the latest fiscal year of 698 banks, the costs explain the income before tax of 658 up to 0.1 %
-  of the revenue. 15 more pay the interest expense out of the revenue. 157 of the 190 insurers have
+- The count covers the latest fiscal year of 698 banks. For 658 of them, the costs explain the income
+  before tax within 0.1 % of the revenue. For 15 more, they do so with the interest expense. 157 of the 190 insurers have
   a total of their costs and an income before tax, filed or computed. The total explains the
   income of 128 of them.
 - A new cost row in the layout shows on card 2.3 without a change of the app.

@@ -3,6 +3,7 @@ import { seriesColor } from "../../../components/company/periodChart";
 import type {
 	CompanyFile,
 	FiscalPeriod,
+	IndustryTemplate,
 } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
 import { toChartPeriod } from "./chartSeries";
@@ -122,7 +123,12 @@ export function revenueSourcesCard(
 
 /** Whether card 3.5 can show the revenue sources of the company, because its template is a bank or an insurer. */
 export function hasRevenueSources({ company }: CompanyFile): boolean {
-	return company.template === "bank" || company.template === "insurer";
+	return isBankOrInsurer(company.template);
+}
+
+/** Whether `template` is that of a bank or an insurer. Their layouts hold no operating income, so cards 2.3 and 3.5 draw their statements by other rules. */
+export function isBankOrInsurer(template: Nullable<IndustryTemplate>): boolean {
+	return template === "bank" || template === "insurer";
 }
 
 /**
@@ -397,7 +403,7 @@ export function isRevenueBeforeInterest(amount: Amount): boolean {
 
 /** Whether two amounts are equal but for rounding, relative to the revenue. */
 function isNear(one: number, two: number, revenue: number): boolean {
-	return Math.abs(one - two) <= revenue * MAX_ROUNDING_SHARE;
+	return Math.abs(one - two) <= Math.abs(revenue) * MAX_ROUNDING_SHARE;
 }
 
 function bankLines(amount: Amount, revenue: number): Statement {

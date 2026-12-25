@@ -31,7 +31,8 @@ import { cashBridge } from "./cashBridge";
 import { amountFormat, formatPercentTick, windowStart } from "./chartSeries";
 import { type ComparisonKey, fcfComparisons } from "./fcfComparison";
 import { costShares, incomeBridge } from "./incomeCards";
-import { layoutBridge, readsLayout } from "./layoutIncome";
+import { isBankOrInsurer } from "./industryFlow";
+import { layoutBridge } from "./layoutIncome";
 import type { TabPanelProps } from "./index";
 import { statementCsv, statementCsvName } from "./statementCsv";
 import {
@@ -486,7 +487,7 @@ function IncomePair({
 				title="Revenue to Net Income"
 				description="Where the revenue of the period goes"
 				bridge={
-					readsLayout(file.company.template)
+					isBankOrInsurer(file.company.template)
 						? layoutBridge(block, layout.income, view, index)
 						: incomeBridge(block, view, index)
 				}

@@ -1745,17 +1745,20 @@ other. A line that the file lacks takes no row.
 Without revenue or net income, the card says that the file lacks a line of the
 bridge.
 
-For a bank and an insurer, card 2.3 follows the income statement of the layout,
-and its rows take the labels of the layout. It runs from `Revenue`, minus each
+For a bank and an insurer, card 2.3 follows the income statement of the layout
+([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md), Amendment 4).
+Each line takes its label from the layout. It runs from `Revenue`, minus each
 cost between the revenue and the income before tax, to `PretaxIncome`, minus
 `IncomeTaxExpense`, to `NetIncome`. It never shows a cost of revenue or a gross
 profit. If a cost has no value, its parts stand in for it, such as the benefits
 and claims of an insurer. If the revenue of a bank holds the interest income, the
-interest expense is a cost, as on card 3.5. One row before `PretaxIncome` holds what the
+interest expense is a cost, as on card 3.5, and the revenue reads "Total
+revenue". One row before `PretaxIncome` holds what the
 costs leave open: "Other income" above zero, "Other expenses" below zero, or
 "Costs and expenses" when the file has no cost. If the file lacks the income
 before tax, the bridge adds the income tax to the net income, and a line under
-the bridge says so.
+the bridge says so. If it lacks the income tax, the row after tax reads "Income
+tax and other items".
 
 Card 2.4, "Cost Structure", draws cost of revenue, R&D, and SG&A and
 other as a share of revenue, as lines over the periods of the window. A share

@@ -8,7 +8,7 @@ import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { statementLayouts } from "../../../test/fixtures/company/gold-statement-layouts";
 import { bridgeRows } from "./cashBridge";
-import { layoutBridge, readsLayout } from "./layoutIncome";
+import { layoutBridge } from "./layoutIncome";
 
 const { annual, quarterly } = parseCompanyFile(
 	goldCompanyFiles.AAPL,
@@ -39,24 +39,6 @@ function rowsOf(template: IndustryTemplate, lines: Record<string, number>) {
 		? null
 		: bridgeRows(bridge).map(({ label, value }) => [label, value]);
 }
-
-describe("readsLayout", () => {
-	it.each([
-		["bank", true],
-		["insurer", true],
-		["industrial", false],
-		["broker_dealer", false],
-		["real_estate", false],
-		[null, false],
-	] as const)(
-		"should tell whether the card follows the layout for the template %s",
-		(template, expectedResult) => {
-			const result = readsLayout(template);
-
-			expect(result).toBe(expectedResult);
-		},
-	);
-});
 
 describe("layoutBridge", () => {
 	it("should show the costs, the other income, and the income before tax for Berkshire Hathaway FY2025", () => {
@@ -152,6 +134,52 @@ describe("layoutBridge", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should show the interest expense when the revenue is below zero and holds the interest income", () => {
+		const lines = {
+			Revenue: -120,
+			OperatingInterestIncome: 80,
+			OperatingInterestExpense: 30,
+			NoninterestIncome: -200,
+			PretaxIncome: -150,
+			IncomeTaxExpense: 0,
+			NetIncome: -150,
+		};
+		const expectedResult = [
+			["Total revenue", -120],
+			["Interest expense", -30],
+			["Income before tax", -150],
+			["Income tax", 0],
+			["Net income", -150],
+		];
+
+		const result = rowsOf("bank", lines);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show no interest expense when an insurer files interest lines that match its revenue", () => {
+		const lines = {
+			Revenue: 100,
+			OperatingInterestIncome: 100,
+			OperatingInterestExpense: 30,
+			BenefitsLossesAndExpenses: 80,
+			PretaxIncome: 20,
+			IncomeTaxExpense: 4,
+			NetIncome: 16,
+		};
+		const expectedResult = [
+			["Total revenue", 100],
+			["Benefits, losses and expenses", -80],
+			["Income before tax", 20],
+			["Income tax", -4],
+			["Net income", 16],
+		];
+
+		const result = rowsOf("insurer", lines);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should show the parts of the costs when an insurer files no total of them", () => {
 		const lines = {
 			Revenue: 100,
@@ -243,7 +271,7 @@ describe("layoutBridge", () => {
 		const expectedResult = [
 			["Net revenue", 100],
 			["Noninterest expense", -60],
-			["Other items", -8],
+			["Income tax and other items", -8],
 			["Net income", 32],
 		];
 

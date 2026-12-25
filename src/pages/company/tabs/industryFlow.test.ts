@@ -13,7 +13,7 @@ import {
 	unbalancedNodes,
 	writtenLinks,
 } from "../../../test/flowText";
-import { revenueSourcesCard } from "./industryFlow";
+import { isBankOrInsurer, revenueSourcesCard } from "./industryFlow";
 import { type SegmentFlowCard, segmentFlowCard } from "./segmentFlow";
 
 const bank = parseCompanyFile(jpmorganCompanyFile);
@@ -545,4 +545,22 @@ describe("segmentFlowCard", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+});
+
+describe("isBankOrInsurer", () => {
+	it.each([
+		["bank", true],
+		["insurer", true],
+		["industrial", false],
+		["broker_dealer", false],
+		["real_estate", false],
+		[null, false],
+	] as const)(
+		"should tell a bank or an insurer from the template %s",
+		(template, expectedResult) => {
+			const result = isBankOrInsurer(template);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });
