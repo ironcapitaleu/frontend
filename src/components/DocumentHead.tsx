@@ -17,6 +17,7 @@ import { companyAddress, companyHead, pageHead } from "../lib/head/pageHead";
  * The page of a valid address needs the same list, so this costs no request
  * there. Until the list loads, the head that the host wrote for the first
  * address stays, because it already names the company.
+ * If the list fails, that head stays too.
  */
 export function DocumentHead() {
 	const { pathname } = useLocation();
@@ -59,8 +60,13 @@ function CompanyHead({
 	return null;
 }
 
-/** Whether the document still has the head of the host. Only the host writes `og:title`. */
+/**
+ * Whether the document still has the head of the host. Only the host writes
+ * `og:title`. `document.title` collapses spaces, so the comparison does too.
+ */
 function hasServedHead(): boolean {
-	const served = document.head.querySelector('meta[property="og:title"]');
-	return served?.getAttribute("content") === document.title;
+	const served = document.head
+		.querySelector('meta[property="og:title"]')
+		?.getAttribute("content");
+	return served?.replace(/[\t\n\f\r ]+/g, " ").trim() === document.title;
 }
