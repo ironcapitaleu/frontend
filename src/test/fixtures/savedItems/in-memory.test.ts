@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ItemName } from "../../../lib/domain/itemName";
+import { UnknownSavedScreen } from "../../../lib/savedItems/errors";
 import type { NewScreen } from "../../../lib/savedItems/gateway";
 import { inMemorySavedItems } from "./in-memory";
 
@@ -31,14 +32,27 @@ describe("inMemorySavedItems", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should hold one screen with the new name when a save repeats its ID", async () => {
-		const gateway = inMemorySavedItems();
-		await gateway.saveScreen(screen("1", "Profitable"));
-		await gateway.saveScreen(screen("1", "Growing"));
+	it("should replace the name and the settings only when a save repeats an ID", async () => {
+		const savedAt = new Date("2026-12-01T12:00:00Z");
+		const newest = {
+			id: "2",
+			name: "Growing",
+			settings: null,
+			savedAt: new Date("2026-12-02T12:00:00Z"),
+		};
+		const gateway = inMemorySavedItems(
+			[],
+			[newest, { id: "1", name: "Profitable", settings: null, savedAt }],
+		);
+		const change = screen("1", "High margin");
 
-		const expectedResult = ["Growing"];
+		const expectedResult = [
+			newest,
+			{ id: "1", name: "High margin", settings: change.settings, savedAt },
+		];
 
-		const result = await namesOf(gateway);
+		await gateway.saveScreen(change);
+		const result = await gateway.listScreens();
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -47,17 +61,17 @@ describe("inMemorySavedItems", () => {
 		const gateway = inMemorySavedItems();
 		await gateway.saveScreen(screen("1", "Profitable"));
 		await gateway.saveScreen(screen("2", "Growing"));
-		await gateway.renameScreen("1", ItemName.parse("High margin"));
 
 		const expectedResult = ["Growing", "High margin"];
 
+		await gateway.renameScreen("1", ItemName.parse("High margin"));
 		const result = await namesOf(gateway);
 
 		expect(result).toEqual(expectedResult);
 	});
 
 	it("should reject a new name when the screen is not saved", async () => {
-		const expectedResult = "HTTP status 404";
+		const expectedResult = UnknownSavedScreen;
 
 		const result = inMemorySavedItems().renameScreen(
 			"1",
@@ -67,13 +81,17 @@ describe("inMemorySavedItems", () => {
 		await expect(result).rejects.toThrow(expectedResult);
 	});
 
-	it("should list no screen when the only screen is removed", async () => {
+	it.each([
+		["the other screen", "1", ["Growing"]],
+		["both screens", "3", ["Growing", "Profitable"]],
+	])("should list %s when the screen %s is removed", async (_, id, names) => {
 		const gateway = inMemorySavedItems();
 		await gateway.saveScreen(screen("1", "Profitable"));
-		await gateway.removeScreen("1");
+		await gateway.saveScreen(screen("2", "Growing"));
 
-		const expectedResult: string[] = [];
+		const expectedResult = names;
 
+		await gateway.removeScreen(id);
 		const result = await namesOf(gateway);
 
 		expect(result).toEqual(expectedResult);
