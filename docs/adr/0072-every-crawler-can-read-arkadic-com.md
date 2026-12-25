@@ -57,26 +57,29 @@ font from another origin, and a browser refuses a font without the header.
 - Another website can still show a whole page in an `<iframe>`. This header does not control that.
 - A tool on another origin that has to read the files in a browser needs its own rule.
 
-## Amendment 2: Three Crawlers for AI Training Stay Out
+## Amendment 2: Six Names for AI Training Stay Out
 
 | Field | Value |
 | ----- | ----- |
 | Date | 2026-12-25 |
-| Decided by | The owner, in the chat: "let's do it and block the AI training crawlers". The agent recommended the three names below |
+| Decided by | The owner, in the chat: "let's do it and block the AI training crawlers". For the names of Meta, Apple, and ByteDance: "I think we should". The agent recommended the names |
 | Ticket | [STA-1073](https://linear.app/state-machine/issue/STA-1073), accessed 2026-12-25 |
 
 **Reason.** The owner does not want others to use the work of the company. A crawler for training
-sends no visitor. OpenAI and Anthropic use another name for search, so a site can refuse one and
-allow the other.
+sends no visitor. OpenAI, Anthropic, and Apple use another name for search, so a site can refuse one
+and allow the other.
 
-**Decision.** `robots.txt` refuses three crawlers and allows every other one. This replaces point 1
-of the decision.
+**Decision.** `robots.txt` refuses six names and allows every other crawler. This replaces point 1 of
+the decision.
 
-| Crawler | Why it stays out | What stays allowed |
+| Name | Why it stays out | What stays allowed |
 | ------- | ---------------- | ------------------ |
 | `GPTBot` | OpenAI trains with the pages it collects | `OAI-SearchBot`, for the search of ChatGPT |
 | `ClaudeBot` | Anthropic trains with the pages it collects | `Claude-SearchBot` and `Claude-User`, for the answers of Claude |
 | `CCBot` | Common Crawl publishes the pages it collects as a free data set, and AI projects train with it | |
+| `meta-externalagent` | Meta trains with the pages it collects, and also uses them to improve its products | |
+| `Applebot-Extended` | It fetches no page. It tells Apple not to train with the pages of `Applebot` | `Applebot`, for search on Apple devices |
+| `Bytespider` | ByteDance publishes no purpose. Cloudflare lists it as a crawler for training | |
 
 `Google-Extended` stays allowed. It controls training, and also "grounding (providing content from
 the Google Search index to the model at prompt time)". If the file refuses `Google-Extended`, Gemini finds
@@ -84,9 +87,9 @@ fewer facts on the site.
 
 **Consequences.**
 
-- The block covers three names only. Other names for training stay allowed, such as
-  `meta-externalagent`, `Applebot-Extended`, and `Bytespider`. The question to the owner did not
-  name them. The agent did not check whether a block of them also affects a search or an assistant.
+- The block covers six names only. A crawler for training with another name stays allowed.
+- The products of Meta can show less of the site, because `meta-externalagent` also serves them.
+- Reports disagree on whether `Bytespider` obeys the file.
 - Google can still train its models with the pages, because `Google-Extended` stays allowed.
 - This answers the open question on the crawlers for training. The question on the files under
   `/data/` stays open.
@@ -108,7 +111,15 @@ fewer facts on the site.
   ([CCBot](https://commoncrawl.org/ccbot), as an excerpt in a web search, for the same reason).
 - Google: the quote on grounding
   ([Google-Extended](https://developers.google.com/crawling/docs/google-extended)).
-- Cloudflare: the rules that the setting adds
+- Meta: the crawler serves "training foundation AI models or improving products by indexing content
+  directly" ([Meta Web Crawlers](https://developers.facebook.com/docs/sharing/webmasters/web-crawlers),
+  as an excerpt in a web search, for the same reason).
+- Apple: a site opts out of training through `Applebot-Extended`, and `Applebot` serves search
+  ([About Applebot](https://support.apple.com/en-us/119829), as an excerpt in a web search, for the
+  same reason).
+- `Bytespider`: the reports on its behavior
+  ([ppc.land](https://ppc.land/bytespider/), as an excerpt in a web search).
+- Cloudflare: its list of names for training, and the rules that the setting adds
   ([robots.txt setting](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/)).
 
 ## Options Considered

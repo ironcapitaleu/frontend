@@ -32,13 +32,12 @@ arkadic.com. A search engine can list these copies in place of the real site. Th
 | Decided by | The owner, through [ADR 0072](0072-every-crawler-can-read-arkadic-com.md), Amendment 2 |
 | Ticket | [STA-1073](https://linear.app/state-machine/issue/STA-1073), accessed 2026-12-25 |
 
-**Reason.** `robots.txt` refuses three crawlers for AI training, and every host serves the same file.
+**Reason.** `robots.txt` refuses six names for AI training, and every host serves the same file.
 
 **Decision.** `robots.txt` blocks no search engine on these hosts. This replaces point 2 of the
 decision.
 
-**Consequences.** If `GPTBot`, `ClaudeBot`, and `CCBot` obey the file, they do not see the header
-`noindex`. Search engines still see it.
+**Consequences.** If a crawler for AI training obeys the file, it does not see the header `noindex`. Search engines still see it.
 
 ## Options Considered
 
