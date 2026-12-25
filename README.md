@@ -139,7 +139,8 @@ This application is configured for Cloudflare Pages deployment:
   does not run the function. Use `npm run build && npx wrangler pages dev`
 - `public/robots.txt` refuses six names that stand for the training of AI models:
   `GPTBot`, `ClaudeBot`, `CCBot`, `meta-externalagent`, `Applebot-Extended`, and `Bytespider`. It
-  allows every other crawler. It names both sitemaps: `sitemap.xml`
+  also refuses four names of companies that sell SEO data: `AhrefsBot`, `SemrushBot`, `MJ12bot`, and
+  `DotBot`. It allows every other crawler. It names both sitemaps: `sitemap.xml`
   with the fixed pages, and `sitemap-companies.xml` with the company pages.
 - `public/_headers` sends `X-Robots-Tag: noindex` on `arkadic.dev` and on every
   `pages.dev` host. The header asks search engines to list only `arkadic.com`
@@ -166,7 +167,7 @@ says why. "Deployment" above says how most parts work.
 | Address of a company page | `src/lib/company/search.ts` | [ADR 0018](./docs/adr/0018-company-page-by-cik.md) |
 | Lists of the pages | `public/sitemap.xml`, `scripts/gold-files/sitemap.mjs` | None |
 | Notice to Bing about changed pages, every three hours | `.github/workflows/index-now.yaml`, `scripts/index-now/` | [ADR 0074](./docs/adr/0074-a-scheduled-job-tells-indexnow.md) |
-| Which crawlers can read the site | `public/robots.txt` | [ADR 0072](./docs/adr/0072-every-crawler-can-read-arkadic-com.md), Amendment 2 |
+| Which crawlers can read the site | `public/robots.txt` | [ADR 0072](./docs/adr/0072-every-crawler-can-read-arkadic-com.md), Amendments 2 and 3 |
 | Which websites can read the files in a browser | `public/_headers` | [ADR 0072](./docs/adr/0072-every-crawler-can-read-arkadic-com.md), Amendment 1 |
 | Which host belongs in search | `public/_headers` | [ADR 0073](./docs/adr/0073-only-arkadic-com-belongs-in-search.md) |
 
