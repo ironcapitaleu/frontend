@@ -1337,9 +1337,8 @@ most: the revenue by segment, by region, and by product, and the operating incom
 region. Financials, Shareholder returns, and Capital structure show one table each. A tab without
 figures shows the same as Overview. Each section opens with the 2 px rule of §4. A key figure
 or a line without any value is left out. A single missing year reads a dimmed `—`. The summary
-serves crawlers and AI agents. Under the masthead, links lead to the
-six tabs. A visitor with JavaScript never sees the summary: the page
-opens with its loader.
+serves crawlers and AI agents. Under the masthead, links lead to the six tabs. A visitor with
+JavaScript never sees the summary: the page opens with its loader.
 
 ### Rules for the Company Page
 
