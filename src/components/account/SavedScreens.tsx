@@ -56,6 +56,7 @@ export function SavedScreens({ gateway }: { gateway: SavedItemsGateway }) {
 		// The button goes away when the load starts.
 		focusSection();
 		saved.retry();
+		if (figures.state.status === "failed") figures.retry();
 	};
 
 	const askForName = (screen: SavedScreen) => {
@@ -70,7 +71,9 @@ export function SavedScreens({ gateway }: { gateway: SavedItemsGateway }) {
 				<CardTitle>
 					<h2 className="font-serif text-lg font-normal">Screens</h2>
 				</CardTitle>
-				<CardDescription>Each screen runs on today’s data.</CardDescription>
+				<CardDescription>
+					Each screen runs on the latest data of the screener.
+				</CardDescription>
 			</CardHeader>
 			<CardContent>
 				<section
