@@ -123,25 +123,30 @@ describe("useSignOut", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should close the warning about other devices when the retry works", async () => {
-		let calls = 0;
-		const hook = await renderPageAndHeader({
-			signOutEverywhere: async () => {
-				calls += 1;
-				return calls === 1
-					? alwaysFailingAuth().signOutEverywhere()
-					: { error: null };
-			},
-		});
-
-		const expectedResult = [
+	it.each([
+		["signOut", "You are signed out."],
+		[
+			"signOutEverywhere",
 			"You are signed out. Your other devices follow soon.",
-		];
+		],
+	] as const)(
+		"should close the failure message when the retry of %s works",
+		async (action, success) => {
+			let calls = 0;
+			const hook = await renderPageAndHeader({
+				[action]: async () => {
+					calls += 1;
+					return calls === 1 ? alwaysFailingAuth()[action]() : { error: null };
+				},
+			});
 
-		await act(() => hook.current.page.signOutEverywhere());
-		await act(() => hook.current.page.signOutEverywhere());
-		const result = shownToasts();
+			const expectedResult = [success];
 
-		expect(result).toEqual(expectedResult);
-	});
+			await act(() => hook.current.page[action]());
+			await act(() => hook.current.page[action]());
+			const result = shownToasts();
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
 });
