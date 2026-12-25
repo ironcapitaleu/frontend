@@ -142,8 +142,12 @@ version 1. It lists the rows of the statements for each industry template. The
 Financials tab needs it. The fixtures in `scripts/gold-files/fixtures/` are a copy of
 `gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/sitemap.mjs` writes
 `dist/sitemap-companies.xml`. The file lists each active company with a ticker, at the
-address with its first valid ticker. The step fails the build if the file holds no address,
-or more than 50,000, or if `screener.json` has no column `active` after schema version 2. Then `scripts/gold-files/count.mjs`
+address with its first valid ticker. The step fails the build in these cases:
+
+- The file holds no address, or more than 50,000.
+- `screener.json` has a schema version later than 2 and no column `active`.
+
+Then `scripts/gold-files/count.mjs`
 counts the files of `dist/` and fails the build above 20,000 files, the limit of
 Cloudflare Pages. To build with the latest release of development, run
 `CF_PAGES_BRANCH=dev npm run build`.
