@@ -106,6 +106,42 @@ describe("updateProductionData", () => {
 		},
 	);
 
+	it("should name the failed read when arkadic.com answers no check with a date", async () => {
+		const { fetch: fetchSites } = fakeSites({ production: [OLD] });
+		let reads = 0;
+		const fetch = async (url, init) => {
+			if (url === PRODUCTION_FILE) {
+				reads += 1;
+				if (reads > 1) return new Response("", { status: 503 });
+			}
+			return fetchSites(url, init);
+		};
+
+		const expectedResult = `[MissingDataDate] Found no data date in '${PRODUCTION_FILE}', Reason: 'HTTP 503'`;
+
+		const result = await updateProductionData(HOOK, fetch, doNotWait).catch(
+			(error) => error.message,
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give each request a time limit when a build starts", async () => {
+		const { fetch: fetchSites } = fakeSites({ production: [OLD, NEW] });
+		const limited = [];
+		const fetch = async (url, init) => {
+			limited.push(init?.signal instanceof AbortSignal);
+			return fetchSites(url, init);
+		};
+
+		const expectedResult = [true, true, true, true];
+
+		await updateProductionData(HOOK, fetch, doNotWait);
+		const result = limited;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should read the date when the download splits it into two parts", async () => {
 		const parts = [
 			'{"schema_version":4,"as_of":"2026-',

@@ -15,7 +15,7 @@ export const DEVELOPMENT_FILE = "https://arkadic.dev/data/screener.json";
 export const CHECK_LIMIT = 20;
 
 const CHECK_INTERVAL_MS = 60_000;
-const REQUEST_TIMEOUT_MS = 30_000;
+const REQUEST_TIMEOUT_MS = 10_000;
 const DEPLOY_HOOK =
 	/^https:\/\/api\.cloudflare\.com\/client\/v4\/pages\/webhooks\/deploy_hooks\/[A-Za-z0-9-]+$/;
 
@@ -81,16 +81,19 @@ async function startBuild(hookUrl, fetch) {
  */
 async function waitForDate(served, expected, fetch, wait) {
 	let date = served;
+	let failedRead = null;
 	for (let check = 0; check < CHECK_LIMIT && date < expected; check += 1) {
 		await wait(CHECK_INTERVAL_MS);
 		try {
 			date = await dataDate(fetch, PRODUCTION_FILE);
-		} catch {
+			failedRead = null;
+		} catch (error) {
 			// A failed read says nothing about the build. The next check reads again.
+			failedRead = error;
 		}
 	}
 	if (date < expected) {
-		throw new MissingUpdate(date, expected);
+		throw failedRead ?? new MissingUpdate(date, expected);
 	}
 	return date;
 }

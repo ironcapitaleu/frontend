@@ -35,7 +35,7 @@ export class FailedDeployHookCall extends ProductionDataFailure {
 export class MissingDataDate extends ProductionDataFailure {
 	/**
 	 * @param {string} url The address of the data file.
-	 * @param {string} reason The HTTP status, or what the file lacks.
+	 * @param {string} reason The HTTP status, the kind of failure, or what the file lacks.
 	 */
 	constructor(url, reason) {
 		super("MissingDataDate", `Found no data date in '${url}'`, reason);
