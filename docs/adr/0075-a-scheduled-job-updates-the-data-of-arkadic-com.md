@@ -29,6 +29,27 @@ deploy hook is an address of Cloudflare Pages. A `POST` to it builds one branch.
 2. **The job waits up to 20 minutes for the new data on arkadic.com, and fails if it does not come.**
 3. **The hook is a secret of the GitHub repository**, `PRODUCTION_DEPLOY_HOOK_URL`.
 
+## Amendment 1: Without the Hook, the Job Does Nothing
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-25 |
+| Decided by | `@DeCa09` keeps the data update as it is for now, in the chat: "why can't we keep doing what we have so far for now". The agent, within its task: the job skips its work |
+| Ticket | [STA-1054](https://linear.app/state-machine/issue/STA-1054), accessed 2026-12-25 |
+
+**Reason.** No deploy hook of `main` exists, and the owner does not create one now. Without it, the
+job fails on each day with new data.
+
+**Decision.** If the secret `PRODUCTION_DEPLOY_HOOK_URL` is not set, a run writes one log
+line and ends without an error.
+
+**Consequences.**
+
+- Until a person sets the secret, arkadic.com gets new data only when a build of `main` runs, such as
+  at a release.
+- The secret alone turns the daily update on. No code changes.
+- If a person deletes the secret by mistake, no run fails. Only the log line shows it.
+
 ## Options Considered
 
 | Option | New data normally reaches arkadic.dev first | A failed build is visible | Change in `arkad` |

@@ -231,7 +231,8 @@ the latest gold release at that time. The workflow
 `.github/workflows/production-data.yaml` compares the date of the data on both
 sites three times a day. If arkadic.dev is newer, it starts a build of `main`
 and waits for the new data on arkadic.com. It needs the deploy hook of `main` in
-the GitHub secret `PRODUCTION_DEPLOY_HOOK_URL`
+the GitHub secret `PRODUCTION_DEPLOY_HOOK_URL`. Without the secret, the workflow does nothing, and
+arkadic.com gets new data only when a build of `main` runs, such as at a release
 ([ADR 0075](./docs/adr/0075-a-scheduled-job-updates-the-data-of-arkadic-com.md)).
 After a rollback in Cloudflare Pages, turn this workflow off until `main` holds
 the fix. Otherwise the next build puts the bad commit back.
