@@ -175,7 +175,7 @@ Then `scripts/gold-files/listings.mjs` splits `companies.json` into the small fi
 `dist/data/listings/<n>.json`, so the function of the company pages finds a company without the
 whole list. Last, `scripts/gold-files/count.mjs`
 counts the files of `dist/` and fails the build above 20,000 files, the limit of
-Cloudflare Pages. It also fails the build if `dist/404.html` is missing. To build with the latest release of development, run
+Cloudflare Pages. It also fails the build if `dist/app.html` or `dist/404.html` is missing. To build with the latest release of development, run
 `CF_PAGES_BRANCH=dev npm run build`.
 
 The daily run of `arkad` starts a build of `dev` only. A build of `main` takes

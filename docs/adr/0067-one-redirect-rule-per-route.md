@@ -75,8 +75,9 @@ with a build, and a file needs no code for each request.
 - Without JavaScript, every control of a page is off, so the contact form cannot send a message as
   part of the address.
 - The screener and the comparison hold their texts, but no company, because their data loads in the
-  browser.
+  browser. The comparison shows its loader.
 - A component of a public page must render without a browser. If it does not, the build fails.
+- The last step of the build fails if `dist/app.html` is missing, as for `dist/404.html`.
 - `/app` answers 200, as `/404` does. The app shows its "not found" page there, with `noindex`.
 
 ## Options Considered

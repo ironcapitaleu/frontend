@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import {
-	checkNotFoundPage,
+	checkAppPages,
 	checkPagesFileLimit,
 	countFiles,
 } from "./fileCount.mjs";
@@ -59,25 +59,33 @@ describe("checkPagesFileLimit", () => {
 	});
 });
 
-describe("checkNotFoundPage", () => {
-	it("should pass when the build output holds 404.html", async () => {
-		const dir = await mkdtemp(join(tmpdir(), "not-found-test-"));
+describe("checkAppPages", () => {
+	it("should pass when the build output holds both files", async () => {
+		const dir = await mkdtemp(join(tmpdir(), "app-pages-test-"));
+		await writeFile(join(dir, "app.html"), "");
 		await writeFile(join(dir, "404.html"), "");
 
 		const expectedResult = undefined;
 
-		const result = await checkNotFoundPage(dir);
+		const result = await checkAppPages(dir);
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should fail with the path when the build output has no 404.html", async () => {
-		const dir = await mkdtemp(join(tmpdir(), "not-found-test-"));
+	it.each([
+		{ missing: "404.html", present: "app.html" },
+		{ missing: "app.html", present: "404.html" },
+	])(
+		"should fail with the path when the build output has no $missing",
+		async ({ missing, present }) => {
+			const dir = await mkdtemp(join(tmpdir(), "app-pages-test-"));
+			await writeFile(join(dir, present), "");
 
-		const expectedResult = `[MissingNotFoundPage] An unknown address needs a page with the status 404, Reason: '${join(dir, "404.html")} does not exist'`;
+			const expectedResult = `[MissingAppPage] An address without a file of its own needs the HTML of the app, Reason: '${join(dir, missing)} does not exist'`;
 
-		const result = checkNotFoundPage(dir);
+			const result = checkAppPages(dir);
 
-		await expect(result).rejects.toThrow(expectedResult);
-	});
+			await expect(result).rejects.toThrow(expectedResult);
+		},
+	);
 });
