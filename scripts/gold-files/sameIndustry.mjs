@@ -7,6 +7,9 @@ import { listedCompanies } from "./companySitemap.mjs";
 /** The most companies that a company page links to. */
 export const LINK_COUNT = 6;
 
+/** The placeholder that the data holds in place of a SIC code. */
+const NO_INDUSTRY = "0000";
+
 /**
  * A company that can stand in a group: its currency, and its revenue of the last four quarters.
  *
@@ -47,7 +50,7 @@ export async function writeSameIndustry(dataDir, log) {
 				{ cik, error: error instanceof Error ? error.message : `${error}` },
 			);
 		}
-		if (!sic) continue;
+		if (!sic || sic === NO_INDUSTRY) continue;
 		const row = rows.get(cik);
 		grouped.push({
 			cik,

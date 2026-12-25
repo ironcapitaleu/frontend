@@ -109,19 +109,25 @@ describe("writeSameIndustry", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should write no links when the SIC code of two companies is empty", async () => {
-		const dir = await copyFixtures();
-		for (const cik of ["0001652044", "0001326801"]) {
-			const path = join(dir, "companies", `${cik}.json`);
-			const file = JSON.parse(await readFile(path, "utf8"));
-			file.company.sic = "";
-			await writeFile(path, JSON.stringify(file));
-		}
+	it.each([
+		["empty", ""],
+		["the placeholder 0000", "0000"],
+	])(
+		"should write no links when the SIC code of two companies is %s",
+		async (_, sic) => {
+			const dir = await copyFixtures();
+			for (const cik of ["0001652044", "0001326801"]) {
+				const path = join(dir, "companies", `${cik}.json`);
+				const file = JSON.parse(await readFile(path, "utf8"));
+				file.company.sic = sic;
+				await writeFile(path, JSON.stringify(file));
+			}
 
-		const expectedResult = { companies: 0 };
+			const expectedResult = { companies: 0 };
 
-		const result = await writeSameIndustry(dir, () => {});
+			const result = await writeSameIndustry(dir, () => {});
 
-		expect(result).toEqual(expectedResult);
-	});
+			expect(result).toEqual(expectedResult);
+		},
+	);
 });
