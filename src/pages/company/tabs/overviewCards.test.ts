@@ -652,7 +652,7 @@ describe("overviewCards card 1.8", () => {
 		});
 
 		const expectedResult =
-			"Tangible equity is the equity less goodwill and intangible assets. The return has no value for FY2026, because the average tangible equity is not above zero.";
+			"Tangible equity is the equity less goodwill and intangible assets. The return on tangible equity has no value for FY2026, because the average tangible equity is not above zero.";
 
 		const result = cardOf(file, "annual", "1.8").note;
 

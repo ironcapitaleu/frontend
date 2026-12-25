@@ -48,8 +48,8 @@ Read on 2026-12-25 from the fixtures in `src/test/fixtures/company/`.
 - The end labels need 16 px between two lines. If the two returns on equity end closer than that, the card shows
   no end label, also for the return on assets. The legend still names each line.
 - A company with goodwill above its equity in every year has a legend entry without a line. The note says why
-  if the return on equity has a value. If the equity itself is missing or not above zero, neither return has a
-  value, and the note does not name the year.
+  if the return on equity has a value. If the equity is missing, or its average is not above zero, neither
+  return has a value, and the note gives no reason.
 - The rule holds only for the tangible equity. A missing capital expenditure still gives no free cash flow.
 
 ## Open Questions

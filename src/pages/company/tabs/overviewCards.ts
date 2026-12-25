@@ -504,7 +504,7 @@ function tangibleEquityNote(file: CompanyFile): string {
 			: `The company file has ${missing.join(", and ")}. The return counts a missing value as zero.`,
 		withoutReturn.length === 0
 			? null
-			: `The return has no value for ${joinAnd(withoutReturn)}, because the average tangible equity is not above zero.`,
+			: `The return on tangible equity has no value for ${joinAnd(withoutReturn)}, because the average tangible equity is not above zero.`,
 	]
 		.filter((sentence) => sentence !== null)
 		.join(" ");
