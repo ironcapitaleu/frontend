@@ -73,6 +73,39 @@ describe("buildCompanySitemap", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should give each address the filing date of its own company when the files list the companies in a different order", () => {
+		const { companies, screener } = goldFiles([
+			["0000320193", ["AAPL"], true],
+			["0000789019", ["MSFT"], true],
+		]);
+		// The screener of `goldFiles` lists Microsoft first.
+		screener.columns.latest_filed = ["2026-10-28", "2026-11-03"];
+
+		const expectedResult = [
+			"<loc>https://arkadic.com/companies/AAPL</loc><lastmod>2026-11-03</lastmod>",
+			"<loc>https://arkadic.com/companies/MSFT</loc><lastmod>2026-10-28</lastmod>",
+		];
+
+		const { xml } = buildCompanySitemap(companies, screener);
+		const result = [...xml.matchAll(/<url>(.*)<\/url>/g)].map(
+			([, entry]) => entry,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give an address no date when the screener file has no column latest_filed", () => {
+		const { companies, screener } = goldFiles([["0000320193", ["AAPL"], true]]);
+
+		const expectedResult = false;
+
+		const result = buildCompanySitemap(companies, screener).xml.includes(
+			"lastmod",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should throw when a screener file of schema version 4 has no column active", () => {
 		const { companies, screener } = goldFiles([["0000320193", ["AAPL"], true]]);
 		const { cik } = screener.columns;

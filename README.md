@@ -183,7 +183,10 @@ version 1. It lists the rows of the statements for each industry template. The
 Financials tab needs it. The fixtures in `scripts/gold-files/fixtures/` are a copy of
 `gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/sitemap.mjs` writes
 `dist/sitemap-companies.xml`. The file lists each active company with a ticker, at the
-address with its first valid ticker. The step fails the build in these cases:
+address with its first valid ticker. `lastmod` holds the filing date of the newest report of the
+company, never the date of the build. Google uses the value only if it is accurate
+([Build and submit a sitemap](https://developers.google.com/search/docs/crawling-indexing/sitemaps/build-sitemap),
+accessed 2026-12-25). The step fails the build in these cases:
 
 - The file holds no address, or more than 50,000.
 - `screener.json` has a schema version later than 2 and no column `active`.
