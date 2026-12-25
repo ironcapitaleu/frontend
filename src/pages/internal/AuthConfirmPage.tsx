@@ -3,8 +3,8 @@ import { Link, Navigate, useSearchParams } from "react-router";
 
 import { AuthErrorAlert } from "@/components/auth/AuthErrorAlert";
 import { AuthPanel } from "@/components/auth/AuthPanel";
-import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
+import { PendingButton } from "@/components/ui/pending-button";
 import { Text, TextLink } from "@/components/ui/text";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { usePageTravel } from "../../contexts/PageTravelContext";
@@ -56,13 +56,15 @@ export default function AuthConfirmPage() {
 				<TextLink render={<Link to="/login" />}>sign-in page</TextLink>.
 			</Text>
 			<AuthErrorAlert message={error} />
-			<Button
-				className="w-full py-5 btn-tactile"
+			<PendingButton
+				className="w-full py-5"
 				disabled={!tokenHash || pending}
+				// Without a token, Tab skips the button.
+				focusableWhenDisabled={pending}
 				onClick={confirm}
 			>
 				Sign in
-			</Button>
+			</PendingButton>
 		</AuthPanel>
 	);
 }

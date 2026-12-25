@@ -14,7 +14,7 @@ import {
 	FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
-import { PendingButton } from "./PendingButton";
+import { PendingButton } from "@/components/ui/pending-button";
 
 /** Props for {@link FieldForm}. */
 export interface FieldFormProps {

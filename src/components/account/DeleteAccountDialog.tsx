@@ -11,10 +11,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { PendingButton } from "@/components/ui/pending-button";
 import { FailedAccountDeletion } from "@/lib/account/errors";
 import type { AccountGateway } from "@/lib/account/gateway";
 import { DeletionFailure } from "./DeletionFailure";
-import { PendingButton } from "./PendingButton";
 
 /** Props for {@link DeleteAccountDialog}. */
 export interface DeleteAccountDialogProps {

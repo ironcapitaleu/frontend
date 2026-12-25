@@ -2,11 +2,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { expect, fn, userEvent } from "storybook/test";
 
-import { PendingButton } from "./PendingButton";
+import { PendingButton } from "./pending-button";
 
 /** A button that turns off while its request runs, and keeps the focus. */
 const meta: Meta<typeof PendingButton> = {
-	title: "Components/Account/PendingButton",
+	title: "Components/PendingButton",
 	component: PendingButton,
 	tags: ["autodocs"],
 	args: { variant: "outline", children: "Remove" },

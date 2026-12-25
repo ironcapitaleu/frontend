@@ -11,6 +11,7 @@ import {
 	MISSING_INK,
 } from "@/components/screener/format";
 import { companyNote } from "@/components/screener/ScreenerTable.logic";
+import { PendingButton } from "@/components/ui/pending-button";
 import {
 	Table,
 	TableBody,
@@ -28,7 +29,6 @@ import {
 } from "@/lib/savedItems/companyEntries";
 import type { ScreenerRow } from "@/lib/screener/source";
 import { cn } from "@/lib/utils";
-import { PendingButton } from "./PendingButton";
 
 /**
  * A table of saved companies with their figures of the last twelve months, the
