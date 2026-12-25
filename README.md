@@ -181,12 +181,18 @@ each file. Company files and `screener.json` can have schema version 2, 3, or 4.
 `companies.json` must have version 2. `layouts.json` must have
 version 1. It lists the rows of the statements for each industry template. The
 Financials tab needs it. The fixtures in `scripts/gold-files/fixtures/` are a copy of
-`gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/sitemap.mjs` writes
-`dist/sitemap-companies.xml`. The file lists each active company with a ticker, at the
-address with its first valid ticker. The step fails the build in these cases:
+`gold/fixtures/` of `arkad`.
+
+After `vite build`, `scripts/gold-files/sitemap.mjs` writes `dist/sitemap-companies.xml`. The file
+lists each active company with a ticker, at the address with its first valid ticker. `lastmod`
+holds the filing date of the newest report of the company. The site shows a report only after the
+next build, so the date can be earlier than the change of the page. A `screener.json` of schema
+version 2, such as the fixture, has no filing date, so its addresses carry no `lastmod`.
+`sitemap.mjs` fails the build in these cases:
 
 - The file holds no address, or more than 50,000.
-- `screener.json` has a schema version later than 2 and no column `active`.
+- `screener.json` has a schema version later than 2, and no column `active` or no column
+  `latest_filed`.
 
 Then `scripts/gold-files/listings.mjs` splits `companies.json` into the small files
 `dist/data/listings/<n>.json`, so the function of the company pages finds a company without the

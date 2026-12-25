@@ -10,53 +10,66 @@ export const SITEMAP_URL_LIMIT = 50_000;
 
 /**
  * Builds the sitemap of the company pages. It lists each active company with a
- * valid ticker, at the address that `companyPath` of the app returns for it.
+ * valid ticker, at the address that `companyPath` of the app returns for it. Each
+ * address carries the filing date of the newest report as `lastmod`, because a new
+ * report changes the figures and the filings of the page. The site shows a report
+ * only after the next build, so the date can be earlier than the change of the page.
  *
  * @param {{ columns: { cik: string[], tickers: string[][] } }} companies
  *   The content of `companies.json`.
- * @param {{ schema_version: number, columns: { cik: string[], active?: boolean[] } }} screener
- *   The content of `screener.json`, which says whether a company is active. A
- *   file of schema version 2 has no column `active`, and every company counts
- *   as active there, as in the screener.
+ * @param {{ schema_version: number, columns: { cik: string[], active?: boolean[], latest_filed?: string[] } }} screener
+ *   The content of `screener.json`, which says whether a company is active, and
+ *   when it filed its newest report. A file of schema version 2 has neither
+ *   column. Every company counts as active there, as in the screener, and no
+ *   address carries a date.
  * @returns {{ xml: string, count: number }} The file, and its number of addresses.
  * @throws {InvalidCompanySitemap} If the sitemap holds no address, or more than
  *   {@link SITEMAP_URL_LIMIT}, or if a screener file of a later schema version
- *   has no column `active`.
+ *   has no column `active` or no column `latest_filed`.
  */
 export function buildCompanySitemap(companies, screener) {
-	const { cik, active } = screener.columns;
-	const everyCompanyIsActive = screener.schema_version === 2;
-	if (!everyCompanyIsActive && active === undefined) {
+	const { cik: ciks, active, latest_filed: latestFiled } = screener.columns;
+	const isVersion2 = screener.schema_version === 2;
+	if (!isVersion2 && active === undefined) {
 		throw new InvalidCompanySitemap("screener.json has no column active");
 	}
+	if (!isVersion2 && latestFiled === undefined) {
+		throw new InvalidCompanySitemap("screener.json has no column latest_filed");
+	}
 
-	const activeCiks = new Set(
-		cik.filter((_, index) => everyCompanyIsActive || active[index]),
+	const filedByActiveCik = new Map(
+		ciks
+			.map((cik, index) => [cik, latestFiled?.[index] ?? null])
+			.filter((_, index) => isVersion2 || active[index]),
 	);
-	const symbols = companies.columns.tickers
-		.filter((_, index) => activeCiks.has(companies.columns.cik[index]))
-		.map((tickers) => pageTicker({ tickers }))
-		.filter((symbol) => symbol !== null);
-	const count = symbols.length;
+	const pages = companies.columns.tickers
+		.map((tickers, index) => ({
+			cik: companies.columns.cik[index],
+			symbol: pageTicker({ tickers }),
+		}))
+		.filter(({ cik, symbol }) => symbol !== null && filedByActiveCik.has(cik))
+		.map(({ cik, symbol }) => ({ symbol, filed: filedByActiveCik.get(cik) }));
+	const count = pages.length;
 	if (count === 0 || count > SITEMAP_URL_LIMIT) {
 		throw new InvalidCompanySitemap(
 			`${count} addresses, the file needs 1 to ${SITEMAP_URL_LIMIT}`,
 		);
 	}
-	return { xml: sitemapXml(symbols), count };
+	return { xml: sitemapXml(pages), count };
 }
 
 /**
- * A valid ticker holds only letters, digits, `.` and `-`, so the XML needs no
- * escape.
+ * A valid ticker holds only letters, digits, `.` and `-`, and a date only digits
+ * and `-`, so the XML needs no escape.
  *
- * @param {string[]} symbols
+ * @param {{ symbol: string, filed: string | null }[]} pages
  * @returns {string}
  */
-function sitemapXml(symbols) {
-	const urls = symbols.map(
-		(symbol) => `  <url><loc>${ORIGIN}/companies/${symbol}</loc></url>\n`,
-	);
+function sitemapXml(pages) {
+	const urls = pages.map(({ symbol, filed }) => {
+		const lastChange = filed === null ? "" : `<lastmod>${filed}</lastmod>`;
+		return `  <url><loc>${ORIGIN}/companies/${symbol}</loc>${lastChange}</url>\n`;
+	});
 	return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${urls.join("")}</urlset>
