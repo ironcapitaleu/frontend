@@ -22,19 +22,25 @@ const DEPLOY_HOOK =
 /**
  * Starts a build of arkadic.com if arkadic.dev serves newer data, and waits
  * until arkadic.com serves it. The build takes the commit of `main` that is
- * already released.
+ * already released. Without a deploy hook, the update is off, and nothing is
+ * requested.
  *
  * @param {string} hookUrl The deploy hook of the branch `main`. It is a secret.
+ *   An empty string if nobody has set it.
  * @param {typeof globalThis.fetch} fetch The function that sends each request.
  * @param {(ms: number) => Promise<unknown>} wait Resolves after the given time.
- * @returns {Promise<{ started: boolean, date: string }>} Whether a build
- *   started, and the date of the data that arkadic.com serves now.
+ * @returns {Promise<{ started: boolean, date: string | null }>} Whether a build
+ *   started, and the date of the data that arkadic.com serves now. The date is
+ *   null if the update is off.
  * @throws {MissingDataDate} If a site does not serve the date of its data.
  * @throws {InvalidDeployHook} If `hookUrl` is no deploy hook of Cloudflare Pages.
  * @throws {FailedDeployHookCall} If the hook confirms no build.
  * @throws {MissingUpdate} If arkadic.com serves the old data after the last check.
  */
 export async function updateProductionData(hookUrl, fetch, wait) {
+	if (hookUrl === "") {
+		return { started: false, date: null };
+	}
 	const [served, expected] = await Promise.all([
 		dataDate(fetch, PRODUCTION_FILE),
 		dataDate(fetch, DEVELOPMENT_FILE),

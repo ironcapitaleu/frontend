@@ -31,13 +31,13 @@ import {
 	axisEndText,
 	type BarBox,
 	type PickedBar,
+	drawnSeries,
 	flooredValues,
 	MIN_MARK_SHARE,
 	markSpan,
 	pickBar,
 	hasDerived,
 	NO_VALUES,
-	oldestFirst,
 	type StackPart,
 	PERIOD_GAP,
 	PERIOD_INTERVAL,
@@ -119,7 +119,7 @@ export interface PeriodBarChartProps
 	/**
 	 * Called with the bar that the reader clicks or taps, such as a part that
 	 * opens its own parts. Indexes count the periods oldest first and the
-	 * series in the order of the legend. A bar that draws nothing calls nothing.
+	 * series in the order of `series`. A bar that draws nothing calls nothing.
 	 * The keyboard does not call it. A card that passes it also holds a
 	 * control that does the same by keyboard.
 	 */
@@ -167,8 +167,11 @@ export interface SignColors {
  * every series of a period, and `Escape` hides the tooltip. A change of
  * periods, series or layout also hides the tooltip that the pointer shows.
  * A chart with no value draws no plot and says so.
+ * A series with no value in the periods has no slot, and the legend and the
+ * tooltip leave it out. The other series keep their colors.
  * A chart of two or more series draws a `SeriesLegend` whose entries focus a
- * series, and the bars of the other series fade (DESIGN.md §3 "Focus").
+ * series, and the bars of the other series fade (DESIGN.md §3 "Focus"). If only
+ * one of them has a value, the legend names it and focuses nothing.
  * `ChartCard` holds it and its focus, and its "Data" table lists the same
  * values. With `onPin`, a click, a tap, Space, or Enter pins the period of
  * a bar, and `pinned` draws a band behind each pinned period. With `lit`,
@@ -203,8 +206,8 @@ export function PeriodBarChart({
 }: PeriodBarChartProps) {
 	// A pattern id goes into `url(#…)`, so it keeps only the characters that need no escape.
 	const patternId = React.useId().replace(/[^\w-]/g, "");
-	const { periods, series } = React.useMemo(
-		() => oldestFirst({ periods: givenPeriods, series: givenSeries }),
+	const { periods, series, places } = React.useMemo(
+		() => drawnSeries({ periods: givenPeriods, series: givenSeries }),
 		[givenPeriods, givenSeries],
 	);
 	const values = React.useMemo(
@@ -253,7 +256,7 @@ export function PeriodBarChart({
 	);
 	const latest = periods.length - 1;
 	const colorOf = (seriesIndex: number) =>
-		colors?.[seriesIndex] ?? seriesColor(seriesIndex);
+		colors?.[places[seriesIndex]] ?? seriesColor(places[seriesIndex]);
 	const fillOf = (seriesIndex: number, periodIndex: number) => {
 		if (emphasizeLatest && periodIndex === latest) return "var(--primary)";
 		if (signColors === undefined) return colorOf(seriesIndex);
@@ -392,7 +395,7 @@ export function PeriodBarChart({
 				mark="bar"
 				focus={series.length > 1 ? focus : undefined}
 				entries={
-					series.length > 1
+					givenSeries.length > 1
 						? series.map(({ key, name }, index) => ({
 								key,
 								name,
@@ -447,7 +450,10 @@ export function PeriodBarChart({
 				onClick={(event) => {
 					const clicked = onBarClick ? locate(event) : null;
 					if (clicked?.box)
-						onBarClick?.({ period: clicked.period, series: clicked.series });
+						onBarClick?.({
+							period: clicked.period,
+							series: places[clicked.series],
+						});
 					const end = periods[lastPicked.current ?? -1]?.end;
 					if (!onPin || end === undefined) return;
 					onPin(
