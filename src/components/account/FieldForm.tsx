@@ -2,6 +2,7 @@ import { type ComponentProps, type FormEvent, useId } from "react";
 
 import {
 	AlertDialogCancel,
+	AlertDialogDescription,
 	AlertDialogFooter,
 	AlertDialogHeader,
 	AlertDialogTitle,
@@ -18,6 +19,8 @@ import { Input } from "@/components/ui/input";
 /** Props for {@link FieldForm}. */
 export interface FieldFormProps {
 	title: string;
+	/** One or two sentences below the title. */
+	description?: string;
 	label: string;
 	/** One line below the field. */
 	hint?: string;
@@ -41,14 +44,15 @@ export interface FieldFormProps {
 }
 
 /**
- * The content of a dialog that asks for one text: the title, the field with its
- * error, "Cancel", and the submit button.
+ * The content of a dialog that asks for one text: the title, an optional
+ * description, the field with its error, "Cancel", and the submit button.
  *
  * Render it inside the content of an `AlertDialog`. For a name, use `NameForm`,
  * which also checks the text.
  */
 export function FieldForm({
 	title,
+	description,
 	label,
 	hint,
 	input,
@@ -60,6 +64,15 @@ export function FieldForm({
 	onSubmit,
 }: FieldFormProps) {
 	const id = useId();
+	// The description can appear in a dialog that is already open. A screen reader does
+	// not always read it then, so the field names it too.
+	const describedBy = [
+		description && `${id}-description`,
+		hint && `${id}-hint`,
+		`${id}-error`,
+	]
+		.filter(Boolean)
+		.join(" ");
 
 	const submit = (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -74,6 +87,14 @@ export function FieldForm({
 				<AlertDialogTitle className="font-serif text-xl font-normal">
 					{title}
 				</AlertDialogTitle>
+				{description && (
+					<AlertDialogDescription
+						id={`${id}-description`}
+						className="text-left wrap-anywhere"
+					>
+						{description}
+					</AlertDialogDescription>
+				)}
 			</AlertDialogHeader>
 			<Field>
 				<FieldLabel htmlFor={id}>{label}</FieldLabel>
@@ -82,7 +103,7 @@ export function FieldForm({
 					id={id}
 					name="text"
 					aria-invalid={invalid}
-					aria-describedby={hint ? `${id}-hint ${id}-error` : `${id}-error`}
+					aria-describedby={describedBy}
 				/>
 				{hint && <FieldDescription id={`${id}-hint`}>{hint}</FieldDescription>}
 				<FieldError id={`${id}-error`}>{error}</FieldError>
