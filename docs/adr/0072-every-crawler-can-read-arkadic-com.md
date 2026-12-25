@@ -39,20 +39,22 @@ In this document, a **crawler** is a program that reads pages for a search engin
 | Field | Value |
 | ----- | ----- |
 | Date | 2026-12-25 |
-| Decided by | The owner, in the chat: "we don't want someone else using all we worked for". The agent of STA-1074, within its task: the rule for every path |
+| Decided by | The owner, in the chat: "we don't want someone else using all we worked for". The agent of STA-1074, within its task: the rule for every path, and the exception for the font |
 | Ticket | [STA-1074](https://linear.app/state-machine/issue/STA-1074), accessed 2026-12-25 |
 
 **Reason.** Cloudflare Pages adds `Access-Control-Allow-Origin: *` to every file. With it, any
 website can read the data files and the company pages in the browser of its visitors, and show our
 live data. On 2026-12-25, `curl -sD- https://arkadic.com/data/screener.json` returned this header.
 
-**Decision.** `public/_headers` removes the header from every path. The app loads its files from its
-own origin and does not need it.
+**Decision.** `public/_headers` removes the header from every path except the font of the
+system emails. The app loads its files from its own origin and does not need it. An email loads the
+font from another origin, and a browser refuses a font without the header.
 
 **Consequences.**
 
 - `robots.txt` and the HTML for crawlers stay as they are. A crawler does not read this header.
 - A script on a server can still download every file. STA-1073 compares the ways to limit that.
+- Another website can still show a whole page in an `<iframe>`. This header does not control that.
 - A tool on another origin that has to read the files in a browser needs its own rule.
 
 ## Options Considered

@@ -51,6 +51,23 @@ describe("_headers", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+	it("should let every origin read the font of the emails when an email app loads it", () => {
+		const expectedResult = {
+			lines: ["Access-Control-Allow-Origin: *"],
+			afterTheRuleForEveryPath: true,
+		};
+
+		const rules = headerRules();
+		const paths = Object.keys(rules);
+		const font = "/email/playfair-display.woff2";
+		const result = {
+			lines: rules[font],
+			afterTheRuleForEveryPath: paths.indexOf(font) > paths.indexOf("/*"),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
 });
 
 describe("robots.txt", () => {

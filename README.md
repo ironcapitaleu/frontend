@@ -142,8 +142,9 @@ This application is configured for Cloudflare Pages deployment:
   `pages.dev` host. The header asks search engines to list only `arkadic.com`
   ([Headers](https://developers.cloudflare.com/pages/configuration/headers/),
   accessed 2026-12-25).
-  The file also removes `Access-Control-Allow-Origin` from every answer, so a browser does not let
-  other websites read the pages and the data files. A script on a server can still download them.
+  The file also removes `Access-Control-Allow-Origin` from every answer except the font of the
+  emails, so a browser does not let other websites read the pages and the data files. A script on a
+  server can still download them.
 
 ### Search Engines and AI Tools
 
