@@ -17,5 +17,8 @@ export function alwaysAuthenticatedAuth(): AuthGateway {
 		signOutEverywhere: async () => ({ error: null }),
 		sendEmailChangeCode: async () => ({ error: null }),
 		confirmEmailChange: async () => ({ error: null }),
+		getProviderConnections: async () => [],
+		connectProvider: async () => ({ error: null }),
+		disconnectProvider: async () => ({ error: null }),
 	};
 }
