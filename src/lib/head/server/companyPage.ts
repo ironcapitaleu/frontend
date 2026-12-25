@@ -25,7 +25,7 @@ export interface CompanyPageHost {
  * found" page.
  *
  * The head is the one that the app writes after it loads. If a step fails, the visitor gets the
- * page without all three parts, and the failure is logged. If only the summary fails, the page
+ * page without any of the three parts, and the failure is logged. If only the summary fails, the page
  * keeps its head and its structured data. The host also answers any address that is not the address
  * of a company page, and one with a slash at the end.
  */
