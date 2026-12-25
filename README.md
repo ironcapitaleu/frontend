@@ -143,7 +143,7 @@ This application is configured for Cloudflare Pages deployment:
   ([Headers](https://developers.cloudflare.com/pages/configuration/headers/),
   accessed 2026-12-25).
   The file also removes `Access-Control-Allow-Origin` from every answer except the font of the
-  emails, so a browser does not let other websites read the pages and the data files. A script on a
+  emails. So a browser does not let other websites read the pages and the data files. A script on a
   server can still download them.
 
 ### Search Engines and AI Tools

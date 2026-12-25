@@ -44,26 +44,15 @@ describe("_headers", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should keep other websites from reading any file when a browser asks for it", () => {
-		const expectedResult = ["! Access-Control-Allow-Origin"];
+	it("should let other websites read only the font of the emails when a browser asks for a file", () => {
+		const expectedResult = [
+			["/*", ["! Access-Control-Allow-Origin"]],
+			["/email/playfair-display.woff2", ["Access-Control-Allow-Origin: *"]],
+		];
 
-		const result = headerRules()["/*"];
-
-		expect(result).toEqual(expectedResult);
-	});
-	it("should let every origin read the font of the emails when an email app loads it", () => {
-		const expectedResult = {
-			lines: ["Access-Control-Allow-Origin: *"],
-			afterTheRuleForEveryPath: true,
-		};
-
-		const rules = headerRules();
-		const paths = Object.keys(rules);
-		const font = "/email/playfair-display.woff2";
-		const result = {
-			lines: rules[font],
-			afterTheRuleForEveryPath: paths.indexOf(font) > paths.indexOf("/*"),
-		};
+		const result = Object.entries(headerRules()).filter(([, lines]) =>
+			lines.some((line) => /access-control-allow-origin/i.test(line)),
+		);
 
 		expect(result).toEqual(expectedResult);
 	});
