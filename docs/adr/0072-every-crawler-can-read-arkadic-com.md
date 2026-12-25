@@ -49,21 +49,23 @@ In this document, a **crawler** is a program that reads pages for a search engin
 
 ## Consequences
 
-- An AI tool can answer a question about a company with our figures, and the person never opens the
+- An AI tool can answer a question about a company with the figures of the site, and the person never opens the
   site.
 - The rule also covers the files under `/data/`. A crawler can download the figures of every company
   as JSON, without a page. The owner knew this before the decision. A block in `robots.txt` does not
   protect the files, because anyone can download them without a login.
 - Each crawler adds requests to the function of the company pages. One crawl of every tab of every
-  company sends 91,872 requests
-  ([ADR 0069](0069-a-function-answers-the-company-pages.md)). Above the
-  daily requests of Cloudflare, the pages lose their text or answer with an error.
+  company sends 91,872 requests ([ADR 0069](0069-a-function-answers-the-company-pages.md)). Above
+  the daily requests of Cloudflare, the pages lose their text or answer with an error.
+- arkadic.dev and `pages.dev` serve the same `robots.txt`. A block in it also hides the header
+  `noindex` on these hosts from that crawler
+  ([ADR 0073](0073-only-arkadic-com-belongs-in-search.md)).
 - A change of `robots.txt` stops later visits only. It does not remove text that a crawler already
   took.
 - On 2026-12-25, `curl https://arkadic.com/robots.txt` returned the text of `public/robots.txt`.
 - On the same day, `curl -A "Mozilla/5.0 (compatible; <name>)" https://arkadic.com/about` answered
   200 for `GPTBot`, `OAI-SearchBot`, `ChatGPT-User`, `ClaudeBot`, `PerplexityBot`, and `Googlebot`.
-  The requests came from our own machine. So they do not prove that the firewall lets the real
+  The requests came from the machine of the agent. So they do not prove that the firewall lets the real
   crawlers in.
 - The API of the company is not part of this decision.
 
@@ -74,9 +76,12 @@ In this document, a **crawler** is a program that reads pages for a search engin
 
 ## Sources
 
-- The answer of the owner on 2026-12-25 in the chat. Question: "Do we allow AI crawlers?" Answer:
+- The files under `/data/`: the agent told the owner in the chat on 2026-12-25 at 01:01 UTC that "your
+  data is already public", and named the company files and `screener.json`.
+- The answer of the owner in the chat on 2026-12-25 at 01:02 UTC. Question: "Do we allow AI crawlers?" Answer:
   "I also will allow 2) ai crawlers and robo.txt and all that".
-- `public/robots.txt` at commit `50a12ab`.
+- `public/robots.txt` at commit `50a12ab`. It reached `main` with release `258d364` on 2026-12-25 at
+  02:34 UTC.
 - The names of the crawlers of OpenAI: `OAI-SearchBot` for search and `GPTBot` for training
   ([Overview of OpenAI Crawlers](https://developers.openai.com/api/docs/bots), accessed 2026-12-25,
   as an excerpt in a web search, because the network of the agent blocks the page).
