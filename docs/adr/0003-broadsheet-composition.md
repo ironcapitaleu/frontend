@@ -152,7 +152,7 @@ Every other selection control keeps the ink of Amendment 2.
 ## Amendment 5: The Alpha Tag Is a Pill
 
 Date: 2026-12-25. Decided by the owner, in the chat
-([ironcapitaleu/frontend#839](https://github.com/ironcapitaleu/frontend/pull/839), accessed
+([ironcapitaleu/frontend#840](https://github.com/ironcapitaleu/frontend/pull/840), accessed
 2026-12-25).
 
 **Context.** The header shows the tag "Alpha" beside the brand mark. The first design gave it a
