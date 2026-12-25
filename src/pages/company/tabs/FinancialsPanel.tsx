@@ -83,20 +83,18 @@ export function FinancialsPanel(props: TabPanelProps) {
 /**
  * The cards of Financials for loaded `layouts`. The statement switch
  * sits above the cards. Card 2.1 shows the statement as a table whose totals
- * roll up their lines, with the Annual / Quarterly switch, the span chips,
- * and the "Download all periods (CSV)" button. Card 2.2 charts the rows
- * ticked in the table, over the periods the table shows. The income
- * statement adds the bridge from revenue to net income and the cost
- * structure. The cash flow adds the cash bridge and free cash flow against
- * another measure. The cards share
- * the pinned periods and one lit period: a period header or a bar pins its
- * period, the pointer lights a period in every card, and Escape clears the
- * pin.
+ * roll up their lines, with the span chips and the "Download all periods
+ * (CSV)" button. Card 2.2 charts the rows ticked in the table, over the periods
+ * the table shows. The income statement adds the bridge from revenue to net
+ * income and the cost structure. The cash flow adds the cash bridge and free
+ * cash flow against another measure. The cards share the pinned periods and one
+ * lit period: a period header or a bar pins its period, and the pointer lights a
+ * period in every card. Escape clears the pin, from any control of the
+ * `<section>` around the cards.
  */
 export function FinancialsCards({
 	file,
 	period,
-	periodSwitch,
 	layouts,
 }: TabPanelProps & { readonly layouts: StatementLayouts }) {
 	const phone = usePhone();
@@ -159,19 +157,24 @@ export function FinancialsCards({
 			statementCsvName(tickers[0] ?? cik, statement, period),
 			statementCsv(csvTable, currency),
 		);
+	const cards = React.useRef<HTMLDivElement>(null);
+	React.useEffect(() => {
+		if (pins.length === 0) return;
+		const clearPins = (event: KeyboardEvent) => {
+			// The section of the tab also holds the period switch, which sits above the cards.
+			const tab = cards.current?.closest("section") ?? cards.current;
+			if (event.key !== "Escape" || !tab?.contains(event.target as Node)) {
+				return;
+			}
+			// The pin uses the key, so it does not also leave a paused feedback mode.
+			event.preventDefault();
+			setPinsByView((views) => ({ ...views, [period]: [] }));
+		};
+		document.addEventListener("keydown", clearPins);
+		return () => document.removeEventListener("keydown", clearPins);
+	}, [pins, period]);
 	return (
-		// Escape bubbles here from any control of the tab. Each control keeps its own keyboard path.
-		// biome-ignore lint/a11y/noStaticElementInteractions: the panel only listens for Escape, which clears the pin.
-		<div
-			className="flex flex-col gap-6"
-			onKeyDown={(event) => {
-				if (event.key === "Escape" && pins.length > 0) {
-					// The pin uses the key, so it does not also leave a paused feedback mode.
-					event.preventDefault();
-					setPins([]);
-				}
-			}}
-		>
+		<div ref={cards} className="flex flex-col gap-6">
 			<StatementSwitch value={statement} onChange={setStatement} />
 			<StatementTreeCard
 				key={statement}
@@ -184,7 +187,6 @@ export function FinancialsCards({
 				shown={shown}
 				span={span}
 				onSpan={(next) => setSpans({ ...spans, [period]: next })}
-				periodSwitch={periodSwitch}
 				shows={shows}
 				onShows={setShows}
 				currency={currency}
