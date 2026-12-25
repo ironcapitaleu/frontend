@@ -129,8 +129,8 @@ function ContactForm({
 	useEffect(() => () => window.clearTimeout(shakeTimer.current), []);
 
 	const triggerShake = () => {
+		if (isShaking) return;
 		setIsShaking(true);
-		window.clearTimeout(shakeTimer.current);
 		// 400ms matches the CSS animation duration
 		shakeTimer.current = window.setTimeout(() => setIsShaking(false), 400);
 	};
