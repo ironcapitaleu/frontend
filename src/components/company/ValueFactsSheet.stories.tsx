@@ -56,7 +56,8 @@ const asFiled = {
 	reason: "The filing reports the total, so the value needs no calculation.",
 };
 const sumOfLines = {
-	formula: "Payments for property, plant, and equipment + software",
+	formula:
+		"Payments for property, plant, and equipment + software + equipment to lease to others + mineral rights + other productive assets",
 	reason:
 		"The filing reports no total, so its lines add up. Purchased intangible assets and crypto assets do not count.",
 };
@@ -88,6 +89,11 @@ const intangiblesOfYear = {
 	value: "$3,101,000",
 	reason: notCapex,
 };
+const intangiblesOfNineMonths = {
+	...intangiblesOfYear,
+	period: NINE_MONTHS,
+	value: "$1,311,000",
+};
 
 const fiscalYear: ValueFacts = {
 	value: "$1,120,314,000",
@@ -118,6 +124,7 @@ const derivedQuarter: ValueFacts = {
 		...factsOfYear,
 		{ ...operating, ...tenQ, value: "$440,788,000" },
 		{ ...property, ...tenQ, value: "$85,559,000" },
+		{ ...intangibles, ...tenQ, value: "$1,311,000" },
 	],
 	parts: [
 		{
@@ -157,7 +164,7 @@ const derivedQuarter: ValueFacts = {
 						],
 					},
 				],
-				leftOut: [intangiblesOfYear],
+				leftOut: [intangiblesOfNineMonths, intangiblesOfYear],
 			},
 		},
 	],
@@ -206,8 +213,9 @@ const phone = { viewport: { value: "phone", isRotated: false } };
 
 /** The view behind one value of a chart, on the free cash flow of Snowflake. */
 const meta: Meta<typeof ValueFactsSheet> = {
-	title: "Components/Company/ValueFactsSheet",
+	title: "Company/ValueFactsSheet",
 	component: ValueFactsSheet,
+	tags: ["autodocs"],
 	args: {
 		open: true,
 		onOpenChange: fn(),
@@ -225,7 +233,11 @@ const meta: Meta<typeof ValueFactsSheet> = {
 		period: "2026-01-31",
 		onPeriod: fn(),
 	},
-	parameters: { viewport: { options: VIEWPORTS } },
+	parameters: {
+		viewport: { options: VIEWPORTS },
+		// Every story mounts open, so each one needs a frame on the docs page.
+		docs: { story: { inline: false, iframeHeight: 720 } },
+	},
 };
 
 export default meta;
@@ -233,16 +245,68 @@ type Story = StoryObj<typeof ValueFactsSheet>;
 
 /** Waits until the option `name` of an open select has the focus. */
 function focusOf(name: string) {
-	return waitFor(() =>
-		expect(screen.getByRole("option", { name })).toHaveFocus(),
-	);
+	return waitFor(() => {
+		if (screen.getByRole("option", { name }) !== document.activeElement) {
+			throw new Error(`The option ${name} has no focus`);
+		}
+	});
 }
 
-/** Play test: each filed fact links to its filing at the SEC. */
+/** Picks the option `next` of the select `label` by keyboard, from the option `current` above it. */
+async function pickByKeyboard(label: string, current: string, next: string) {
+	(await screen.findByRole("combobox", { name: label })).focus();
+	await userEvent.keyboard("{Enter}");
+	await focusOf(current);
+	await userEvent.keyboard("{ArrowDown}");
+	await focusOf(next);
+	await userEvent.keyboard("{Enter}");
+}
+
+/** A fiscal year on a desktop, in the light theme. */
 export const FiscalYear: Story = {
 	globals: { ...desktop, theme: "light" },
+};
+
+/** A fiscal year at 390 px, in the dark theme. */
+export const FiscalYearOnPhoneDark: Story = {
+	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: each line of a derived quarter subtracts the value of the nine months. */
+export const DerivedQuarter: Story = {
+	args: quarter,
+	globals: { ...desktop, theme: "dark" },
 	play: async () => {
-		const expectedResult = [tenK.url, tenK.url, tenK.url, tenK.url];
+		const expectedResult = [
+			`${NINE_MONTHS}minus $440,788,000`,
+			`${NINE_MONTHS}minus $85,559,000`,
+		];
+
+		const calculation = await screen.findByRole("region", {
+			name: "Our calculation",
+		});
+		const result = within(calculation)
+			.getAllByText(NINE_MONTHS)
+			.map((period) => period.parentElement?.textContent?.replace("− ", ""));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: at 390 px in the light theme, each filed fact links to its own filing at the SEC. */
+export const DerivedQuarterOnPhone: Story = {
+	args: quarter,
+	globals: { ...phone, theme: "light" },
+	play: async () => {
+		const expectedResult = [
+			tenK.url,
+			tenK.url,
+			tenK.url,
+			tenK.url,
+			tenQ.url,
+			tenQ.url,
+			tenQ.url,
+		];
 
 		const facts = await screen.findByRole("region", { name: "Filed facts" });
 		const result = within(facts)
@@ -253,40 +317,6 @@ export const FiscalYear: Story = {
 	},
 };
 
-/** A fiscal year at 390 px, in the dark theme. */
-export const FiscalYearOnPhoneDark: Story = {
-	globals: { ...phone, theme: "dark" },
-};
-
-/** Play test: a derived quarter shows the two values that each line comes from. */
-export const DerivedQuarter: Story = {
-	args: quarter,
-	globals: { ...desktop, theme: "dark" },
-	play: async () => {
-		const expectedResult = [
-			`${YEAR}$1,221,942,000`,
-			`${NINE_MONTHS}minus $440,788,000`,
-		];
-
-		const calculation = await screen.findByRole("region", {
-			name: "Our calculation",
-		});
-		const result = [YEAR, NINE_MONTHS].map((period) =>
-			within(calculation)
-				.getAllByText(period)[0]
-				.parentElement?.textContent?.replace("− ", ""),
-		);
-
-		await expect(result).toEqual(expectedResult);
-	},
-};
-
-/** A derived quarter at 390 px, in the light theme. */
-export const DerivedQuarterOnPhone: Story = {
-	args: quarter,
-	globals: { ...phone, theme: "light" },
-};
-
 /** Play test: the keyboard picks another period. */
 export const PeriodByKeyboard: Story = {
 	args: { onPeriod: fn() },
@@ -294,12 +324,7 @@ export const PeriodByKeyboard: Story = {
 	play: async ({ args }) => {
 		const expectedResult = "2025-01-31";
 
-		(await screen.findByRole("combobox", { name: "Period" })).focus();
-		await userEvent.keyboard("{Enter}");
-		await focusOf("FY2026");
-		await userEvent.keyboard("{ArrowDown}");
-		await focusOf("FY2025");
-		await userEvent.keyboard("{Enter}");
+		await pickByKeyboard("Period", "FY2026", "FY2025");
 
 		await waitFor(() =>
 			expect(args.onPeriod).toHaveBeenCalledWith(expectedResult),
@@ -307,16 +332,69 @@ export const PeriodByKeyboard: Story = {
 	},
 };
 
-/** A value whose filed facts are not known. */
+/** Play test: the keyboard picks another figure. */
+export const FigureByKeyboard: Story = {
+	args: { onFigure: fn() },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ args }) => {
+		const expectedResult = "shareholderReturns";
+
+		await pickByKeyboard(
+			"Figure",
+			"Free cash flow",
+			"Repurchases and dividends",
+		);
+
+		await waitFor(() =>
+			expect(args.onFigure).toHaveBeenCalledWith(expectedResult),
+		);
+	},
+};
+
+/** Play test: a value whose filed facts are not known says so. */
 export const UnknownFacts: Story = {
 	args: { facts: unknownFacts, figure: "shareholderReturns" },
 	globals: { ...desktop, theme: "light" },
+	play: async () => {
+		const expectedResult =
+			"Filed factsThe filed facts behind this value are not in our data.";
+
+		const result = (await screen.findByRole("region", { name: "Filed facts" }))
+			.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
-/** A value with one line whose filed facts are not known, at 390 px. */
+/** Play test: at 390 px, a line whose filed facts are not known says so. */
 export const OneKnownLine: Story = {
 	args: { facts: oneKnownLine },
 	globals: { ...phone, theme: "dark" },
+	play: async () => {
+		const expectedResult =
+			"Capital expendituresWe do not know which filed facts give this amount.";
+
+		const result = (
+			await screen.findByRole("heading", { name: "Capital expenditures" })
+		).parentElement?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a filing without a known address shows its name and no link. */
+export const FilingWithoutLink: Story = {
+	args: {
+		facts: { ...fiscalYear, facts: [{ ...operatingOfYear, url: null }] },
+	},
+	globals: { ...desktop, theme: "light" },
+	play: async () => {
+		const expectedResult = "SPAN";
+
+		const result = (await screen.findByText(tenK.filing)).tagName;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** A figure without a value in the chosen period. */

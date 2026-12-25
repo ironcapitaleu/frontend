@@ -111,7 +111,9 @@ export interface ValueFactsSheetProps {
  * how the value comes from these facts, and names each fact that does not
  * count with the reason. A value without known facts says so. The selects
  * change the value in place, so the keyboard reaches each value of the chart.
- * The view is a sheet at the right, and at the bottom on a phone.
+ * The view is a sheet at the right, and at the bottom on a phone. Use it for a
+ * value that we calculate from filed facts, and `SourceCard` for one figure
+ * that stands on one line of one filing.
  */
 export function ValueFactsSheet({
 	open,
@@ -127,7 +129,7 @@ export function ValueFactsSheet({
 	const phone = usePhone();
 	return (
 		<Sheet open={open} onOpenChange={onOpenChange}>
-			<SheetContent side={phone ? "bottom" : "right"}>
+			<SheetContent side={phone ? "bottom" : "right"} className="print:hidden">
 				<SheetBody className="flex flex-col gap-6">
 					<header className="flex flex-col gap-3">
 						<SheetTitle className="pr-12 font-serif text-xl font-normal">
@@ -139,9 +141,11 @@ export function ValueFactsSheet({
 						>
 							{facts?.value ?? "No value"}
 						</p>
-						<SheetDescription className="text-left text-sm">
-							What the company filed, and how we calculate the value from it.
-						</SheetDescription>
+						{facts && (
+							<SheetDescription className="text-left text-sm">
+								What the company filed, and how we calculate the value from it.
+							</SheetDescription>
+						)}
 						<div className="flex flex-wrap gap-2">
 							<ChoiceSelect
 								label="Figure"
@@ -188,7 +192,7 @@ function ChoiceSelect({
 		<Select value={value} onValueChange={(next) => onChange(String(next))}>
 			<SelectTrigger
 				aria-label={label}
-				className="btn-tactile max-md:data-[size=default]:h-11"
+				className="btn-tactile max-md:data-[size=default]:h-11 pointer-coarse:data-[size=default]:h-11"
 			>
 				<SelectValue>{() => labelOf(choices, value)}</SelectValue>
 			</SelectTrigger>
@@ -301,8 +305,8 @@ function Calculation({
 	parts: readonly PartRow[];
 	value: string;
 }) {
-	// "Filed facts" says it once when no line has known facts.
-	const known = parts.some(({ origin }) => origin !== null) ? parts : [];
+	// If no line has known facts, "Filed facts" already says so.
+	const explained = parts.some(({ origin }) => origin !== null) ? parts : [];
 	return (
 		<Part title="Our calculation">
 			<div className="flex flex-col gap-1 text-sm">
@@ -313,7 +317,7 @@ function Calculation({
 					<AmountLine name="Result" value={value} />
 				</div>
 			</div>
-			{known.map((part) => (
+			{explained.map((part) => (
 				<PartOrigin key={part.name} part={part} />
 			))}
 		</Part>
@@ -347,7 +351,7 @@ function PartOrigin({ part: { name, origin } }: { part: PartRow }) {
 								value={step.value}
 							/>
 							<div className="pl-4 text-muted-foreground">
-								{step.facts.length === 1
+								{step.facts.length === 1 && step.facts[0].operator === "+"
 									? step.facts[0].name
 									: step.facts.map((fact) => (
 											<AmountLine key={fact.name} {...fact} />

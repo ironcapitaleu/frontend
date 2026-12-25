@@ -1446,8 +1446,8 @@ On a phone:
 ### The Filed Facts of a Value
 
 `ValueFactsSheet` shows what a value rests on, so that a user can check it at the
-SEC. It is a sheet at the right, and at the bottom on a phone. It
-keeps two parts apart, each under the 2 px rule of §4:
+SEC. No card opens it. It is a sheet at the right, and at the bottom on a phone.
+It keeps two parts apart, each under the 2 px rule of §4:
 
 - **Filed facts** lists each fact as the company filed it: the element in words
   and as filed, the amount, the period, and a link to the filing.
@@ -2283,7 +2283,7 @@ These parts stay off the page until their data exists.
 | The Valuation tab, and the price and 52-week range in the masthead | Prices: the price vendor of [STA-281](https://linear.app/state-machine/issue/STA-281), accessed 2026-12-04 |
 | The Relationships tab | Gold data from 13F filings, Form 4, and 10-K Exhibit 21. Out of scope of the MVP Integration epic |
 | The Management tab | Gold data from the proxy statement (DEF 14A). Out of scope of the MVP Integration epic |
-| The source card, the "Sources" chip, and the sources index | A schema version of the company file that names the filing of each value. It names the filings of two lines, and "The Filed Facts of a Value" shows them |
+| The source card, the "Sources" chip, and the sources index | A schema version of the company file that names the filing of each value |
 | Checks by Area, Key Figures, and Profile | A design of their own on the gold data. The checks and ratios that need a price also wait for prices |
 | The print summary | The parts above that it prints |
 

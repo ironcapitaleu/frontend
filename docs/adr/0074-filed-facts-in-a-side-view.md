@@ -23,9 +23,10 @@ rests on seven facts from two filings.
 
 ## Assumptions
 
-- One list holds the facts of a value. A value of the free cash flow has 24 facts at most, in 3,828
-  of the 15,312 company files of the release of 2026-12-25. If a later chart has values with many
-  more, the list needs groups.
+- One list holds the facts of a value. In the release of 2026-12-25, 12,641 of the 15,312 company
+  files name filed facts. No value of the free cash flow in them has more than 24 facts. The count
+  is a script that read the facts of each fiscal year and quarter from the section `provenance` of
+  each file. If a later chart has values with many more facts, the list needs groups.
 
 ## Decision
 
@@ -68,6 +69,7 @@ Compared on 2026-12-25 on card 1.4 with the cash flow of Snowflake.
 
 ## Sources
 
-- The section `provenance`:
-  [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md) in
-  `ironcapitaleu/arkad`, accessed 2026-12-25.
+- The section `provenance` of the company file:
+  [`case.json`](https://github.com/ironcapitaleu/arkad/blob/e63985fbd53191402aa78781a22c24d903681228/gold/tests/cases/files/provenance/case.json)
+  and its folder `expected`, the contract test of `ironcapitaleu/arkad` at commit `e63985f`,
+  accessed 2026-12-25.
