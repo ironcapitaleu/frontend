@@ -392,7 +392,8 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   labels do not fit, the axis prints every nth label, so the gaps stay even.
   It keeps at least 16 px between two labels and always prints the latest
   period. The tooltip and the "Data" table keep the full label, such as
-  `FY2025` or `Q3 FY2025`. Side by Side (§9) names calendar years on a date
+  `FY2025` or `Q3 FY2025`. Two periods can share a label, such as two share
+  counts of one quarter, and each keeps its own place. Side by Side (§9) names calendar years on a date
   axis, even with one company held.
 - **No draw-in motion.** A chart does not animate on load. A change of period
   or company redraws at once.
