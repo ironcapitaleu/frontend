@@ -1,0 +1,38 @@
+name: Production data
+
+# Brings new data to arkadic.com without a release. If arkadic.dev serves newer
+# data, the job starts a build of the released commit of `main` and waits for it.
+# The daily data is ready in the morning. If a run fails, the next one tries again.
+#
+# After a rollback in Cloudflare Pages, turn this workflow off until `main` holds
+# the fix. Otherwise the next build puts the bad commit back.
+
+on:
+  schedule:
+    - cron: "37 10,13,16 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: production-data
+  cancel-in-progress: false
+
+jobs:
+  update:
+    # The job runs the released script, so it never runs from another branch.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Update the data
+        run: node scripts/production-data/run.mjs
+        env:
+          PRODUCTION_DEPLOY_HOOK_URL: ${{ secrets.PRODUCTION_DEPLOY_HOOK_URL }}
