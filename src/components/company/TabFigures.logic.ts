@@ -1,7 +1,7 @@
 import { amountFormat, MISSING } from "@/components/screener/format";
 import type { CompanyFile, FiscalPeriod } from "@/lib/company/companyFile";
 import type { Nullable, TabKey } from "@/lib/company/types";
-import { debtLine } from "@/pages/company/tabs/debtLine";
+import { TOTAL_DEBT } from "@/pages/company/tabs/debtLine";
 import {
 	type SwitchAxis,
 	segmentAxes,
@@ -10,7 +10,7 @@ import {
 } from "@/pages/company/tabs/segmentCards";
 
 /**
- * The most fiscal years that the HTML of a tab shows. The table is a sample for a search engine,
+ * The maximum number of fiscal years in the HTML of a tab. The table is a sample for a search engine,
  * not the data set, so it leaves the older years to the app.
  */
 export const SAMPLE_YEARS = 5;
@@ -98,9 +98,8 @@ function returnRows({ financials }: CompanyFile): FiledRow[] {
 
 function capitalRows({ financials }: CompanyFile): FiledRow[] {
 	const { line, metrics } = financials.annual;
-	const debt = debtLine(financials.annual);
 	return [
-		row(debt.name, line(debt.line)),
+		row(TOTAL_DEBT.name, line(TOTAL_DEBT.line)),
 		row("Total equity", line("Equity")),
 		row("Cash and investments", metrics.cashAndInvestments),
 	];

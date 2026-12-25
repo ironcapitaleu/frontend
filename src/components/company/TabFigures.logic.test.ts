@@ -26,7 +26,7 @@ describe("tabFiguresOf", () => {
 		["financials", ["Revenue", "$478.8B"]],
 		["segments", ["Americas", "$198.1B"]],
 		["shareholderReturns", ["Dividends paid", "$15.7B"]],
-		["capitalStructure", ["Long-term debt", "$68.2B"]],
+		["capitalStructure", ["Total long-term debt", "$78.1B"]],
 	] as const)(
 		"should start with the main line of the tab when the tab is %s",
 		(tab, expectedResult) => {

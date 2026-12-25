@@ -61,6 +61,21 @@ export const Segments: Story = {
 	globals: { ...desktop, theme: "dark" },
 };
 
+/** The Shareholder returns tab of Alphabet. It paid no dividend in some years, so a cell reads `—`. */
+export const MissingValue: Story = {
+	args: {
+		file: parseCompanyFile(goldCompanyFiles.GOOGL),
+		tab: "shareholderReturns",
+	},
+	globals: { ...desktop, theme: "light" },
+};
+
+/** The Capital structure tab of Apple, in the light theme. */
+export const CapitalStructure: Story = {
+	args: { tab: "capitalStructure" },
+	globals: { ...desktop, theme: "light" },
+};
+
 /** The Financials tab on a phone. The table scrolls, and the page keeps its width. */
 export const FinancialsOnPhone: Story = {
 	args: { tab: "financials" },

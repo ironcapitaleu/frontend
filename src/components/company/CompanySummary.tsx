@@ -1,3 +1,4 @@
+import { MISSING, MISSING_INK } from "@/components/screener/format";
 import type { CompanyFile } from "@/lib/company/companyFile";
 import { formatDate } from "@/lib/company/dates";
 import type { TabKey } from "@/lib/company/types";
@@ -10,6 +11,20 @@ import { type TabFigures, tabFiguresOf } from "./TabFigures.logic";
 const FILING_COUNT = 5;
 
 const SECTION_TITLE = "border-t-2 border-foreground pt-3 text-24";
+
+/**
+ * The look of `Table`, written once per table and not once per cell. The function renders this HTML
+ * for each request, and the classes of `Table` on every cell make it several times larger and slower.
+ */
+const TABLE = [
+	"w-full border-b border-foreground text-sm",
+	"[&_th]:h-10 [&_th]:px-2 [&_th]:text-left [&_th]:whitespace-nowrap",
+	"[&_td]:px-2 [&_td]:text-right [&_td]:font-monospace [&_td]:tabular-nums",
+	"[&_thead]:border-t-2 [&_thead]:border-b [&_thead]:border-foreground",
+	"[&_thead_th]:font-semibold [&_thead_th]:text-muted-foreground",
+	"[&_thead_th+th]:text-right [&_thead_th+th]:font-monospace",
+	"[&_tbody_th]:font-normal [&_tbody_tr:nth-child(even)]:bg-stripe",
+].join(" ");
 
 /**
  * One tab of the company page for a reader without JavaScript, such as a crawler: the masthead, and
@@ -66,18 +81,12 @@ function FiguresTable({
 				By fiscal year, in {currency}
 			</p>
 			<div className="overflow-x-auto">
-				<table className="w-full text-sm">
+				<table className={TABLE}>
 					<thead>
-						<tr className="border-b border-foreground">
-							<th scope="col" className="py-2 pr-4 text-left">
-								Fiscal year
-							</th>
+						<tr>
+							<th scope="col">Fiscal year</th>
 							{years.map(({ endsOn, label }) => (
-								<th
-									key={endsOn}
-									scope="col"
-									className="py-2 pl-4 text-right font-monospace"
-								>
+								<th key={endsOn} scope="col">
 									{label}
 								</th>
 							))}
@@ -85,14 +94,14 @@ function FiguresTable({
 					</thead>
 					<tbody>
 						{rows.map(({ key, name, values }) => (
-							<tr key={key} className="border-b border-border">
-								<th scope="row" className="py-2 pr-4 text-left font-normal">
-									{name}
-								</th>
+							<tr key={key}>
+								<th scope="row">{name}</th>
 								{years.map(({ endsOn }, year) => (
 									<td
 										key={endsOn}
-										className="py-2 pl-4 text-right font-monospace tabular-nums"
+										className={
+											values[year] === MISSING ? MISSING_INK : undefined
+										}
 									>
 										{values[year]}
 									</td>

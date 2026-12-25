@@ -1331,8 +1331,8 @@ years at most, a sample of the data
 ([ADR 0080](docs/adr/0080-the-html-shows-a-sample-of-the-data.md)). Segments shows a table of the
 revenue and one of the operating income for each way to split the company: by segment, region, and
 product. Each other tab shows one table. A tab without figures
-shows the same as Overview. Each section opens with the 2 px rule of §4. A figure without a value is
-left out. The summary serves crawlers and AI agents. A visitor with JavaScript never sees
+shows the same as Overview. Each section opens with the 2 px rule of §4. A key figure or a
+line without any value is left out. A single missing year reads a dimmed `—`. The summary serves crawlers and AI agents. A visitor with JavaScript never sees
 it: the page opens with its loader.
 
 ### Rules for the Company Page

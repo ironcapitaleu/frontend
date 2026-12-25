@@ -15,8 +15,8 @@ sent the same 93 words. So a search engine could not tell the Financials tab fro
 The data is the product of the company. The owner said: "we don't want someone else using all we
 worked for", and "it should be very good for SEO but in no way harm our website and business model".
 
-The choice binds the HTML of every page that shows figures of a company, also a page that a later
-ticket adds. A **sample** is a small part of the figures that a visitor sees in the app.
+The choice binds the HTML of every page that shows figures of a company. This includes pages that
+later tickets add. A **sample** is a small part of the figures that a visitor sees in the app.
 
 ## Assumptions
 
@@ -39,11 +39,11 @@ ticket adds. A **sample** is a small part of the figures that a visitor sees in 
 
 | Option | Each tab has its own text | What a copier gets from the HTML |
 | ------ | ------------------------- | -------------------------------- |
-| **Five years of the main lines, rounded (chosen)** | Yes | Seven lines of the statements, and the revenue and operating income of the parts |
+| **Five years of the main lines, rounded (chosen)** | Yes | Five years at most of 13 lines, and of the revenue and operating income of the parts |
 | Every line and every year | Yes | The data set, already in tables |
 | Key figures of one year, as before | No | Four figures |
 
-- The full tables add little for a search engine and give the most to a copier.
+- The full tables give the most to a copier.
 - The key figures alone leave six pages with the same text.
 
 ## Consequences
@@ -57,6 +57,7 @@ ticket adds. A **sample** is a small part of the figures that a visitor sees in 
 
 ## Open Questions
 
+- Do full tables bring more visits than the sample? The first assumption says no, without a proof.
 - Do the tabs bring visits from searches? Search Console shows it some weeks after the release.
 - How are the files under `/data/` protected? STA-1073 answers it, and the owner decides.
 
