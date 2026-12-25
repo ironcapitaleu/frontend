@@ -70,12 +70,16 @@ describe("updateProductionData", () => {
 	});
 
 	it("should request nothing when no hook is set", async () => {
-		const { fetch, calls } = fakeSites({ production: [OLD] });
+		const requests = [];
+		const fetch = async (url) => {
+			requests.push(url);
+			return dataFile(NEW);
+		};
 
-		const expectedResult = { started: false, date: null, builds: 0, checks: 0 };
+		const expectedResult = { started: false, date: null, requests: [] };
 
 		const update = await updateProductionData("", fetch, doNotWait);
-		const result = { ...update, ...calls };
+		const result = { ...update, requests };
 
 		expect(result).toEqual(expectedResult);
 	});
