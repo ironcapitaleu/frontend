@@ -5,6 +5,7 @@ import { expect, fn, screen, userEvent, waitFor } from "storybook/test";
 import { Toaster } from "@/components/ui/sonner";
 import type { ProviderConnectionGateway } from "@/hooks/useProviderConnections";
 import { FailedAuthRequest } from "@/lib/auth/errors";
+import type { ProviderConnection } from "@/lib/auth/gateway";
 import {
 	failingAfterDisconnect,
 	failingFirstLoadOfConnections,
@@ -28,6 +29,13 @@ function WithNewGateway({
 	const [gateway] = useState(create);
 	return <SignInMethods gateway={gateway} email={email} returnTo={returnTo} />;
 }
+
+/** A second Google account of the same user. */
+const secondGoogleConnection: ProviderConnection = {
+	...fakeGoogleConnection,
+	id: "google-2",
+	email: "second@arkadic.test",
+};
 
 /** A gateway that is offline from the first disconnection until the second reload. */
 function offlineDuringDisconnect(): ProviderConnectionGateway {
@@ -112,11 +120,7 @@ export const SeveralAccounts: Story = {
 	args: {
 		gateway: inMemoryConnections([
 			fakeGoogleConnection,
-			{
-				...fakeGoogleConnection,
-				id: "google-2",
-				email: "second@arkadic.test",
-			},
+			secondGoogleConnection,
 			{
 				id: "github-1",
 				provider: "github",
@@ -247,14 +251,7 @@ export const ReportsAddress: Story = {
 		<WithNewGateway
 			{...args}
 			create={() =>
-				inMemoryConnections([
-					fakeGoogleConnection,
-					{
-						...fakeGoogleConnection,
-						id: "google-2",
-						email: "second@arkadic.test",
-					},
-				])
+				inMemoryConnections([fakeGoogleConnection, secondGoogleConnection])
 			}
 		/>
 	),
