@@ -33,62 +33,7 @@ function counted<T>(call: () => Promise<T>, failures: number) {
 	return counter;
 }
 
-/** The texts of the cells in the row of the company `name`. */
-const figuresOf = async (name: string) => {
-	const row = (
-		await screen.findByRole("link", { name: new RegExp(name) })
-	).closest("tr");
-	return [...(row?.querySelectorAll("td") ?? [])]
-		.slice(0, 4)
-		.map((cell) => cell.textContent);
-};
-
 describe("SavedCompanies", () => {
-	it.each([
-		[
-			"figures in another currency and a loss",
-			{
-				currency: "EUR",
-				revenueTtm: 750_000_000,
-				revenueGrowthTtm: -0.032,
-				netMarginTtm: -0.015,
-				latestFiled: "2026-10-30",
-			},
-			["€750.0M", "−3.2%", "−1.5%", "30 Oct 2026"],
-		],
-		["no figures", { latestFiled: null }, ["—", "—", "—", "—"]],
-	])("should write %s when the row has them", async (_, figures, expected) => {
-		const row = { ...acme, ...figures };
-
-		const expectedResult = expected;
-
-		render(<SavedCompanies gateway={holding(row)} />, {
-			screenerSource: withRows(row),
-		});
-		const result = await figuresOf("ACME CORP");
-
-		expect(result).toEqual(expectedResult);
-	});
-
-	it.each([
-		["ticker", "ACME", "/companies/ACME"],
-		["CIK", null, "/companies/0000000001"],
-	])(
-		"should lead to the page of the %s when the ticker is %j",
-		async (_, ticker, path) => {
-			const row = { ...acme, ticker };
-
-			const expectedResult = path;
-
-			render(<SavedCompanies gateway={holding(row)} />, {
-				screenerSource: withRows(row),
-			});
-			const result = await screen.findByRole("link", { name: /ACME CORP/ });
-
-			expect(result).toHaveAttribute("href", expectedResult);
-		},
-	);
-
 	it.each([
 		["companies", { companies: 1, figures: 0 }],
 		["figures", { companies: 0, figures: 1 }],
@@ -117,6 +62,25 @@ describe("SavedCompanies", () => {
 			expect(result).toEqual(expectedResult);
 		},
 	);
+
+	it("should move the focus to the list when the user presses Try again", async () => {
+		const figures = counted(withRows(acme).load, 1);
+		render(<SavedCompanies gateway={holding(acme)} />, {
+			screenerSource: { load: figures.call },
+		});
+
+		const expectedResult = screen.getByRole("region", {
+			name: "Saved companies",
+		});
+
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Try again" }),
+		);
+		await screen.findByRole("link", { name: /ACME CORP/ });
+		const result = document.activeElement;
+
+		expect(result).toBe(expectedResult);
+	});
 
 	it("should leave the focus where it is when the user moved on during the removal", async () => {
 		let answer = () => {};

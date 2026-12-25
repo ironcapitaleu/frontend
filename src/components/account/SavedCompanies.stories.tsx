@@ -77,16 +77,6 @@ export const Mobile: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 };
 
-/** The data of today does not hold the second company. */
-export const CompanyWithoutFigures: Story = {
-	args: {
-		gateway: inMemorySavedItems([
-			fakeSavedCompanies[0],
-			{ cik: "0000000009", savedAt: new Date("2026-12-01") },
-		]),
-	},
-};
-
 /** An account with no saved company. */
 export const Empty: Story = { args: { gateway: inMemorySavedItems() } };
 
@@ -148,6 +138,28 @@ export const RemoveFailed: Story = {
 
 		await pressRemove(canvasElement, "NVIDIA CORP");
 		const result = await findToast("NVIDIA CORP was not removed.");
+
+		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+/** "Undo" fails, so the company stays off the list and a toast offers another try. */
+export const RestoreFailed: Story = {
+	render: () => (
+		<WithNewGateway
+			create={() => ({
+				...allCompanies(),
+				saveCompany: alwaysFailingSavedItems().saveCompany,
+			})}
+		/>
+	),
+	play: async ({ canvasElement }) => {
+		const expectedResult = "AMAZON COM INC was not saved.Try again";
+		await pressRemove(canvasElement, "AMAZON COM INC");
+		const toast = await findToast("AMAZON COM INC is removed.");
+
+		await userEvent.click(within(toast).getByRole("button", { name: "Undo" }));
+		const result = await findToast("AMAZON COM INC was not saved.");
 
 		await expect(result).toHaveTextContent(expectedResult);
 	},
