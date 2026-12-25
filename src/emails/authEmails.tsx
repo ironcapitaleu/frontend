@@ -4,7 +4,7 @@ import { render } from "@react-email/render";
 import { EmailFrame } from "./EmailFrame";
 
 /** The template variable that Supabase Auth replaces with the 6-digit code. */
-export const SUPABASE_CODE = "{{ .Token }}";
+const SUPABASE_CODE = "{{ .Token }}";
 
 /**
  * The link of each sign-in email: the confirm page of the app, with the token hash.
@@ -16,10 +16,11 @@ export const SUPABASE_SIGN_IN_LINK =
 	"{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=email";
 
 /** The template variable that Supabase Auth replaces with the email of the account. */
-export const SUPABASE_EMAIL = "{{ .Email }}";
+const SUPABASE_EMAIL = "{{ .Email }}";
 
-/** The page where a person reports a change that they did not make. */
-export const CONTACT_LINK = "https://arkadic.com/contact";
+/** The mail to Arkadic with which a person reports a change that they did not make. */
+const REPORT_LINK =
+	"mailto:contact@ironcapital.eu?subject=My%20Arkadic%20email%20was%20changed";
 
 /** The origin that serves the pictures and the font of a sent email. */
 export const PRODUCTION_ASSET_ORIGIN = "https://arkadic.com";
@@ -74,7 +75,7 @@ export type ChangeEmailEmailProps = Omit<SignInEmailProps, "actionUrl">;
 /**
  * The email that Supabase sends to the new address when a user changes the email.
  *
- * It has no button, because the change needs the code.
+ * It has no button, because the user enters the code in the window that is still open.
  */
 export const ChangeEmailEmail = ({
 	code = SUPABASE_CODE,
@@ -83,7 +84,7 @@ export const ChangeEmailEmail = ({
 	<EmailFrame
 		title="Confirm your new email"
 		preview="Your code to change the email of your Arkadic account."
-		body="Enter this code on your profile page to use this address for your Arkadic account."
+		body="Enter this code in the window where you asked for the change. Your Arkadic account then uses this address."
 		code={code}
 		note="The code works for one hour and only once. If you did not ask for this, ignore this email."
 		assetOrigin={assetOrigin}
@@ -106,9 +107,17 @@ export const EmailChangedEmail = ({
 	<EmailFrame
 		title="Your email was changed"
 		preview="Your Arkadic account now uses another email."
-		body={`Your Arkadic account now uses ${newEmail}. We send your sign-in codes there.`}
-		action={{ label: "Report a problem", url: CONTACT_LINK }}
-		note="If you made this change, you need to do nothing. If you did not, report it now."
+		body={
+			<>
+				Your Arkadic account now uses{" "}
+				<span style={{ overflowWrap: "anywhere", wordBreak: "break-word" }}>
+					{newEmail}
+				</span>
+				. We send your sign-in codes there.
+			</>
+		}
+		action={{ label: "Report a problem", url: REPORT_LINK }}
+		note="If you made this change, you do not need to do anything. If you did not, report it now."
 		assetOrigin={assetOrigin}
 	/>
 );

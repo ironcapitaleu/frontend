@@ -50,10 +50,10 @@ export interface EmailFrameProps {
 	/** The inbox preview line. Email apps show it after the subject. */
 	readonly preview: string;
 	/** The main text, above the code and the button. */
-	readonly body: string;
-	/** The 6-digit code, set large in a monospace face above the button. An email without it shows no code. */
+	readonly body: ReactNode;
+	/** The 6-digit code, set large in a monospace face above the button. */
 	readonly code?: string;
-	/** The button. An email without it shows no button. */
+	/** The button, under the code. */
 	readonly action?: EmailAction;
 	/** The small text at the end: how long the code or link works, and what to do if the email is unexpected. */
 	readonly note: string;

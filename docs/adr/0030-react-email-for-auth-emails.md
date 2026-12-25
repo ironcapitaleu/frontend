@@ -68,25 +68,33 @@ Date: 2026-12-25. Decided by the agent of
 
 **Reason.** Amendment 1 says that the export holds two emails, and that each email has a code and
 a button. In the approved design of STA-1032, a user can change the email of the account with a
-code from a mail to the new address. The old address then gets a notice. Supabase sends both mails
-from their own templates.
+code from an email to the new address. The old address then gets a notice. Supabase sends both
+emails from their own templates.
 
 **Decision.**
 
-1. **The export also holds the change of the email and its notice.** The files are
-   `change-email.html` and `email-changed.html`.
-2. **The code and the button of the frame are optional.** The change shows `{{ .Token }}` and no
-   button, because the change needs the code. The notice shows `{{ .Email }}`, the new address, and
-   a button to the contact page. It has no code.
+1. **The export also holds the change email and the notice.** The files are `change-email.html` and
+   `email-changed.html`.
+2. **The code and the button of the frame are optional.** The change email shows `{{ .Token }}` and
+   no button. The user enters the code in the dialog that is still open, and the page
+   `/auth/confirm` verifies only sign-in links.
+3. **The notice has a button and no code.** It shows `{{ .Email }}`, the new address. Its button
+   opens an email to `contact@ironcapital.eu`. It does not open the contact page, because the form
+   on that page sent nothing on 2026-12-25.
 
 **Consequences.**
 
 - The notice tells the old address which address the account now uses.
 - Supabase sends the notice only if the project turns on "Email address changed".
+- The project must turn off `double_confirm_changes`, as
+  [ADR 0077](0077-the-new-address-alone-confirms-an-email-change.md) decides. If it is on, Supabase
+  also sends the change email to the old address, and the change needs both codes.
 
 **Sources.** ([Supabase: Email Templates](https://supabase.com/docs/guides/auth/auth-email-templates),
 accessed 2026-12-25): the two templates, the example text of the notice, which puts the new address
-in `{{ .Email }}`, and the setting that turns the notice on.
+in `{{ .Email }}`, and the setting that turns the notice on. `stubSendMessage` in
+[`src/pages/public/ContactPage.tsx` at `9e8958d`](https://github.com/ironcapitaleu/frontend/blob/9e8958d8a194e884176aab4af8ad0e47fcc04ca9/src/pages/public/ContactPage.tsx),
+accessed 2026-12-25: the contact form waits and sends nothing.
 
 ## Options Considered
 

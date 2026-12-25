@@ -31,8 +31,8 @@ const STORYBOOK_EXAMPLE_CODE = "482913";
 /**
  * Each story renders an email to HTML and shows it in a frame, as an email app
  * shows it. The pictures come from `public/email/`. The code, the
- * link, and the address are examples, where the exported file holds the Supabase
- * template variables.
+ * sign-in link, and the address are examples, where the exported file holds the
+ * Supabase template variables.
  */
 const meta: Meta<typeof EmailPreview> = {
 	title: "Emails/Auth",
@@ -110,4 +110,33 @@ export const EmailChanged: Story = {
 			<EmailChangedEmail newEmail="ada.new@example.com" assetOrigin="" />,
 		),
 	],
+};
+
+/** The notice with a long address, which wraps on a phone. */
+export const EmailChangedLongAddress: Story = {
+	globals: { viewport: { value: "mobile1" } },
+	loaders: [
+		loadEmail(
+			"Email changed notice with a long address",
+			<EmailChangedEmail
+				newEmail="firstname.lastname@subsidiary.of.a.long.company.example.com"
+				assetOrigin=""
+			/>,
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const frame = within(canvasElement).getByTitle<HTMLIFrameElement>(
+			"Email changed notice with a long address",
+		);
+
+		await waitFor(() => {
+			const page = frame.contentDocument?.documentElement;
+			const result =
+				page?.querySelector("h1") != null &&
+				page.scrollWidth <= page.clientWidth;
+			expect(result).toBe(expectedResult);
+		});
+	},
 };

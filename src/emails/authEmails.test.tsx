@@ -2,11 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
 	AUTH_EMAILS,
-	CONTACT_LINK,
 	PRODUCTION_ASSET_ORIGIN,
 	renderAuthEmails,
-	SUPABASE_CODE,
-	SUPABASE_EMAIL,
 } from "./authEmails";
 
 /** The sign-in link as it stands in the HTML, where `&` is `&amp;`. */
@@ -48,7 +45,7 @@ describe("renderAuthEmails", () => {
 			"change-email.html",
 		];
 
-		const result = await filesWith(`>${SUPABASE_CODE}<`);
+		const result = await filesWith(">{{ .Token }}<");
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -65,10 +62,12 @@ describe("renderAuthEmails", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should link to the contact page when the email is the notice of a change", async () => {
+	it("should open a mail to Arkadic when the email is the notice of a change", async () => {
 		const expectedResult = ["email-changed.html"];
 
-		const result = await filesWith(`href="${CONTACT_LINK}"`);
+		const result = await filesWith(
+			'href="mailto:contact@ironcapital.eu?subject=My%20Arkadic%20email%20was%20changed"',
+		);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -76,7 +75,7 @@ describe("renderAuthEmails", () => {
 	it("should name the new address when the email is the notice of a change", async () => {
 		const expectedResult = ["email-changed.html"];
 
-		const result = await filesWith(SUPABASE_EMAIL);
+		const result = await filesWith(">{{ .Email }}<");
 
 		expect(result).toEqual(expectedResult);
 	});
