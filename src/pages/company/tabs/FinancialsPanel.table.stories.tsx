@@ -475,7 +475,7 @@ export const ToolbarRowsOnPhone: Story = {
 	args: { period: "quarterly" },
 	globals: { ...WIDTHS.phone, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const boxes = ["Period", "Periods shown", "Columns shown"].map((name) =>
+		const boxes = ["Periods shown", "Columns shown"].map((name) =>
 			incomeSwitchBox(canvasElement, name),
 		);
 
@@ -570,16 +570,14 @@ export const ToolbarActionsUnderTableOnPhone: Story = {
 };
 
 /**
- * Play test: Apple's income statement at 1280 px. The period switch, the span
- * chips, "Expand all", and "Download all periods (CSV)" share one line above
- * the table.
+ * Play test: Apple's income statement at 1280 px. The span chips, "Expand all",
+ * and "Download all periods (CSV)" share one line above the table.
  */
 export const ToolbarOneLineOnDesktop: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = incomeTable(canvasElement);
 		const centers = [
-			incomeSwitchBox(canvasElement, "Period"),
 			incomeSwitchBox(canvasElement, "Periods shown"),
 			card.getByRole("button", { name: "Expand all" }).getBoundingClientRect(),
 			card
