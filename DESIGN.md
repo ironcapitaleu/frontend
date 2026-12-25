@@ -202,6 +202,9 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   measure cap on running prose.
 - **Numbers and tickers** in the screener/tables should use `font-monospace`
   for column alignment.
+- **The large company count above the screener table** is in `font-sans-serif`
+  with `tabular-nums`. It stands alone, so it needs no column alignment. In
+  the mono face, its comma is as wide as a digit and splits the number.
 
 ### Type scales
 
