@@ -15,9 +15,10 @@ export const LINK_COUNT = 6;
 
 /**
  * Writes `same_industry` into the file of each listed company: the ticker and the name of a few
- * companies with the same SIC code. So the page needs no list of all companies. A company without a
- * SIC code, or with no other company of its SIC code and currency, gets no `same_industry`. A
- * company whose file fails stays out, and the log names it, because a missing link must not stop the build.
+ * companies with the same SIC code and currency. So the page needs no list of all companies. A
+ * company without a SIC code, or with no other company of its SIC code and currency, gets no
+ * `same_industry`. A company whose file fails stays out, and the log names it, because a missing link
+ * must not stop the build.
  *
  * @param {string} dataDir The folder of the gold files, such as `public/data`.
  * @param {(level: string, event: string, message: string, context: object) => void} log Writes one log event.

@@ -24,7 +24,7 @@ export interface CompanyFile {
 	readonly segments: SegmentsHistory;
 	readonly filings: readonly FiledReport[];
 	readonly facts: CompanyFacts;
-	/** A few companies with the same SIC code, the highest revenue first. Empty when the file holds none. */
+	/** A few companies with the same SIC code and currency, the highest revenue first. Empty when the file holds none. */
 	readonly sameIndustry: readonly IndustryCompany[];
 }
 
