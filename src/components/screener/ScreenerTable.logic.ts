@@ -146,6 +146,13 @@ export const DEFAULT_COLUMNS: readonly NumberColumn[] = [
 	COLUMNS.sharesChange1y,
 ];
 
+/** The columns of `fields`, each one once, in the order of {@link ALL_COLUMNS}. */
+export function columnsOf(
+	fields: readonly NumericRowField[],
+): readonly NumberColumn[] {
+	return ALL_COLUMNS.filter((column) => fields.includes(column.field));
+}
+
 /**
  * The columns after the reader turns the column of `field` on or off. A column
  * that joins takes its place in the order of {@link ALL_COLUMNS}.
@@ -160,8 +167,8 @@ export function toggleColumn(
 }
 
 /**
- * The columns after the phone list sorts by `field`. A hidden column joins, so
- * the table shows the column that sorts it once the screen is wide again.
+ * The columns after the phone list or a saved screen sorts by `field`. A hidden
+ * column joins, so the table shows the column that sorts it once the screen is wide again.
  */
 export function showSortedColumn(
 	columns: readonly NumberColumn[],

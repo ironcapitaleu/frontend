@@ -1,5 +1,5 @@
 import userEvent from "@testing-library/user-event";
-import { Route, Routes } from "react-router";
+import { Link, Route, Routes } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import type { CompanySource } from "../../lib/company/source";
@@ -16,6 +16,7 @@ import {
 	SPARSE_SCREENER_ROW,
 } from "../../test/fixtures/screener/screener-rows";
 import screenerFile from "../../test/fixtures/screener/screener.json";
+import { fakeScreenSettings } from "../../test/fixtures/savedItems/settings";
 import { startOnAScreen } from "../../test/phoneScreen";
 import { render, screen, within } from "../../test/render";
 import StockScreener from "./StockScreener";
@@ -965,5 +966,107 @@ describe("StockScreener", () => {
 		const result = document.activeElement?.firstElementChild?.textContent;
 
 		expect(result).toBe(expectedResult);
+	});
+
+	describe("with a saved screen in the router state", () => {
+		/** Follows a link to the saved screen that `settings` describes. */
+		const openScreen = async (
+			settings: unknown,
+			screenerSource?: ScreenerSource,
+		) => {
+			render(<StockScreener />, {
+				screenerSource,
+				initialEntries: [
+					{ pathname: "/screener", state: { screen: settings } },
+				],
+			});
+			return resultCount();
+		};
+
+		it("should count the companies of the screen when it holds filters", async () => {
+			const expectedResult = "5 of 6 companies";
+
+			const result = await openScreen(fakeScreenSettings);
+
+			expect(result).toBe(expectedResult);
+		});
+
+		it("should sort by the figure of the screen when it holds a sort", async () => {
+			await openScreen(fakeScreenSettings);
+
+			const expectedResult = "descending";
+
+			const result = screen
+				.getByRole("columnheader", { name: /Net margin/ })
+				.getAttribute("aria-sort");
+
+			expect(result).toBe(expectedResult);
+		});
+
+		it.each([
+			["the columns of the screen", ["revenueTtm", "netMarginTtm"]],
+			["the figure that sorts too", ["revenueTtm"]],
+		])("should show %s when it holds %j", async (_, columns) => {
+			await openScreen({ ...fakeScreenSettings, columns });
+
+			const expectedResult = 3;
+
+			const result = screen.getAllByRole("columnheader").length;
+
+			expect(result).toBe(expectedResult);
+		});
+
+		it("should count the companies that stopped filing when the screen includes them", async () => {
+			const expectedResult = "3 of 3 companies";
+
+			const result = await openScreen(
+				{
+					...fakeScreenSettings,
+					filters: { search: "", ranges: {} },
+					includeStoppedFilers: true,
+				},
+				stoppedFilerSource,
+			);
+
+			expect(result).toBe(expectedResult);
+		});
+
+		it("should count every company when the settings are unreadable", async () => {
+			const expectedResult = "6 of 6 companies";
+
+			const result = await openScreen({ filters: "unknown" });
+
+			expect(result).toBe(expectedResult);
+		});
+
+		it("should show the second screen when a link opens it from the first", async () => {
+			const second = {
+				...fakeScreenSettings,
+				filters: { search: "alphabet", ranges: {} },
+			};
+			render(
+				<>
+					<StockScreener />
+					<Link to="/screener" state={{ screen: second }}>
+						Second screen
+					</Link>
+				</>,
+				{
+					initialEntries: [
+						{ pathname: "/screener", state: { screen: fakeScreenSettings } },
+					],
+				},
+			);
+			await resultCount();
+
+			const expectedResult = "1 of 6 companies";
+
+			await userEvent.click(
+				screen.getByRole("link", { name: "Second screen" }),
+			);
+			const result = await resultCount();
+
+			expect(result).toBe(expectedResult);
+		});
 	});
 });

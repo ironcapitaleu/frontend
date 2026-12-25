@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
+import { useLocation } from "react-router";
+
 import HomeSearch from "@/components/HomeSearch";
 import { ColumnPicker } from "@/components/screener/ColumnPicker";
 import { CompanyPreview } from "@/components/screener/CompanyPreview";
@@ -10,6 +12,7 @@ import { ScreenerList } from "@/components/screener/ScreenerList";
 import { ScreenerTable } from "@/components/screener/ScreenerTable";
 import {
 	DEFAULT_COLUMNS,
+	columnsOf,
 	showSortedColumn,
 	toggleColumn,
 } from "@/components/screener/ScreenerTable.logic";
@@ -40,6 +43,10 @@ import { Button } from "@/components/ui/button";
 import { useFocusAfterRemove } from "@/components/ui/filter-chip";
 import { useHasCompanyPage } from "@/hooks/useHasCompanyPage";
 import { useScreenerSnapshot } from "@/hooks/useScreenerSnapshot";
+import {
+	parseScreenSettings,
+	type ScreenSettings,
+} from "@/lib/savedItems/screenSettings";
 import type { ScreenerRow } from "@/lib/screener/source";
 
 /** The rows while the data loads. One shared array keeps the memo of the results stable. */
@@ -86,13 +93,43 @@ export interface StockScreenerProps {
  * Below 768 px, the table turns into a list with four figures per company, and
  * the button "Filters" opens a sheet that sets the filters.
  * The layout is recorded in DESIGN.md §7.
+ *
+ * A link opens a saved screen through the router state `screen`, which holds its
+ * settings. The page starts with these filters, sort, and columns, and the reader
+ * can change them. If the settings are unreadable, the page starts as usual.
  */
 export default function StockScreener({
 	pageSize = PAGE_SIZE,
 }: StockScreenerProps) {
+	const { key, state } = useLocation();
+	const opened = parseScreenSettings(state?.screen);
+
+	// A new key starts the screener again, so a second screen replaces the first.
+	return (
+		<Screener
+			key={opened === null ? "plain" : key}
+			pageSize={pageSize}
+			opened={opened}
+		/>
+	);
+}
+
+/** The screener, which starts with the settings of `opened`. */
+function Screener({
+	pageSize,
+	opened,
+}: {
+	pageSize: number;
+	/** The settings of the saved screen, or `null` for the usual start. */
+	opened: ScreenSettings | null;
+}) {
 	const { state, retry } = useScreenerSnapshot();
-	const [filters, setFilters] = useState<FilterState>(EMPTY_FILTERS);
-	const [includeStoppedFilers, setIncludeStoppedFilers] = useState(false);
+	const [filters, setFilters] = useState<FilterState>(
+		opened?.filters ?? EMPTY_FILTERS,
+	);
+	const [includeStoppedFilers, setIncludeStoppedFilers] = useState(
+		opened?.includeStoppedFilers ?? false,
+	);
 	const loadedRows = state.status === "loaded" ? state.snapshot.rows : null;
 	const shownRows = useMemo(
 		() =>
@@ -153,6 +190,7 @@ export default function StockScreener({
 							rows={shownRows}
 							asOf={state.status === "loaded" ? state.snapshot.asOf : null}
 							pageSize={pageSize}
+							opened={opened}
 							filters={filters}
 							onFiltersChange={setFilters}
 							stoppedFilersShown={
@@ -182,6 +220,7 @@ function ScreenerResults({
 	filters,
 	onFiltersChange,
 	pageSize,
+	opened,
 	stoppedFilersShown,
 	onStoppedFilersChange,
 }: {
@@ -189,14 +228,22 @@ function ScreenerResults({
 	/** The date of the data, or `null` while the data loads. */
 	asOf: string | null;
 	pageSize: number;
+	/** The settings of the saved screen, or `null` for the usual start. */
+	opened: ScreenSettings | null;
 	filters: FilterState;
 	onFiltersChange: (update: (previous: FilterState) => FilterState) => void;
 	/** Whether the results hold the companies that stopped filing, or `null` when none did. */
 	stoppedFilersShown: boolean | null;
 	onStoppedFilersChange: (shown: boolean) => void;
 }) {
-	const [sortConfig, setSortConfig] = useState<SortConfig>(DEFAULT_SORT);
-	const [columns, setColumns] = useState(DEFAULT_COLUMNS);
+	const [sortConfig, setSortConfig] = useState<SortConfig>(
+		opened?.sort ?? DEFAULT_SORT,
+	);
+	const [columns, setColumns] = useState(
+		opened === null
+			? DEFAULT_COLUMNS
+			: showSortedColumn(columnsOf(opened.columns), opened.sort.field),
+	);
 	const [selectedCik, setSelectedCik] = useState<string | null>(null);
 	const [previewOpen, setPreviewOpen] = useState(false);
 	// A new search never redraws more than one page, because it starts a new step.

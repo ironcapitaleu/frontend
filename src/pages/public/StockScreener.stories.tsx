@@ -26,6 +26,7 @@ import {
 	STOPPED_FILER_SCREENER_ROW,
 	makeScreenerRow,
 } from "@/test/fixtures/screener/screener-rows";
+import { fakeScreenSettings } from "@/test/fixtures/savedItems/settings";
 
 import StockScreener, { type StockScreenerProps } from "./StockScreener";
 
@@ -113,7 +114,8 @@ function rowButtonCount(layout: HTMLElement): number {
  * names the date of the data.
  * Below 768 px, the table becomes a list with four figures per company.
  *
- * Each story sets the screener source in its `parameters`. The decorator
+ * Each story sets the screener source in its `parameters`, and `openedScreen`
+ * opens a saved screen. The decorator
  * mirrors `Layout` (a full-height flex column), a router backs the company
  * links, and the six gold company files decide which preview links to a
  * company page.
@@ -130,7 +132,14 @@ const meta: Meta<typeof StockScreener> = {
 		(Story, { parameters }) => (
 			<ScreenerSourceProvider source={parameters.screenerSource}>
 				<CompanySourceProvider source={companySource} list={companyListSource}>
-					<MemoryRouter>
+					<MemoryRouter
+						initialEntries={[
+							{
+								pathname: "/",
+								state: { screen: parameters.openedScreen },
+							},
+						]}
+					>
 						<div className="min-h-screen flex flex-col">
 							<Story />
 						</div>
@@ -899,6 +908,31 @@ function numberHeads(canvasElement: HTMLElement): (string | null)[] {
 		.slice(1)
 		.map((head) => head.querySelector("button")?.textContent ?? null);
 }
+
+/** The reader opens a saved screen. Its two filters, its sort, and its three columns are in force. */
+export const OpensASavedScreen: Story = {
+	parameters: { openedScreen: fakeScreenSettings },
+	globals: { viewport: { value: "desktop", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			count: "5 of 6 companies",
+			heads: ["Revenue", "Growth", "Net margin"],
+			sort: "descending",
+		};
+
+		const canvas = within(canvasElement);
+		const count = await canvas.findByText(/of \d+ companies/);
+		const result = {
+			count: count.parentElement?.textContent,
+			heads: numberHeads(canvasElement),
+			sort: canvas
+				.getByRole("columnheader", { name: /^Net margin/ })
+				.getAttribute("aria-sort"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
 
 /** At 1280 px, the reader turns "Net income" on. The column joins the table and scrolls into view, and the menu stays open. */
 export const TurnsAColumnOn: Story = {
