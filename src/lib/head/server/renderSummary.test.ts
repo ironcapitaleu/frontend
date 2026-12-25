@@ -8,6 +8,9 @@ import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-fi
 import { parseCompanyFile } from "../../company/parseCompanyFile";
 import { renderSummary } from "./renderSummary";
 
+/** The start of a link to a filing. */
+const SEC_LINK = '<a href="https://www.sec.gov/';
+
 function countOf(part: string, text: string): number {
 	return text.split(part).length - 1;
 }
@@ -28,7 +31,7 @@ describe("renderSummary", () => {
 		const expectedResult = 5;
 
 		const result = countOf(
-			"<li",
+			SEC_LINK,
 			renderSummary(parseCompanyFile(goldCompanyFiles.AAPL), "overview"),
 		);
 
@@ -44,6 +47,41 @@ describe("renderSummary", () => {
 		);
 
 		expect(result).toContain(expectedResult);
+	});
+
+	it("should link to the six tabs when a crawler reads a company page", () => {
+		const expectedResult = [
+			"/companies/AAPL",
+			"/companies/AAPL/financials",
+			"/companies/AAPL/segments",
+			"/companies/AAPL/returns",
+			"/companies/AAPL/capital",
+			"/companies/AAPL/filings",
+		];
+
+		const html = renderSummary(
+			parseCompanyFile(goldCompanyFiles.AAPL),
+			"overview",
+		);
+		const result = [...html.matchAll(/href="(\/companies\/[^"]+)"/g)].map(
+			([, path]) => path,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark only the link of the current tab when a tab is open", () => {
+		const expectedResult = ["/companies/AAPL/financials"];
+
+		const html = renderSummary(
+			parseCompanyFile(goldCompanyFiles.AAPL),
+			"financials",
+		);
+		const result = [
+			...html.matchAll(/href="([^"]+)" aria-current="page"/g),
+		].map(([, path]) => path);
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should fall back to the newest filings when the tab has no figure", () => {
@@ -71,12 +109,12 @@ describe("renderSummary", () => {
 		const file = parseCompanyFile(goldCompanyFiles.AAPL);
 		const filings = [{ ...file.filings[0], accessionNumber: "unknown" }];
 
-		const expectedResult = { filings: 1, links: 0 };
+		const expectedResult = { named: true, links: 0 };
 
 		const html = renderSummary({ ...file, filings }, "overview");
 		const result = {
-			filings: countOf("<li", html),
-			links: countOf("<a ", html),
+			named: html.includes("filed on"),
+			links: countOf(SEC_LINK, html),
 		};
 
 		expect(result).toEqual(expectedResult);
