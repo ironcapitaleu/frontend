@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router";
 import { expect, within } from "storybook/test";
 
 import type { ApiUsage } from "@/lib/usage/gateway";
+import { commaToDigitWidth } from "../../test/commaWidth";
 import { fakeUsage } from "../../test/fixtures/usage/usage";
 import { UsageToday } from "./UsageToday";
 
@@ -57,17 +58,17 @@ export const OneCall: Story = {
 	},
 };
 
-/** Calls with a comma are in Inter, so the comma sits close to its digits. */
-export const ManyCallsInInter: Story = {
+/** The comma of a long count is narrower than a digit, so it does not split the number. */
+export const ManyCallsWithANarrowComma: Story = {
 	args: { usage: { ...withCallsToday(1_234), dailyLimit: 5_000 } },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "Inter Variable";
+		await document.fonts.ready;
 
-		const result = getComputedStyle(
-			within(canvasElement).getByText("1,234"),
-		).fontFamily;
+		const expectedResult = 0.5;
 
-		await expect(result).toContain(expectedResult);
+		const result = commaToDigitWidth(within(canvasElement).getByText("1,234"));
+
+		await expect(result).toBeLessThan(expectedResult);
 	},
 };
 

@@ -14,6 +14,7 @@ import {
 import { CompanySourceProvider } from "@/contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "@/contexts/ScreenerSourceContext";
 import type { ScreenerSource } from "@/lib/screener/source";
+import { commaToDigitWidth } from "@/test/commaWidth";
 import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
@@ -442,17 +443,19 @@ export const MobileFilterSheet: Story = {
 	},
 };
 
-/** A count with a comma is in Inter, so the comma sits close to its digits. */
-export const LongCountInInter: Story = {
+/** The comma of a long count is narrower than a digit, so it does not split the number. */
+export const LongCountWithANarrowComma: Story = {
 	globals: { viewport: { value: "desktop", isRotated: false } },
 	parameters: { screenerSource: fullSizeSource },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "Inter Variable";
-
 		const count = await within(canvasElement).findByText(/^\d,\d{3}$/);
-		const result = getComputedStyle(count).fontFamily;
+		await document.fonts.ready;
 
-		await expect(result).toContain(expectedResult);
+		const expectedResult = 0.5;
+
+		const result = commaToDigitWidth(count);
+
+		await expect(result).toBeLessThan(expectedResult);
 	},
 };
 

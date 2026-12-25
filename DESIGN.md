@@ -2550,8 +2550,8 @@ desktop and fewer on a narrow window.
   and the data colors when the user is doing work.
 - Style with **semantic tokens**, never raw colors — keep dark mode working.
 - **Playfair (`font-classic`)** for statements of principle, brand display, and
-  page titles; serif base headings otherwise; **Inter** for UI; **Roboto Mono**
-  for numbers.
+  page titles; serif base headings otherwise; **Inter** for UI and for a
+  large count that stands alone; **Roboto Mono** for other numbers.
 - Keep running prose in a **justified, `65ch`, 1.6-leading** column.
 - Buttons get **`.btn-tactile`**; animate height with **`grid-template-rows`**.
 - Reach for a **shadcn/ui primitive** first; add a **Storybook story** for new
