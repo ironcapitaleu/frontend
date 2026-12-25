@@ -206,7 +206,8 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   company count above the screener table and the API calls on Account. It needs
   no column alignment, and in the mono face its comma is as wide as a digit and
   splits the number. `tabular-nums` keeps the digits at one width while the
-  count changes.
+  count changes. A count in short form, such as `24.5B`, has no comma and stays
+  in mono.
 
 ### Type scales
 
