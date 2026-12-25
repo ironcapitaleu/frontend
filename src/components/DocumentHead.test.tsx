@@ -2,15 +2,19 @@ import userEvent from "@testing-library/user-event";
 import { Link } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { CompanySource } from "../lib/company/source";
+import { alwaysFailingCompanySource } from "../test/fixtures/company/always-failing";
 import { alwaysLoadedCompanyListSource } from "../test/fixtures/company/always-loaded";
-import { render, screen, waitFor } from "../test/render";
+import { act, render, screen, waitFor } from "../test/render";
 import { DocumentHead } from "./DocumentHead";
 
-const APPLE_TITLE = "APPLE INC. (AAPL) Financials and SEC Filings | Arkadic";
+const APPLE_TITLE =
+	"APPLE INC. (AAPL) Financials: Revenue, Profit, and Free Cash Flow | Arkadic";
 
 function renderAt(
 	path: string,
 	companyListSource = alwaysLoadedCompanyListSource(),
+	companySource?: CompanySource,
 ) {
 	return render(
 		<>
@@ -18,7 +22,7 @@ function renderAt(
 			<Link to="/no-such-page">Broken link</Link>
 			<Link to="/companies/MSFT">Microsoft</Link>
 		</>,
-		{ initialEntries: [path], companyListSource },
+		{ initialEntries: [path], companyListSource, companySource },
 	);
 }
 
@@ -71,7 +75,7 @@ describe("DocumentHead", () => {
 		renderAt("/contact");
 
 		const expectedResult = {
-			description: "Send a message to Arkadic.",
+			description: "Arkadic is based in Zürich, Switzerland.",
 			canonical: "https://arkadic.com/contact",
 			robots: null,
 		};
@@ -98,6 +102,18 @@ describe("DocumentHead", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should load no company file when the tab is unknown", async () => {
+		const load = vi.fn<CompanySource["load"]>();
+		renderAt("/companies/AAPL/nope", undefined, { load });
+
+		const expectedResult = 0;
+
+		await titleIs("Page Not Found | Arkadic");
+		const result = load.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should keep the head of the host when the list of companies has not loaded", () => {
 		serveAppleHead();
 		renderAt("/companies/AAPL", pendingListSource);
@@ -122,6 +138,34 @@ describe("DocumentHead", () => {
 		const expectedResult = "https://arkadic.com/companies/AAPL";
 
 		const result = headParts().canonical;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the tab in general words when the company file fails", async () => {
+		renderAt("/companies/AAPL", undefined, alwaysFailingCompanySource());
+
+		const expectedResult =
+			"APPLE INC. (AAPL) Financials and SEC Filings | Arkadic";
+
+		await titleIs(expectedResult);
+		const result = document.title;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the head of the host when the company file fails", async () => {
+		serveAppleHead();
+		const list = vi.fn(alwaysLoadedCompanyListSource().list);
+		renderAt("/companies/AAPL", { list }, alwaysFailingCompanySource());
+
+		const expectedResult = APPLE_TITLE;
+
+		await waitFor(() => {
+			if (list.mock.calls.length === 0) throw new Error("no load");
+		});
+		await act(async () => {});
+		const result = document.title;
 
 		expect(result).toBe(expectedResult);
 	});

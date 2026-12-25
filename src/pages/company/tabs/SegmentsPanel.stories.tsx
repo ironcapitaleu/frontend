@@ -83,7 +83,6 @@ const meta: Meta<typeof SegmentsPanel> = {
 		tab: COMPANY_TABS[2],
 		file: apple,
 		period: "annual",
-		periodSwitch: null,
 	},
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [

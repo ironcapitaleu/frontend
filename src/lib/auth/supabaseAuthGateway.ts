@@ -4,8 +4,9 @@ import {
 } from "@supabase/supabase-js";
 
 import { supabase } from "../supabase";
+import { FailedAuthRequest } from "./errors";
 import type { AuthGateway, AuthOutcome, AuthUser } from "./gateway";
-import { toAuthFailure, toAuthUser } from "./mappers";
+import { toAuthFailure, toAuthUser, toProviderConnections } from "./mappers";
 
 /**
  * The real {@link AuthGateway} adapter — the only place the Supabase auth client
@@ -75,6 +76,66 @@ export function supabaseAuthGateway(): AuthGateway {
 			const { data, error: sessionError } = await supabase.auth.getSession();
 			const isSignedOutHere = data.session === null && sessionError === null;
 			return toAuthOutcome(isSignedOutHere ? null : error);
+		},
+		signOutEverywhere: async () => {
+			// If the server rejects the session of this device, Supabase reports a
+			// success, although the other devices stay signed in. So check it first.
+			const { error: userError } = await supabase.auth.getUser();
+			if (userError) return toAuthOutcome(userError);
+			const { error } = await supabase.auth.signOut({ scope: "global" });
+			return toAuthOutcome(error);
+		},
+		sendEmailChangeCode: async (newEmail) => {
+			const { error } = await supabase.auth.updateUser({
+				email: newEmail.value,
+			});
+			return toAuthOutcome(error);
+		},
+		confirmEmailChange: async (newEmail, code) => {
+			const { data, error } = await supabase.auth.verifyOtp({
+				email: newEmail.value,
+				token: code,
+				type: "email_change",
+			});
+			if (error) return toAuthOutcome(error);
+			// If the project also asks the old address to confirm, Supabase accepts
+			// the code but returns no user. The account then keeps its old email.
+			if (data.user === null) {
+				return {
+					error: new FailedAuthRequest("Your old address must confirm too."),
+				};
+			}
+			return { error: null };
+		},
+		getProviderConnections: async () => {
+			const { data, error } = await supabase.auth.getUser();
+			if (error) throw toAuthFailure(error);
+			return toProviderConnections(data.user);
+		},
+		connectProvider: async (provider, returnTo) => {
+			const { error } = await supabase.auth.linkIdentity({
+				provider,
+				options: { redirectTo: returnTo },
+			});
+			return toAuthOutcome(error);
+		},
+		disconnectProvider: async (id) => {
+			// Supabase checks only that one identity stays, so check the email here.
+			const { data, error: userError } = await supabase.auth.getUser();
+			if (userError) return toAuthOutcome(userError);
+			const identity = data.user.identities?.find(
+				(candidate) => candidate.identity_id === id,
+			);
+			const isRemovable = toProviderConnections(data.user).some(
+				(connection) => connection.id === id && connection.removable,
+			);
+			if (identity === undefined || !isRemovable) {
+				return {
+					error: new FailedAuthRequest("This account cannot be disconnected."),
+				};
+			}
+			const { error } = await supabase.auth.unlinkIdentity(identity);
+			return toAuthOutcome(error);
 		},
 	};
 }

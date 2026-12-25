@@ -1,3 +1,4 @@
+import type { PeriodView } from "./tabs";
 import type { IsoDate, Nullable } from "./types";
 
 /**
@@ -22,7 +23,18 @@ export interface CompanyFile {
 	readonly shareSplits: readonly ShareSplit[];
 	readonly segments: SegmentsHistory;
 	readonly filings: readonly FiledReport[];
+	readonly facts: CompanyFacts;
 }
+
+/**
+ * Where the filed facts behind the values of `financials` are. A value without an
+ * origin has no known facts.
+ */
+export type CompanyFacts =
+	/** The company file holds the origins. The list is empty when it names no facts. */
+	| { readonly kind: "included"; readonly origins: readonly ValueOrigin[] }
+	/** A facts file holds the origins of several companies, at `path` under the folder of the gold files. */
+	| { readonly kind: "separate"; readonly path: string };
 
 /**
  * The industry template of a company. It says which layout its statements
@@ -255,3 +267,62 @@ export interface FiledReport {
 	readonly fiscalYear: Nullable<number>;
 	readonly fiscalPeriod: Nullable<ReportPeriod>;
 }
+
+/**
+ * The origin of one value of a line in `financials`: the filed facts and the
+ * rules behind it. The facts of `add` minus the facts of `subtract` give the
+ * value. `gold/DESIGN.md` in `arkad`, "`provenance`", defines it.
+ */
+export interface ValueOrigin {
+	/** The standard concept of the line, such as `OperatingCashFlow`. */
+	readonly concept: string;
+	/** The block of `financials` that holds the value. */
+	readonly view: PeriodView;
+	/** The end of the period of the value. */
+	readonly endsOn: IsoDate;
+	readonly rules: readonly ValueRule[];
+	readonly add: readonly FiledFact[];
+	readonly subtract: readonly FiledFact[];
+	/** The facts of the same filings and periods that do not count. */
+	readonly leftOut: readonly LeftOutFact[];
+}
+
+/** One rule of a calculation, in words. */
+export interface ValueRule {
+	/** Such as `Full year - first nine months`. */
+	readonly formula: string;
+	/** One sentence that says why the rule holds. */
+	readonly reason: string;
+}
+
+/** One amount as the company filed it, in the currency of the company. */
+export interface FiledFact {
+	/** The US GAAP element, such as `NetCashProvidedByUsedInOperatingActivities`. */
+	readonly element: string;
+	readonly value: number;
+	/** The first day of the period, or `null` where the file does not give it. */
+	readonly startsOn: Nullable<IsoDate>;
+	readonly endsOn: IsoDate;
+	/** The filing that holds the fact. */
+	readonly accessionNumber: string;
+}
+
+/** A filed fact that does not count, with the reason. */
+export interface LeftOutFact {
+	readonly fact: FiledFact;
+	/** `null` when the app does not know the reason of the file. */
+	readonly reason: Nullable<LeftOutReason>;
+}
+
+/** Why a filed fact does not count. */
+export type LeftOutReason =
+	/** Its amount is zero. */
+	| "zero"
+	/** A counted fact already holds its amount. */
+	| "part_of_counted_fact"
+	/** It buys intangible or crypto assets. */
+	| "not_capital_expenditure"
+	/** It covers only a part of the operating cash flow. */
+	| "part_of_operating_cash_flow"
+	/** It also covers investing and financing cash flows. */
+	| "covers_other_flows";

@@ -1,11 +1,12 @@
 import { matchPath } from "react-router";
 
 import { PROFILE_PATH } from "../account/paths";
+import type { CompanyFile } from "../company/companyFile";
 import { pageSymbol, pageTicker } from "../company/search";
 import type { CompanyListing } from "../company/source";
 import { findTab, tabPath } from "../company/tabs";
-import type { TabKey } from "../company/types";
 import { Ticker } from "../domain/ticker";
+import { tabTexts } from "./tabTexts";
 
 /** The origin that every canonical link names, on each host that serves the app. */
 export const CANONICAL_ORIGIN = "https://arkadic.com";
@@ -41,11 +42,11 @@ export const PUBLIC_PAGE_TEXTS: Readonly<Record<string, PageTexts>> = {
 	"/about": {
 		title: "About | Arkadic",
 		description:
-			"The principles behind Arkadic, and how we think about businesses and security analysis.",
+			"The facts about a company, with their sources. How a figure comes from a report, and what is still missing.",
 	},
 	"/contact": {
 		title: "Contact | Arkadic",
-		description: "Send a message to Arkadic.",
+		description: "Arkadic is based in Zürich, Switzerland.",
 	},
 	"/privacy": {
 		title: "Privacy Policy | Arkadic",
@@ -73,38 +74,6 @@ export const PRIVATE_PAGE_TITLES: Readonly<Record<string, string>> = {
 	"/login": "Sign In | Arkadic",
 	"/auth/confirm": "Sign In on This Device | Arkadic",
 	[PROFILE_PATH]: "Account | Arkadic",
-};
-
-/** The texts of each tab of the company page. `describe` takes the name of the company with its ticker. */
-const TAB_TEXTS: Readonly<
-	Record<TabKey, { title: string; describe: (company: string) => string }>
-> = {
-	overview: {
-		title: "Financials and SEC Filings",
-		describe: fromFilings("Revenue, margins, free cash flow, and debt"),
-	},
-	financials: {
-		title: "Income Statement, Balance Sheet, and Cash Flow",
-		describe: fromFilings(
-			"Income statement, balance sheet, and cash flow statement",
-		),
-	},
-	segments: {
-		title: "Revenue by Segment",
-		describe: fromFilings("Revenue by segment, product, and region"),
-	},
-	shareholderReturns: {
-		title: "Dividends and Buybacks",
-		describe: fromFilings("Dividends, share buybacks, and share count"),
-	},
-	capitalStructure: {
-		title: "Capital Structure",
-		describe: fromFilings("Debt, equity, and shares"),
-	},
-	filings: {
-		title: "SEC Filings",
-		describe: (company) => `The SEC filings of ${company} that Arkadic reads.`,
-	},
 };
 
 const COMPANY_NOT_FOUND = hiddenHead("Company Not Found | Arkadic");
@@ -152,11 +121,15 @@ export function pageHead(pathname: string): PageHead {
  * the one with the first valid ticker, or the CIK if it has none. While the
  * list is `null`, because it loads or failed to load, the title names the
  * symbol and the head has no canonical address.
+ *
+ * The title names the figures that `file` holds. While it is `null`, because it
+ * loads or failed to load, it names the tab in general words.
  */
 export function companyHead(
 	symbol: string,
 	segment: string | undefined,
 	listings: readonly CompanyListing[] | null,
+	file: CompanyFile | null,
 ): PageHead {
 	const ticker = Ticker.tryParse(symbol);
 	if (ticker === null) {
@@ -185,18 +158,13 @@ export function companyHead(
 		return COMPANY_NOT_FOUND;
 	}
 	const company = `${listing.name} (${pageTicker(listing) ?? `CIK ${listing.cik}`})`;
-	const texts = TAB_TEXTS[tab.key];
+	const texts = tabTexts(tab.key, company, file);
 	return {
 		title: `${company} ${texts.title} | Arkadic`,
-		description: texts.describe(company),
+		description: texts.description,
 		canonical: `${CANONICAL_ORIGIN}${tabPath(pageSymbol(listing), tab)}`,
 		indexable: true,
 	};
-}
-
-/** Returns a description that names what a tab shows and where the figures come from. */
-function fromFilings(shows: string): (company: string) => string {
-	return (company) => `${shows} of ${company}, from its filings with the SEC.`;
 }
 
 /** A head that asks search engines not to list the page. */

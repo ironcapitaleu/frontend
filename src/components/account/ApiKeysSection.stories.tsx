@@ -5,6 +5,7 @@ import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 import { Toaster } from "@/components/ui/sonner";
 import { FailedApiKeyRequest, MissingApiAccess } from "@/lib/apiKeys/errors";
 import type { ApiKey, ApiKeyGateway } from "@/lib/apiKeys/gateway";
+import { failSlowly } from "../../test/failSlowly";
 import { alwaysFailingApiKeys } from "../../test/fixtures/apiKeys/always-failing";
 import { inMemoryApiKeys } from "../../test/fixtures/apiKeys/in-memory";
 import {
@@ -285,7 +286,23 @@ export const Revoking: Story = {
 		await userEvent.click(dialog.getByRole("button", { name: "Revoke key" }));
 		const result = await dialog.findByRole("button", { name: "Revoking…" });
 
-		await expect(result).toBeDisabled();
+		await expect(result).toHaveAttribute("aria-disabled", "true");
+	},
+};
+
+/** The revocation fails, and the button still has the focus. */
+export const KeepsFocusAfterFailedRevocation: Story = {
+	args: {
+		gateway: { ...inMemoryApiKeys(activeKeys), revokeKey: () => failSlowly() },
+	},
+	play: async ({ canvasElement }) => {
+		const dialog = within(await askToRevoke(canvasElement));
+
+		await userEvent.click(dialog.getByRole("button", { name: "Revoke key" }));
+		await dialog.findByRole("alert");
+		const result = dialog.getByRole("button", { name: "Revoke key" });
+
+		await expect(result).toHaveFocus();
 	},
 };
 

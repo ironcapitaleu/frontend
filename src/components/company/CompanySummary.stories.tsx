@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
+import { appleWithProducts } from "@/test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "@/test/fixtures/company/minimal-company-file";
 import { CompanySummary } from "./CompanySummary";
@@ -14,7 +15,7 @@ const meta: Meta<typeof CompanySummary> = {
 	title: "Company/CompanySummary",
 	component: CompanySummary,
 	tags: ["autodocs"],
-	args: { file: parseCompanyFile(goldCompanyFiles.AAPL) },
+	args: { file: parseCompanyFile(goldCompanyFiles.AAPL), tab: "overview" },
 };
 
 export default meta;
@@ -47,6 +48,70 @@ export const Phone: Story = {
 export const FewFigures: Story = {
 	args: { file: parseCompanyFile(minimalCompanyFile()) },
 	globals: { ...desktop, theme: "light" },
+};
+
+/** The Financials tab of Apple: the main figures of the last five fiscal years. */
+export const Financials: Story = {
+	args: { tab: "financials" },
+	globals: { ...desktop, theme: "light" },
+};
+
+/** The Segments tab of Apple with its products, in the dark theme. It shows every split. */
+export const Segments: Story = {
+	args: { file: appleWithProducts(), tab: "segments" },
+	globals: { ...desktop, theme: "dark" },
+};
+
+/** The Segments tab of Meta on a phone. Each loss of Reality Labs keeps its minus sign on its line. */
+export const LossOnPhone: Story = {
+	args: { file: parseCompanyFile(goldCompanyFiles.META), tab: "segments" },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const lineCount = (cell: HTMLElement) => {
+			const range = document.createRange();
+			range.selectNodeContents(cell);
+			return new Set([...range.getClientRects()].map(({ top }) => top)).size;
+		};
+
+		const expectedResult: (string | null)[] = [];
+
+		const result = within(canvasElement)
+			.getAllByRole("cell")
+			.filter((cell) => lineCount(cell) > 1)
+			.map((cell) => cell.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The Shareholder returns tab of Alphabet. It paid no dividend in some years, so a cell reads `—`. */
+export const MissingValue: Story = {
+	args: {
+		file: parseCompanyFile(goldCompanyFiles.GOOGL),
+		tab: "shareholderReturns",
+	},
+	globals: { ...desktop, theme: "light" },
+};
+
+/** The Capital structure tab of Apple, in the light theme. */
+export const CapitalStructure: Story = {
+	args: { tab: "capitalStructure" },
+	globals: { ...desktop, theme: "light" },
+};
+
+/** The Financials tab on a phone. The table scrolls, and the page keeps its width. */
+export const FinancialsOnPhone: Story = {
+	args: { tab: "financials" },
+	globals: { ...phone, theme: "light" },
+	play: async () => {
+		const page = document.documentElement;
+
+		const expectedResult = page.clientWidth;
+
+		const result = page.scrollWidth;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /**

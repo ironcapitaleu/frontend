@@ -1,11 +1,15 @@
+import type { CompanyFile } from "../../company/companyFile";
 import { parseCompanyFile } from "../../company/parseCompanyFile";
+import { findTab } from "../../company/tabs";
+import type { TabKey } from "../../company/types";
 import { Ticker } from "../../domain/ticker";
 import { log } from "../../log/log";
 import { companyAddress, companyHead } from "../pageHead";
 import { FailedAssetRequest } from "./errors";
-import { withPageHead, withSummary } from "./headHtml";
+import { withPageHead, withStructuredData, withSummary } from "./headHtml";
 import { type ListingShard, shardOf, shardPath } from "./listingShard";
 import { renderSummary } from "./renderSummary";
+import { companyData } from "./structuredData";
 
 /** What the function of the company pages gets from its host. */
 export interface CompanyPageHost {
@@ -16,14 +20,16 @@ export interface CompanyPageHost {
 }
 
 /**
- * Answers the request for a company page with the HTML of the app, the head of the company, and its
- * summary. A reader without JavaScript gets the title, the link preview, and the key figures. An
- * unknown company or tab gets the status 404, and the app shows its "not found" page.
+ * Answers the request for a company page with the HTML of the app, the head of the company, its
+ * structured data, and the summary of the tab. A reader without JavaScript gets the title, the link
+ * preview, and the main figures of the tab. An unknown company or tab gets the status 404, and the
+ * app shows its "not found" page.
  *
  * The head is the one that the app writes after it loads. If a step fails, the visitor gets the
- * page without the head and the summary, and the failure is logged. If only the summary fails, the
- * page keeps its head. The host also answers any address that is not the address of a company page,
- * and one with a slash at the end.
+ * page without any of the three parts, and the failure is logged. If only the company file fails,
+ * the page keeps its structured data and a head in general words. If only the summary fails, the
+ * page keeps its head and its structured data. The host also answers any address that is not the
+ * address of a company page, and one with a slash at the end.
  */
 export async function answerCompanyPage(
 	pathname: string,
@@ -38,10 +44,16 @@ export async function answerCompanyPage(
 			loadFile("/app", host),
 			findListing(address.symbol, host),
 		]);
+		const tab = findTab(address.segment);
+		const file =
+			listing !== null && tab !== null
+				? await loadCompany(listing.cik, pathname, host)
+				: null;
 		const head = companyHead(
 			address.symbol,
 			address.segment,
 			listing === null ? [] : [listing],
+			file,
 		);
 		const headers = new Headers(page.headers);
 		// The tag names the file without the head, so a browser must not keep it for this page.
@@ -49,8 +61,13 @@ export async function answerCompanyPage(
 		headers.delete("Content-Length");
 		const html = withPageHead(await page.text(), head);
 		const filled =
-			listing !== null && head.indexable
-				? await addSummary(html, pathname, listing.cik, host)
+			listing !== null && tab !== null
+				? addSummary(
+						withStructuredData(html, companyData(listing, tab)),
+						pathname,
+						tab.key,
+						file,
+					)
 				: html;
 		return new Response(filled, {
 			status: head.indexable ? 200 : 404,
@@ -62,19 +79,33 @@ export async function answerCompanyPage(
 	}
 }
 
-/** Adds the summary of the company to `html`. Returns `html` as it is if that fails. */
-async function addSummary(
-	html: string,
-	pathname: string,
+/** Loads the file of one company. Returns `null` and logs the failure if that fails. */
+async function loadCompany(
 	cik: string,
+	pathname: string,
 	host: CompanyPageHost,
-): Promise<string> {
+): Promise<CompanyFile | null> {
 	try {
 		const file = await loadFile(`/data/companies/${cik}.json`, host);
-		return withSummary(
-			html,
-			renderSummary(parseCompanyFile(await file.json())),
-		);
+		return parseCompanyFile(await file.json());
+	} catch (error) {
+		logFailure("A company page went out without its figures", pathname, error);
+		return null;
+	}
+}
+
+/** Adds the summary of one tab of a company to `html`. Returns `html` as it is without a file, or if that fails. */
+function addSummary(
+	html: string,
+	pathname: string,
+	tab: TabKey,
+	file: CompanyFile | null,
+): string {
+	if (file === null) {
+		return html;
+	}
+	try {
+		return withSummary(html, renderSummary(file, tab));
 	} catch (error) {
 		logFailure("A company page went out without its summary", pathname, error);
 		return html;

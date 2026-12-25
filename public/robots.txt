@@ -1,6 +1,25 @@
-# Every crawler can read every page. arkadic.dev and the preview deployments serve this file too.
-# They stay out of search through the `noindex` header in `_headers`. A crawler sees that header
-# only if it can read the page, so this file blocks no page.
+# These six names stand for the training of AI models, so they stay out. The file is a request, and a
+# crawler can ignore it. `Google-Extended` is not in the list, because Gemini also needs it to find
+# pages for its answers.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: CCBot
+User-agent: meta-externalagent
+User-agent: Applebot-Extended
+User-agent: Bytespider
+Disallow: /
+
+# These four names belong to companies that sell SEO data, so they stay out too. `AhrefsBot` also
+# collects pages for the search engine Yep. `YepBot`, the other crawler of Yep, stays allowed.
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+Disallow: /
+
+# Every other crawler can read every page. arkadic.dev and the preview deployments serve this file
+# too. They stay out of search through the `noindex` header in `_headers`. A search engine sees that
+# header only if it can read the page, so every search engine keeps at least one allowed crawler.
 User-agent: *
 Allow: /
 

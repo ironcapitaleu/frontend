@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldSeparator } from "@/components/ui/field";
 import { Heading } from "@/components/ui/heading";
 import { Input } from "@/components/ui/input";
+import { PendingButton } from "@/components/ui/pending-button";
 import { Text, TextLink } from "@/components/ui/text";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { usePageTravel } from "../../contexts/PageTravelContext";
@@ -134,10 +135,10 @@ function EmailStep({
 			)}
 			<div className="flex flex-col gap-3">
 				{PROVIDERS.map((provider) => (
-					<Button
+					<PendingButton
 						key={provider.id}
 						variant="outline"
-						className="w-full py-5 btn-tactile"
+						className="w-full py-5"
 						disabled={pending}
 						onClick={() => {
 							onStart();
@@ -145,7 +146,7 @@ function EmailStep({
 						}}
 					>
 						Continue with {provider.label}
-					</Button>
+					</PendingButton>
 				))}
 			</div>
 			<FieldSeparator>or</FieldSeparator>
@@ -162,13 +163,9 @@ function EmailStep({
 					/>
 				</Field>
 				<AuthErrorAlert message={error} />
-				<Button
-					type="submit"
-					className="w-full py-5 btn-tactile"
-					disabled={pending}
-				>
+				<PendingButton type="submit" className="w-full py-5" disabled={pending}>
 					Continue with email
-				</Button>
+				</PendingButton>
 			</form>
 			<Text font="sans" size="sm" className="text-center">
 				By continuing, you agree to the terms of service and the{" "}
@@ -218,13 +215,9 @@ function CodeStep({ email, onExit }: { email: Email; onExit: () => void }) {
 					/>
 				</Field>
 				<AuthErrorAlert message={error} />
-				<Button
-					type="submit"
-					className="w-full py-5 btn-tactile"
-					disabled={pending}
-				>
+				<PendingButton type="submit" className="w-full py-5" disabled={pending}>
 					Sign in
-				</Button>
+				</PendingButton>
 			</form>
 			<Button variant="link" onClick={onExit}>
 				Use a different email
@@ -248,14 +241,14 @@ function SignedInStep({ email }: { email: string | null }) {
 				</Text>
 			)}
 			<AuthErrorAlert message={error} />
-			<Button
+			<PendingButton
 				variant="outline"
-				className="w-full py-5 btn-tactile"
+				className="w-full py-5"
 				disabled={pending}
 				onClick={() => run(signOut)}
 			>
 				Sign out
-			</Button>
+			</PendingButton>
 		</>
 	);
 }

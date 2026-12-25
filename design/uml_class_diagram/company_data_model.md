@@ -158,7 +158,10 @@ STA-224 writes the errors in `src/lib/company/errors.ts`, on the model of
 The `CompanyListSource` port has `list`, which returns one `CompanyListing`
 per company of `companies.json`, for the home search and the Side by Side
 page. The `StatementLayoutSource` port has `layouts`, which returns the rows of
-the three statements for each industry template, from `layouts.json`.
+the three statements for each industry template, from `layouts.json`. The
+`ValueOriginSource` port has `origins`, which returns the filed facts and the rules
+behind the values of one company
+([ADR 0081](../../docs/adr/0081-the-filed-facts-load-on-a-click.md)).
 
 ```mermaid
 classDiagram
@@ -173,6 +176,10 @@ classDiagram
     class StatementLayoutSource {
         <<interface>>
         +layouts() Promise~StatementLayouts~
+    }
+    class ValueOriginSource {
+        <<interface>>
+        +origins(file: CompanyFile) Promise~ValueOrigin[]~
     }
     class CompanyListing {
         +cik: string
@@ -202,6 +209,7 @@ classDiagram
     CompanySource <|.. fileCompanySource
     CompanyListSource <|.. fileCompanySource
     StatementLayoutSource <|.. fileCompanySource
+    ValueOriginSource <|.. fileCompanySource
     CompanySource ..> Ticker : takes
     CompanyListSource ..> CompanyListing : lists
     CompanySource ..> MissingCompany : rejects with
@@ -212,6 +220,9 @@ classDiagram
     CompanySource ..> UnequalColumnLengths : rejects with
     StatementLayoutSource ..> FailedCompanyRequest : rejects with
     StatementLayoutSource ..> InvalidStatementLayouts : rejects with
+    ValueOriginSource ..> FailedCompanyRequest : rejects with
+    ValueOriginSource ..> InvalidCompanyFile : rejects with
+    ValueOriginSource ..> UnequalColumnLengths : rejects with
 ```
 
 `fileCompanySource` resolves the ticker or the CIK to a CIK through

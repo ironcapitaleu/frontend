@@ -5,18 +5,24 @@ import {
 	minimalCompanyFile,
 	minimalMetrics,
 } from "../../test/fixtures/company/minimal-company-file";
+import { provenanceCompanyFile } from "../../test/fixtures/company/provenance-company-file";
 import { shareClassesCompanyFile } from "../../test/fixtures/company/share-classes-company-file";
 import {
 	exampleShareCounts,
 	shareCountsCompanyFile,
 } from "../../test/fixtures/company/share-counts-company-file";
-import type { FiledShareCount, ShareClass, ShareSplit } from "./companyFile";
+import type {
+	FiledShareCount,
+	ShareClass,
+	ShareSplit,
+	ValueOrigin,
+} from "./companyFile";
 import {
 	InvalidCompanyFile,
 	UnequalColumnLengths,
 	UnexpectedSchemaVersion,
 } from "./errors";
-import { parseCompanyFile } from "./parseCompanyFile";
+import { parseCompanyFile, parseValueOrigins } from "./parseCompanyFile";
 
 /** The company files that the build serves under `/data/companies/`, as text, by path. */
 const servedCompanyFiles = import.meta.glob<string>(
@@ -1209,6 +1215,174 @@ describe("parseCompanyFile errors", () => {
 		const expectedResult = InvalidCompanyFile;
 
 		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+});
+
+/** The dates and the filing of each fact of FY2026. */
+const fiscalYear2026 = {
+	startsOn: "2025-02-01",
+	endsOn: "2026-01-31",
+	accessionNumber: "0001640147-26-000008",
+};
+
+describe("parseCompanyFile on the place of the facts", () => {
+	it("should hold no origin when the file names no facts", () => {
+		const file = minimalCompanyFile();
+
+		const expectedResult = { kind: "included", origins: [] };
+
+		const result = parseCompanyFile(file).facts;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should hold the origins when the file has the section provenance", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = {
+			kind: "included",
+			origins: parseValueOrigins(file.provenance),
+		};
+
+		const result = parseCompanyFile(file).facts;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the facts file when the file has a path and the facts", () => {
+		const path = "facts/147.json";
+		const file = { ...provenanceCompanyFile(), provenance_path: path };
+
+		const expectedResult = { kind: "separate", path };
+
+		const result = parseCompanyFile(file).facts;
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("parseValueOrigins", () => {
+	it("should join the rules and the facts of a value when the file names them", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = {
+			concept: "CapitalExpenditures",
+			view: "annual",
+			endsOn: "2026-01-31",
+			rules: [
+				{
+					formula:
+						"Payments for property, plant, and equipment + software + equipment to lease to others + mineral rights + other productive assets",
+					reason:
+						"The filing reports no total, so its lines add up. Purchased intangible assets and crypto assets do not count.",
+				},
+			],
+			add: [
+				{
+					element: "PaymentsToAcquirePropertyPlantAndEquipment",
+					value: 101628000,
+					...fiscalYear2026,
+				},
+				{ element: "PaymentsToDevelopSoftware", value: 0, ...fiscalYear2026 },
+			],
+			subtract: [],
+			leftOut: [
+				{
+					fact: {
+						element: "PaymentsToAcquireIntangibleAssets",
+						value: 3101000,
+						...fiscalYear2026,
+					},
+					reason: "not_capital_expenditure",
+				},
+			],
+		} as unknown as ValueOrigin;
+
+		const result = parseValueOrigins(file.provenance)[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read the subtracted facts when a quarter is derived", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = [440788000];
+
+		const result = parseValueOrigins(file.provenance)[3]?.subtract.map(
+			({ value }) => value,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep null when a fact has no first day", () => {
+		const file = provenanceCompanyFile();
+		file.provenance.facts.period_start[0] = null;
+
+		const expectedResult = null;
+
+		const result = parseValueOrigins(file.provenance)[2]?.add[0]?.startsOn;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each([
+		["zero", "zero"],
+		["part_of_counted_fact", "part_of_counted_fact"],
+		["not_capital_expenditure", "not_capital_expenditure"],
+		["part_of_operating_cash_flow", "part_of_operating_cash_flow"],
+		["covers_other_flows", "covers_other_flows"],
+		["a_later_reason", null],
+	] as const)(
+		"should read the reason %s as %s when a fact does not count",
+		(reason, expectedResult) => {
+			const file = provenanceCompanyFile();
+			file.provenance.values[0].left_out[0].reason = reason;
+
+			const result = parseValueOrigins(file.provenance)[0]?.leftOut[0]?.reason;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each([
+		{ what: "is past the end of the facts", position: 7 },
+		{ what: "is below zero", position: -1 },
+		{ what: "is not a whole number", position: 0.5 },
+	])(
+		"should throw InvalidCompanyFile when a position $what",
+		({ position }) => {
+			const file = provenanceCompanyFile();
+			file.provenance.values[0].add = [position];
+
+			const expectedResult = InvalidCompanyFile;
+
+			const result = () => parseValueOrigins(file.provenance);
+
+			expect(result).toThrow(expectedResult);
+		},
+	);
+
+	it("should throw InvalidCompanyFile when a value names a rule that the file does not hold", () => {
+		const file = provenanceCompanyFile();
+		file.provenance.values[0].rules = ["us-gaap/unknown@1"];
+
+		const expectedResult = InvalidCompanyFile;
+
+		const result = () => parseValueOrigins(file.provenance);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw UnequalColumnLengths when a column of the facts is short", () => {
+		const file = provenanceCompanyFile();
+		file.provenance.facts.value.pop();
+
+		const expectedResult = UnequalColumnLengths;
+
+		const result = () => parseValueOrigins(file.provenance);
 
 		expect(result).toThrow(expectedResult);
 	});

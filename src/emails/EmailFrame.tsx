@@ -35,21 +35,27 @@ const MONO = "'Roboto Mono', Menlo, Consolas, 'Courier New', monospace";
 export const EMAIL_SANS =
 	"Inter, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
+/** The button of an email. */
+export interface EmailAction {
+	/** The text of the button. */
+	readonly label: string;
+	/** The address the button opens. */
+	readonly url: string;
+}
+
 /** The props of {@link EmailFrame}. */
 export interface EmailFrameProps {
 	/** The heading of the email, set in Playfair Display. */
 	readonly title: string;
 	/** The inbox preview line. Email apps show it after the subject. */
 	readonly preview: string;
-	/** The main text, above the code. */
-	readonly body: string;
-	/** The 6-digit sign-in code, set large in a monospace face above the button. */
-	readonly code: string;
-	/** The text of the button. */
-	readonly actionLabel: string;
-	/** The address the button opens. */
-	readonly actionUrl: string;
-	/** The small text under the button: how long the link works, and what to do if the email is unexpected. */
+	/** The main text, above the code and the button. */
+	readonly body: ReactNode;
+	/** The 6-digit code, set large in a monospace face above the button. */
+	readonly code?: string;
+	/** The button, under the code. */
+	readonly action?: EmailAction;
+	/** The small text at the end: how long the code or link works, and what to do if the email is unexpected. */
 	readonly note: string;
 	/**
 	 * The origin that serves `/email/logo.png`, `/email/mark.png`, and the Playfair font.
@@ -61,7 +67,7 @@ export interface EmailFrameProps {
 
 /**
  * The frame of every system email: a black band with the white logo, a white body with
- * the sign-in code and one ink button, and a footer signed with the small ink mark.
+ * an optional code and an optional ink button, and a footer signed with the small ink mark.
  *
  * Email apps do not show SVG or CSS gradients, so the logo and the mark are pictures.
  */
@@ -70,8 +76,7 @@ export const EmailFrame = ({
 	preview,
 	body,
 	code,
-	actionLabel,
-	actionUrl,
+	action,
 	note,
 	assetOrigin,
 }: EmailFrameProps): ReactNode => (
@@ -136,37 +141,41 @@ export const EmailFrame = ({
 					>
 						{body}
 					</Text>
-					<Text
-						style={{
-							fontFamily: MONO,
-							fontSize: "30px",
-							fontWeight: 600,
-							letterSpacing: "0.3em",
-							lineHeight: "1.2",
-							color: EMAIL_COLORS.ink,
-							backgroundColor: EMAIL_COLORS.page,
-							borderRadius: "6px",
-							padding: "14px 0 14px 0.3em",
-							textAlign: "center",
-							margin: "0 0 20px",
-						}}
-					>
-						{code}
-					</Text>
-					<Button
-						href={actionUrl}
-						style={{
-							backgroundColor: EMAIL_COLORS.button,
-							color: EMAIL_COLORS.buttonText,
-							borderRadius: "6px",
-							fontSize: "14px",
-							fontWeight: 500,
-							lineHeight: "18px",
-							padding: "13px 22px",
-						}}
-					>
-						{actionLabel}
-					</Button>
+					{code !== undefined && (
+						<Text
+							style={{
+								fontFamily: MONO,
+								fontSize: "30px",
+								fontWeight: 600,
+								letterSpacing: "0.3em",
+								lineHeight: "1.2",
+								color: EMAIL_COLORS.ink,
+								backgroundColor: EMAIL_COLORS.page,
+								borderRadius: "6px",
+								padding: "14px 0 14px 0.3em",
+								textAlign: "center",
+								margin: "0 0 20px",
+							}}
+						>
+							{code}
+						</Text>
+					)}
+					{action !== undefined && (
+						<Button
+							href={action.url}
+							style={{
+								backgroundColor: EMAIL_COLORS.button,
+								color: EMAIL_COLORS.buttonText,
+								borderRadius: "6px",
+								fontSize: "14px",
+								fontWeight: 500,
+								lineHeight: "18px",
+								padding: "13px 22px",
+							}}
+						>
+							{action.label}
+						</Button>
+					)}
 					<Text
 						style={{
 							fontSize: "12px",

@@ -17,5 +17,13 @@ export function alwaysFailingAuth(): AuthGateway {
 		verifySignInLink: failure,
 		signInWithProvider: failure,
 		signOut: failure,
+		signOutEverywhere: failure,
+		sendEmailChangeCode: failure,
+		confirmEmailChange: failure,
+		getProviderConnections: async () => {
+			throw new FailedAuthRequest("Auth service unavailable");
+		},
+		connectProvider: failure,
+		disconnectProvider: failure,
 	};
 }

@@ -1,0 +1,291 @@
+import { describe, expect, it } from "vitest";
+
+import {
+	parseCompanyFile,
+	parseValueOrigins,
+} from "../../../lib/company/parseCompanyFile";
+import type { PeriodView } from "../../../lib/company/tabs";
+import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
+import { CASH_FIGURES, elementWords, valueFacts } from "./valueFacts";
+
+const [FREE_CASH_FLOW, SHAREHOLDER_RETURNS] = CASH_FIGURES;
+
+const YEAR = "1 Feb 2025 to 31 Jan 2026";
+const NINE_MONTHS = "1 Feb 2025 to 31 Oct 2025";
+
+/** The facts behind a value of `file`, FY2026 unless given. */
+function factsOf(
+	file: ReturnType<typeof provenanceCompanyFile>,
+	view: PeriodView = "annual",
+	figure = FREE_CASH_FLOW,
+	endsOn = "2026-01-31",
+) {
+	const origins = parseValueOrigins(file.provenance);
+	return valueFacts(parseCompanyFile(file), origins, view, figure, endsOn);
+}
+
+describe("valueFacts", () => {
+	it("should subtract the capital expenditures when the figure is the free cash flow", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = {
+			value: "$1,120,314,000",
+			parts: [
+				["+", "Operating cash flow", "$1,221,942,000"],
+				["−", "Capital expenditures", "$101,628,000"],
+			],
+		};
+
+		const facts = factsOf(file);
+		const result = {
+			value: facts?.value,
+			parts: facts?.parts.map(({ operator, name, value }) => [
+				operator,
+				name,
+				value,
+			]),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should link a fact to its filing when the file lists the filing", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = {
+			name: "Net cash provided by (used in) operating activities",
+			element: "NetCashProvidedByUsedInOperatingActivities",
+			period: YEAR,
+			value: "$1,221,942,000",
+			filing: "10-K, filed 20 Mar 2026",
+			url: "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000008/0001640147-26-000008-index.htm",
+		};
+
+		const result = factsOf(file)?.facts[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the accession number when the file does not list the filing", () => {
+		const file = provenanceCompanyFile();
+		file.provenance.facts.accession_number[0] = "0001640147-26-000099";
+
+		const expectedResult = "Filing 0001640147-26-000099";
+
+		const result = factsOf(file)?.facts[0]?.filing;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should list the facts that do not count too when it lists the filed facts", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = [
+			"NetCashProvidedByUsedInOperatingActivities",
+			"PaymentsToAcquirePropertyPlantAndEquipment",
+			"PaymentsToDevelopSoftware",
+			"PaymentsToAcquireIntangibleAssets",
+		];
+
+		const result = factsOf(file)?.facts.map(({ element }) => element);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give the two values of a derived quarter when the quarter subtracts a shorter period", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = [
+			["+", YEAR, "$1,221,942,000"],
+			["−", NINE_MONTHS, "$440,788,000"],
+		];
+
+		const result = factsOf(file, "quarterly")?.parts[0]?.origin?.steps.map(
+			({ operator, period, value }) => [operator, period, value],
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give one step with its signs when a value subtracts a fact of the same period", () => {
+		const file = provenanceCompanyFile();
+		file.provenance.values[2].subtract = [3];
+
+		const expectedResult = [
+			{
+				period: YEAR,
+				operator: "+",
+				value: "$1,218,841,000",
+				facts: [
+					{
+						name: "Net cash provided by (used in) operating activities",
+						operator: "+",
+						value: "$1,221,942,000",
+					},
+					{
+						name: "Payments to acquire intangible assets",
+						operator: "−",
+						value: "$3,101,000",
+					},
+				],
+			},
+		];
+
+		const result = factsOf(file)?.parts[0]?.origin?.steps;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give each period its own sign when a quarter adds two periods and subtracts one", () => {
+		const file = provenanceCompanyFile();
+		const accession = file.provenance.facts.accession_number[0];
+		file.provenance.facts = {
+			element: Array(3).fill("PaymentsToAcquireProductiveAssets"),
+			value: [48000, 431000, 375000],
+			period_start: ["2019-01-01", "2018-04-01", "2018-04-01"],
+			period_end: ["2019-06-30", "2019-03-31", "2018-12-31"],
+			accession_number: Array(3).fill(accession),
+		};
+		const quarter = file.provenance.values[3];
+		quarter.add = [0, 2];
+		quarter.subtract = [1];
+		file.provenance.values = [quarter];
+
+		const expectedResult = [
+			["+", "1 Jan 2019 to 30 Jun 2019", "$48,000"],
+			["−", "1 Apr 2018 to 31 Mar 2019", "$431,000"],
+			["+", "1 Apr 2018 to 31 Dec 2018", "$375,000"],
+		];
+
+		const result = factsOf(file, "quarterly")?.parts[0]?.origin?.steps.map(
+			({ operator, period, value }) => [operator, period, value],
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give one step to each period when two periods end on the same day", () => {
+		const file = provenanceCompanyFile();
+		file.provenance.facts.period_end[4] = "2026-01-31";
+		file.provenance.facts.period_start[4] = "2025-11-01";
+
+		const expectedResult = [
+			["+", YEAR, "$1,221,942,000"],
+			["−", "1 Nov 2025 to 31 Jan 2026", "$440,788,000"],
+		];
+
+		const result = factsOf(file, "quarterly")?.parts[0]?.origin?.steps.map(
+			({ operator, period, value }) => [operator, period, value],
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should write a true minus when the shorter period of a quarter is below zero", () => {
+		const file = provenanceCompanyFile();
+		file.provenance.facts.value[4] = -5000;
+
+		const expectedResult = "−$5,000";
+
+		const result = factsOf(file, "quarterly")?.parts[0]?.origin?.steps[1]
+			?.value;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the reason when a fact does not count", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = [
+			{
+				name: "Payments to acquire intangible assets",
+				period: YEAR,
+				value: "$3,101,000",
+				reason:
+					"It pays for intangible or crypto assets, not for property or equipment.",
+			},
+		];
+
+		const result = factsOf(file)?.parts[1]?.origin?.leftOut;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should say that the reason is not known when the app does not know it", () => {
+		const file = provenanceCompanyFile();
+		file.provenance.values[0].left_out[0].reason = "a_later_reason";
+
+		const expectedResult = "The page does not know the reason.";
+
+		const result = factsOf(file)?.parts[1]?.origin?.leftOut[0]?.reason;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should hold no facts when the file names none for the value", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = {
+			value: "$884,052,000",
+			facts: [],
+			parts: [
+				{
+					name: "Operating cash flow",
+					operator: "+",
+					value: "$959,764,000",
+					origin: null,
+				},
+				{
+					name: "Capital expenditures",
+					operator: "−",
+					value: "$75,712,000",
+					origin: null,
+				},
+			],
+		};
+
+		const result = factsOf(file, "annual", FREE_CASH_FLOW, "2025-01-31");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave a line out when the file holds no value for it", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = ["Share repurchases"];
+
+		const result = factsOf(file, "annual", SHAREHOLDER_RETURNS)?.parts.map(
+			({ name }) => name,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return null when the figure has no value in the period", () => {
+		const file = provenanceCompanyFile();
+		const figure = { ...FREE_CASH_FLOW, metric: "grossMargin" } as const;
+
+		const expectedResult = null;
+
+		const result = factsOf(file, "annual", figure);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("elementWords", () => {
+	it.each([
+		["PaymentsToDevelopSoftware", "Payments to develop software"],
+		[
+			"NetCashProvidedByUsedInInvestingActivities",
+			"Net cash provided by (used in) investing activities",
+		],
+	])(
+		"should write %s as words when it reads the element",
+		(element, expectedResult) => {
+			const result = elementWords(element);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+});

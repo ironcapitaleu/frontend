@@ -1,14 +1,14 @@
 import { Navigate, useLocation } from "react-router";
 
-import { Button } from "@/components/ui/button";
+import { AccountCardTitle } from "@/components/account/AccountCardTitle";
 import {
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
-	CardTitle,
 } from "@/components/ui/card";
 import { Heading } from "@/components/ui/heading";
+import { PendingButton } from "@/components/ui/pending-button";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { usePageTravel } from "../../contexts/PageTravelContext";
 import { useSignOut } from "../../hooks/useSignOut";
@@ -16,7 +16,7 @@ import { signInState } from "../../lib/auth/returnPath";
 
 /**
  * The account page of a signed-in user, at `/account/profile`: the email of the
- * account and "Sign out".
+ * account, "Sign out", and "Sign out on all devices".
  *
  * A signed-out visitor goes to the sign-in page and returns after the sign-in.
  * While the first lookup of the user runs, the page shows its title alone.
@@ -43,16 +43,14 @@ export default function AccountPage() {
 }
 
 function Profile({ email }: { email: string | null }) {
-	const { pending, signOut } = useSignOut();
+	const { pending, signOut, signOutEverywhere } = useSignOut();
 
 	return (
 		<div className="max-w-3xl flex flex-col gap-12">
 			{email && (
 				<Card>
 					<CardHeader>
-						<CardTitle>
-							<h2 className="font-serif text-xl font-normal">Email</h2>
-						</CardTitle>
+						<AccountCardTitle>Email</AccountCardTitle>
 						<CardDescription>
 							If you sign in by email, we send the code here.
 						</CardDescription>
@@ -62,19 +60,19 @@ function Profile({ email }: { email: string | null }) {
 			)}
 			<Card>
 				<CardHeader>
-					<CardTitle>
-						<h2 className="font-serif text-xl font-normal">Session</h2>
-					</CardTitle>
+					<AccountCardTitle>Sessions</AccountCardTitle>
 				</CardHeader>
-				<CardContent>
-					<Button
-						variant="outline"
-						className="btn-tactile"
-						disabled={pending}
-						onClick={signOut}
-					>
+				<CardContent className="flex flex-wrap gap-3">
+					<PendingButton variant="outline" disabled={pending} onClick={signOut}>
 						Sign out
-					</Button>
+					</PendingButton>
+					<PendingButton
+						variant="outline"
+						disabled={pending}
+						onClick={signOutEverywhere}
+					>
+						Sign out on all devices
+					</PendingButton>
 				</CardContent>
 			</Card>
 		</div>

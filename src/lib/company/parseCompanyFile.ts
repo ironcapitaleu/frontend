@@ -1,13 +1,16 @@
 import { readableName } from "./name";
 import type {
+	CompanyFacts,
 	CompanyFile,
 	CompanyProfile,
+	FiledFact,
 	FiledReport,
 	FiledShareCount,
 	FinancialMetrics,
 	FinancialsBlock,
 	FiscalPeriod,
 	IndustryTemplate,
+	LeftOutReason,
 	ReportForm,
 	ReportPeriod,
 	SegmentAxis,
@@ -16,6 +19,8 @@ import type {
 	ShareKind,
 	ShareMeasure,
 	SharePlace,
+	ValueOrigin,
+	ValueRule,
 } from "./companyFile";
 import {
 	InvalidCompanyFile,
@@ -28,6 +33,7 @@ import {
 	fiscalYearLabel,
 	labelYearEndMonth,
 } from "./periodLabels";
+import type { PeriodView } from "./tabs";
 import type { IsoDate, Nullable } from "./types";
 
 /** The schema versions of the company file that this parser reads. */
@@ -96,6 +102,16 @@ const SHARE_MEASURES: readonly ShareMeasure[] = [
 
 const SHARE_PLACES: readonly SharePlace[] = ["company", "class", "component"];
 
+const PERIOD_VIEWS: readonly PeriodView[] = ["annual", "quarterly"];
+
+const LEFT_OUT_REASONS: readonly LeftOutReason[] = [
+	"zero",
+	"part_of_counted_fact",
+	"not_capital_expenditure",
+	"part_of_operating_cash_flow",
+	"covers_other_flows",
+];
+
 /**
  * The days by which the period of report of an annual report can differ from
  * the end of its annual period. `gold/DESIGN.md` in `arkad` sets it.
@@ -128,11 +144,13 @@ type Labeler = (endsOn: IsoDate) => string;
  * also hold the segment axes `product` and `subsegment`, and each of its
  * segments holds a `parent_member`. A file of version 4 also holds the industry
  * template of the company, which can be `null`. The parser ignores the template
- * of a segment.
+ * of a segment. The filed facts are in `provenance`, or in the file that
+ * `provenance_path` names. A file with neither key holds no facts.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
  * @throws UnequalColumnLengths when two columns of one table differ in length.
- * @throws InvalidCompanyFile when a field is missing or has the wrong type.
+ * @throws InvalidCompanyFile when a field is missing or has the wrong type, or
+ * when an origin names a rule or a fact that the file does not hold.
  */
 export function parseCompanyFile(json: unknown): CompanyFile {
 	const file = readObject(json, "file");
@@ -167,6 +185,7 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 		...readShareCounts(file.share_counts),
 		segments: readSegments(file.segments, version),
 		filings,
+		facts: readFactsPlace(file),
 	};
 }
 
@@ -549,6 +568,116 @@ function readFilings(value: unknown): readonly FiledReport[] {
 		fiscalYear: fiscalYears[index],
 		fiscalPeriod: fiscalPeriods[index],
 	}));
+}
+
+/** Reads where the filed facts are. `provenance_path` wins over `provenance`. */
+function readFactsPlace(file: Record<string, unknown>): CompanyFacts {
+	if (file.provenance_path !== undefined) {
+		const path = readString(file.provenance_path, "provenance_path");
+		return { kind: "separate", path };
+	}
+	return {
+		kind: "included",
+		origins:
+			file.provenance === undefined ? [] : parseValueOrigins(file.provenance),
+	};
+}
+
+/**
+ * Parses a facts file into the origins of the company `cik`. The file holds the
+ * section `provenance` of several companies, each under its CIK.
+ *
+ * @throws InvalidCompanyFile when the file does not hold the company, or when
+ * {@link parseValueOrigins} rejects its section.
+ * @throws UnequalColumnLengths when two columns of `facts` differ in length.
+ */
+export function parseFactsFile(
+	json: unknown,
+	cik: string,
+): readonly ValueOrigin[] {
+	return parseValueOrigins(readObject(json, "facts file")[cik]);
+}
+
+/**
+ * Parses the section `provenance` of a company, as gold writes it, into the
+ * origin of each value. It puts the rules and the facts that an entry names in
+ * place of their keys and positions.
+ *
+ * @throws InvalidCompanyFile when a field is missing or has the wrong type, or
+ * when an origin names a rule or a fact that the section does not hold.
+ * @throws UnequalColumnLengths when two columns of `facts` differ in length.
+ */
+export function parseValueOrigins(json: unknown): readonly ValueOrigin[] {
+	const section = readObject(json, "provenance");
+	const rules = new Map(
+		readArray(section.rules, "provenance.rules", (entry, path) => {
+			const rule = readObject(entry, path);
+			return [
+				readString(rule.rule, `${path}.rule`),
+				{
+					formula: readString(rule.formula, `${path}.formula`),
+					reason: readString(rule.reason, `${path}.reason`),
+				},
+			] as const;
+		}),
+	);
+	const facts = readFacts(section.facts);
+	const readRule = (entry: unknown, path: string): ValueRule =>
+		found(rules.get(readString(entry, path)), path, "a rule of the file");
+	const readFact = (entry: unknown, path: string): FiledFact =>
+		found(facts[readNumber(entry, path)], path, "the position of a fact");
+	return readArray(section.values, "provenance.values", (entry, path) => {
+		const origin = readObject(entry, path);
+		return {
+			concept: readString(origin.concept, `${path}.concept`),
+			view: readOneOf(PERIOD_VIEWS)(origin.block, `${path}.block`),
+			endsOn: readDate(origin.period_end, `${path}.period_end`),
+			rules: readArray(origin.rules, `${path}.rules`, readRule),
+			add: readArray(origin.add, `${path}.add`, readFact),
+			subtract: readArray(origin.subtract, `${path}.subtract`, readFact),
+			leftOut: readArray(
+				origin.left_out,
+				`${path}.left_out`,
+				(item, itemPath) => {
+					const leftOut = readObject(item, itemPath);
+					const reason = readString(leftOut.reason, `${itemPath}.reason`);
+					return {
+						fact: readFact(leftOut.fact, `${itemPath}.fact`),
+						reason: LEFT_OUT_REASONS.find((known) => known === reason) ?? null,
+					};
+				},
+			),
+		};
+	});
+}
+
+/** Reads `provenance.facts`, a table with one row per filed fact. */
+function readFacts(value: unknown): readonly FiledFact[] {
+	const path = "provenance.facts";
+	const facts = readObject(value, path);
+	const elements = readArray(facts.element, `${path}.element`, readString);
+	const column = <T>(
+		key: string,
+		read: (entry: unknown, path: string) => T,
+	): readonly T[] =>
+		readColumn(facts[key], `${path}.${key}`, elements.length, read);
+	const values = column("value", readNumber);
+	const starts = column("period_start", nullable(readDate));
+	const ends = column("period_end", readDate);
+	const accessionNumbers = column("accession_number", readString);
+	return elements.map((element, index) => ({
+		element,
+		value: values[index],
+		startsOn: starts[index],
+		endsOn: ends[index],
+		accessionNumber: accessionNumbers[index],
+	}));
+}
+
+/** Returns `entry`, or throws when the file names an entry that it does not hold. */
+function found<T>(entry: T | undefined, path: string, expected: string): T {
+	if (entry === undefined) throw new InvalidCompanyFile(path, expected);
+	return entry;
 }
 
 function readPeriods(

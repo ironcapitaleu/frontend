@@ -61,8 +61,10 @@ crisp, fast tool.
 example company, such as in a hint, a legend, a placeholder, or an empty state,
 it names Berkshire Hathaway: the ticker `brk-b`, as SEC writes it, the CIK
 `1067983`, or the name `berkshire`. Each example is written as a person types
-it into the search. [ADR 0032](./docs/adr/0032-berkshire-hathaway-house-example.md)
-records why.
+it into the search. One place names another company: the worked example of the
+About page takes a real figure of Apple back to its report.
+[ADR 0032](./docs/adr/0032-berkshire-hathaway-house-example.md)
+and its Amendment 1 record why.
 
 ### The brand mark
 
@@ -99,8 +101,8 @@ three colors, the way a club has a home, an away and a third kit:
 - **The mark over the name,** without its steps: the name takes the place of
   the base.
 - **The mark beside the name,** with its steps. The chart watermark uses it.
-  The header shows the mark alone at every width. The home hero, the sign-in
-  panel, and the emails name the brand.
+  The header shows the mark without the name at every width. The home hero,
+  the sign-in panel, and the emails name the brand.
 
 The name is Arkadic in `font-classic` (Playfair Display), weight 500, as typed:
 a capital A, lower case after it, and no added letter spacing. It takes the ink
@@ -130,6 +132,13 @@ least 120 px wide.
   printed deck uses the light tokens on paper, so dark slides print light. The title
   slide uses the mark over the name, and content slides carry the small mark
   beside the name in the top corner.
+
+- **Search result:** `public/search-icon.png` shows the mark alone, with its
+  steps, in stone on a clear background, 96 by 96 px. Google does not list SVG
+  as an icon format, and recommends more than 48 by 48 px
+  ([Define a favicon](https://developers.google.com/search/docs/appearance/favicon-in-search),
+  accessed 2026-12-25). `npm run brand:search-icon` draws it from the shape of
+  the mark.
 
 - **Link preview:** `public/link-preview.png` shows the mark beside the name,
   with its steps, paper on dark, 1200 by 630 px. It shows no figure.
@@ -185,10 +194,15 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
 - **Playfair Display (`font-classic`) is the brand voice — use it when we speak
   about who we are and what we believe.** This is the classical pole doing its
   job: statements of principle and values. It is used most deliberately on the
-  About page (our philosophy and method) and belongs on hero statements and
-  section headings across About, Privacy, Sitemap, Contact, and Login. Example
-  from `AboutPage.tsx`:
-  `className="font-classic text-5xl md:text-7xl font-medium leading-tight"`.
+  About page and belongs on hero statements and section headings across About,
+  Privacy, Sitemap, Contact, and Login. An example is the statement at the top of
+  `AboutPage.tsx`: a `Heading` with the variant `hero` (`font-classic text-5xl
+  font-medium`), at `text-60` from 768 px. The sentence under it, and a
+  statement that opens a section of the About page, are in `font-classic` too.
+  A plain fact that opens a section, as in "What is still missing", is not.
+  The facts and the running text of the page are in `font-sans-serif`, with a
+  straight left edge and an open right one, because its short paragraphs leave
+  wide gaps when justified.
   Reserve it for voice — don't sprinkle it on working UI, where it dilutes the
   contrast that makes the classical moments feel significant.
   The title of a working page, such as Account, and the title of an error state
@@ -202,6 +216,12 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   measure cap on running prose.
 - **Numbers and tickers** in the screener/tables should use `font-monospace`
   for column alignment.
+- **A large number that stands alone** is in `font-sans-serif`, such as the
+  company count above the screener table, the API calls on Account, the latest
+  share count of card 4.1 on a company page, and the amount at the top of
+  `ValueFactsSheet`. It needs no column alignment, and in
+  the mono face its comma is as wide as a digit and splits the number.
+  `tabular-nums` keeps the digits at one width while the count changes.
 
 ### Type scales
 
@@ -619,8 +639,8 @@ brand colors:
 
 - A black band (`#0D0D0D`) with the white logo: the mark beside the name Arkadic.
 - A white body with a Playfair title at 26px, Inter text at 14px, and a note at 12px.
-- The 6-digit sign-in code in a monospace face at 30px, on a field of the page color.
-- One ink button (`#181613`) with white text, at a contrast above 4.5:1.
+- An optional 6-digit code in a monospace face at 30px, on a field of the page color.
+- An optional ink button (`#181613`) with white text, at a contrast above 4.5:1.
 - A footer at 11px, signed with the small ink mark.
 
 Email apps do not show SVG or gradients, so the logo and the mark are PNG files in
@@ -646,9 +666,10 @@ boxes do not.**
   (5.63 px) to three times it (33.75 px). Controls take `rounded-lg`, the base.
   Prefer the `rounded-*` utilities over pixel radii. Pills (`rounded-full`)
   stay for avatars and status dots only. A control 22.5 px tall, such as the
-  switch, reaches a pill shape at the base. The centered toast is an
-  exception, a pill as wide as its text.
-  [ADR 0003, Amendments 1 and 3](./docs/adr/0003-broadsheet-composition.md)
+  switch, reaches a pill shape at the base. Two exceptions are pills: the
+  centered toast, as wide as its text, and the `AlphaTag` beside the mark in
+  the header.
+  [ADR 0003, Amendments 1, 3, and 5](./docs/adr/0003-broadsheet-composition.md)
   record why.
 - **Rules, not boxes.** A section (`Card`) opens with a 2 px rule in
   `foreground` ink, with its serif title under the rule. A section has no fill
@@ -662,7 +683,7 @@ boxes do not.**
   take the `popover` fill and a shadow. Inline content never casts a shadow.
 - **Page margins.** A wide page, such as the screener (§7) or Side by Side (§9), fills
   up to 90 rem. Its margins are 36 px (`md:px-8`) from 768 px up, and 18 px (`px-4`)
-  below. The header and the company page share a column of 72 rem (`max-w-6xl`) with
+  below. The header, the About page, and the company page share a column of 72 rem (`max-w-6xl`) with
   margins of 18 px, so their edges line up.
 
 ---
@@ -938,7 +959,7 @@ The page has these regions, from top to bottom:
 
 1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy, and the search. Nothing in
    it waits for the file, so it holds still while the file loads.
-2. **Count.** The number of matches out of the companies the screener shows, large and in mono,
+2. **Count.** The number of matches out of the companies the screener shows, large and in Inter (§2),
    with "Clear all filters" beside it. From 768 px, the "Columns" button sits at the right end.
    The line below gives the number of companies that lack a value for one or more filters and meet
    all the others.
@@ -1209,7 +1230,7 @@ top to bottom and then left to right.
 
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `ironcapitaleu/arkad` (accessed 2026-12-22) defines every field of schema version 3.
+in `ironcapitaleu/arkad` (accessed 2026-12-25) defines every field.
 The page reads schema versions 2, 3, and 4. Version 4 adds the industry template
 of the company, which the masthead shows, and of each segment, which the page does
 not show. A file with another `schema_version` renders the failed state with no
@@ -1235,6 +1256,15 @@ names each stock split. Two counts can hold the same share, such as Class A
 and "Class A and Class B", so a sum of counts can be wrong. A file without the section holds no
 filed count and no split.
 
+A file of version 4 can hold the section `provenance`: the filed facts and the
+rules behind each value of the operating cash flow and the capital
+expenditures. A file without the section, or a value without an entry in it,
+has no known origin. In place of the section, the file can hold `provenance_path`,
+the path of a facts file. That file holds the section of several companies, each
+under its CIK. The `ValueOriginSource` port serves the
+origins from either place, and the page asks it only after a reader opens the facts
+([ADR 0081](./docs/adr/0081-the-filed-facts-load-on-a-click.md)).
+
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
 Injection & Ports"). The company page reads it. The file adapter, `fileCompanySource`,
 resolves the ticker of the URL to a CIK through `companies.json`, which it
@@ -1251,6 +1281,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Filed share counts | `share_counts` | Overview, Shareholder returns, Capital structure |
 | Segments | `segments` | Segments |
 | Filings | `filings` | Filings |
+| Facts | `provenance` or `provenance_path` | Overview |
 
 The `StatementLayoutSource` port serves the rows of the three statements for each
 industry template, from `layouts.json` of schema version 1. `fileCompanySource`
@@ -1292,24 +1323,35 @@ spelling redirects, with `replace`, to the tab's own URL. The URLs of the tabs
 that wait for data (see "Waits for Data" below) redirect to Overview the same
 way. Any other unknown tab renders the no-such-tab state, which links to
 Overview. Company pages are routes with a parameter, so `public/sitemap.xml`
-does not list them. The build writes the Overview address of each active
-company with a ticker to `sitemap-companies.xml`.
+does not list them. For each active company with a ticker, the build writes the
+Overview address and the address of each tab with figures of its own to
+`sitemap-companies.xml`.
 
 The title of the document names the company, its first ticker, and the content
-of the tab. A company without a ticker shows its CIK there. Every ticker of a
-company has the same canonical link. `src/lib/head/pageHead.ts` holds the titles
-and descriptions of all pages, and one component writes them
+of the tab. It names only what the company reports, so "Region" stands in the
+title of Segments only if the company reports its revenue by region. Without the
+company file, or without a figure for the tab, it names the tab in general words.
+`src/lib/head/tabTexts.ts` holds these rules. A company without a ticker shows its
+CIK there. Every ticker of a company has the same canonical link.
+`src/lib/head/pageHead.ts` holds the titles and descriptions of all pages, and one
+component writes them
 ([ADR 0064](docs/adr/0064-one-component-writes-the-head.md)). For a company page,
 a function of the host also writes them into the HTML, so a link preview shows the
 company ([ADR 0069](docs/adr/0069-a-function-answers-the-company-pages.md)). An
 unknown company or tab answers with the status 404.
 
 **Without JavaScript**, the page shows a summary from the HTML
-(`CompanySummary`): the masthead, the key figures of the last fiscal year
-(revenue, net income, net margin, and free cash flow), and the five newest
-filings. Each section opens with the 2 px rule of §4. A figure without a value is
-left out. The summary serves crawlers and AI agents. A visitor with JavaScript never sees
-it: the page opens with its loader.
+(`CompanySummary`). Overview and Filings show the masthead, the key figures of the last
+fiscal year (revenue, net income, net margin, and free cash flow), and the five newest
+filings. Each other tab shows the masthead and its main figures over five fiscal
+years at most, a sample of the data
+([ADR 0080](docs/adr/0080-the-html-shows-a-sample-of-the-data.md)). Segments shows five tables at
+most: the revenue by segment, by region, and by product, and the operating income by segment and by
+region. Financials, Shareholder returns, and Capital structure show one table each. A tab without
+figures shows the same as Overview. Each section opens with the 2 px rule of §4. A key figure
+or a line without any value is left out. A single missing year reads a dimmed `—`. The summary
+serves crawlers and AI agents. Under the masthead, links lead to the six tabs. A visitor with
+JavaScript never sees the summary: the page opens with its loader.
 
 ### Rules for the Company Page
 
@@ -1321,7 +1363,10 @@ it: the page opens with its loader.
 - **Charts follow §3 "Charts".** This section adds the form and the series of
   each chart.
 - **The Annual / Quarterly switch** sits above the cards of Overview and
-  Financials and sets every chart and table of the tab. Annual is the default.
+  Financials and sets every chart and table of the tab. It stays at the top of
+  the window while the reader scrolls the cards, on a bar in the page color.
+  The bar is opaque, so no text shows through it. A control that takes the
+  focus scrolls clear of the bar. Annual is the default.
   Quarterly adds `?period=quarterly` to the URL, so a link keeps the choice,
   and the choice holds when the reader moves between the two tabs. Segments,
   Shareholder returns, and Capital structure show no switch and are annual
@@ -1403,9 +1448,7 @@ Every tab shares these regions, from top to bottom:
 2. **Tab strip.** The six tabs in one row below the masthead, above a
    hairline.
 3. **Controls.** The switches of the tab, such as the Annual / Quarterly
-   switch. Controls are not a card and carry no number. On Financials, the
-   Annual / Quarterly switch sits in the toolbar of card 2.1 and sets the
-   periods of every card of the tab.
+   switch. Controls are not a card and carry no number.
 4. **Cards.** Each card opens with the 2 px rule of §4, its numbered serif
    title, and a muted caption that names the periods and the unit. The
    "Data" button sits at the right of the title. A card can close with a
@@ -1426,10 +1469,29 @@ On a phone:
 - The site navigation folds into a menu button, and a "← Screener" link
   replaces the breadcrumb.
 - The masthead shows the first ticker, the industry, and the currency only.
-- The tab strip scrolls sideways. The switches stay above the cards, except
-  the Annual / Quarterly switch of Financials, which stays in card 2.1.
+- The tab strip scrolls sideways. The switches stay above the cards.
 - The cards stack in one column, in the order of their numbers. A chart keeps
   every period and fits the width of the card.
+
+### The Filed Facts of a Value
+
+`ValueFactsSheet` shows what a value rests on, so that a user can check it at the
+SEC. It is a sheet at the right, and at the bottom on a phone.
+It keeps two parts apart, each under the 2 px rule of §4:
+
+- **Filed facts** lists each fact as the company filed it: the element in words
+  and as filed, the amount, the period, and a link to the filing.
+- **Our calculation** adds the lines of the value up to its result. For each line
+  it shows the formula, the reason of the formula, the facts that count, and the
+  facts that do not count with the reason. A derived quarter shows each period
+  that it adds or subtracts.
+
+Amounts print in full, such as `$1,221,942,000`, so that they match the filing. A
+value or a line whose facts are not known says so. The view opens with the title
+and the value, and two selects change the figure and the period in place. While
+the facts load, placeholders stand in for both parts. If the load fails, the view
+says so and offers "Try again".
+[ADR 0078](./docs/adr/0078-filed-facts-in-a-side-view.md) records why.
 
 ### Overview
 
@@ -1442,7 +1504,7 @@ On a phone:
 | 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` or the total (see "The debt line") |
 | 1.6 Common Shares Outstanding | Line, one series, at every balance sheet date | `shares.shares_outstanding`, `shares.split_factor` |
 | 1.7 Research and Development | Line, one series, as a share of revenue | `metrics.research_development_share` |
-| 1.8 Return on Equity and Assets | Lines, two series in percent, one value per fiscal year, both columns | `lines.NetIncome` over the average of `lines.Equity`, and over the average of `lines.Assets`, at the start and the end of the year |
+| 1.8 Return on Equity and Assets | Lines, three series in percent, one value per fiscal year, both columns | `lines.NetIncome` over the average of `lines.Equity`, of `lines.Assets`, and of the tangible equity, at the start and the end of the year |
 
 The `metrics.*` and `lines.*` fields come from `financials.annual` or
 `financials.quarterly`, as the switch says. Card 1.6 ignores the switch,
@@ -1451,6 +1513,13 @@ under the chart names each split that `split_factor` shows, such as
 "Values before the 4-for-1 split of 2020 are restated on the new basis." The
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
+
+**The filed facts.** A click or a tap on a bar of card 1.4 opens "The Filed
+Facts of a Value" for the value of the bar. The "Facts" button beside "Data" opens
+it for the latest free cash flow, or for the latest repurchases and dividends if
+the company has no free cash flow, such as a bank. The selects of the view reach
+every other value. The company file names the facts of the free cash flow only, so the
+repurchases and dividends say that their facts are not known.
 
 **The debt line.** Card 1.5, "Free Cash Flow vs Debt", and "Change in a Year" draw
 `lines.LongTermDebt`, the long-term debt without the part due within a year.
@@ -1467,11 +1536,19 @@ return, and neither has the first one after a move of the year end. A return
 reads a dimmed `—` when an input is missing or the average balance is not above
 zero.
 
+Tangible equity is `lines.Equity` less `lines.Goodwill` and
+`lines.IntangibleAssets`. Goodwill or intangible assets that the file does not
+hold count as zero, so a company without them still has the line. A year whose
+average tangible equity is not above zero has no value, such as when goodwill is
+above the equity. The note under the chart names the years with a missing line,
+and the years that have a return on equity but none on tangible equity
+([ADR 0076](./docs/adr/0076-missing-goodwill-counts-as-zero.md)).
+
 The chart of card 1.8 draws returns to scale between −200% and 200%, and a
 return past a bound draws on the bound as §3 says. A very small equity gives
 such a return. [ADR 0052](./docs/adr/0052-bound-the-axis-of-returns-on-capital.md)
 records why. A loss draws below the zero line. The "Data" table adds the net
-income, the equity, and the assets.
+income, the equity, the assets, the goodwill, and the intangible assets.
 
 Card 1.2 of a bank leaves out a margin that has no value in any period, unless
 neither margin has one. The caption names a margin that stands alone, such as
@@ -1550,28 +1627,28 @@ margin for a company with the template `bank`. It shows the pretax margin,
 `PretaxIncome` over `Revenue`, which the app computes
 ([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md)).
 
-The toolbar of the card holds the Annual / Quarterly switch, the span chips
-(3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters in the quarterly view),
-"Expand all", and "Download all periods (CSV)". From 768 px it is one line:
-the switches at the left and the two actions at the right, as outline
-buttons. The switches carry no label there, since their items name
-themselves. On a phone each switch fills a row of its own, beside a small
-label: "Periods", "Span", and "Show" for the "Figures | Trends" switch. The
-items of a row share its width, so three chips fill the same row as four,
-and a change of view moves no control. The items keep the height they have
-from 768 px and take the text size of the line names, so the switches stay in
-scale with the title and the table. An invisible layer centred on each item makes its tap
-target 44 px tall. The two actions sit on one line under the table, as
-underlined links in the text size of the hint. Each chip reads its label and
-its full name to a screen reader, such as "3Y, 12 quarters". A desktop opens with 5Y or 2Y, and
-a phone with the shortest span. The columns run from the oldest period on the left to the
-newest on the right, like the charts, and the table opens scrolled to the newest period. In the
-annual view, a TTM column comes last when the latest quarter ends after the
-latest fiscal year ([ADR 0021](./docs/adr/0021-open-the-annual-table-with-ttm.md)).
-It sums the latest four quarters. The cash at the end of the period is a balance,
-so it takes the latest quarter. On the balance sheet the column reads "Latest" and
-holds the latest quarter. A rule divides it from the fiscal years. Each
-column header names its period and the month it ends.
+The toolbar of the card holds the span chips (3Y, 5Y, 10Y, or All, and 1Y, 2Y,
+or 3Y of quarters in the quarterly view), "Expand all", and "Download all
+periods (CSV)". From 768 px it is one line: the span chips at the left and the
+two actions at the right, as outline buttons. The chips carry no label
+there, since they name themselves. On a phone each switch fills a row of
+its own, beside a small label: "Span" and "Show" for the "Figures | Trends"
+switch. The items of a row share its width, so three chips fill the same row as
+four, and a change of view moves no control. The items keep the height they
+have from 768 px and take the text size of the line names, so the switches stay
+in scale with the title and the table. An invisible layer centred on each item
+makes its tap target 44 px tall. The two actions sit on one line under the
+table, as underlined links in the text size of the hint. Each chip reads its
+label and its full name to a screen reader, such as "3Y, 12 quarters". A
+desktop opens with 5Y or 2Y, and a phone with the shortest span. The columns
+run from the oldest period on the left to the newest on the right, like the
+charts, and the table opens scrolled to the newest period. In the annual view,
+a TTM column comes last when the latest quarter ends after the latest fiscal
+year ([ADR 0021](./docs/adr/0021-open-the-annual-table-with-ttm.md)). It sums
+the latest four quarters. The cash at the end of the period is a balance, so it
+takes the latest quarter. On the balance sheet the column reads "Latest" and
+holds the latest quarter. A rule divides it from the fiscal years. Each column
+header names its period and the month it ends.
 
 A cell shows the amount in the unit of the caption, such as `346.4` under
 "USD billions". The unit is billions when the largest amount of the columns
@@ -2006,7 +2083,7 @@ line marks each end. The bars outside the range fade, and so do the changes
 outside it. A line above the bars states the change in large mono figures, in
 the color of its sign: the percent, the shares, and the range, such as
 `−11.5%  −1.9B shares  Q4 FY2021 → Q4 FY2026`. Without a range it states the
-latest count. A click on the plot, a click outside it, or `Escape` clears the
+latest count in Inter (§2). A click on the plot, a click outside it, or `Escape` clears the
 range. Only a chart of levels takes a range, and a chart that pins periods
 takes none ([ADR 0026](./docs/adr/0026-pick-a-range-on-charts-of-levels.md)).
 
@@ -2545,8 +2622,8 @@ desktop and fewer on a narrow window.
   and the data colors when the user is doing work.
 - Style with **semantic tokens**, never raw colors — keep dark mode working.
 - **Playfair (`font-classic`)** for statements of principle, brand display, and
-  page titles; serif base headings otherwise; **Inter** for UI; **Roboto Mono**
-  for numbers.
+  page titles; serif base headings otherwise; **Inter** for UI and for a
+  large number that stands alone; **Roboto Mono** for other numbers.
 - Keep running prose in a **justified, `65ch`, 1.6-leading** column.
 - Buttons get **`.btn-tactile`**; animate height with **`grid-template-rows`**.
 - Reach for a **shadcn/ui primitive** first; add a **Storybook story** for new

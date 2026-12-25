@@ -28,6 +28,7 @@
 		"check:test-time": "node scripts/test-time/check.mjs reports/unit-tests.json",
 		"check:full": "npm run format:check && npm run security:check && npm run lint:check && npm run typing:check && npm run build && npm run check:stories && npm run check:coverage-doc && npm run test:ci && npm run check:test-time && npm run test:storybook",
 		"brand:link-preview": "tsx --tsconfig tsconfig.scripts.json scripts/render-link-preview.tsx",
+		"brand:search-icon": "tsx --tsconfig tsconfig.scripts.json scripts/render-search-icon.tsx",
 		"emails:export": "tsx --tsconfig tsconfig.scripts.json scripts/export-emails.tsx",
 		"emails:mark": "tsx --tsconfig tsconfig.scripts.json scripts/render-email-mark.tsx",
 		"emails:signature": "tsx --tsconfig tsconfig.scripts.json scripts/export-signature.tsx",

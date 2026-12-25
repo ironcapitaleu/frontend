@@ -1,9 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
-import { expect, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { AuthProvider } from "../../contexts/AuthContext";
 import type { AuthGateway } from "../../lib/auth/gateway";
+import { failSlowly } from "../../test/failSlowly";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import AccountPage from "./AccountPage";
 
@@ -18,8 +19,8 @@ const lookingUp: AuthGateway = {
 };
 
 /**
- * The account page of a signed-in user: the email of the account and "Sign out". Each story injects
- * an auth gateway through the `gateway` parameter.
+ * The account page of a signed-in user: the email of the account and the two ways to sign
+ * out. Each story injects an auth gateway through the `gateway` parameter.
  */
 const meta: Meta<typeof AccountPage> = {
 	title: "Pages/AccountPage",
@@ -69,3 +70,47 @@ export const NoEmail: Story = { parameters: { gateway: withoutEmail } };
 
 /** During the first lookup of the user, the page shows its title alone. */
 export const LookingUpUser: Story = { parameters: { gateway: lookingUp } };
+
+const failingSignOut = fn(() => failSlowly());
+const failing: AuthGateway = {
+	...signedIn,
+	signOut: failingSignOut,
+	signOutEverywhere: failingSignOut,
+};
+
+/** Presses the button `name` and returns it once its request failed. */
+const failToSignOut = async (canvasElement: HTMLElement, name: string) => {
+	failingSignOut.mockClear();
+	const button = await within(canvasElement).findByRole("button", { name });
+	await userEvent.click(button);
+	await failingSignOut.mock.results[0].value.catch(() => {});
+	await waitFor(() => {
+		if (button.getAttribute("aria-disabled") === "true") {
+			throw new Error("still off");
+		}
+	});
+	return button;
+};
+
+/** The sign-out fails, and its button still has the focus. */
+export const KeepsFocusAfterFailedSignOut: Story = {
+	parameters: { gateway: failing },
+	play: async ({ canvasElement }) => {
+		const result = await failToSignOut(canvasElement, "Sign out");
+
+		await expect(result).toHaveFocus();
+	},
+};
+
+/** The sign-out on all devices fails, and its button still has the focus. */
+export const KeepsFocusAfterFailedSignOutEverywhere: Story = {
+	parameters: { gateway: failing },
+	play: async ({ canvasElement }) => {
+		const result = await failToSignOut(
+			canvasElement,
+			"Sign out on all devices",
+		);
+
+		await expect(result).toHaveFocus();
+	},
+};
