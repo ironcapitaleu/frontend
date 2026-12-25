@@ -46,7 +46,7 @@ export default function LoginPage() {
 				<CodeStep email={sentTo} onExit={() => setSentTo(null)} />
 			) : (
 				<EmailStep
-					// Without a page to return to, nothing saves the company.
+					// The line promises a return, so it needs a page to return to.
 					companyName={returnPath ? saving?.name : undefined}
 					onSent={setSentTo}
 					onStart={keep}
