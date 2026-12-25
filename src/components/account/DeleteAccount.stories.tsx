@@ -110,7 +110,7 @@ export const UnknownResult: Story = {
 };
 
 /** The deletion fails, and the pressed button still has the focus. */
-export const FailedByButton: Story = {
+export const KeepsFocusAfterFailure: Story = {
 	args: { gateway: { deleteAccount: () => failSlowly() } },
 	play: async ({ canvasElement }) => {
 		const dialog = await openDialog(canvasElement);

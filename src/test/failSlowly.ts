@@ -1,10 +1,12 @@
 /**
- * Rejects with `error` after 100 ms. A browser takes the focus from a button that is
- * off only in its next frame, so a request that fails at once hides a lost focus.
+ * Rejects after the browser drew two frames. A browser takes the focus from a disabled
+ * button when it draws a frame. A request that fails sooner hides the lost focus.
  */
-export async function failSlowly(
-	error = new Error("No answer"),
-): Promise<never> {
-	await new Promise((done) => setTimeout(done, 100));
-	throw error;
+export async function failSlowly(): Promise<never> {
+	for (let frame = 0; frame < 2; frame += 1) {
+		await new Promise(requestAnimationFrame);
+	}
+	// The second callback runs before its frame is drawn, so this waits for the rest.
+	await new Promise((done) => setTimeout(done));
+	throw new Error("No answer");
 }

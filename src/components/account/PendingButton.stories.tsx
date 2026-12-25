@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, userEvent } from "storybook/test";
+import { expect, fn, userEvent } from "storybook/test";
 
 import { PendingButton } from "./PendingButton";
 
@@ -48,5 +48,17 @@ export const KeepsFocus: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** While the button is off, Enter does nothing, although the button has the focus. */
+export const EnterIgnoredWhilePending: Story = {
+	args: { disabled: true, onClick: fn() },
+	play: async ({ args, canvas }) => {
+		canvas.getByRole("button", { name: "Remove" }).focus();
+
+		await userEvent.keyboard("{Enter}");
+
+		await expect(args.onClick).not.toHaveBeenCalled();
 	},
 };

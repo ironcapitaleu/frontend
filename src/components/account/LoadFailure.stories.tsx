@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { failSlowly } from "@/test/failSlowly";
 import { LoadFailure } from "./LoadFailure";
@@ -30,12 +30,16 @@ export const Loading: Story = {
 	},
 };
 
+const loadAgain = fn(() => failSlowly().catch(() => {}));
+
 /** The new load fails too, and the button still has the focus. */
-export const FailedAgain: Story = {
-	args: { onRetry: () => failSlowly().catch(() => {}) },
+export const KeepsFocusAfterFailure: Story = {
+	args: { onRetry: loadAgain },
 	play: async ({ canvas }) => {
+		loadAgain.mockClear();
+
 		await userEvent.click(canvas.getByRole("button", { name: "Try again" }));
-		await canvas.findByRole("button", { name: "Loading…" });
+		await loadAgain.mock.results[0].value;
 		const result = await canvas.findByRole("button", { name: "Try again" });
 
 		await expect(result).toHaveFocus();

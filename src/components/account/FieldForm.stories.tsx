@@ -100,7 +100,7 @@ export const Pending: Story = {
 };
 
 /** The request fails, and the pressed button still has the focus. */
-export const FailedByButton: Story = {
+export const KeepsFocusAfterFailure: Story = {
 	render: function Render(args) {
 		const [pending, setPending] = useState(false);
 		const [error, setError] = useState<string | null>(null);

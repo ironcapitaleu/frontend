@@ -291,7 +291,7 @@ export const Revoking: Story = {
 };
 
 /** The revocation fails, and the button still has the focus. */
-export const RevocationFailed: Story = {
+export const KeepsFocusAfterFailedRevocation: Story = {
 	args: {
 		gateway: { ...inMemoryApiKeys(activeKeys), revokeKey: () => failSlowly() },
 	},
