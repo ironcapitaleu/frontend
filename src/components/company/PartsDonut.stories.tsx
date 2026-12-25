@@ -478,10 +478,15 @@ export const SharesOfTheWhole: Story = {
 	},
 };
 
-/** A missing part draws no slice, and the legend leaves it out. A part below zero stays, with a hollow swatch. */
+/**
+ * A missing part draws no slice, and the legend leaves it out. The other parts
+ * add up to the whole, so no line names it. A part below zero stays, with a
+ * hollow swatch.
+ */
 export const MissingPart: Story = {
 	args: {
 		total: "$57.0B",
+		whole: 57e9,
 		label: "Parts of equity at the end of FY2024",
 		parts: [
 			{
@@ -502,6 +507,54 @@ export const MissingPart: Story = {
 				value: null,
 				color: "var(--chart-3)",
 			},
+		],
+	},
+};
+
+/** The file splits no liabilities, so the parts miss most of the whole, and a line names them. */
+export const GapInWhole: Story = {
+	args: {
+		total: "$1,000",
+		whole: 1000,
+		label: "Liabilities and Equity at the end of FY2025",
+		parts: [
+			{
+				key: "accountsPayable",
+				name: "Accounts payable",
+				value: null,
+				color: "var(--chart-1)",
+			},
+			{
+				key: "longTermDebt",
+				name: "Long-term debt",
+				value: null,
+				color: "var(--chart-2)",
+			},
+			{ key: "equity", name: "Equity", value: 80, color: "var(--chart-3)" },
+		],
+	},
+};
+
+/** Every part is zero, so one line says so in place of the ring. */
+export const ZeroParts: Story = {
+	args: {
+		total: "$0",
+		label: "Parts of debt at the end of FY2025",
+		parts: [
+			{ key: "current", name: "Current", value: 0, color: "var(--chart-1)" },
+			{ key: "long", name: "Long-term", value: 0, color: "var(--chart-2)" },
+		],
+	},
+};
+
+/** No part has a value, so one line says so in place of the ring. */
+export const NoValues: Story = {
+	args: {
+		total: "—",
+		label: "Parts of debt at the end of FY2025",
+		parts: [
+			{ key: "current", name: "Current", value: null, color: "var(--chart-1)" },
+			{ key: "long", name: "Long-term", value: null, color: "var(--chart-2)" },
 		],
 	},
 };

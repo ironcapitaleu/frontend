@@ -23,8 +23,9 @@ export const NO_VALUES = "The company file holds no values for this chart.";
 const QUARTER_LABEL = /^Q[1-4] (FY\d{4})$/;
 
 /**
- * Returns the color of the series at `index` in the legend. The fifth series
- * and later take `chart-5`, the color of the "Other" group of DESIGN.md §3.
+ * Returns the color of the series at `index` among all series of the chart,
+ * also those that the legend leaves out. The fifth series and later take
+ * `chart-5`, the color of the "Other" group of DESIGN.md §3.
  */
 export function seriesColor(index: number): string {
 	return CHART_COLORS[Math.min(index, CHART_COLORS.length - 1)];

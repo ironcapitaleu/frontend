@@ -432,4 +432,40 @@ describe("PartsDonut", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should say every part is zero when no part has another value", () => {
+		const { container } = renderDonut({
+			parts: [{ key: "zero", name: "Zero", value: 0, color: "grey" }],
+		});
+
+		const expectedResult = "Every part of this chart is zero.";
+
+		const result = container.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each<[string, number | null | undefined, boolean]>([
+		["the parts miss some of the whole", 1000, true],
+		["the whole is missing", null, true],
+		["no whole is given", undefined, true],
+		["the other parts add up to the whole", 400, false],
+	])(
+		"should tell whether to name a missing part when %s",
+		(_, whole, expectedResult) => {
+			renderDonut({
+				parts: [
+					...PARTS,
+					{ key: "gap", name: "Gap", value: null, color: "grey" },
+				],
+				whole,
+			});
+
+			const result =
+				screen.queryByText("The company file holds no value for: Gap.") !==
+				null;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });

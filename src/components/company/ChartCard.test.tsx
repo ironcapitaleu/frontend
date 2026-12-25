@@ -163,4 +163,62 @@ describe("ChartCard", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	/** Two margins with values and one without, in the order of the chart. */
+	const MARGINS: ChartSeriesProps = {
+		periods: DATA.periods.slice(0, 1),
+		series: [
+			{
+				key: "gross",
+				name: "Gross",
+				points: [{ value: null }],
+				format: percent,
+			},
+			{
+				key: "operating",
+				name: "Operating",
+				points: [{ value: 20 }],
+				format: percent,
+			},
+			{ key: "net", name: "Net", points: [{ value: 10 }], format: percent },
+		],
+	};
+
+	/** Renders the "Data" table of `MARGINS` with a focus, and returns the names of its faded rows. */
+	function fadedRows(focus: string[]): (string | null)[] {
+		render(
+			<ChartCard
+				title="Margins"
+				caption="FY2023"
+				chart={<div>Plot</div>}
+				data={MARGINS}
+				showsTable
+				focus={focus}
+			/>,
+		);
+		return screen
+			.getAllByRole("rowheader")
+			.filter((header) => header.closest("[data-faded]") !== null)
+			.map((header) => header.textContent);
+	}
+
+	it("should fade the row of a series with no value when a focus holds", () => {
+		const focus = ["net"];
+
+		const expectedResult = ["Gross", "Operating"];
+
+		const result = fadedRows(focus);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should fade no row when the focus names every drawn series", () => {
+		const focus = ["operating", "net"];
+
+		const expectedResult: string[] = [];
+
+		const result = fadedRows(focus);
+
+		expect(result).toEqual(expectedResult);
+	});
 });

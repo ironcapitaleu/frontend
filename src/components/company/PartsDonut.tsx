@@ -21,6 +21,8 @@ import { NO_VALUES } from "./periodChart";
 const POP_OUT = 6;
 /** The gap between two slices, in degrees. */
 const SLICE_GAP = 1;
+/** The share of the whole that the parts can miss through rounding. */
+const ROUNDING = 0.001;
 
 /** One part of the whole of a {@link PartsDonut}. */
 export interface DonutPart {
@@ -44,7 +46,10 @@ interface ListedPart extends DonutPart {
 /** Props for {@link PartsDonut}. */
 export interface PartsDonutProps
 	extends Omit<React.ComponentProps<"div">, "children"> {
-	/** The parts in the order of the legend, which leaves out a part with no value or a value of zero. The ring draws them clockwise from the top. */
+	/**
+	 * The parts in the order of the legend, which leaves out a part with no
+	 * value or a value of zero. The ring draws them clockwise from the top.
+	 */
 	parts: readonly DonutPart[];
 	/** Writes a value, such as `$112.1B`. */
 	format: (value: number) => string;
@@ -66,9 +71,11 @@ export interface PartsDonutProps
  * the whole in the hole and a legend of the parts and their values. A part
  * above zero draws a slice. A missing part or a part of zero draws nothing, and
  * the legend leaves it out. A part below zero draws no slice either, but it
- * changes the whole, so the legend lists its value with a hollow swatch.
- * A donut with no part to list shows one line that says so. The legend also gives each part its share: of `whole` when the
- * caller passes it, or else of the drawn ring.
+ * changes the whole, so the legend lists its value with a hollow swatch. The
+ * legend also gives each part its share: of `whole` when the caller passes it,
+ * or else of the drawn ring. A line under the legend names the missing parts,
+ * unless the listed parts add up to `whole`. A donut with no part to list
+ * shows one line in place of the ring.
  *
  * A part is read when the pointer rests on its slice or its legend row: the
  * slice moves {@link POP_OUT} pixels out of the ring, the others fade to
@@ -167,6 +174,7 @@ export function PartsDonut({
 		}
 		onPartClick(givenParts.findIndex((part) => part.key === key));
 	};
+	const unexplained = missingNames(givenParts, whole);
 	if (parts.length === 0) {
 		return (
 			<p
@@ -174,7 +182,9 @@ export function PartsDonut({
 				className={cn("text-sm text-muted-foreground", className)}
 				{...props}
 			>
-				{NO_VALUES}
+				{givenParts.some(({ value }) => value === 0)
+					? "Every part of this chart is zero."
+					: NO_VALUES}
 			</p>
 		);
 	}
@@ -257,23 +267,30 @@ export function PartsDonut({
 					)}
 				</p>
 			</div>
-			<ul className="grid min-w-48 flex-1 gap-1 text-sm">
-				{parts.map((part, index) => (
-					<li key={part.key}>
-						<LegendEntry
-							part={part}
-							format={format}
-							share={share(part.value)}
-							faded={lit.size > 0 && !lit.has(index)}
-							opens={Boolean(part.opens && onPartClick)}
-							pinned={pinned.includes(part.key)}
-							onClick={(event) => open(index, event)}
-							onHover={(on) => (on ? hover(index) : leave())}
-							onFocus={() => setHovered(index)}
-						/>
-					</li>
-				))}
-			</ul>
+			<div className="grid min-w-48 flex-1 gap-2">
+				<ul className="grid gap-1 text-sm">
+					{parts.map((part, index) => (
+						<li key={part.key}>
+							<LegendEntry
+								part={part}
+								format={format}
+								share={share(part.value)}
+								faded={lit.size > 0 && !lit.has(index)}
+								opens={Boolean(part.opens && onPartClick)}
+								pinned={pinned.includes(part.key)}
+								onClick={(event) => open(index, event)}
+								onHover={(on) => (on ? hover(index) : leave())}
+								onFocus={() => setHovered(index)}
+							/>
+						</li>
+					))}
+				</ul>
+				{unexplained.length > 0 && (
+					<p className="px-2 text-xs text-muted-foreground">
+						{`The company file holds no value for: ${unexplained.join(", ")}.`}
+					</p>
+				)}
+			</div>
 		</div>
 	);
 }
@@ -281,6 +298,24 @@ export function PartsDonut({
 /** Returns `true` when the donut lists the part: it has a value other than zero. */
 function isListed(part: DonutPart): part is ListedPart {
 	return part.value !== null && part.value !== 0;
+}
+
+/**
+ * Returns the names of the parts with no value, or none when the other parts
+ * add up to `whole` within {@link ROUNDING}. Without a whole, a gap cannot be
+ * ruled out, so it returns them all.
+ */
+function missingNames(
+	parts: readonly DonutPart[],
+	whole: number | null | undefined,
+): string[] {
+	const sum = parts.reduce((total, { value }) => total + (value ?? 0), 0);
+	const complete =
+		typeof whole === "number" &&
+		Math.abs(whole - sum) <= Math.abs(whole) * ROUNDING;
+	return complete
+		? []
+		: parts.flatMap(({ name, value }) => (value === null ? [name] : []));
 }
 
 /** The keys of the parts that a click pins. When the ring opens parts, a part that opens is left out. */

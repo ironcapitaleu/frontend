@@ -35,9 +35,10 @@ export interface SeriesLegendProps extends React.ComponentProps<"ul"> {
  * The legend above the plot of a chart (DESIGN.md §3 "Legend and labels").
  * It is left-aligned, in `muted-foreground`, in the order of the series. A
  * swatch in the series color mirrors the mark of the chart. An entry with a
- * figure shows it under the name in large mono `foreground`. The chart passes
- * no entry for a single series, and the legend then shows its other entries
- * alone, or nothing.
+ * figure shows it under the name in large mono `foreground`. A chart that got a
+ * single series passes no entry, and the legend then shows its other entries
+ * alone, or nothing. A chart that got several series and draws one passes its
+ * entry without a `focus`, so the legend names it.
  *
  * With a `focus`, each series entry is a toggle button with `aria-pressed`
  * (DESIGN.md §3 "Focus"). A click, `Enter`, or `Space` adds its series to

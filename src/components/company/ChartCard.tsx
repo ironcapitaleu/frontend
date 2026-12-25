@@ -343,6 +343,11 @@ function ChartDataTable({
 	labelledBy: string;
 }) {
 	const focus = useSeriesFocus(table.rows.map(({ key }) => key));
+	// The chart does not draw a series with no value, so the focus does not know
+	// its key. Its row fades with the others while a focus holds.
+	const fades = ({ key, cells }: DataRow) =>
+		focus.isFaded(key) ||
+		(focus.focus.length > 0 && cells.every(({ kind }) => kind === "missing"));
 	return (
 		<Table aria-labelledby={labelledBy}>
 			<TableHeader>
@@ -365,15 +370,15 @@ function ChartDataTable({
 				{table.rows.map((row) => (
 					<TableRow
 						key={row.key}
-						data-faded={focus.isFaded(row.key) || undefined}
-						className={cn(focus.isFaded(row.key) && "text-muted-foreground")}
+						data-faded={fades(row) || undefined}
+						className={cn(fades(row) && "text-muted-foreground")}
 					>
 						<TableHead
 							scope="row"
 							className={cn(
 								FIXED_ROW_FILL_COLUMN,
 								"font-normal",
-								focus.isFaded(row.key) && "text-muted-foreground",
+								fades(row) && "text-muted-foreground",
 							)}
 						>
 							<span className={WRAPPED_ROW_LABEL}>{row.name}</span>

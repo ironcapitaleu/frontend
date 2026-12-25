@@ -30,6 +30,15 @@ slice.
 4. **The bars keep [ADR 0010](./0010-stack-only-parts-that-cannot-be-negative.md).** The
    liabilities stack. The total and the equity draw side by side.
 
+## Amendment 1: The Legend Leaves Out a Part of Zero or With No Value
+
+Date: 2026-12-25.
+
+[ADR 0082](./0082-a-legend-names-only-what-the-chart-draws.md) changes decisions 2 and 3. The
+legend lists a part only if its value is above or below zero. A part below zero keeps its hollow
+swatch and its value. If the listed parts do not add up to the whole, a line under the legend names
+the parts with no value.
+
 ## Options Considered
 
 Read on 2026-12-06 from `src/test/fixtures/company/0000320193.json` (Apple, FY2021 to FY2026).

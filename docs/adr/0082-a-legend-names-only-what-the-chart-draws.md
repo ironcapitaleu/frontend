@@ -12,6 +12,9 @@ A chart of several series gave each series a legend entry, also a series with no
 of the chart. The reader saw a name and a color, and found no mark. Berkshire Hathaway showed
 "Gross margin" and "Operating margin" on the margin card, and drew neither.
 
+[ADR 0022](./0022-parts-of-one-date-as-a-ring.md) made the legend of a ring list each part, also one
+of zero or with no value. This ADR changes that part of it.
+
 The choice binds `PeriodBarChart`, `PeriodLineChart`, `PartsDonut`, and each later chart with a legend.
 
 ## Assumptions
@@ -28,6 +31,8 @@ The choice binds `PeriodBarChart`, `PeriodLineChart`, `PartsDonut`, and each lat
    group, not the series. The entry is no toggle, because there is nothing to fade.
 4. **A ring leaves out a part with no value or a value of zero.** It still lists a part below zero with
    a hollow swatch. The part changes the whole, so without it the listed parts do not add up.
+   If the listed parts do not add up to the whole, a line under the legend names the parts with no
+   value, so the ring never hides a gap.
 5. **The readout strip of Side by Side keeps a company with no value, and says "no value".** The
    reader picked that company, so the strip answers for it.
 
@@ -60,5 +65,10 @@ series with values.
 ## Sources
 
 - The chat with the project lead, 2026-12-25.
+- The card functions `overviewCards`, `fundingView`, and `segmentCards` at commit `a32c45a`, with
+  annual periods. The script is not in the repository. To repeat the count, sort the company files
+  by name and read every sixth one, from the first, plus `0001067983.json`. Parse each file with
+  `parseCompanyFile` and call the functions for each level and each segment axis. Count a file if a
+  chart of two or more series has a series whose points are all `null` and another with a value.
 - The gold release `releases/2026-12-25-00219107-9277-4495-bcb9-eab23a680f8f/gold.tar.gz`, read
   2026-12-25.
