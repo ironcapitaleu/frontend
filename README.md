@@ -136,9 +136,9 @@ This application is configured for Cloudflare Pages deployment:
   ([Routing](https://developers.cloudflare.com/pages/functions/routing/), accessed 2026-12-25).
   [ADR 0069](./docs/adr/0069-a-function-answers-the-company-pages.md) says why. `npm run dev`
   does not run the function. Use `npm run build && npx wrangler pages dev`
-- `public/robots.txt` refuses the crawlers that collect text to train AI models, allows every other
-  crawler, and names both sitemaps: `sitemap.xml` with
-  the fixed pages, and `sitemap-companies.xml` with the company pages.
+- `public/robots.txt` refuses three crawlers that collect text to train AI models: `GPTBot`,
+  `ClaudeBot`, and `CCBot`. It allows every other crawler. It names both sitemaps: `sitemap.xml`
+  with the fixed pages, and `sitemap-companies.xml` with the company pages.
 - `public/_headers` sends `X-Robots-Tag: noindex` on `arkadic.dev` and on every
   `pages.dev` host. The header asks search engines to list only `arkadic.com`
   ([Headers](https://developers.cloudflare.com/pages/configuration/headers/),

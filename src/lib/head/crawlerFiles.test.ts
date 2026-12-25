@@ -59,7 +59,7 @@ describe("_headers", () => {
 });
 
 describe("robots.txt", () => {
-	it("should refuse only the crawlers for AI training and name both sitemaps when a crawler reads it", () => {
+	it("should refuse only three crawlers for AI training and name both sitemaps when a crawler reads it", () => {
 		const expectedResult = [
 			"User-agent: GPTBot",
 			"User-agent: ClaudeBot",

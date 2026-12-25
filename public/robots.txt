@@ -1,4 +1,4 @@
-# These crawlers collect text to train AI models, so they stay out. The file is a request, and a
+# These three crawlers collect text to train AI models, so they stay out. The file is a request, and a
 # crawler can ignore it. `Google-Extended` is not in the list, because Gemini also needs it to find
 # pages for its answers.
 User-agent: GPTBot
