@@ -85,7 +85,7 @@ Then settle the design decisions for the component at hand (incrementally, don't
    classical; doing-work moments lean modern. Name which pole leads and where the other
    shows up (every screen should hold both).
 2. **Typography** — which font role carries each level? Is this a `font-classic` moment
-   (statement of principle) or working UI (Inter, mono numerals)?
+   (statement of principle or page title) or working UI (Inter, mono numerals)?
 3. **Color** — which semantic tokens? Where, if anywhere, does the accent spark appear?
    (The less it appears, the more it means.)
 4. **Shape & elevation** — radius scale, hairline separation, shadows only if it floats.
@@ -112,8 +112,8 @@ For each component/page in scope, check:
 
 **Mechanics**
 - Semantic tokens only — flag any raw hex, raw `oklch()`, or non-token color
-- Font roles used correctly — `font-classic` reserved for voice (not sprinkled on working
-  UI, where it dilutes the classical moments); mono for numbers/tickers; running prose in
+- Font roles used correctly — `font-classic` reserved for voice and page titles (not
+  sprinkled on working UI, where it dilutes the classical moments); mono for numbers/tickers; running prose in
   the `65ch` justified column
 - Radius from the `--radius` scale; separation by hairline `border` tokens; shadows only on
   genuinely floating surfaces

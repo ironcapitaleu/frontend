@@ -474,12 +474,16 @@ title and description to `PUBLIC_PAGE_TEXTS` in `src/lib/head/pageHead.ts`. A pa
 `src/pages/internal/` needs a title in `PRIVATE_PAGE_TITLES` of the same file. A page never
 sets its own title ([ADR 0064](docs/adr/0064-one-component-writes-the-head.md)).
 
+**Every route of `src/App.tsx` other than `/` needs its two rules in `public/_redirects`**, or
+it answers 404 ([ADR 0067](docs/adr/0067-one-redirect-rule-per-route.md)). `src/redirects.test.ts` checks it.
+
 **For a page that must NOT appear in the sitemap** (an auth-only page, or the
 catch-all 404): put it in `src/pages/internal/`. Discovery is scoped to
 `src/pages/public/`, so a sibling folder like `internal/` sits outside it and
 stays off the sitemap. A page served at many URLs through a route parameter,
 such as the company page at `/companies/:symbol`, gets its own folder, for example
-`src/pages/company/`. The sitemap lists fixed URLs only.
+`src/pages/company/`. `public/sitemap.xml` lists fixed URLs only. The build writes the
+company pages to a second file, `sitemap-companies.xml` (`scripts/gold-files/sitemap.mjs`).
 
 The sitemap-consistency gate is a unit test (`src/pages/public/sitemap.test.ts`,
 run by `npm run test:ci`), so it needs no separate CI step. `discoverPageModules()`
@@ -827,8 +831,8 @@ Every user-facing change is measured against [DESIGN.md](./DESIGN.md):
 - Does it hold the **dual mandate** — timeless AND modern, trustworthy AND elegant? Flag drift
   toward either pole (legacy-institution stiffness or generic-startup gloss)
 - **Semantic tokens only** — flag raw hex or `oklch()` values in components (dark mode must keep working)
-- **Font roles** used correctly — `font-classic` reserved for voice/values moments, Inter for
-  working UI, `font-monospace` for numbers and tickers; running prose keeps its `65ch` justified measure
+- **Font roles** used correctly — `font-classic` reserved for voice/values moments and page titles,
+  Inter for working UI, `font-monospace` for numbers and tickers; running prose keeps its `65ch` justified measure
 - **Motion conventions** — buttons carry `.btn-tactile`; height animates via `grid-template-rows`
   (`0fr` → `1fr`), never `display` toggles or the `max-height` trick — flag the wrong mechanism
   even when it currently looks fine; accent and motion stay restrained and purposeful
