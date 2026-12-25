@@ -55,7 +55,7 @@ describe("AuthProvider", () => {
 		["have no accounts", "off", false],
 		["have accounts", undefined, true],
 	])(
-		"should %s when the build sets VITE_ACCOUNTS to %s",
+		"should %s when VITE_ACCOUNTS is %s",
 		async (_name, value, expectedResult) => {
 			vi.stubEnv("VITE_ACCOUNTS", value);
 			const gateway = alwaysUnauthenticatedAuth();
