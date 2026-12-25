@@ -64,7 +64,7 @@ export const ReadyToSend: Story = {
 
 /** Play test: on a phone, the subject has 18 px, the size of the text fields around it. */
 export const SubjectHasLargeTextOnAPhone: Story = {
-	...Default,
+	...WaitingForCaptcha,
 	...ON_A_PHONE,
 	play: async ({ canvasElement }) => {
 		const subject = await within(canvasElement).findByRole("combobox", {
