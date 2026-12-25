@@ -77,6 +77,26 @@ export const NameRefused: Story = {
 	},
 };
 
+const saveScreen = fn(inMemorySavedItems().saveScreen);
+
+/** The user cancels and presses Enter while the dialog closes. Nothing is saved. */
+export const EnterAfterCancel: Story = {
+	args: { gateway: { ...inMemorySavedItems(), saveScreen } },
+	play: async ({ canvasElement }) => {
+		saveScreen.mockClear();
+		const expectedResult = { fieldOnPage: true, requests: 0 };
+		const dialog = await open(canvasElement);
+		const field = dialog.getByRole("textbox");
+
+		await userEvent.type(field, "Small insurers{Escape}");
+		const fieldOnPage = field.isConnected;
+		await userEvent.keyboard("{Enter}");
+		const result = { fieldOnPage, requests: saveScreen.mock.calls.length };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** The save runs, so nothing closes the dialog. */
 export const Saving: Story = {
 	args: {
