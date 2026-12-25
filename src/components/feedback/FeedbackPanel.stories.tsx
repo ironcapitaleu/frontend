@@ -4,8 +4,11 @@ import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/contexts/ThemeContext";
+import type { FeedbackOutcome } from "@/lib/feedback/report";
+import { drawnFrames, failSlowly } from "@/test/failSlowly";
 import { alwaysBlockingCaptcha } from "@/test/fixtures/captcha/always-blocking";
 import { alwaysPassingCaptcha } from "@/test/fixtures/captcha/always-passing";
+import { passingOnceCaptcha } from "@/test/fixtures/captcha/passing-once";
 import {
 	alwaysFailingSender,
 	alwaysFilingSender,
@@ -253,6 +256,37 @@ export const SendFails: Story = {
 				page.getByText("Your feedback did not send. Try again."),
 			).toBeVisible(),
 		);
+	},
+};
+
+const failingSend = fn(() =>
+	failSlowly().catch((): FeedbackOutcome => "failed"),
+);
+
+/** A failed send needs a new bot check. "Send feedback" is off until then and keeps the focus. */
+export const KeepsFocusAfterFailedSend: Story = {
+	args: { sender: { send: failingSend }, captcha: passingOnceCaptcha },
+	play: async ({ canvasElement }) => {
+		failingSend.mockClear();
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.type(
+			await page.findByLabelText("What's on your mind?"),
+			"The total is wrong.",
+		);
+		const button = page.getByRole("button", { name: "Send feedback" });
+
+		const expectedResult = { hasFocus: true, isOff: "true" };
+
+		await userEvent.click(button);
+		await failingSend.mock.results[0].value;
+		// The button stays off after the answer, so the browser can still take the focus.
+		await drawnFrames();
+		const result = {
+			hasFocus: button === canvasElement.ownerDocument.activeElement,
+			isOff: button.getAttribute("aria-disabled"),
+		};
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

@@ -139,14 +139,14 @@ describe("companyAddress", () => {
 describe("companyHead", () => {
 	it("should name the company, its first ticker, and the tab when the list holds the symbol", () => {
 		const expectedResult = {
-			title: "ALPHABET INC. (GOOGL) Dividends and Buybacks | Arkadic",
+			title: "ALPHABET INC. (GOOGL) Shareholder Returns | Arkadic",
 			description:
 				"Dividends, share buybacks, and share count of ALPHABET INC. (GOOGL), from its filings with the SEC.",
 			canonical: "https://arkadic.com/companies/GOOGL/returns",
 			indexable: true,
 		};
 
-		const result = companyHead("GOOGL", "returns", LISTINGS);
+		const result = companyHead("GOOGL", "returns", LISTINGS, null);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -156,7 +156,7 @@ describe("companyHead", () => {
 		(symbol) => {
 			const expectedResult = "https://arkadic.com/companies/GOOGL";
 
-			const result = companyHead(symbol, undefined, LISTINGS).canonical;
+			const result = companyHead(symbol, undefined, LISTINGS, null).canonical;
 
 			expect(result).toBe(expectedResult);
 		},
@@ -166,7 +166,7 @@ describe("companyHead", () => {
 		const expectedResult =
 			"OLD MILL CORP (CIK 0000002034) SEC Filings | Arkadic";
 
-		const result = companyHead("0000002034", "filings", LISTINGS).title;
+		const result = companyHead("0000002034", "filings", LISTINGS, null).title;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -175,7 +175,7 @@ describe("companyHead", () => {
 		const expectedResult =
 			"The SEC filings of ALPHABET INC. (GOOGL) that Arkadic reads.";
 
-		const result = companyHead("GOOGL", "filings", LISTINGS).description;
+		const result = companyHead("GOOGL", "filings", LISTINGS, null).description;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -190,7 +190,12 @@ describe("companyHead", () => {
 		const expectedResult =
 			"OTHER CORP (GOOGL) Financials and SEC Filings | Arkadic";
 
-		const result = companyHead("GOOGL", undefined, [...LISTINGS, other]).title;
+		const result = companyHead(
+			"GOOGL",
+			undefined,
+			[...LISTINGS, other],
+			null,
+		).title;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -203,7 +208,7 @@ describe("companyHead", () => {
 			indexable: true,
 		};
 
-		const result = companyHead("aapl", undefined, null);
+		const result = companyHead("aapl", undefined, null, null);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -222,7 +227,7 @@ describe("companyHead", () => {
 				indexable: false,
 			};
 
-			const result = companyHead(symbol, segment, LISTINGS);
+			const result = companyHead(symbol, segment, LISTINGS, null);
 
 			expect(result).toEqual(expectedResult);
 		},

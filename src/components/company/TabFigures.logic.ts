@@ -1,4 +1,5 @@
 import { amountFormat, MISSING } from "@/components/screener/format";
+import { AXIS_NOUNS } from "@/lib/company/axisNouns";
 import type { CompanyFile, FiscalPeriod } from "@/lib/company/companyFile";
 import { COMPANY_TABS, type CompanyTab } from "@/lib/company/tabs";
 import type { Nullable, TabKey } from "@/lib/company/types";
@@ -15,16 +16,6 @@ import {
  * not the data set, so it leaves the older years to the app.
  */
 export const SAMPLE_YEARS = 5;
-
-/**
- * The word that names one entry of an axis in the title of its table. `ENTRY_NOUN` of the app calls a
- * region a segment too, so two tables would share one title.
- */
-const AXIS_NOUN: Readonly<Record<SwitchAxis, string>> = {
-	business: "segment",
-	geographic: "region",
-	product: "product",
-};
 
 /** One table of the main figures of a tab over the last fiscal years, ready to print. */
 export interface TabFigures {
@@ -129,7 +120,7 @@ function segmentFigures(
 	const table = (title: string, field: "revenue" | "operatingIncome") =>
 		figures(
 			file,
-			`${title} by ${AXIS_NOUN[axis]}`,
+			`${title} by ${AXIS_NOUNS[axis].toLowerCase()}`,
 			years,
 			parts.map((part) => ({
 				key: part.key,

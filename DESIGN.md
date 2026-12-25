@@ -197,9 +197,12 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   About page and belongs on hero statements and section headings across About,
   Privacy, Sitemap, Contact, and Login. An example is the statement at the top of
   `AboutPage.tsx`: a `Heading` with the variant `hero` (`font-classic text-5xl
-  font-medium`), at `text-60` from 768 px. The facts and the running text of the
-  About page are in `font-sans-serif`, with a straight left edge and an open
-  right one, because its short paragraphs leave wide gaps when justified.
+  font-medium`), at `text-60` from 768 px. The sentence under it, and a
+  statement that opens a section of the About page, are in `font-classic` too.
+  A plain fact that opens a section, as in "What is still missing", is not.
+  The facts and the running text of the page are in `font-sans-serif`, with a
+  straight left edge and an open right one, because its short paragraphs leave
+  wide gaps when justified.
   Reserve it for voice — don't sprinkle it on working UI, where it dilutes the
   contrast that makes the classical moments feel significant.
   The title of a working page, such as Account, and the title of an error state
@@ -1325,9 +1328,13 @@ Overview address and the address of each tab with figures of its own to
 `sitemap-companies.xml`.
 
 The title of the document names the company, its first ticker, and the content
-of the tab. A company without a ticker shows its CIK there. Every ticker of a
-company has the same canonical link. `src/lib/head/pageHead.ts` holds the titles
-and descriptions of all pages, and one component writes them
+of the tab. It names only what the company reports, so "Region" stands in the
+title of Segments only if the company reports its revenue by region. Without the
+company file, or without a figure for the tab, it names the tab in general words.
+`src/lib/head/tabTexts.ts` holds these rules. A company without a ticker shows its
+CIK there. Every ticker of a company has the same canonical link.
+`src/lib/head/pageHead.ts` holds the titles and descriptions of all pages, and one
+component writes them
 ([ADR 0064](docs/adr/0064-one-component-writes-the-head.md)). For a company page,
 a function of the host also writes them into the HTML, so a link preview shows the
 company ([ADR 0069](docs/adr/0069-a-function-answers-the-company-pages.md)). An

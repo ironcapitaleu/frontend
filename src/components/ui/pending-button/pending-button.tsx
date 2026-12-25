@@ -16,8 +16,12 @@ export interface PendingButtonProps
  * Pass `disabled` while the request runs. For a button that no request turns off, use
  * `Button`.
  *
- * If something else also turns the button off, pass `focusableWhenDisabled` only while
- * the request runs. Tab then skips the button at other times.
+ * Something else can also turn the button off. If that never happens while the button has
+ * the focus, pass `focusableWhenDisabled` only while the request runs. Tab then skips the
+ * button at other times.
+ *
+ * A button that is off and has the focus calls `preventDefault` on each key except Tab. A
+ * shortcut that skips such events needs a listener in the capture phase.
  */
 export function PendingButton({
 	className,
