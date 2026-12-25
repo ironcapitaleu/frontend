@@ -10,6 +10,7 @@ import {
 	WIDTHS,
 	apple,
 	bridgeRowsStory,
+	costStructureStory,
 	firstRowsStory,
 	jpmorgan,
 	statementStory,
@@ -27,20 +28,30 @@ const quartersOnly: CompanyFile = {
 	},
 };
 
-/** Travelers without its income before tax and without its benefits, losses and expenses. */
-const travelersWithoutPretax: CompanyFile = {
-	...travelers,
-	financials: {
-		...travelers.financials,
-		annual: {
-			...travelers.financials.annual,
-			line: (concept) =>
-				concept === "PretaxIncome" || concept === "BenefitsLossesAndExpenses"
-					? travelers.financials.annual.periods.map(() => null)
-					: travelers.financials.annual.line(concept),
+/** Travelers without a value of each line of `lines` in its fiscal years. */
+function travelersWithout(...lines: readonly string[]): CompanyFile {
+	const { annual } = travelers.financials;
+	return {
+		...travelers,
+		financials: {
+			...travelers.financials,
+			annual: {
+				...annual,
+				line: (concept) =>
+					lines.includes(concept)
+						? annual.periods.map(() => null)
+						: annual.line(concept),
+			},
 		},
-	},
-};
+	};
+}
+
+/** The parts of the costs in the layout of an insurer. */
+const INSURER_COST_PARTS = [
+	"PolicyholderBenefitsAndClaims",
+	"PolicyAcquisitionCostAmortization",
+	"InterestCreditedToPolicyholders",
+];
 
 const failingLayouts = alwaysFailingStatementLayoutSource();
 
@@ -368,7 +379,7 @@ export const InsurerBridge = bridgeRowsStory(travelers, [
  * the income before tax.
  */
 export const InsurerBridgeComputedOnPhoneDark: Story = {
-	args: { file: travelersWithoutPretax },
+	args: { file: travelersWithout("PretaxIncome", "BenefitsLossesAndExpenses") },
 	globals: { ...WIDTHS.phone, theme: "dark" },
 	play: async ({ canvasElement }) => {
 		const expectedResult = true;
@@ -377,6 +388,48 @@ export const InsurerBridgeComputedOnPhoneDark: Story = {
 			within(canvasElement).queryByText(/holds no income before tax/) !== null;
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: card 2.4 of JPMorgan draws its provision and the parts of its noninterest expense. */
+export const BankCosts = costStructureStory(jpmorgan, {
+	caption: "Each cost as a share of revenue · percent",
+	legend: [
+		"Provision for credit losses",
+		"Salaries and benefits",
+		"Occupancy",
+		"Other noninterest expense",
+	],
+});
+
+/** Play test: an insurer that files only the total of its costs draws one line, which the caption names. */
+export const InsurerCostsOneLine = costStructureStory(
+	travelersWithout(...INSURER_COST_PARTS),
+	{
+		caption: "Benefits, losses and expenses as a share of revenue · percent",
+		legend: [],
+	},
+);
+
+/** Play test: an insurer without a cost has no card 2.4, so card 2.3 takes the full width. */
+export const InsurerWithoutCosts: Story = {
+	args: {
+		file: travelersWithout("BenefitsLossesAndExpenses", ...INSURER_COST_PARTS),
+	},
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const bridge = canvas.getByRole("region", {
+			name: "2.3 Revenue to Net Income",
+		});
+		const expectedResult = { costs: null, fullWidth: true };
+
+		const result = {
+			costs: canvas.queryByRole("region", { name: "2.4 Cost Structure" }),
+			fullWidth: bridge.offsetWidth === bridge.parentElement?.clientWidth,
+		};
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

@@ -3,6 +3,7 @@ import { derivedQuarters } from "../../../lib/company/derivedQuarters";
 import type {
 	ConceptRow,
 	LayoutRow,
+	OtherRow,
 } from "../../../lib/company/statementLayouts";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { Nullable } from "../../../lib/company/types";
@@ -11,9 +12,11 @@ import { type LineReader, roundsToZero } from "./incomeCards";
 import { isRevenueBeforeInterest } from "./industryFlow";
 
 /** A cost between the revenue and the income before tax, and the rows that it adds up. */
-interface CostRow {
+export interface CostRow {
 	readonly row: ConceptRow;
 	readonly parts: readonly ConceptRow[];
+	/** The row that holds what the parts leave of the cost, or `null` when the layout has none. */
+	readonly rest: Nullable<OtherRow>;
 }
 
 /** The amounts of one period that the bridge draws. */
@@ -130,7 +133,7 @@ function layoutAmounts(
 	const interest = conceptRow(rows, "OperatingInterestExpense");
 	const paid =
 		interest !== undefined && isRevenueBeforeInterest(read)
-			? [{ row: interest, parts: [] }]
+			? [{ row: interest, parts: [], rest: null }]
 			: [];
 	const costs = filedCosts([...paid, ...costRows(rows)], read);
 	const incomeTax = read("IncomeTaxExpense");
@@ -151,16 +154,24 @@ function layoutAmounts(
 }
 
 /** Returns the costs of `rows`, each with its parts: the lines one level below the totals, between the revenue and the income before tax. */
-function costRows(rows: readonly LayoutRow[]): CostRow[] {
+export function costRows(rows: readonly LayoutRow[]): CostRow[] {
 	const place = (concept: string) =>
 		rows.findIndex((row) => row.kind === "concept" && row.concept === concept);
-	const costs: { row: ConceptRow; parts: ConceptRow[] }[] = [];
-	for (const row of rows.slice(place("Revenue") + 1, place("PretaxIncome"))) {
-		if (row.kind !== "concept") continue;
-		if (row.depth === 1) costs.push({ row, parts: [] });
-		else costs.at(-1)?.parts.push(row);
-	}
-	return costs;
+	const between = rows.slice(place("Revenue") + 1, place("PretaxIncome"));
+	return between.flatMap((row, at) => {
+		if (row.kind !== "concept" || row.depth !== 1) return [];
+		const end = between.findIndex(
+			({ depth }, index) => index > at && depth <= 1,
+		);
+		const deeper = between.slice(at + 1, end === -1 ? between.length : end);
+		return [
+			{
+				row,
+				parts: deeper.filter((one) => one.kind === "concept"),
+				rest: deeper.find((one) => one.kind === "other") ?? null,
+			},
+		];
+	});
 }
 
 /** Returns each cost with a value, below zero when it reduces the income. A cost without a value gives way to its parts. */
@@ -198,7 +209,7 @@ function labelOf(rows: readonly LayoutRow[], concept: string): string {
 }
 
 /** Returns the row of the line `concept`, or `undefined` when the layout has none. */
-function conceptRow(
+export function conceptRow(
 	rows: readonly LayoutRow[],
 	concept: string,
 ): ConceptRow | undefined {

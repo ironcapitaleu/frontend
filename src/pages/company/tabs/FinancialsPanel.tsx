@@ -24,6 +24,7 @@ import type {
 } from "../../../lib/company/statementLayouts";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { saveCsvFile } from "../../../lib/saveCsvFile";
+import { cn } from "../../../lib/utils";
 import { ChangeInAYearCard, OwnsAndOwesCard } from "./BalanceCards";
 import { changeInAYear, ownsAndOwes } from "./balanceCards";
 import { BridgeCard, FcfComparisonCard } from "./CashFlowCards";
@@ -31,9 +32,10 @@ import { cashBridge } from "./cashBridge";
 import { amountFormat, formatPercentTick, windowStart } from "./chartSeries";
 import { type ComparisonKey, fcfComparisons } from "./fcfComparison";
 import { costShares, incomeBridge } from "./incomeCards";
-import { isBankOrInsurer } from "./industryFlow";
-import { layoutBridge } from "./layoutIncome";
 import type { TabPanelProps } from "./index";
+import { isBankOrInsurer } from "./industryFlow";
+import { layoutCostShares } from "./layoutCosts";
+import { layoutBridge } from "./layoutIncome";
 import { statementCsv, statementCsvName } from "./statementCsv";
 import {
 	BRIDGE_ROWS,
@@ -450,10 +452,11 @@ function CashFlowPair({
 }
 
 /**
- * Cards 2.3 and 2.4 of the income statement, side by side on a desktop. The
- * bridge states the newest pinned period that its select lists, or the latest
- * period. For a bank and an insurer, it follows `layout`. The select pins its
- * period alone. The cost structure draws every period of the window.
+ * Cards 2.3 and 2.4 of the income statement, side by side on a desktop. For a
+ * bank and an insurer, both follow `layout`. The bridge states the newest
+ * pinned period that its select lists, or the latest period. The select pins
+ * its period alone. The cost structure draws every period of the window. When
+ * no cost has a share there, the bridge stands alone.
  */
 function IncomePair({
 	file,
@@ -474,20 +477,28 @@ function IncomePair({
 }) {
 	const block = file.financials[view];
 	const { periods, chosen, index } = useBridgePeriod(block, view, phone, pins);
+	const followsLayout = isBankOrInsurer(file.company.template);
 	const shares = React.useMemo(
-		() => costShares(block, view, phone),
-		[block, view, phone],
+		() =>
+			followsLayout
+				? layoutCostShares(block, layout.income, view, phone)
+				: costShares(block, view, phone),
+		[block, layout, followsLayout, view, phone],
 	);
 	if (chosen === undefined) return null;
 	const { currency } = file.company;
+	const hasCosts = shares.series.length > 0;
+	const onlyCost = shares.series.length === 1 ? shares.series[0].name : null;
 	return (
-		<div className="grid gap-6 md:grid-cols-2 md:items-start">
+		<div
+			className={cn("grid gap-6 md:items-start", hasCosts && "md:grid-cols-2")}
+		>
 			<BridgeCard
 				number="2.3"
 				title="Revenue to Net Income"
 				description="Where the revenue of the period goes"
 				bridge={
-					isBankOrInsurer(file.company.template)
+					followsLayout
 						? layoutBridge(block, layout.income, view, index)
 						: incomeBridge(block, view, index)
 				}
@@ -498,21 +509,23 @@ function IncomePair({
 				format={amountFormat(currency)}
 				currency={currency}
 			/>
-			<ChartCard
-				number="2.4"
-				title="Cost Structure"
-				caption="Each cost as a share of revenue · percent"
-				data={shares}
-				className="min-w-0"
-				chart={
-					<PeriodLineChart
-						periods={shares.periods}
-						series={shares.series}
-						label="Costs as a share of revenue"
-						formatTick={formatPercentTick}
-					/>
-				}
-			/>
+			{hasCosts && (
+				<ChartCard
+					number="2.4"
+					title="Cost Structure"
+					caption={`${onlyCost ?? "Each cost"} as a share of revenue · percent`}
+					data={shares}
+					className="min-w-0"
+					chart={
+						<PeriodLineChart
+							periods={shares.periods}
+							series={shares.series}
+							label={`${onlyCost ?? "Costs"} as a share of revenue`}
+							formatTick={formatPercentTick}
+						/>
+					}
+				/>
+			)}
 		</div>
 	);
 }

@@ -165,6 +165,56 @@ billion USD into "Other items", and the file holds the lines behind that amount.
 
 - The gold release of development of 2026-12-25, read on that date.
 
+## Amendment 5: The Cost Structure Follows the Layout
+
+Date: 2026-12-25. Decided by the agent of STA-932 and STA-1083.
+
+### Reason
+
+Card 2.4 looked for the cost of revenue, the R&D, and the SG&A of an industrial company. A bank and an
+insurer file none of them, so the card was empty.
+
+### Decision
+
+1. **For a bank and an insurer, card 2.4 draws the costs that card 2.3 subtracts, split into their
+   parts.** One more line holds the rest of a cost.
+2. **A part takes a line if most periods hold it.** Count the periods in which the file holds the cost
+   or a part. A part takes a line if more than half of them hold it. A part of fewer periods stays in
+   the rest. If no part takes a line, the cost itself does. With a line for each part, 24 companies have
+   no rest in most fiscal years. With a line only for a part without a gap, 18 companies lose a part
+   that one or two years lack.
+3. **If the file holds no total, each part takes a line**, because no rest can hold it. A total in a few
+   periods is enough for part 2. The other option gives each part a line unless most periods hold the
+   total. With it, GWG Holdings loses its cost of the latest fiscal year, and no company gains a line.
+4. **The window of a desktop decides which parts take a line**, on a phone too. A phone shows fewer
+   periods, so its own window can split the same cost in another way. A drawn part without a value
+   in the periods of the phone takes no line there, and the rest holds what the other parts leave. If no
+   drawn part has a value there, the cost itself takes the line.
+5. **The rest has no share in a period that lacks a part with a line**, because it holds that part too. The
+   table of card 2.1 counts the missing part as zero, so its rest shows a value there. The table also
+   gives a part of too few periods its own row, so its rest is smaller in those periods.
+6. **The page leaves out card 2.4 when no cost has a share**, for every template.
+
+### Consequences
+
+- In the annual view, card 2.4 has a line for 704 of 707 banks and for 187 of 190 insurers.
+- For 11 companies, the parts exceed the cost in some fiscal year, so the line of the rest is below
+  zero there. The card draws the lines as the file holds them. For State Auto Financial, the file holds
+  a total of 7.3 million USD in FY2014 and 472.6 million USD of parts, so the total in gold needs a
+  check.
+- Two insurers file a cost for the latest period, but no part that has a line. So that cost has no share
+  there: Voya Retirement Insurance and Annuity in the annual view, and AmerInst Insurance Group in the
+  quarterly view.
+- For Equitable Financial Life Insurance Company of America, the latest quarter has a part and no
+  total. The part has too few quarters for a line, so card 2.4 leaves it out.
+- Of 1,357 sampled companies with another template, 348 had an empty card 2.4. They show card 2.3
+  alone.
+
+### Sources
+
+- The gold release of development of 2026-12-25, read on that date. The sample is every eighth company
+  file of the other templates. The counts cover the files with a fiscal year.
+
 ## Options Considered
 
 | Option | Why it lost |
