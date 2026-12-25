@@ -2673,7 +2673,8 @@ path to every company page, and a reader a list to browse
 - **The masthead** is the one of the Sitemap page: a classical title over a double rule.
 - **The row of letters** wraps and does not scroll. Each letter is a bordered link of at least 44 px,
   and a press moves the view and the focus to its section. The address stays, so Back from a company
-  returns to the place in the list. A letter without a company has no link. "0–9" comes last.
+  returns to the place in the list. If the visitor opened an address with a `#`, such as
+  `/companies#m`, Back returns to that letter. A letter without a company has no link. "0–9" comes last.
 - **Each section** opens with the letter in Playfair over a 2 px ink rule. "All letters" at the right
   leads back to the row.
 - **The rows** are links of at least 44 px over a hairline: the ticker in Roboto Mono, then the name

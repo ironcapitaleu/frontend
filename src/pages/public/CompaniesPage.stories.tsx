@@ -3,7 +3,10 @@ import { MemoryRouter } from "react-router";
 import { expect, userEvent, waitFor } from "storybook/test";
 
 import { CompanySourceProvider } from "../../contexts/CompanySourceContext";
-import type { CompanyListSource } from "../../lib/company/source";
+import type {
+	CompanyListing,
+	CompanyListSource,
+} from "../../lib/company/source";
 import { alwaysFailingCompanyListSource } from "../../test/fixtures/company/always-failing";
 import { alwaysLoadedCompanyListSource } from "../../test/fixtures/company/always-loaded";
 import CompaniesPage from "./CompaniesPage";
@@ -11,6 +14,15 @@ import CompaniesPage from "./CompaniesPage";
 const loadedSource = alwaysLoadedCompanyListSource();
 const failingSource = alwaysFailingCompanyListSource();
 const pendingSource: CompanyListSource = { list: () => new Promise(() => {}) };
+
+/** One company for each letter and one for the digits, so the row of letters is as long as on the site. */
+const EVERY_LETTER: readonly CompanyListing[] = [
+	..."ABCDEFGHIJKLMNOPQRSTUVWXYZ3",
+].map((first) => ({
+	cik: first,
+	name: `${first} HOLDINGS INTERNATIONAL CORP`,
+	tickers: [`${first}X`],
+}));
 
 /**
  * The page with a link to each active company, from A to Z, on the six gold fixtures. Each story sets
@@ -40,6 +52,7 @@ export const Default: Story = {};
 
 /** The links in one column on a phone, and the letters in several rows. Nothing scrolls sideways. */
 export const Phone: Story = {
+	args: { listings: EVERY_LETTER },
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	play: async ({ canvas, canvasElement }) => {
 		await canvas.findByRole("heading", { name: "M" });
