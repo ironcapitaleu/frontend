@@ -1,8 +1,10 @@
-import { useRef } from "react";
-
 import { toast } from "../components/ui/sonner";
 import { useAuthContext } from "../contexts/AuthContext";
 import { useAuthAction } from "./useAuthAction";
+
+// Two buttons can use the hook at once, and a sign-out with one of them also ends
+// the message of the other one. So the hook does not hold it.
+let failureToast: string | number | null = null;
 
 /**
  * Signs the current user out and reports the outcome in a toast. `signOut`
@@ -14,7 +16,6 @@ import { useAuthAction } from "./useAuthAction";
 export function useSignOut() {
 	const { signOut, signOutEverywhere } = useAuthContext();
 	const { pending, run } = useAuthAction();
-	const failureToast = useRef<string | number | null>(null);
 
 	const runAndReport = async (
 		action: typeof signOut,
@@ -23,14 +24,14 @@ export function useSignOut() {
 	) => {
 		if (pending) return;
 		// The message of an old failure is wrong after a later success.
-		if (failureToast.current !== null) toast.dismiss(failureToast.current);
-		failureToast.current = null;
+		if (failureToast !== null) toast.dismiss(failureToast);
+		failureToast = null;
 		if (await run(action)) {
 			toast.success(success);
 			return;
 		}
 		// The page can change with the failure, so the message stays longer than usual.
-		failureToast.current = toast.error(failure, { duration: 10_000 });
+		failureToast = toast.error(failure, { duration: 10_000 });
 	};
 
 	return {

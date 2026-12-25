@@ -74,13 +74,13 @@ describe("useSignOut", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should close the message of the old failure when the next sign-out works", async () => {
+	it("should close the message of the old failure when a sign-out with another button works", async () => {
 		const gateway: AuthGateway = {
 			...signedInUntilSignOutAuth(),
 			signOutEverywhere: alwaysFailingAuth().signOutEverywhere,
 		};
 		const { result: hook } = await act(async () =>
-			renderHook(() => useSignOut(), {
+			renderHook(() => ({ page: useSignOut(), header: useSignOut() }), {
 				wrapper: ({ children }) => (
 					<AuthProvider gateway={gateway}>{children}</AuthProvider>
 				),
@@ -89,8 +89,8 @@ describe("useSignOut", () => {
 
 		const expectedResult = ["You are signed out."];
 
-		await act(() => hook.current.signOutEverywhere());
-		await act(() => hook.current.signOut());
+		await act(() => hook.current.page.signOutEverywhere());
+		await act(() => hook.current.header.signOut());
 		const result = toast
 			.getToasts()
 			.map((shown) => ("title" in shown ? shown.title : null));
