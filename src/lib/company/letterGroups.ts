@@ -1,6 +1,6 @@
 import type { CompanyListing } from "./source";
 
-/** The companies whose names start with one letter, or with any other character. */
+/** The companies whose names start with one letter from A to Z, or all those whose names do not. */
 export interface LetterGroup {
 	/** The letter in upper case, or `0–9`. */
 	readonly label: string;

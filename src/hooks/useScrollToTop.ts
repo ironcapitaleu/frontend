@@ -4,10 +4,10 @@ import { useLocation, useNavigationType } from "react-router";
 import { companyAddress } from "../lib/head/pageHead";
 
 /**
- * Shows each new page from its top. The router changes the page and keeps the scroll position, so a
- * press on a link far down a long page opens the next page far down too. Back and Forward keep the
- * place that the browser restores. The tabs of a company count as one page, so a change of the tab
- * keeps the place. On an address with a `#`, `useScrollToHash` scrolls to the part afterwards.
+ * Shows each new page from its top. Without this hook, the router keeps the scroll position, and a
+ * link far down a long page opens the next page far down too. On Back and Forward, the hook leaves
+ * the place to the browser. The tabs of a company count as one page, so a change of the tab keeps
+ * the place. On an address with a `#`, `useScrollToHash` then scrolls to the part, also after Back.
  */
 export function useScrollToTop(): void {
 	const { pathname } = useLocation();

@@ -58,10 +58,12 @@ describe("CompaniesPage", () => {
 	it("should move the focus to the letter when the address names it and the list loads", async () => {
 		render(<CompaniesPage />, { initialEntries: ["/companies#m"] });
 
-		const expectedResult = await screen.findByRole("heading", { name: "M" });
+		const expectedResult = "M";
+
+		const result = await screen.findByRole("heading", { name: expectedResult });
 
 		// React moves the focus in an effect, which can run after the heading shows.
-		await waitFor(() => expect(document.activeElement).toBe(expectedResult));
+		await waitFor(() => expect(result).toHaveFocus());
 	});
 
 	it("should leave the focus on the letter when the press opens a new tab", async () => {
