@@ -451,9 +451,9 @@ function CashFlowPair({
 
 /**
  * Cards 2.3 and 2.4 of the income statement, side by side on a desktop. The
- * bridge states the newest pinned period that its select lists, or the
- * latest period. For a bank and an insurer, it follows `layout`. Its select pins its period alone. The cost structure draws
- * every period of the window.
+ * bridge states the newest pinned period that its select lists, or the latest
+ * period. For a bank and an insurer, it follows `layout`. The select pins its
+ * period alone. The cost structure draws every period of the window.
  */
 function IncomePair({
 	file,

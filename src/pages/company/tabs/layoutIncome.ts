@@ -7,11 +7,8 @@ import type {
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { Nullable } from "../../../lib/company/types";
 import { type Bridge, Running } from "./cashBridge";
-import { roundsToZero } from "./incomeCards";
+import { type LineReader, roundsToZero } from "./incomeCards";
 import { isRevenueBeforeInterest } from "./industryFlow";
-
-/** Reads the value of a line in one period, or `null` when the period lacks it. */
-type LineReader = (line: string) => Nullable<number>;
 
 /** A cost between the revenue and the income before tax, and the rows that it adds up. */
 interface CostRow {
@@ -95,14 +92,8 @@ export function layoutBridge(
 		...(pretax === null
 			? []
 			: [total("PretaxIncome", labelOf(rows, "PretaxIncome"), pretax)]),
-		...(incomeTax === null
-			? []
-			: [step(tax, labelOf(rows, tax), 0 - incomeTax)]),
-		...rest(
-			"otherNetIncome",
-			incomeTax === null ? "Income tax and other items" : "Other items",
-			amounts.openAfterTax,
-		),
+		...(incomeTax === null ? [] : [step(tax, labelOf(rows, tax), -incomeTax)]),
+		...rest("otherNetIncome", afterTaxLabel(amounts), amounts.openAfterTax),
 		total("NetIncome", labelOf(rows, "NetIncome"), netIncome),
 	];
 	const reads = [
@@ -190,6 +181,14 @@ function filedCosts(costs: readonly CostRow[], read: LineReader): SignedCost[] {
 function restLabel(value: number, hasCosts: boolean): string {
 	if (value > 0) return "Other income";
 	return hasCosts ? "Other expenses" : "Costs and expenses";
+}
+
+/** Names what is open after tax. When the file lacks the income tax and the income before tax, it also holds the costs that the file lacks. */
+function afterTaxLabel({ pretax, incomeTax }: LayoutAmounts): string {
+	if (incomeTax !== null) return "Other items";
+	return pretax === null
+		? "Costs, income tax and other items"
+		: "Income tax and other items";
 }
 
 /** Returns the label that the layout gives to the line `concept`. */

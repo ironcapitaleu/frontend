@@ -19,6 +19,7 @@ import {
 	partLinks,
 	UNASSIGNED_NAME,
 } from "./flowLinks";
+import type { LineReader } from "./incomeCards";
 import type { SegmentFlowCard } from "./segmentFlow";
 
 /** A line of the income statement that joins the revenue or leaves it. */
@@ -375,7 +376,6 @@ export function industryTotalOf(
 	};
 }
 
-type Amount = (concept: string) => Nullable<number>;
 type Statement = Pick<
 	IndustryTotal,
 	"name" | "sources" | "interestExpense" | "costs" | "computesNetInterest"
@@ -386,7 +386,7 @@ type Statement = Pick<
  * the interest income plus the noninterest income, and not the net interest
  * income plus the noninterest income. The interest expense is then a cost.
  */
-export function isRevenueBeforeInterest(amount: Amount): boolean {
+export function isRevenueBeforeInterest(amount: LineReader): boolean {
 	const revenue = amount("Revenue");
 	const earned = amount("OperatingInterestIncome");
 	const paid = amount("OperatingInterestExpense");
@@ -406,7 +406,7 @@ function isNear(one: number, two: number, revenue: number): boolean {
 	return Math.abs(one - two) <= Math.abs(revenue) * MAX_ROUNDING_SHARE;
 }
 
-function bankLines(amount: Amount, revenue: number): Statement {
+function bankLines(amount: LineReader, revenue: number): Statement {
 	const earned = amount("OperatingInterestIncome");
 	const paid = amount("OperatingInterestExpense");
 	const hasInterest = earned !== null && paid !== null && paid > 0;
@@ -466,7 +466,7 @@ function bankLines(amount: Amount, revenue: number): Statement {
 	};
 }
 
-function insurerLines(amount: Amount): Statement {
+function insurerLines(amount: LineReader): Statement {
 	return {
 		name: "Total revenue",
 		sources: held([

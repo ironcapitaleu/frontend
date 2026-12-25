@@ -549,15 +549,15 @@ describe("segmentFlowCard", () => {
 
 describe("isBankOrInsurer", () => {
 	it.each([
-		["bank", true],
-		["insurer", true],
-		["industrial", false],
-		["broker_dealer", false],
-		["real_estate", false],
-		[null, false],
+		[true, "bank"],
+		[true, "insurer"],
+		[false, "industrial"],
+		[false, "broker_dealer"],
+		[false, "real_estate"],
+		[false, null],
 	] as const)(
-		"should tell a bank or an insurer from the template %s",
-		(template, expectedResult) => {
+		"should return %s when the template is %s",
+		(expectedResult, template) => {
 			const result = isBankOrInsurer(template);
 
 			expect(result).toBe(expectedResult);

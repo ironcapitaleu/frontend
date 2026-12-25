@@ -142,8 +142,9 @@ billion USD into "Other items", and the file holds the lines behind that amount.
 ### Decision
 
 1. **For a bank and an insurer, card 2.3 reads the income statement of the layout.** Its costs are
-   the rows one level below the totals, between the revenue and the income before tax. Never add a
-   list of lines per company.
+   the rows one level below the totals, between the revenue and the income before tax. If the revenue
+   of a bank holds the interest income, the interest expense above the revenue is a cost too. Never
+   add a list of lines per company.
 2. **Every other template keeps the lines of card 2.3.** Their layouts hold an operating income.
 3. **One row holds what the costs leave open before tax.** Its words are those of card 3.5. The
    layout of a bank holds no such row, so the pointer lights nothing in the table.
@@ -153,9 +154,9 @@ billion USD into "Other items", and the file holds the lines behind that amount.
 ### Consequences
 
 - The count covers the latest fiscal year of 698 banks. For 658 of them, the costs explain the income
-  before tax within 0.1 % of the revenue. For 15 more, they do so with the interest expense. 157 of the 190 insurers have
-  a total of their costs and an income before tax, filed or computed. The total explains the
-  income of 128 of them.
+  before tax within 0.1 % of the revenue. For 15 more, they do so with the interest expense. 157 of
+  the 190 insurers have a total of their costs and an income before tax, filed or computed. The total
+  explains the income of 128 of them.
 - A new cost row in the layout shows on card 2.3 without a change of the app.
 
 ### Sources
