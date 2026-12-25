@@ -97,6 +97,11 @@ describe("tabTexts", () => {
 			"Financials: Revenue and Profit",
 		],
 		[
+			"revenue and only losses",
+			{ lines: { Revenue: 9, NetIncome: -1 } },
+			"Financials: Revenue",
+		],
+		[
 			"a loss and no revenue",
 			{ lines: { NetIncome: -1 } },
 			"Financials and SEC Filings",
@@ -199,14 +204,14 @@ describe("tabTexts", () => {
 
 	it.each([
 		[
-			"its total debt",
+			"its long-term debt with the part due within a year",
 			{ LongTermDebtIncludingCurrentMaturities: 5, LongTermDebt: 4 },
-			"Total Debt and Capital Structure",
+			"Debt and Capital Structure",
 		],
 		[
 			"only the part due after a year",
 			{ LongTermDebt: 4 },
-			"Long-Term Debt and Capital Structure",
+			"Debt and Capital Structure",
 		],
 	])(
 		"should name the debt when the company reports %s",

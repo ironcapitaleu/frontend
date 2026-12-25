@@ -80,16 +80,22 @@ function overviewTitle(file: CompanyFile | null): string {
 	}
 	const figures = [
 		"Revenue",
-		hasLine(file, "NetIncome") && "Profit",
+		hasProfit(file) && "Profit",
 		hasFigure(file?.financials.annual.metrics.freeCashFlow) && "Free Cash Flow",
 	].filter((name) => name !== false);
 	return `Financials: ${LIST.format(figures)}`;
 }
 
+/** Whether a year ends with a profit. A company with only losses has none. */
+function hasProfit(file: CompanyFile | null): boolean {
+	const income = file?.financials.annual.line("NetIncome") ?? [];
+	return income.some((value) => value !== null && value > 0);
+}
+
 /**
- * The title names the operating income if the business segments hold one, and
- * then leaves out the other splits, because most companies report no operating
- * income for them.
+ * The title names the operating income if the business segments hold one. It then
+ * leaves out the other splits, because most companies report no operating income
+ * for them.
  */
 function segmentTexts(company: string, file: CompanyFile | null): TabTexts {
 	const revenue = splitsWith(file, "revenue");
@@ -132,13 +138,10 @@ function returnsTitle(file: CompanyFile | null): string {
 		: `${LIST.format(returns)} History`;
 }
 
-/** A company can report its long-term debt only without the part due within a year. That is not its total debt. */
+/** The title says "Debt" and not "Total Debt", because these lines leave out the short-term borrowings. */
 function capitalTitle(file: CompanyFile | null): string {
-	if (hasLine(file, TOTAL_DEBT.line)) {
-		return "Total Debt and Capital Structure";
-	}
-	return hasLine(file, "LongTermDebt")
-		? "Long-Term Debt and Capital Structure"
+	return hasLine(file, TOTAL_DEBT.line) || hasLine(file, "LongTermDebt")
+		? "Debt and Capital Structure"
 		: "Capital Structure";
 }
 

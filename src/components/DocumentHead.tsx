@@ -3,6 +3,7 @@ import { useLocation } from "react-router";
 
 import { useCompanyFile } from "../hooks/useCompanyFile";
 import { useCompanyList } from "../hooks/useCompanyList";
+import { findTab } from "../lib/company/tabs";
 import { Ticker } from "../lib/domain/ticker";
 import { applyPageHead } from "../lib/head/applyPageHead";
 import {
@@ -20,7 +21,7 @@ import {
  * visitor. While the mark travels, two pages are on the screen, so a page
  * cannot set its own title without a conflict.
  *
- * Only a company address loads the list of companies, which holds the name,
+ * Only the address of a company tab loads the list of companies, which holds the name,
  * and the company file, which says what a title can name. The page of a valid
  * address needs the same two, and the source shares its requests, so this costs
  * no request there. Until both load, the head that the host wrote for the first
@@ -35,7 +36,7 @@ export function DocumentHead() {
 		return <FixedHead head={pageHead(pathname)} />;
 	}
 	const ticker = Ticker.tryParse(company.symbol);
-	return ticker === null ? (
+	return ticker === null || findTab(company.segment) === null ? (
 		<FixedHead
 			head={companyHead(company.symbol, company.segment, null, null)}
 		/>

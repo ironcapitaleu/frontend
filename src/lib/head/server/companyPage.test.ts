@@ -161,7 +161,9 @@ describe("answerCompanyPage", () => {
 			);
 			const html = await response.text();
 			const result = {
-				title: html.includes("<title>APPLE INC. (AAPL)"),
+				title: html.includes(
+					"<title>APPLE INC. (AAPL) Financials and SEC Filings | Arkadic</title>",
+				),
 				structuredData: html.includes("application/ld+json"),
 				emptyBody: html.includes('<div id="root"></div>'),
 			};

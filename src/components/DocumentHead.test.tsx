@@ -2,9 +2,9 @@ import userEvent from "@testing-library/user-event";
 import { Link } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { CompanySource } from "../lib/company/source";
 import { alwaysFailingCompanySource } from "../test/fixtures/company/always-failing";
 import { alwaysLoadedCompanyListSource } from "../test/fixtures/company/always-loaded";
-import type { CompanySource } from "../lib/company/source";
 import { act, render, screen, waitFor } from "../test/render";
 import { DocumentHead } from "./DocumentHead";
 
@@ -100,6 +100,18 @@ describe("DocumentHead", () => {
 		const result = headParts();
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should load no company file when the tab is unknown", async () => {
+		const load = vi.fn<CompanySource["load"]>();
+		renderAt("/companies/AAPL/nope", undefined, { load });
+
+		const expectedResult = 0;
+
+		await titleIs("Page Not Found | Arkadic");
+		const result = load.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should keep the head of the host when the list of companies has not loaded", () => {
