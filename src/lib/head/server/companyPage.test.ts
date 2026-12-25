@@ -65,9 +65,9 @@ describe("answerCompanyPage", () => {
 		},
 	);
 
-	it("should name the company in the title when the company is known", async () => {
+	it("should name the company and its figures in the title when the company is known", async () => {
 		const expectedResult =
-			"<title>APPLE INC. (AAPL) Financials and SEC Filings | Arkadic</title>";
+			"<title>APPLE INC. (AAPL) Financials: Revenue, Profit, and Free Cash Flow | Arkadic</title>";
 
 		const response = await answerCompanyPage("/companies/AAPL", hostOf(FILES));
 		const result = await response.text();

@@ -1,3 +1,4 @@
+import type { CompanyFile } from "../../company/companyFile";
 import { parseCompanyFile } from "../../company/parseCompanyFile";
 import { findTab } from "../../company/tabs";
 import type { TabKey } from "../../company/types";
@@ -25,8 +26,8 @@ export interface CompanyPageHost {
  * app shows its "not found" page.
  *
  * The head is the one that the app writes after it loads. If a step fails, the visitor gets the
- * page without any of the three parts, and the failure is logged. If only the summary fails, the page
- * keeps its head and its structured data. The host also answers any address that is not the address
+ * page without any of the three parts, and the failure is logged. If only the company file fails, the
+ * page keeps its structured data and a head in general words. If only the summary fails, it keeps both. The host also answers any address that is not the address
  * of a company page, and one with a slash at the end.
  */
 export async function answerCompanyPage(
@@ -42,12 +43,17 @@ export async function answerCompanyPage(
 			loadFile("/app", host),
 			findListing(address.symbol, host),
 		]);
+		const tab = findTab(address.segment);
+		const file =
+			listing !== null && tab !== null
+				? await loadCompany(listing.cik, pathname, host)
+				: null;
 		const head = companyHead(
 			address.symbol,
 			address.segment,
 			listing === null ? [] : [listing],
+			file,
 		);
-		const tab = findTab(address.segment);
 		const headers = new Headers(page.headers);
 		// The tag names the file without the head, so a browser must not keep it for this page.
 		headers.delete("ETag");
@@ -55,11 +61,11 @@ export async function answerCompanyPage(
 		const html = withPageHead(await page.text(), head);
 		const filled =
 			listing !== null && tab !== null
-				? await addSummary(
+				? addSummary(
 						withStructuredData(html, companyData(listing, tab)),
 						pathname,
-						{ cik: listing.cik, tab: tab.key },
-						host,
+						tab.key,
+						file,
 					)
 				: html;
 		return new Response(filled, {
@@ -72,19 +78,33 @@ export async function answerCompanyPage(
 	}
 }
 
-/** Adds the summary of one tab of a company to `html`. Returns `html` as it is if that fails. */
-async function addSummary(
-	html: string,
+/** Loads the file of one company. Returns `null` and logs the failure if that fails. */
+async function loadCompany(
+	cik: string,
 	pathname: string,
-	{ cik, tab }: { readonly cik: string; readonly tab: TabKey },
 	host: CompanyPageHost,
-): Promise<string> {
+): Promise<CompanyFile | null> {
 	try {
 		const file = await loadFile(`/data/companies/${cik}.json`, host);
-		return withSummary(
-			html,
-			renderSummary(parseCompanyFile(await file.json()), tab),
-		);
+		return parseCompanyFile(await file.json());
+	} catch (error) {
+		logFailure("A company page went out without its figures", pathname, error);
+		return null;
+	}
+}
+
+/** Adds the summary of one tab of a company to `html`. Returns `html` as it is without a file, or if that fails. */
+function addSummary(
+	html: string,
+	pathname: string,
+	tab: TabKey,
+	file: CompanyFile | null,
+): string {
+	if (file === null) {
+		return html;
+	}
+	try {
+		return withSummary(html, renderSummary(file, tab));
 	} catch (error) {
 		logFailure("A company page went out without its summary", pathname, error);
 		return html;

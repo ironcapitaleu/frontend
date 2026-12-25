@@ -1,0 +1,178 @@
+import { TOTAL_DEBT } from "../../pages/company/tabs/debtLine";
+import type { CompanyFile, SegmentAxis } from "../company/companyFile";
+import type { Nullable, TabKey } from "../company/types";
+
+/** The texts of one tab in the head of the page, without the name of the site. */
+export interface TabTexts {
+	/** What the title says after the company, such as `Dividend and Buyback History`. */
+	readonly title: string;
+	readonly description: string;
+}
+
+/** The word that names one entry of each split of the revenue. A business line has no word, because no title names it. */
+const SPLIT_NOUNS: readonly (readonly [SegmentAxis, string])[] = [
+	["business", "Segment"],
+	["geographic", "Region"],
+	["product", "Product"],
+];
+
+/** The maximum number of splits in the title. The description names all of them. */
+const TITLE_SPLITS = 2;
+
+const LIST = new Intl.ListFormat("en-US", { type: "conjunction" });
+
+/**
+ * Returns the texts of `tab` for `company`, which is its name with its ticker.
+ *
+ * A text names only the figures that `file` holds, so a company without a
+ * dividend gets no "Dividend" in its title. If the file is `null`, or holds none
+ * of the figures of the tab, the text names the tab in general words.
+ */
+export function tabTexts(
+	tab: TabKey,
+	company: string,
+	file: CompanyFile | null,
+): TabTexts {
+	switch (tab) {
+		case "overview":
+			return {
+				title: overviewTitle(file),
+				description: fromFilings(
+					"Revenue, margins, free cash flow, and debt",
+					company,
+				),
+			};
+		case "financials":
+			return {
+				title: "Income Statement, Balance Sheet, and Cash Flow",
+				description: fromFilings(
+					"Income statement, balance sheet, and cash flow statement",
+					company,
+				),
+			};
+		case "segments":
+			return segmentTexts(company, file);
+		case "shareholderReturns":
+			return {
+				title: returnsTitle(file),
+				description: fromFilings(
+					"Dividends, share buybacks, and share count",
+					company,
+				),
+			};
+		case "capitalStructure":
+			return {
+				title: capitalTitle(file),
+				description: fromFilings("Debt, equity, and shares", company),
+			};
+		case "filings":
+			return {
+				title: filingsTitle(file),
+				description: `The SEC filings of ${company} that Arkadic reads.`,
+			};
+	}
+}
+
+/** A company without revenue gets the general title, because "Profit" alone misleads for a company that only loses money. */
+function overviewTitle(file: CompanyFile | null): string {
+	if (!hasLine(file, "Revenue")) {
+		return "Financials and SEC Filings";
+	}
+	const figures = [
+		"Revenue",
+		hasLine(file, "NetIncome") && "Profit",
+		hasFigure(file?.financials.annual.metrics.freeCashFlow) && "Free Cash Flow",
+	].filter((name) => name !== false);
+	return `Financials: ${LIST.format(figures)}`;
+}
+
+/**
+ * The title names the operating income if the business segments hold one, and
+ * then leaves out the other splits, because most companies report no operating
+ * income for them.
+ */
+function segmentTexts(company: string, file: CompanyFile | null): TabTexts {
+	const revenue = splitsWith(file, "revenue");
+	const income = splitsWith(file, "operatingIncome");
+	const parts = [
+		revenue.length > 0 && `revenue by ${LIST.format(revenue).toLowerCase()}`,
+		income.length > 0 &&
+			`operating income by ${LIST.format(income).toLowerCase()}`,
+	].filter((part) => part !== false);
+	return {
+		title: segmentTitle(revenue, income),
+		description:
+			parts.length === 0
+				? fromFilings("Business segments, products, and regions", company)
+				: `Segment financials of ${company} from its filings with the SEC: ${parts.join(", and ")}.`,
+	};
+}
+
+function segmentTitle(
+	revenue: readonly string[],
+	income: readonly string[],
+): string {
+	if (income.includes("Segment")) {
+		return revenue.includes("Segment")
+			? "Revenue and Operating Income by Segment"
+			: "Operating Income by Segment";
+	}
+	return revenue.length === 0
+		? "Segments"
+		: `Revenue by ${LIST.format(revenue.slice(0, TITLE_SPLITS))}`;
+}
+
+function returnsTitle(file: CompanyFile | null): string {
+	const returns = [
+		hasLine(file, "DividendsPaid") && "Dividend",
+		hasLine(file, "ShareRepurchases") && "Buyback",
+	].filter((name) => name !== false);
+	return returns.length === 0
+		? "Shareholder Returns"
+		: `${LIST.format(returns)} History`;
+}
+
+/** A company can report its long-term debt only without the part due within a year. That is not its total debt. */
+function capitalTitle(file: CompanyFile | null): string {
+	if (hasLine(file, TOTAL_DEBT.line)) {
+		return "Total Debt and Capital Structure";
+	}
+	return hasLine(file, "LongTermDebt")
+		? "Long-Term Debt and Capital Structure"
+		: "Capital Structure";
+}
+
+function filingsTitle(file: CompanyFile | null): string {
+	const forms = ["10-K", "10-Q"].filter((form) =>
+		file?.filings.some((report) => report.form === form),
+	);
+	return forms.length === 0
+		? "SEC Filings"
+		: `SEC Filings: ${LIST.format(forms)}`;
+}
+
+/** Returns the words of the splits in which an entry holds a value of `field`. */
+function splitsWith(
+	file: CompanyFile | null,
+	field: "revenue" | "operatingIncome",
+): string[] {
+	return SPLIT_NOUNS.filter(([axis]) =>
+		file?.segments.segments.some(
+			(segment) => segment.axis === axis && hasFigure(segment[field]),
+		),
+	).map(([, noun]) => noun);
+}
+
+function hasLine(file: CompanyFile | null, line: string): boolean {
+	return hasFigure(file?.financials.annual.line(line));
+}
+
+/** Whether a year holds a value other than zero. A company that files a dividend of zero pays none. */
+function hasFigure(values: readonly Nullable<number>[] = []): boolean {
+	return values.some((value) => value !== null && value !== 0);
+}
+
+/** Returns a description that names what a tab shows and where the figures come from. */
+function fromFilings(shows: string, company: string): string {
+	return `${shows} of ${company}, from its filings with the SEC.`;
+}
