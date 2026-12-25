@@ -19,8 +19,8 @@ export interface LayoutProps {
 /**
  * The frame of every page: the head of the document, the header, the page, the footer, the feedback
  * panel, the Feedback button, and the toasts. A page that throws while it renders gives way to
- * `errorFallback`, and the header and footer stay. The footer link and each
- * "Send feedback" button of a page open the feedback panel. The
+ * `errorFallback`, and the header and footer stay. The footer link, the note of the Alpha tag,
+ * and each "Send feedback" button of a page open the feedback panel. The
  * round Feedback button in the bottom right corner starts feedback mode, where the visitor marks
  * values on the page, or opens a started report again. It hides while the mode or the panel is
  * open, and the frame keeps room under the footer for it.
@@ -34,14 +34,14 @@ const Layout = ({ errorFallback }: LayoutProps) => {
 	return (
 		<div className="min-h-screen flex flex-col pb-16 print:pb-0">
 			<DocumentHead />
-			<Header />
-			<main className="flex-1 flex flex-col">
-				<RouteErrorBoundary path={pathname} fallback={errorFallback}>
-					<SendFeedbackContext value={openFeedback}>
+			<SendFeedbackContext value={openFeedback}>
+				<Header />
+				<main className="flex-1 flex flex-col">
+					<RouteErrorBoundary path={pathname} fallback={errorFallback}>
 						<PageStage />
-					</SendFeedbackContext>
-				</RouteErrorBoundary>
-			</main>
+					</RouteErrorBoundary>
+				</main>
+			</SendFeedbackContext>
 			<Footer onSendFeedback={openFeedback} />
 			<FeedbackPanel
 				open={isFeedbackOpen}

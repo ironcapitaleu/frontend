@@ -6,6 +6,7 @@ import { Heading } from "@/components/ui/heading";
 import { Container } from "@/components/ui/section";
 import { Text, TextLink } from "@/components/ui/text";
 import { useSendFeedback } from "@/contexts/SendFeedbackContext";
+import { useScrollToHash } from "@/hooks/useScrollToHash";
 
 /**
  * A real figure and the two filed values behind it, in billion USD. The owner chose Apple for this
@@ -68,7 +69,7 @@ const TOOLS = [
 ] as const;
 
 const MISSING = [
-	"The figures do not open their own source yet. Until then, the Filings tab of each company lists its reports.",
+	"Only free cash flow opens its own source so far. For the other figures, the Filings tab of each company lists its reports.",
 	"Some companies have gaps in their figures.",
 	"There are no share prices, so there is no P/E ratio.",
 	"You find only companies that report to the SEC.",
@@ -76,6 +77,8 @@ const MISSING = [
 
 /** The About page: what Arkadic gives, how a figure comes from a report, and what is missing. */
 function AboutPage() {
+	useScrollToHash();
+
 	return (
 		<Container width="wide" className="px-4">
 			<Statement />
@@ -157,12 +160,18 @@ function Band({
 	id?: string;
 	children: ReactNode;
 }) {
+	const titleId = id === undefined ? undefined : `${id}-title`;
+
 	return (
 		<section
 			id={id}
-			className="grid gap-6 border-t-2 border-foreground pt-8 pb-14 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-14 lg:pt-9 lg:pb-18"
+			aria-labelledby={titleId}
+			tabIndex={id === undefined ? undefined : -1}
+			className="grid outline-none gap-6 border-t-2 border-foreground pt-8 pb-14 lg:grid-cols-[18rem_minmax(0,1fr)] lg:gap-14 lg:pt-9 lg:pb-18"
 		>
-			<Heading className="text-3xl leading-tight text-balance">{title}</Heading>
+			<Heading id={titleId} className="text-3xl leading-tight text-balance">
+				{title}
+			</Heading>
 			<div className="flex min-w-0 flex-col gap-5">{children}</div>
 		</section>
 	);
