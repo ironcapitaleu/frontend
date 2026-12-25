@@ -1165,8 +1165,8 @@ header, a link, or the Back button.
 - **The footer steps aside for a long page.** It fades out as the page arrives, and fades in on the
   way back. On a page that fits the window, it stays and moves to its place. A page that still loads
   counts by the height of its loading state, so its footer leaves the window when the data shows.
-  Without a travel, the loading state of a company page is as tall as the window, and so is each
-  loaded company page. The footer waits below, and it does not jump when the data shows.
+  Without a travel, the loading state of a company page is as tall as the window, so the footer waits
+  below and does not jump when the data shows. Each loaded company page is at least that tall.
 - **The page the visitor left keeps its address** until the travel ends, so it neither changes nor
   redirects on the way.
 - **On a phone, the menu closes first.** A press on a link in the menu closes it at once, without
