@@ -16,7 +16,10 @@ describe("renderSummary", () => {
 	it("should name the ticker and the CIK when the company has both", () => {
 		const expectedResult = "AAPL · CIK 0000320193";
 
-		const result = renderSummary(parseCompanyFile(goldCompanyFiles.AAPL));
+		const result = renderSummary(
+			parseCompanyFile(goldCompanyFiles.AAPL),
+			"overview",
+		);
 
 		expect(result).toContain(expectedResult);
 	});
@@ -26,10 +29,32 @@ describe("renderSummary", () => {
 
 		const result = countOf(
 			"<li",
-			renderSummary(parseCompanyFile(goldCompanyFiles.AAPL)),
+			renderSummary(parseCompanyFile(goldCompanyFiles.AAPL), "overview"),
 		);
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should print the figures of the tab when the tab is Financials", () => {
+		const expectedResult = "Operating cash flow";
+
+		const result = renderSummary(
+			parseCompanyFile(goldCompanyFiles.AAPL),
+			"financials",
+		);
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should fall back to the newest filings when the tab has no figure", () => {
+		const file = parseCompanyFile(goldCompanyFiles.AAPL);
+		const segments = { ...file.segments, segments: [] };
+
+		const expectedResult = "Newest SEC filings";
+
+		const result = renderSummary({ ...file, segments }, "segments");
+
+		expect(result).toContain(expectedResult);
 	});
 
 	it("should leave the filings out when the company has none", () => {
@@ -37,7 +62,7 @@ describe("renderSummary", () => {
 
 		const expectedResult = "Newest SEC filings";
 
-		const result = renderSummary({ ...file, filings: [] });
+		const result = renderSummary({ ...file, filings: [] }, "overview");
 
 		expect(result).not.toContain(expectedResult);
 	});
@@ -48,7 +73,7 @@ describe("renderSummary", () => {
 
 		const expectedResult = { filings: 1, links: 0 };
 
-		const html = renderSummary({ ...file, filings });
+		const html = renderSummary({ ...file, filings }, "overview");
 		const result = {
 			filings: countOf("<li", html),
 			links: countOf("<a ", html),
