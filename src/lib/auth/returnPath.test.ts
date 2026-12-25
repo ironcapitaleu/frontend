@@ -71,8 +71,11 @@ describe("signInState", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should keep the page of the state when the visitor is on the sign-in page", () => {
-		const expectedResult = { returnPath: "/screener" };
+	it("should keep the page and the company of the state when the visitor is on the sign-in page", () => {
+		const expectedResult = {
+			returnPath: "/companies/NKE",
+			saving: { cik: "0000320187", name: "NIKE, Inc." },
+		};
 
 		const result = signInState({
 			pathname: "/login",

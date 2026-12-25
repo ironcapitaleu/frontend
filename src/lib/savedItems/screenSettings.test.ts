@@ -68,6 +68,19 @@ describe("parseScreenSettings", () => {
 		],
 		["the columns are no list", { ...settings, columns: "revenueTtm" }],
 		["a column is unknown", { ...settings, columns: ["revenueTtm", "x"] }],
+		["the settings have an unknown part", { ...settings, currency: "USD" }],
+		[
+			"the filters have an unknown part",
+			{ ...settings, filters: { ...settings.filters, industry: "banks" } },
+		],
+		[
+			"the sort has an unknown part",
+			{ ...settings, sort: { ...settings.sort, second: "name" } },
+		],
+		[
+			"a range has an unknown part",
+			withRanges({ equity: { min: 1, max: 2, exclude: true } }),
+		],
 		["the switch is no boolean", { ...settings, includeStoppedFilers: "no" }],
 	])("should return null when %s", (_case, value) => {
 		const expectedResult = null;

@@ -24,7 +24,7 @@ switch for companies that stopped filing.
 
 1. **A saved screen holds its settings.** It holds no company, no figure, and no count of results.
 2. **A field has the name that it has in the screener data**, such as `netMarginTtm`. A bound has
-   the unit of its field, so `0.2` means 20%.
+   the unit of its field, so `0.2` on a ratio such as `netMarginTtm` means 20%.
 3. **The app rejects settings with an unknown part.** It opens no screen with a part left out.
 4. **The backend stores the settings as JSON and does not read them.**
 
@@ -42,6 +42,9 @@ switch for companies that stopped filing.
 - A saved screen can find other companies on each day.
 - The list of saved screens needs a text for a screen that does not open.
 - A change of a field name in the screener data needs a migration of the saved screens.
+- A new part of the settings, such as a filter that is not a range, is missing in each older record.
+  If the app does not read a missing part as its default, and the backend does not migrate the
+  records, no older screen opens.
 - The backend cannot search or count by a filter without a read of the JSON.
 
 ## Sources
