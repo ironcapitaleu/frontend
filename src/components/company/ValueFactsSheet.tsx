@@ -68,6 +68,7 @@ export interface StepRow {
 	readonly value: string;
 	readonly facts: readonly {
 		readonly name: string;
+		/** The sign of the fact inside its step. */
 		readonly operator: Operator;
 		readonly value: string;
 	}[];
@@ -112,8 +113,8 @@ export interface ValueFactsSheetProps {
  * count with the reason. A value without known facts says so. The selects
  * change the value in place, so the keyboard reaches each value of the chart.
  * The view is a sheet at the right, and at the bottom on a phone. Use it for a
- * value that we calculate from filed facts, and `SourceCard` for one figure
- * that stands on one line of one filing.
+ * value of a chart, with every filed fact and each fact that does not count.
+ * `SourceCard` shows the source of one claim, and at most ten of its inputs.
  */
 export function ValueFactsSheet({
 	open,

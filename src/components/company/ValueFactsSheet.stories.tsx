@@ -397,6 +397,51 @@ export const FilingWithoutLink: Story = {
 	},
 };
 
+/** Play test: a step with one subtracted fact shows the sign of the fact. The amounts are made up. */
+export const OneSubtractedFact: Story = {
+	args: {
+		facts: {
+			...fiscalYear,
+			parts: [
+				{
+					...fiscalYear.parts[0],
+					origin: {
+						rules: [asFiled],
+						steps: [
+							{
+								period: YEAR,
+								operator: "+",
+								value: "−$3,101,000",
+								facts: [
+									{
+										name: intangibles.name,
+										operator: "−",
+										value: "$3,101,000",
+									},
+								],
+							},
+						],
+						leftOut: [],
+					},
+				},
+			],
+		},
+	},
+	globals: { ...desktop, theme: "light" },
+	play: async () => {
+		const expectedResult = `${intangibles.name}minus $3,101,000`;
+
+		const calculation = await screen.findByRole("region", {
+			name: "Our calculation",
+		});
+		const result = within(calculation)
+			.getByText(intangibles.name)
+			.parentElement?.textContent?.replace("− ", "");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** A figure without a value in the chosen period. */
 export const NoValue: Story = {
 	args: { facts: null, figure: "shareholderReturns" },

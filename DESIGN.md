@@ -1466,7 +1466,7 @@ It keeps two parts apart, each under the 2 px rule of §4:
 Amounts print in full, such as `$1,221,942,000`, so that they match the filing. A
 value or a line whose facts are not known says so. The view opens with the title
 and the value, and two selects change the figure and the period in place.
-[ADR 0074](./docs/adr/0074-filed-facts-in-a-side-view.md) records why.
+[ADR 0078](./docs/adr/0078-filed-facts-in-a-side-view.md) records why.
 
 ### Overview
 

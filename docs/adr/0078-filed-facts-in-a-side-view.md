@@ -1,4 +1,4 @@
-# ADR 0074: The Filed Facts of a Value Open in One Side View
+# ADR 0078: The Filed Facts of a Value Open in One Side View
 
 | Field | Value |
 | ----- | ----- |
@@ -23,10 +23,10 @@ rests on seven facts from two filings.
 
 ## Assumptions
 
-- One list holds the facts of a value. In the release of 2026-12-25, 12,641 of the 15,312 company
-  files name filed facts. No value of the free cash flow in them has more than 24 facts. The count
-  is a script that read the facts of each fiscal year and quarter from the section `provenance` of
-  each file. If a later chart has values with many more facts, the list needs groups.
+- One list holds the facts of a value. A script counted the facts of each fiscal year and quarter in
+  the section `provenance` of each file of the release of 2026-12-25. 12,641 of the 15,312 files name
+  filed facts, and no value of the free cash flow in them has more than 24. The script is not in the
+  repository. If a later chart has values with many more facts, the list needs groups.
 
 ## Decision
 
@@ -52,8 +52,8 @@ Compared on 2026-12-25 on card 1.4 with the cash flow of Snowflake.
 | The popover of `SourceTrigger` | It covers the chart, about 1,500 px tall | Yes | No |
 | A panel under the chart | Yes | Yes | No, it moves the cards below |
 
-- `SourceCard` shows one line of one document. A value here has many facts, and it also has facts
-  that do not count.
+- `SourceCard` lists the first ten inputs of a derived claim and counts the rest. A value here can
+  have 24 facts. The card also has no place for a fact that does not count.
 
 ## Consequences
 
