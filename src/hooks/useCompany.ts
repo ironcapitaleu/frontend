@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 
 import { useCompanyGateway } from "../contexts/CompanyGatewayContext";
 import { MissingCompany } from "../lib/company/errors";
@@ -6,6 +6,7 @@ import type { CompanyGateway } from "../lib/company/gateway";
 import { completeSections } from "../lib/company/metrics";
 import type { CompanySections, CompletedSections } from "../lib/company/types";
 import { Ticker } from "../lib/domain/ticker";
+import { useLoad } from "./useLoad";
 
 /** Names one section that the port returns, such as `overview`. */
 export type CompanySectionKey = keyof CompanySections;
@@ -56,13 +57,7 @@ const noSections: CompanySections = {
 	filings: null,
 };
 
-/** A finished load, with the gateway, symbol and section that started it. */
-interface Settled<K extends CompanySectionKey> {
-	readonly gateway: CompanyGateway;
-	readonly symbol: string;
-	readonly section: K;
-	readonly state: CompanyState<K>;
-}
+const LOADING = { status: "loading" } as const;
 
 /**
  * Loads one section of a company from the gateway of the nearest
@@ -73,11 +68,11 @@ interface Settled<K extends CompanySectionKey> {
  * - `loaded` with the section in `data`, after `completeSections` completed it.
  * - `missing` with the `MissingCompany` error, when `getMasthead` knows no
  *   company for the ticker.
- * - `failed` with the error from the gateway, for every other error. This
- *   includes a gateway method that throws instead of rejecting. A section
- *   other than `masthead` never gives `missing`. If that section rejects with
- *   `MissingCompany`, the state is `failed`. The page reads the missing state
- *   from the `masthead` load alone.
+ * - `failed` with the error, for every other error of the gateway, also if a
+ *   gateway method throws instead of rejecting. If `completeSections` throws,
+ *   the state is `failed` too. A section other than `masthead` never gives
+ *   `missing`. If that section rejects with `MissingCompany`, the state is
+ *   `failed`. The page reads the missing state from the `masthead` load alone.
  *
  * The hook ties each load to the symbol in `ticker.value`. When the symbol or
  * the section changes, the state returns to `loading` and the hook calls the
@@ -97,47 +92,20 @@ export function useCompany<K extends CompanySectionKey>(
 ): CompanyState<K> {
 	const gateway = useCompanyGateway();
 	const symbol = ticker.value;
-	const [settled, setSettled] = useState<Settled<K> | null>(null);
 
-	useEffect(() => {
-		let current = true;
-		const finish = (outcome: { data: SectionData<K> } | { error: unknown }) => {
-			if (current) {
-				setSettled({
-					gateway,
-					symbol,
-					section,
-					state: settle(section, outcome),
-				});
-			}
-		};
+	const load = useCallback(async (): Promise<CompanyState<K>> => {
 		// Deviation from "parse once at the boundary": the hook parses the symbol
-		// again, so the effect depends on the string and not on the `Ticker`
-		// instance. `ticker.value` is already normalised, so this parse cannot throw.
-		const load = () => loaders[section](gateway, Ticker.parse(symbol));
-		// Deviation from `async`/`await`: an effect callback cannot be `async`,
-		// and `.then` with two handlers leaves no rejection unhandled.
+		// again, so `load` depends on the string and not on the `Ticker` instance.
+		// `ticker.value` is already normalised, so this parse cannot throw.
+		const parsed = Ticker.parse(symbol);
 		try {
-			load().then(
-				(data) => finish({ data }),
-				(error: unknown) => finish({ error }),
-			);
+			return settle(section, { data: await loaders[section](gateway, parsed) });
 		} catch (error) {
-			// A gateway method that throws instead of rejecting is an adapter
-			// defect. The hook maps it to `failed` and keeps it inside the effect.
-			finish({ error });
+			return settle(section, { error });
 		}
-		return () => {
-			current = false;
-		};
 	}, [gateway, symbol, section]);
 
-	const isCurrent =
-		settled !== null &&
-		settled.gateway === gateway &&
-		settled.symbol === symbol &&
-		settled.section === section;
-	return isCurrent ? settled.state : { status: "loading" };
+	return useLoad(load).state ?? LOADING;
 }
 
 function settle<K extends CompanySectionKey>(

@@ -1,11 +1,11 @@
-import { useEffect, useEffectEvent, useState } from "react";
+import { useCallback } from "react";
 
 import { useCompanySource } from "../contexts/CompanySourceContext";
 import { usePageTravel } from "../contexts/PageTravelContext";
 import type { CompanyFile } from "../lib/company/companyFile";
 import { MissingCompany } from "../lib/company/errors";
-import type { CompanySource } from "../lib/company/source";
 import { Ticker } from "../lib/domain/ticker";
+import { useLoad } from "./useLoad";
 
 /** The state of one load of a company file. `useCompanyFile` returns it. */
 export type CompanyFileState =
@@ -14,12 +14,7 @@ export type CompanyFileState =
 	| { readonly status: "missing"; readonly error: MissingCompany }
 	| { readonly status: "failed"; readonly error: unknown };
 
-/** A finished load, with the source and the symbol that started it. */
-interface Settled {
-	readonly source: CompanySource;
-	readonly symbol: string;
-	readonly state: CompanyFileState;
-}
+const LOADING: CompanyFileState = { status: "loading" };
 
 /**
  * Loads the company file of `ticker` from the source of the nearest
@@ -48,43 +43,20 @@ export function useCompanyFile(ticker: Ticker): CompanyFileState {
 	const source = useCompanySource();
 	const symbol = ticker.value;
 	const { whenStill } = usePageTravel();
-	const [settled, setSettled] = useState<Settled | null>(null);
 
-	// The wait is no reason to load, so a new wait does not start a new load.
-	const waitForStill = useEffectEvent(() => whenStill());
-
-	useEffect(() => {
-		let current = true;
-		const finish = async (state: CompanyFileState) => {
-			await waitForStill();
-			if (current) {
-				setSettled({ source, symbol, state });
-			}
-		};
+	const load = useCallback(async (): Promise<CompanyFileState> => {
 		// Deviation from "parse once at the boundary": the hook parses the symbol
-		// again, so the effect depends on the string and not on the `Ticker`
-		// instance. `ticker.value` is already normalised, so this parse cannot throw.
-		const load = () => source.load(Ticker.parse(symbol));
-		// Deviation from `async`/`await`: an effect callback cannot be `async`,
-		// and `.then` with two handlers leaves no rejection unhandled.
+		// again, so `load` depends on the string and not on the `Ticker` instance.
+		// `ticker.value` is already normalised, so this parse cannot throw.
+		const parsed = Ticker.parse(symbol);
 		try {
-			load().then(
-				(file) => finish({ status: "loaded", file }),
-				(error: unknown) => finish(failure(error)),
-			);
+			return { status: "loaded", file: await source.load(parsed) };
 		} catch (error) {
-			// A source that throws instead of rejecting is an adapter defect. The
-			// hook maps it to `failed` and keeps it inside the effect.
-			finish(failure(error));
+			return failure(error);
 		}
-		return () => {
-			current = false;
-		};
 	}, [source, symbol]);
 
-	const isCurrent =
-		settled !== null && settled.source === source && settled.symbol === symbol;
-	return isCurrent ? settled.state : { status: "loading" };
+	return useLoad(load, whenStill).state ?? LOADING;
 }
 
 function failure(error: unknown): CompanyFileState {
