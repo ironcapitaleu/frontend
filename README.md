@@ -208,7 +208,7 @@ logs it
 Last, `fetch.mjs` writes `same_industry` into the file of each active company with a
 ticker. The field holds the ticker and the name of up to six companies with the same
 SIC code and currency. They are the neighbors by revenue. A company without a SIC
-code, or alone in its industry, gets none.
+code, or with no other company of its SIC code and currency, gets none.
 
 After `vite build`, `scripts/gold-files/sitemap.mjs` writes `dist/sitemap-companies.xml`. The file
 lists each active company with a ticker, at the address with its first valid ticker. It also lists

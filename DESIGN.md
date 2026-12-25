@@ -1225,7 +1225,7 @@ These parts stay off the page until their data exists.
 > [ADR 0005](./docs/adr/0005-company-page-on-the-company-file.md) records why
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
-> Quarterly switch of this section. Overview draws cards 1.1 to 1.8.
+> Quarterly switch of this section. Overview draws cards 1.1 to 1.9.
 > Financials draws cards 2.1 to 2.4 for each statement. Segments draws cards
 > 3.1 to 3.5. Capital structure draws cards 5.1 to 5.6. Filings draws card
 > 6.1. Each other tab shows an empty panel until the build ticket of the tab
@@ -1565,13 +1565,13 @@ records why. A loss draws below the zero line. The "Data" table adds the net
 income, the equity, the assets, the goodwill, and the intangible assets.
 
 **The links of card 1.9.** The card links to up to six companies that share the SIC
-code and the currency of the company. They are its neighbors by revenue of the
-last four quarters, three above and three below where the group allows it, and the
-highest revenue comes first. A company without a revenue comes last. So every
-company of a group gets a link, not only the largest ones. A company without a SIC
-code, or alone in its industry, has no card. The card shows no figure and compares
-nothing. The build finds the companies (`scripts/gold-files/sameIndustry.mjs`), so the
-page does not load `screener.json`.
+code and the currency of the company. They are its neighbors by revenue of the last
+four quarters, three above and three below where the group allows it. The highest
+revenue comes first. A company without a revenue comes last. So every company of a
+group gets a link, not only the largest ones. A company without a SIC code, or with
+no other company of its SIC code and currency, has no card. The card shows no figure
+and compares nothing. The build finds the companies
+(`scripts/gold-files/sameIndustry.mjs`), so the page does not load `screener.json`.
 
 Card 1.2 of a bank leaves out a margin that has no value in any period, unless
 neither margin has one. The caption names a margin that stands alone, such as

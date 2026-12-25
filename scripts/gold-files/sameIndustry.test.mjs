@@ -1,4 +1,4 @@
-import { cp, mkdtemp, readFile, rm } from "node:fs/promises";
+import { cp, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -105,6 +105,22 @@ describe("writeSameIndustry", () => {
 			(_level, _event, _message, { cik }) => logged.push(cik),
 		);
 		const result = { companies, logged };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should write no links when the SIC code of two companies is empty", async () => {
+		const dir = await copyFixtures();
+		for (const cik of ["0001652044", "0001326801"]) {
+			const path = join(dir, "companies", `${cik}.json`);
+			const file = JSON.parse(await readFile(path, "utf8"));
+			file.company.sic = "";
+			await writeFile(path, JSON.stringify(file));
+		}
+
+		const expectedResult = { companies: 0 };
+
+		const result = await writeSameIndustry(dir, () => {});
 
 		expect(result).toEqual(expectedResult);
 	});
