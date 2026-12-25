@@ -122,8 +122,10 @@ This application is configured for Cloudflare Pages deployment:
   says why
 - `functions/companies/[[path]].ts` answers the company pages. It adds the title, the
   description, the canonical link, and the link preview of the company to the HTML of the app, so
-  a crawler reads them without JavaScript. An unknown company or tab answers 404. If the
-  function fails, it logs `company_page_failure` and the page opens without these tags.
+  a crawler reads them without JavaScript. It also writes the summary of the company, the
+  component `CompanySummary`, into the body: the name, the key figures of the last fiscal year,
+  and the newest filings. The app replaces the summary when it starts. An unknown company or tab answers 404. If a
+  step fails, the function logs `company_page_failure` and the page opens without that part.
   [ADR 0069](./docs/adr/0069-a-function-answers-the-company-pages.md) says why. `npm run dev`
   does not run the function. Use `npm run build && npx wrangler pages dev`
 - `public/robots.txt` allows every crawler and names both sitemaps: `sitemap.xml` with

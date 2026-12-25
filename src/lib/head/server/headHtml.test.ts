@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import type { PageHead } from "../pageHead";
-import { withPageHead } from "./headHtml";
+import { withPageHead, withSummary } from "./headHtml";
 
 const HTML = "<html><head><title>Arkadic</title></head><body></body></html>";
 
@@ -73,9 +73,30 @@ describe("withPageHead", () => {
 		["title", "<head></head>", "<title>"],
 		["end of the head", "<title>Arkadic</title>", "</head>"],
 	])("should throw when the HTML has no %s", (_, html, marker) => {
-		const expectedResult = `[MissingHeadMarker] The HTML of the app has no place for the head of a page, Reason: '${marker}'`;
+		const expectedResult = `[MissingHtmlPlace] The HTML of the app has no place for a part of a page, Reason: '${marker}'`;
 
 		const result = () => withPageHead(html, HEAD);
+
+		expect(result).toThrow(expectedResult);
+	});
+});
+
+describe("withSummary", () => {
+	it("should find its place when the HTML is the index.html of the app", () => {
+		const html = readFileSync("index.html", "utf8");
+
+		const expectedResult = '<div id="root"><p>$& 5</p></div>';
+
+		const result = withSummary(html, "<p>$& 5</p>");
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should throw when the HTML has no empty element for the app", () => {
+		const expectedResult =
+			"[MissingHtmlPlace] The HTML of the app has no place for a part of a page, Reason: '<div id=\"root\"></div>'";
+
+		const result = () => withSummary("<body></body>", "<p></p>");
 
 		expect(result).toThrow(expectedResult);
 	});
