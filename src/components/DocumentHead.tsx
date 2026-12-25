@@ -61,12 +61,14 @@ function CompanyHead({
 }
 
 /**
- * Whether the document still has the head of the host. Only the host writes
- * `og:title`. `document.title` collapses spaces, so the comparison does too.
+ * Whether the document still has the head of the host. The host writes the title
+ * of the company into `og:title`, and `index.html` holds only the name of the site.
+ * `document.title` collapses spaces, so the comparison does too.
  */
 function hasServedHead(): boolean {
 	const served = document.head
 		.querySelector('meta[property="og:title"]')
 		?.getAttribute("content");
+	if (served === "Arkadic") return false;
 	return served?.replace(/[\t\n\f\r ]+/g, " ").trim() === document.title;
 }

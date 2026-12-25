@@ -1,5 +1,7 @@
 // @vitest-environment node
 
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
@@ -53,5 +55,15 @@ describe("renderSummary", () => {
 		};
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	// The bundle of Wrangler needs this setting and Vitest does not, so the other tests pass
+	// without it.
+	it("should set the automatic JSX runtime when Wrangler reads tsconfig.json", () => {
+		const expectedResult = /^\s*"jsx": "react-jsx"/m;
+
+		const result = readFileSync("tsconfig.json", "utf8");
+
+		expect(result).toMatch(expectedResult);
 	});
 });

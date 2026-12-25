@@ -2,6 +2,10 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
+import type {
+	SavedCompany,
+	SavedItemsGateway,
+} from "../../lib/savedItems/gateway";
 import {
 	readPendingSave,
 	storePendingSave,
@@ -11,7 +15,8 @@ import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authent
 import { signedOutUntilSignInAuth } from "../../test/fixtures/auth/signed-out-until-sign-in";
 import { alwaysFailingSavedItems } from "../../test/fixtures/savedItems/always-failing";
 import { inMemorySavedItems } from "../../test/fixtures/savedItems/in-memory";
-import { render, screen, waitFor } from "../../test/render";
+import { act, render, screen, waitFor } from "../../test/render";
+import { Toaster, toast } from "../ui/sonner";
 import { SaveCompany } from "./SaveCompany";
 
 const nike = { cik: "0000320187", name: "NIKE, Inc." };
@@ -48,7 +53,12 @@ async function leaveForSignIn() {
 	return user;
 }
 
-afterEach(() => localStorage.clear());
+afterEach(() => {
+	act(() => {
+		toast.dismiss();
+	});
+	localStorage.clear();
+});
 
 describe("SaveCompany", () => {
 	it("should save the company when the visitor signs in and comes back", async () => {
@@ -93,10 +103,15 @@ describe("SaveCompany", () => {
 
 	it("should drop the pending save when the save after the sign-in fails", async () => {
 		storePendingSave(localStorage, nike, Date.now());
-		render(<SaveCompany gateway={alwaysFailingSavedItems()} company={nike} />, {
-			gateway: alwaysAuthenticatedAuth(),
-		});
-		await findReadyButton();
+		render(
+			<>
+				<SaveCompany gateway={alwaysFailingSavedItems()} company={nike} />
+				<Toaster />
+			</>,
+			{ gateway: alwaysAuthenticatedAuth() },
+		);
+		// The button is ready before the save runs, so wait for the toast of the failed save.
+		await screen.findByText("NIKE, Inc. was not saved.");
 
 		const expectedResult = null;
 
@@ -112,10 +127,19 @@ describe("SaveCompany", () => {
 			{ cik: "0000320193", name: "Apple Inc." },
 			Date.now(),
 		);
-		render(<SaveCompany gateway={savedItems} company={nike} />, {
+		const answers: ((companies: SavedCompany[]) => void)[] = [];
+		const slowList: SavedItemsGateway = {
+			...savedItems,
+			listCompanies: () => new Promise((resolve) => answers.push(resolve)),
+		};
+		render(<SaveCompany gateway={slowList} company={nike} />, {
 			gateway: alwaysAuthenticatedAuth(),
 		});
-		await findReadyButton();
+		await waitFor(() => {
+			if (answers.length === 0) throw new Error("no load yet");
+		});
+		// The end of the load runs the effect, and `act` waits for that effect.
+		await act(async () => answers[0]([]));
 
 		const expectedResult: unknown[] = [];
 
