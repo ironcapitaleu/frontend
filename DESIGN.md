@@ -101,8 +101,8 @@ three colors, the way a club has a home, an away and a third kit:
 - **The mark over the name,** without its steps: the name takes the place of
   the base.
 - **The mark beside the name,** with its steps. The chart watermark uses it.
-  The header shows the mark alone at every width. The home hero, the sign-in
-  panel, and the emails name the brand.
+  The header shows the mark without the name at every width. The home hero,
+  the sign-in panel, and the emails name the brand.
 
 The name is Arkadic in `font-classic` (Playfair Display), weight 500, as typed:
 a capital A, lower case after it, and no added letter spacing. It takes the ink
@@ -663,9 +663,10 @@ boxes do not.**
   (5.63 px) to three times it (33.75 px). Controls take `rounded-lg`, the base.
   Prefer the `rounded-*` utilities over pixel radii. Pills (`rounded-full`)
   stay for avatars and status dots only. A control 22.5 px tall, such as the
-  switch, reaches a pill shape at the base. The centered toast is an
-  exception, a pill as wide as its text.
-  [ADR 0003, Amendments 1 and 3](./docs/adr/0003-broadsheet-composition.md)
+  switch, reaches a pill shape at the base. Two exceptions are pills: the
+  centered toast, as wide as its text, and the `AlphaTag` beside the mark in
+  the header.
+  [ADR 0003, Amendments 1, 3, and 5](./docs/adr/0003-broadsheet-composition.md)
   record why.
 - **Rules, not boxes.** A section (`Card`) opens with a 2 px rule in
   `foreground` ink, with its serif title under the rule. A section has no fill

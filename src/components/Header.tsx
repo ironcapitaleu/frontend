@@ -2,6 +2,7 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 
+import { AlphaTag } from "./AlphaTag";
 import { AccountMenu } from "./auth/AccountMenu";
 import { Logo } from "./ui/logo";
 import { ThemeToggle } from "./ui/theme-toggle";
@@ -36,10 +37,11 @@ const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
 	}`;
 
 /**
- * The site header: the brand mark, the links, the theme picker, and the account. Signed out, the
- * account is the link "Sign in". Signed in, it is the {@link AccountMenu}. While the first lookup
- * of the user runs, the header shows neither and keeps the room of the link, so a signed-in user
- * never sees "Sign in" flash. "Sign in" carries the current page, so the visitor returns to it.
+ * The site header: the brand mark, the tag "Alpha", the links, the theme picker, and the account.
+ * Signed out, the account is the link "Sign in". Signed in, it is the {@link AccountMenu}. While the
+ * first lookup of the user runs, the header shows neither and keeps the room of the link, so a
+ * signed-in user never sees "Sign in" flash. "Sign in" carries the current page, so the visitor
+ * returns to it.
  *
  * Below 768 px the links, the account, and the theme picker fold into a menu under the header. The
  * "Close menu" button, a link, "Sign out", or a tap outside the header closes the menu.
@@ -123,14 +125,17 @@ function Header() {
 					aria-label="Main navigation"
 					className="flex items-center justify-between h-16"
 				>
-					<Link
-						to="/"
-						aria-label="Arkadic home"
-						data-travel="small-mark"
-						className="rounded-md"
-					>
-						<Logo size={36} motion="hover" />
-					</Link>
+					<div className="flex items-center gap-2.5">
+						<Link
+							to="/"
+							aria-label="Arkadic home"
+							data-travel="small-mark"
+							className="rounded-md"
+						>
+							<Logo size={36} motion="hover" />
+						</Link>
+						<AlphaTag />
+					</div>
 
 					<div className="flex items-center gap-6">
 						{/* Desktop nav */}

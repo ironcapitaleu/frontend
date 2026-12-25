@@ -24,6 +24,23 @@ arkadic.com. A search engine can list these copies in place of the real site. Th
 2. **`robots.txt` blocks no page on these hosts.** A crawler sees the header only if it can read the
    page.
 
+## Amendment 1: `robots.txt` Blocks No Search Engine
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-25 |
+| Decided by | The owner, through [ADR 0072](0072-every-crawler-can-read-arkadic-com.md), Amendment 2 |
+| Ticket | [STA-1073](https://linear.app/state-machine/issue/STA-1073), accessed 2026-12-25 |
+
+**Reason.** `robots.txt` refuses six names for AI training, and every host serves the same file.
+
+**Decision.** `robots.txt` blocks no search engine on these hosts. This replaces point 2 of the
+decision.
+
+**Consequences.** If a crawler for AI training obeys the file, it does not see the header
+`noindex`. Search engines still see it. ByteDance publishes no purpose for `Bytespider`. If it also
+serves a search, that search does not see the header.
+
 ## Options Considered
 
 | Option | A search engine reads the copies | A search engine can list the copies |
