@@ -52,18 +52,33 @@ export const Default: Story = {
 	},
 };
 
+/** Where the filters and the "Rename" button of the last screen stand. */
+const placesOf = (canvasElement: HTMLElement) => {
+	const canvas = within(canvasElement);
+	const button = { name: `Rename ${fakeSavedScreens[2].name}` };
+	return {
+		filters: canvas.getByText("No filters").getBoundingClientRect(),
+		rename: canvas.getByRole("button", button).getBoundingClientRect(),
+	};
+};
+
 /** On a phone, the number and the buttons stand below the filters. */
 export const Mobile: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const filters = canvas.getByText("No filters").getBoundingClientRect();
+		const { filters, rename } = placesOf(canvasElement);
 
-		const result = canvas
-			.getByRole("button", { name: `Rename ${fakeSavedScreens[2].name}` })
-			.getBoundingClientRect();
+		await expect(rename.top).toBeGreaterThanOrEqual(filters.bottom);
+	},
+};
 
-		await expect(result.top).toBeGreaterThanOrEqual(filters.bottom);
+/** From 640 px up, the number and the buttons stand beside the filters. */
+export const Tablet: Story = {
+	globals: { viewport: { value: "tablet", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const { filters, rename } = placesOf(canvasElement);
+
+		await expect(rename.top).toBeLessThan(filters.bottom);
 	},
 };
 
@@ -107,12 +122,18 @@ export const Removing: Story = {
 	args: { removing: new Set([fakeSavedScreens[0].id]) },
 	play: async ({ canvasElement }) => {
 		const { name } = fakeSavedScreens[0];
-		const expectedResult = [`Rename ${name}`, `Delete ${name}`];
+		const expectedResult = [
+			{ name: `Rename ${name}`, opacity: "0.5" },
+			{ name: `Delete ${name}`, opacity: "0.5" },
+		];
 
 		const result = within(canvasElement)
 			.getAllByRole("button")
 			.filter((button) => button.getAttribute("aria-disabled") === "true")
-			.map((button) => button.getAttribute("aria-label"));
+			.map((button) => ({
+				name: button.getAttribute("aria-label"),
+				opacity: getComputedStyle(button).opacity,
+			}));
 
 		await expect(result).toEqual(expectedResult);
 	},
