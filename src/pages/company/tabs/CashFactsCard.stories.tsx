@@ -115,14 +115,18 @@ function focusOf(name: string) {
 export const OpenedByABar: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "Free cash flow, FY2025";
+		const expectedResult = {
+			title: "Free cash flow, FY2025",
+			amount: "$884,052,000",
+		};
 
 		const dialog = await clickBar(canvasElement, 0, 0);
-		const result = within(dialog).getByRole("heading", {
-			level: 2,
-		}).textContent;
+		const result = {
+			title: within(dialog).getByRole("heading", { level: 2 }).textContent,
+			amount: dialog.querySelector('[aria-live="polite"]')?.textContent,
+		};
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
