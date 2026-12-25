@@ -76,6 +76,14 @@ with GitHub, or with an email. The email gets one mail with a 6-digit code and a
 link to `/auth/confirm`. The same form signs in a known email and creates the
 account for a new email.
 
+A signed-in user finds the account page at `/account/profile`. A signed-out
+visitor who opens it goes to `/login` and returns after the sign-in.
+[ADR 0061](./docs/adr/0061-reading-needs-no-account.md) says what needs a
+sign-in, [ADR 0062](./docs/adr/0062-account-area-under-account.md) says where a
+screen of the account lives, and
+[ADR 0063](./docs/adr/0063-return-path-in-the-router-state.md) says how a visitor
+returns.
+
 The backend repository `arkad` runs Supabase locally, with a mail viewer. Its
 README section "Local Supabase Stack" starts the stack. Then:
 
@@ -103,12 +111,39 @@ This application is configured for Cloudflare Pages deployment:
 
 - Build command: `npm run build`
 - Publish directory: `dist`
-- SPA redirects are handled automatically by Cloudflare Pages for SPAs.
+- `public/_redirects` holds two rules for each route of `src/App.tsx` other than `/`. The route
+  answers with the HTML of the app and the status 200, and the same address with
+  a slash at the end leads to it. `src/redirects.test.ts` fails if a route has no
+  rules
+- The build copies `index.html` to `404.html`. Any other address answers with
+  this copy and the status 404, and the app shows its "not found" page
+  ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/),
+  accessed 2026-12-24). [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md)
+  says why
+- `functions/companies/[[path]].ts` answers the company pages. It adds the title, the
+  description, the canonical link, and the link preview of the company to the HTML of the app.
+  It also writes the component `CompanySummary` into the body: the name, the key figures of the
+  last fiscal year, and the newest filings. A crawler reads both without JavaScript, and a visitor
+  with JavaScript never sees the summary. An unknown company or tab answers 404. If the head
+  fails, the page opens without either part. If only the summary fails, the page keeps its head.
+  Both failures write a line `company_page_failure` to the log.
+  Above the CPU limit of Cloudflare, the visitor gets Error 1102, and the log has no such line.
+  Set the project to "Fail open" under Settings > Runtime. Above the daily requests of Cloudflare,
+  the page then opens without either part
+  ([Routing](https://developers.cloudflare.com/pages/functions/routing/), accessed 2026-12-25).
+  [ADR 0069](./docs/adr/0069-a-function-answers-the-company-pages.md) says why. `npm run dev`
+  does not run the function. Use `npm run build && npx wrangler pages dev`
+- `public/robots.txt` allows every crawler and names both sitemaps: `sitemap.xml` with
+  the fixed pages, and `sitemap-companies.xml` with the company pages.
+- `public/_headers` sends `X-Robots-Tag: noindex` on `arkadic.dev` and on every
+  `pages.dev` host. The header asks search engines to list only `arkadic.com`
+  ([Headers](https://developers.cloudflare.com/pages/configuration/headers/),
+  accessed 2026-12-24).
 
 ### Gold Files
 
 The site serves the gold files of `arkad` at `/data/companies.json`,
-`/data/screener.json`, `/data/companies/<cik>.json`, and, if the release holds it,
+`/data/screener.json`, `/data/companies/<cik>.json`, and
 `/data/layouts.json`. Before `vite build`,
 `npm run build` runs `scripts/gold-files/fetch.mjs`, which writes the files to
 `public/data/`. Git ignores that folder. The step picks the source by
@@ -126,9 +161,18 @@ each file. Company files and `screener.json` can have schema version 2, 3, or 4.
 `companies.json` must have version 2. `layouts.json` must have
 version 1. It lists the rows of the statements for each industry template. The
 Financials tab needs it. The fixtures in `scripts/gold-files/fixtures/` are a copy of
-`gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/count.mjs`
+`gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/sitemap.mjs` writes
+`dist/sitemap-companies.xml`. The file lists each active company with a ticker, at the
+address with its first valid ticker. The step fails the build in these cases:
+
+- The file holds no address, or more than 50,000.
+- `screener.json` has a schema version later than 2 and no column `active`.
+
+Then `scripts/gold-files/listings.mjs` splits `companies.json` into the small files
+`dist/data/listings/<n>.json`, so the function of the company pages finds a company without the
+whole list. Last, `scripts/gold-files/count.mjs`
 counts the files of `dist/` and fails the build above 20,000 files, the limit of
-Cloudflare Pages. To build with the latest release of development, run
+Cloudflare Pages. It also fails the build if `dist/404.html` is missing. To build with the latest release of development, run
 `CF_PAGES_BRANCH=dev npm run build`.
 
 The daily run of `arkad` starts a build of `dev` only. A build of `main` takes

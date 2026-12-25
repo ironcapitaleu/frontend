@@ -167,7 +167,7 @@ function PageState({
 	return (
 		<div className="flex-1 flex items-center justify-center px-4 py-16">
 			<section className="flex flex-col items-center text-center max-w-2xl mx-auto">
-				<Heading level={1} variant="hero" className="mb-4">
+				<Heading level={1} variant="hero" className="mb-4 leading-tight">
 					{title}
 				</Heading>
 				<Text font="sans" size="lg" className="mb-8">

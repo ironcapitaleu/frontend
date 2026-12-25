@@ -19,6 +19,7 @@ import {
 	toChartSeries,
 	windowStart,
 } from "./chartSeries";
+import { debtLine } from "./debtLine";
 import { CLASSES_ONLY_NOTE, shareChoices } from "./shareChoices";
 
 /** Writes a share count in a short form with two decimals. */
@@ -107,7 +108,10 @@ const BANK_MARGINS: readonly SeriesSource[] = [
 	NET_MARGIN,
 ];
 
-/** Cards 1.1 to 1.5 and 1.7, in the order and with the series of DESIGN.md §8 "Overview". */
+/**
+ * Cards 1.1 to 1.5 and 1.7, in the order and with the series of DESIGN.md §8
+ * "Overview". {@link withFileSeries} adds the debt of card 1.5.
+ */
 const CARDS: readonly CardSource[] = [
 	{
 		number: "1.1",
@@ -202,7 +206,6 @@ const CARDS: readonly CardSource[] = [
 				metric: "cashAndInvestments",
 				reads: ["CashAndEquivalents", "ShortTermInvestments"],
 			},
-			lineSeries("longTermDebt", "Long-term debt", "LongTermDebt"),
 		],
 	},
 	{
@@ -242,6 +245,7 @@ const CARDS: readonly CardSource[] = [
  * Card 1.8 ignores it too and shows every fiscal year.
  * Card 1.2 of a bank shows the series of {@link BANK_MARGINS} that have a
  * value, or both when neither has one.
+ * Card 1.5 draws the debt line that {@link debtLine} picks.
  */
 export function overviewCards(
 	file: CompanyFile,
@@ -249,17 +253,29 @@ export function overviewCards(
 ): OverviewCard[] {
 	return [
 		...CARDS.map((card) =>
-			periodCard(
-				file,
-				view,
-				card.number === "1.2" && file.company.template === "bank"
-					? { ...card, series: BANK_MARGINS, dropsEmptySeries: true }
-					: card,
-			),
+			periodCard(file, view, withFileSeries(card, file, view)),
 		),
 		sharesCard(file),
 		returnsCard(file),
 	].sort((a, b) => a.number.localeCompare(b.number, "en", { numeric: true }));
+}
+
+/** Returns `card` with the series that depend on the file: the margins of a bank, and the debt of card 1.5. */
+function withFileSeries(
+	card: CardSource,
+	file: CompanyFile,
+	view: PeriodView,
+): CardSource {
+	if (card.number === "1.2" && file.company.template === "bank")
+		return { ...card, series: BANK_MARGINS, dropsEmptySeries: true };
+	if (card.number === "1.5") {
+		const debt = debtLine(file.financials[view]);
+		return {
+			...card,
+			series: [...card.series, lineSeries(debt.key, debt.name, debt.line)],
+		};
+	}
+	return card;
 }
 
 /** Draws one card of {@link CARDS} on the block of `view`. */

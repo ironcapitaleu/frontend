@@ -1,0 +1,8 @@
+# Every crawler can read every page. arkadic.dev and the preview deployments serve this file too.
+# They stay out of search through the `noindex` header in `_headers`. A crawler sees that header
+# only if it can read the page, so this file blocks no page.
+User-agent: *
+Allow: /
+
+Sitemap: https://arkadic.com/sitemap.xml
+Sitemap: https://arkadic.com/sitemap-companies.xml

@@ -1,14 +1,16 @@
 import { Navigate, Route, Routes } from "react-router";
 
 import Layout from "./components/Layout";
+import { PROFILE_PATH } from "./lib/account/paths";
 import CompanyPage from "./pages/company/CompanyPage";
-import ErrorPage from "./pages/internal/ErrorPage";
-import AboutPage from "./pages/public/AboutPage";
+import AccountPage from "./pages/internal/AccountPage";
 import AuthConfirmPage from "./pages/internal/AuthConfirmPage";
-import ContactPage from "./pages/public/ContactPage";
-import HomePage from "./pages/public/HomePage";
+import ErrorPage from "./pages/internal/ErrorPage";
 import LoginPage from "./pages/internal/LoginPage";
 import NotFoundPage from "./pages/internal/NotFoundPage";
+import AboutPage from "./pages/public/AboutPage";
+import ContactPage from "./pages/public/ContactPage";
+import HomePage from "./pages/public/HomePage";
 import PrivacyPage from "./pages/public/PrivacyPage";
 import SideBySidePage from "./pages/public/SideBySidePage";
 import SitemapPage from "./pages/public/SitemapPage";
@@ -25,7 +27,8 @@ import StockScreener from "./pages/public/StockScreener";
  * screener source.
  *
  * `/search` leads to the home page, which holds the company search, so an old
- * link to it still works.
+ * link to it still works. `/account` leads to the profile, the first screen of
+ * the account area.
  */
 function App() {
 	return (
@@ -41,6 +44,11 @@ function App() {
 				<Route path="/contact" element={<ContactPage />} />
 				<Route path="/login" element={<LoginPage />} />
 				<Route path="/auth/confirm" element={<AuthConfirmPage />} />
+				<Route
+					path="/account"
+					element={<Navigate to={PROFILE_PATH} replace />}
+				/>
+				<Route path={PROFILE_PATH} element={<AccountPage />} />
 				<Route path="/about" element={<AboutPage />} />
 				<Route path="/privacy" element={<PrivacyPage />} />
 				<Route path="/sitemap" element={<SitemapPage />} />

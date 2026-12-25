@@ -131,6 +131,10 @@ least 120 px wide.
   slide uses the mark over the name, and content slides carry the small mark
   beside the name in the top corner.
 
+- **Link preview:** `public/link-preview.png` shows the mark beside the name,
+  with its steps, paper on dark, 1200 by 630 px. It shows no figure.
+  `npm run brand:link-preview` draws it from the shape of the mark.
+
 **Motion.** The mark moves in four ways, and stays still when the visitor asks
 for reduced motion:
 
@@ -187,6 +191,9 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   `className="font-classic text-5xl md:text-7xl font-medium leading-tight"`.
   Reserve it for voice — don't sprinkle it on working UI, where it dilutes the
   contrast that makes the classical moments feel significant.
+  The title of a working page, such as Account, and the title of an error state
+  on the company page are in `font-classic` too. The section headings of a
+  working page stay in `font-serif`.
 - **The base layer** already sets `h1`→`font-serif text-36`, `h2`→`text-24`,
   `h3`→`text-18`, so plain headings render as classical serif without extra
   classes. Add `font-classic` when you want the Playfair display voice instead.
@@ -392,7 +399,8 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   labels do not fit, the axis prints every nth label, so the gaps stay even.
   It keeps at least 16 px between two labels and always prints the latest
   period. The tooltip and the "Data" table keep the full label, such as
-  `FY2025` or `Q3 FY2025`. Side by Side (§9) names calendar years on a date
+  `FY2025` or `Q3 FY2025`. Two periods can share a label, such as two share
+  counts of one quarter, and each keeps its own place. Side by Side (§9) names calendar years on a date
   axis, even with one company held.
 - **No draw-in motion.** A chart does not animate on load. A change of period
   or company redraws at once.
@@ -1206,7 +1214,9 @@ and `subsegment`, and each of its segments holds a `parent_member`: the business
 segment that holds the entry, or `null`
 ([STA-824](https://linear.app/state-machine/issue/STA-824), accessed 2026-12-09). Segments shows the business segments, and a
 switch above the cards shows the geographic segments and the products. The
-subsegment entries show in the view of the parts of their segment.
+subsegment entries show in the view of the parts of their segment. A segment can
+hold the key `full_name`. Its `name` has at most 24 characters, and `full_name`
+is the name before the cut.
 The object `shares` can hold `classes`: one entry per class of common shares,
 sorted by `member`, with its `name` and one count per date of
 `shares.period_ends`, or `null` where that date has no count of the class. A
@@ -1276,8 +1286,25 @@ The `:tab` segment matches without regard to case. A segment in another
 spelling redirects, with `replace`, to the tab's own URL. The URLs of the tabs
 that wait for data (see "Waits for Data" below) redirect to Overview the same
 way. Any other unknown tab renders the no-such-tab state, which links to
-Overview. Company pages are routes with a parameter, so the sitemap does not
-list them.
+Overview. Company pages are routes with a parameter, so `public/sitemap.xml`
+does not list them. The build writes the Overview address of each active
+company with a ticker to `sitemap-companies.xml`.
+
+The title of the document names the company, its first ticker, and the content
+of the tab. A company without a ticker shows its CIK there. Every ticker of a
+company has the same canonical link. `src/lib/head/pageHead.ts` holds the titles
+and descriptions of all pages, and one component writes them
+([ADR 0064](docs/adr/0064-one-component-writes-the-head.md)). For a company page,
+a function of the host also writes them into the HTML, so a link preview shows the
+company ([ADR 0069](docs/adr/0069-a-function-answers-the-company-pages.md)). An
+unknown company or tab answers with the status 404.
+
+**Without JavaScript**, the page shows a summary from the HTML
+(`CompanySummary`): the masthead, the key figures of the last fiscal year
+(revenue, net income, net margin, and free cash flow), and the five newest
+filings. Each section opens with the 2 px rule of §4. A figure without a value is
+left out. The summary serves crawlers and AI agents. A visitor with JavaScript never sees
+it: the page opens with its loader.
 
 ### Rules for the Company Page
 
@@ -1407,7 +1434,7 @@ On a phone:
 | 1.2 Margins | Lines: gross, operating, and net margin. For a bank: pretax and net margin | `metrics.gross_margin`, `metrics.operating_margin`, `metrics.net_margin`; `lines.PretaxIncome` over `lines.Revenue` |
 | 1.3 Revenue Growth | Bars, one series, the latest period in `primary` | `metrics.revenue_growth` |
 | 1.4 Free Cash Flow Against Shareholder Returns | Bars, two series | `metrics.free_cash_flow`, `metrics.shareholder_returns` |
-| 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` |
+| 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` or the total (see "The debt line") |
 | 1.6 Common Shares Outstanding | Line, one series, at every balance sheet date | `shares.shares_outstanding`, `shares.split_factor` |
 | 1.7 Research and Development | Line, one series, as a share of revenue | `metrics.research_development_share` |
 | 1.8 Return on Equity and Assets | Lines, two series in percent, one value per fiscal year, both columns | `lines.NetIncome` over the average of `lines.Equity`, and over the average of `lines.Assets`, at the start and the end of the year |
@@ -1419,6 +1446,14 @@ under the chart names each split that `split_factor` shows, such as
 "Values before the 4-for-1 split of 2020 are restated on the new basis." The
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
+
+**The debt line.** Card 1.5, "Free Cash Flow vs Debt", and "Change in a Year" draw
+`lines.LongTermDebt`, the long-term debt without the part due within a year.
+If `lines.LongTermDebtIncludingCurrentMaturities` has a value for a later
+period, the card draws that line for every period and names it "Total
+long-term debt". So one card never mixes a total with a part
+([ADR 0060](./docs/adr/0060-one-debt-line-per-chart.md)). Cards 2.3, 5.2, and
+5.3 split a balance sheet into its parts, so they keep `lines.LongTermDebt`.
 
 Card 1.8 ignores the switch too. It is annual only, and its caption says so.
 A return needs a fiscal year that ends right before its own, because that year
@@ -1775,6 +1810,8 @@ header.
   shrank, on one scale for the card. A missing change reads `—`. Without a
   period a year before, the card says so.
 - The pointer on a row of either card fills the row of its line in card 2.1.
+  The total long-term debt has no row of its own, so it fills the row of the
+  long-term debt. If the table has no such row, it fills none.
 
 ### Segments
 
@@ -1788,7 +1825,8 @@ Segments reads `segments` and is annual only.
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
 | 3.5 Revenue Flow by Segment | A Sankey chart of one fiscal year, from the segments to the net income. A switch shows "Operating Income Flow by Segment" in its place, and for a bank or an insurer "Revenue Flow by Source" | `segments[].revenue`, `segments[].operating_income`, `financials.annual` |
 
-A segment takes its `name`. A segment that a company renamed or stopped
+A segment shows its `full_name`, or its `name` if the file holds no `full_name`.
+A segment that a company renamed or stopped
 leaves a gap, as §3 "Charts" says. The charts order the segments by their
 latest revenue: a segment that reports in a later year comes first, and the
 larger revenue of the same year comes first. A company with more than five
@@ -1810,22 +1848,30 @@ geographic segments and the products when the file holds them, in that order
 ([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
 On the Product axis, the titles name a product, such as "3.1 Revenue by
 Product", and the first column of card 3.3 reads "Product". Companies report
-revenue only per product, so cards 3.2 and 3.4 show no values, and card 3.3
-shows a dimmed `—` for the operating income and the margin. A muted note under
-each of the three says "Companies report no operating income per product."
+revenue only per product, so cards 3.2 and 3.4 show no values. A muted note
+under cards 3.2, 3.3, and 3.4 says "Companies report no operating income per
+product."
+
+Card 3.3 shows a figure column only if one of its rows holds a value. So a
+company that reports no operating income per segment gets the column "Revenue"
+alone. A row without a value in a shown column has a dimmed `—`. Each segment
+shows its full name, and a long label of card 3.5 wraps.
+
 On the Business axis, a segment with parts (the `subsegment` entries whose
-`parent_member` names it) carries a "Parts ›" link in its row of card 3.3. A
-long name in card 3.3 wraps at the widths of a "Data" table (§3 "Charts"), and
-the link then moves under it. The link opens the parts of that segment: a button "‹ Business segments" and the
-title "Parts of <segment>" replace the switch, and cards 3.1 to 3.5 show the
-parts, titled by part, such as "3.1 Revenue by Part". If no part holds an
+`parent_member` names it) carries a link in its row of card 3.3. The page calls
+a part a business line, and the link names their count, such as "4 business
+lines ›". The count covers the parts with a value in the latest fiscal year of
+the parts. A long name in card 3.3 wraps at the widths of a "Data" table (§3
+"Charts"), and the link then moves under it. The link opens the parts of that
+segment: a button "‹ Business segments" and the title "Business lines of
+<segment>" replace the switch, and cards 3.1 to 3.5 show the parts, titled by
+business line, such as "3.1 Revenue by Business Line". If no part holds an
 operating income, a muted note under cards 3.2, 3.3, and 3.4 says "The company
-reports no operating income for these parts." No card adds a part to its
-segment. The title of the parts takes the focus when the view opens, and the
-"Parts ›" link of the segment takes it back when the button returns to the
-business segments. A segment shows the link only if card 3.3 lists it: a
-segment folded into "Other", or one with no value in the latest fiscal year,
-offers no parts
+reports no operating income for these business lines." No card adds a part to
+its segment. The title of the parts takes the focus when the view opens, and the
+link of the segment takes it back when the button returns to the business
+segments. A segment shows the link only if card 3.3 lists it: a segment folded
+into "Other", or one with no value in the latest fiscal year, offers no parts
 ([ADR 0027](./docs/adr/0027-products-on-the-switch-parts-in-their-own-view.md)).
 
 Card 3.5 spans both columns. It follows the switch and the parts view, and its
@@ -2493,8 +2539,9 @@ desktop and fewer on a narrow window.
   and black-on-white when we speak about who we are. Crisp sans, fast motion,
   and the data colors when the user is doing work.
 - Style with **semantic tokens**, never raw colors — keep dark mode working.
-- **Playfair (`font-classic`)** for statements of principle and brand display;
-  serif base headings otherwise; **Inter** for UI; **Roboto Mono** for numbers.
+- **Playfair (`font-classic`)** for statements of principle, brand display, and
+  page titles; serif base headings otherwise; **Inter** for UI; **Roboto Mono**
+  for numbers.
 - Keep running prose in a **justified, `65ch`, 1.6-leading** column.
 - Buttons get **`.btn-tactile`**; animate height with **`grid-template-rows`**.
 - Reach for a **shadcn/ui primitive** first; add a **Storybook story** for new

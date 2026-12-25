@@ -182,6 +182,7 @@ export const AppleProducts: Story = {
 				"3.5 Revenue Flow by Product",
 			],
 			notes: 3,
+			columns: ["Product", "Revenue"],
 		};
 
 		await userEvent.click(canvas.getByRole("button", { name: "Product" }));
@@ -190,6 +191,9 @@ export const AppleProducts: Story = {
 				.getAllByRole("heading", { level: 2 })
 				.map((heading) => heading.textContent),
 			notes: canvas.getAllByText(NO_PRODUCT_INCOME).length,
+			columns: canvas
+				.getAllByRole("columnheader")
+				.map((header) => header.textContent),
 		};
 
 		await expect(result).toEqual(expectedResult);
@@ -214,7 +218,7 @@ export const AppleProductsOnPhoneDark: Story = {
 
 /**
  * Play test: Alphabet with made-up parts of Google Services at 1280 px, in the
- * light theme. "Parts" in card 3.3 opens the cards of the parts of Google
+ * light theme. "4 business lines" in card 3.3 opens the cards of the parts of Google
  * Services, and the back button returns to the business segments.
  */
 export const AlphabetParts: Story = {
@@ -225,16 +229,18 @@ export const AlphabetParts: Story = {
 
 		await step("open the parts of Google Services", async () => {
 			const expectedResult = [
-				"Parts of Google Services",
-				"3.1 Revenue by Part",
-				"3.2 Operating Income by Part",
-				"3.3 Latest Fiscal Year by Part",
-				"3.4 Operating Margin by Part",
-				"3.5 Revenue Flow by Part",
+				"Business lines of Google Services",
+				"3.1 Revenue by Business Line",
+				"3.2 Operating Income by Business Line",
+				"3.3 Latest Fiscal Year by Business Line",
+				"3.4 Operating Margin by Business Line",
+				"3.5 Revenue Flow by Business Line",
 			];
 
 			await userEvent.click(
-				canvas.getByRole("button", { name: "Parts of Google Services" }),
+				canvas.getByRole("button", {
+					name: "4 business lines of Google Services",
+				}),
 			);
 			const result = canvas
 				.getAllByRole("heading", { level: 2 })
@@ -246,7 +252,7 @@ export const AlphabetParts: Story = {
 		await step("focus the title of the parts", async () => {
 			const expectedResult = canvas.getByRole("heading", {
 				level: 2,
-				name: "Parts of Google Services",
+				name: "Business lines of Google Services",
 			});
 
 			const result = document.activeElement;
@@ -268,7 +274,7 @@ export const AlphabetParts: Story = {
 
 		await step("focus the button of the segment that was left", async () => {
 			const expectedResult = canvas.getByRole("button", {
-				name: "Parts of Google Services",
+				name: "4 business lines of Google Services",
 			});
 
 			const result = document.activeElement;
@@ -308,7 +314,9 @@ export const AlphabetPartsResetSort: Story = {
 			const expectedResult = null;
 
 			await userEvent.click(
-				canvas.getByRole("button", { name: "Parts of Google Services" }),
+				canvas.getByRole("button", {
+					name: "4 business lines of Google Services",
+				}),
 			);
 			const result = canvas
 				.getByRole("columnheader", { name: "Revenue" })
@@ -326,10 +334,12 @@ export const AlphabetPartsOnPhoneDark: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = "Parts of Google Services";
+		const expectedResult = "Business lines of Google Services";
 
 		await userEvent.click(
-			canvas.getByRole("button", { name: "Parts of Google Services" }),
+			canvas.getByRole("button", {
+				name: "4 business lines of Google Services",
+			}),
 		);
 		const result = canvas.getAllByRole("heading", { level: 2 })[0].textContent;
 
@@ -340,7 +350,7 @@ export const AlphabetPartsOnPhoneDark: Story = {
 /**
  * Play test: Apple at 1280 px, in the light theme. "Operating margin" sorts
  * card 3.3 by margin, largest first, and marks the column as descending. A
- * switch to Business and back to Geographic resets the sort.
+ * switch to Geographic and back to Business resets the sort.
  */
 export const AppleSortedByMargin: Story = {
 	globals: { ...desktop, theme: "light" },
@@ -377,8 +387,8 @@ export const AppleSortedByMargin: Story = {
 		await step("reset the sort on a switch of the axis", async () => {
 			const expectedResult = null;
 
-			await userEvent.click(canvas.getByRole("button", { name: "Business" }));
 			await userEvent.click(canvas.getByRole("button", { name: "Geographic" }));
+			await userEvent.click(canvas.getByRole("button", { name: "Business" }));
 			const result = canvas
 				.getByRole("columnheader", { name: "Operating margin" })
 				.getAttribute("aria-sort");

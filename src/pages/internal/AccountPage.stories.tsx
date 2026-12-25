@@ -1,0 +1,71 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { MemoryRouter } from "react-router";
+import { expect, within } from "storybook/test";
+
+import { AuthProvider } from "../../contexts/AuthContext";
+import type { AuthGateway } from "../../lib/auth/gateway";
+import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
+import AccountPage from "./AccountPage";
+
+const signedIn = alwaysAuthenticatedAuth();
+const withoutEmail: AuthGateway = {
+	...signedIn,
+	getCurrentUser: async () => ({ id: "user-1", email: null }),
+};
+const lookingUp: AuthGateway = {
+	...signedIn,
+	getCurrentUser: () => new Promise(() => {}),
+};
+
+/**
+ * The account page of a signed-in user: the email of the account and "Sign out". Each story injects
+ * an auth gateway through the `gateway` parameter.
+ */
+const meta: Meta<typeof AccountPage> = {
+	title: "Pages/AccountPage",
+	component: AccountPage,
+	tags: ["autodocs"],
+	parameters: { layout: "fullscreen", gateway: signedIn },
+	decorators: [
+		(Story, { parameters }) => (
+			<AuthProvider gateway={parameters.gateway as AuthGateway}>
+				<MemoryRouter>
+					<Story />
+				</MemoryRouter>
+			</AuthProvider>
+		),
+	],
+};
+
+export default meta;
+type Story = StoryObj<typeof AccountPage>;
+
+/** The profile of a signed-in user. */
+export const Default: Story = {};
+
+/** The title is in the brand font, as the other page titles are. */
+export const TitleInBrandFont: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Playfair Display Variable";
+
+		const title = await within(canvasElement).findByRole("heading", {
+			level: 1,
+		});
+		const result = getComputedStyle(title)
+			.fontFamily.split(",")[0]
+			.replaceAll('"', "");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The profile at a phone width. */
+export const Mobile: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
+
+/** An account without an email shows no email section. */
+export const NoEmail: Story = { parameters: { gateway: withoutEmail } };
+
+/** During the first lookup of the user, the page shows its title alone. */
+export const LookingUpUser: Story = { parameters: { gateway: lookingUp } };

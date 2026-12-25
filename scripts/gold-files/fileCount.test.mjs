@@ -4,7 +4,11 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { checkPagesFileLimit, countFiles } from "./fileCount.mjs";
+import {
+	checkNotFoundPage,
+	checkPagesFileLimit,
+	countFiles,
+} from "./fileCount.mjs";
 
 describe("countFiles", () => {
 	it("should count the files of the folder and its subfolders when folders nest", async () => {
@@ -52,5 +56,28 @@ describe("checkPagesFileLimit", () => {
 		})();
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("checkNotFoundPage", () => {
+	it("should pass when the build output holds 404.html", async () => {
+		const dir = await mkdtemp(join(tmpdir(), "not-found-test-"));
+		await writeFile(join(dir, "404.html"), "");
+
+		const expectedResult = undefined;
+
+		const result = await checkNotFoundPage(dir);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should fail with the path when the build output has no 404.html", async () => {
+		const dir = await mkdtemp(join(tmpdir(), "not-found-test-"));
+
+		const expectedResult = `[MissingNotFoundPage] An unknown address needs a page with the status 404, Reason: '${join(dir, "404.html")} does not exist'`;
+
+		const result = checkNotFoundPage(dir);
+
+		await expect(result).rejects.toThrow(expectedResult);
 	});
 });

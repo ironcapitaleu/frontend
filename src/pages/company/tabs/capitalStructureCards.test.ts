@@ -317,10 +317,7 @@ describe("costOfDebtCard", () => {
 	it("should add the interest expense and the debt to the Data table when the card draws", () => {
 		const file = fileWithLines({});
 
-		const expectedResult = [
-			"Interest expense",
-			"Long-term debt with current maturities",
-		];
+		const expectedResult = ["Interest expense", "Total long-term debt"];
 
 		const result = costOfDebtCard(file).tableSeries?.map(({ name }) => name);
 

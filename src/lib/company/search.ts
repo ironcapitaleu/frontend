@@ -1,4 +1,5 @@
-import { Ticker } from "../domain/ticker";
+// The build runs this module in Node, which needs the extension.
+import { Ticker } from "../domain/ticker.ts";
 import type { CompanyListing } from "./source";
 
 /** The most companies a company search lists for one query. */
@@ -169,7 +170,9 @@ export function companyPath(listing: CompanyListing): string {
 }
 
 /** The ticker that names the company on its page, or `null` for a company without a valid ticker. */
-export function pageTicker(listing: CompanyListing): string | null {
+export function pageTicker(
+	listing: Pick<CompanyListing, "tickers">,
+): string | null {
 	for (const candidate of listing.tickers) {
 		const ticker = Ticker.tryParse(candidate);
 		if (ticker !== null) {
@@ -179,7 +182,8 @@ export function pageTicker(listing: CompanyListing): string | null {
 	return null;
 }
 
-function pageSymbol(listing: CompanyListing): string {
+/** The symbol in the address of a company page: its page ticker, or its CIK if it has none. */
+export function pageSymbol(listing: CompanyListing): string {
 	return pageTicker(listing) ?? listing.cik;
 }
 
