@@ -70,6 +70,20 @@ describe("renderSummary", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should mark only the link of the current tab when a tab is open", () => {
+		const expectedResult = ["/companies/AAPL/financials"];
+
+		const html = renderSummary(
+			parseCompanyFile(goldCompanyFiles.AAPL),
+			"financials",
+		);
+		const result = [
+			...html.matchAll(/href="([^"]+)" aria-current="page"/g),
+		].map(([, path]) => path);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should fall back to the newest filings when the tab has no figure", () => {
 		const file = parseCompanyFile(goldCompanyFiles.AAPL);
 		const segments = { ...file.segments, segments: [] };

@@ -1,5 +1,4 @@
 import { InvalidCompanySitemap } from "./errors.mjs";
-import { log } from "./log.mjs";
 
 /**
  * Finds the tabs of each company. A company whose file fails gets no entry, and the log names it.
@@ -8,10 +7,11 @@ import { log } from "./log.mjs";
  * @template T
  * @param {readonly string[]} ciks
  * @param {(cik: string) => Promise<T[]>} readTabs Reads the file of a company and returns its tabs.
+ * @param {(level: string, event: string, message: string, context: object) => void} log Writes one log event.
  * @returns {Promise<Map<string, T[]>>}
  * @throws {InvalidCompanySitemap} If every file fails, because then the step itself is broken.
  */
-export async function tabsByCik(ciks, readTabs) {
+export async function tabsByCik(ciks, readTabs, log) {
 	const tabs = new Map();
 	for (const cik of ciks) {
 		try {

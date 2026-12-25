@@ -24,11 +24,15 @@ async function readTabs(ciks) {
 			"/src/components/company/TabFigures.logic.ts",
 		],
 		({ parseCompanyFile }, { tabsWithFigures }) =>
-			tabsByCik(ciks, async (cik) => {
-				const path = `${DATA_DIR}/companies/${cik}.json`;
-				const file = JSON.parse(await readFile(path, "utf8"));
-				return tabsWithFigures(parseCompanyFile(file));
-			}),
+			tabsByCik(
+				ciks,
+				async (cik) => {
+					const path = `${DATA_DIR}/companies/${cik}.json`;
+					const file = JSON.parse(await readFile(path, "utf8"));
+					return tabsWithFigures(parseCompanyFile(file));
+				},
+				log,
+			),
 	);
 }
 

@@ -85,11 +85,11 @@ export class ExcessiveFileCount extends GoldFilesFailure {
 }
 
 /**
- * The sitemap of the company pages holds no address or too many, or its data
- * lacks a column that the sitemap needs.
+ * The sitemap of the company pages holds no address or too many, its data lacks a
+ * column that the sitemap needs, or the app can read no company file.
  */
 export class InvalidCompanySitemap extends GoldFilesFailure {
-	/** @param {string} reason The number of addresses and the limits, or the missing column. */
+	/** @param {string} reason What is wrong, such as the number of addresses or the missing column. */
 	constructor(reason) {
 		super(
 			"InvalidCompanySitemap",
