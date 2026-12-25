@@ -49,11 +49,39 @@ function fakeSites({
 describe("updateProductionData", () => {
 	it("should start one build and wait for the data when arkadic.dev is newer", async () => {
 		const { fetch, calls } = fakeSites({ production: [OLD, OLD, NEW] });
+		const waits = [];
 
-		const expectedResult = { started: true, date: NEW, builds: 1, checks: 3 };
+		const expectedResult = {
+			started: true,
+			date: NEW,
+			builds: 1,
+			checks: 3,
+			waits: [60_000, 60_000],
+		};
+
+		const update = await updateProductionData(HOOK, fetch, async (ms) => {
+			waits.push(ms);
+		});
+		const result = { ...update, ...calls, waits };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read again when arkadic.com does not answer one check", async () => {
+		const { fetch: fetchSites, calls } = fakeSites({ production: [OLD, NEW] });
+		let reads = 0;
+		const fetch = async (url, init) => {
+			if (url === PRODUCTION_FILE) {
+				reads += 1;
+				if (reads === 2) return new Response("", { status: 503 });
+			}
+			return fetchSites(url, init);
+		};
+
+		const expectedResult = { started: true, date: NEW, builds: 1 };
 
 		const update = await updateProductionData(HOOK, fetch, doNotWait);
-		const result = { ...update, ...calls };
+		const result = { ...update, builds: calls.builds };
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -77,6 +105,25 @@ describe("updateProductionData", () => {
 			expect(result).toEqual(expectedResult);
 		},
 	);
+
+	it("should read the date when the download splits it into two parts", async () => {
+		const parts = [
+			'{"schema_version":4,"as_of":"2026-',
+			'12-25","columns":{}}',
+		];
+		const fetch = async () =>
+			new Response(
+				ReadableStream.from(
+					parts.map((part) => new TextEncoder().encode(part)),
+				),
+			);
+
+		const expectedResult = { started: false, date: NEW };
+
+		const result = await updateProductionData(HOOK, fetch, doNotWait);
+
+		expect(result).toEqual(expectedResult);
+	});
 
 	it("should throw after the last check when arkadic.com keeps the old data", async () => {
 		const { fetch, calls } = fakeSites({ production: [OLD] });
@@ -149,12 +196,19 @@ describe("updateProductionData", () => {
 			() => new Response("", { status: 503 }),
 			"HTTP 503",
 		],
+		[
+			"a site does not answer",
+			() => {
+				throw new TypeError("fetch failed");
+			},
+			"network error",
+		],
 		["the file has no date", () => new Response("{}"), "no as_of"],
 	])("should throw when %s", async (_, answer, reason) => {
 		const fetch = async (url) =>
 			url === PRODUCTION_FILE ? answer() : dataFile(NEW);
 
-		const expectedResult = `[MissingDataDate] Found no date of the data in '${PRODUCTION_FILE}', Reason: '${reason}'`;
+		const expectedResult = `[MissingDataDate] Found no data date in '${PRODUCTION_FILE}', Reason: '${reason}'`;
 
 		const result = await updateProductionData(HOOK, fetch, doNotWait).catch(
 			(error) => error.message,

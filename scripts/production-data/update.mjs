@@ -15,6 +15,7 @@ export const DEVELOPMENT_FILE = "https://arkadic.dev/data/screener.json";
 export const CHECK_LIMIT = 20;
 
 const CHECK_INTERVAL_MS = 60_000;
+const REQUEST_TIMEOUT_MS = 30_000;
 const DEPLOY_HOOK =
 	/^https:\/\/api\.cloudflare\.com\/client\/v4\/pages\/webhooks\/deploy_hooks\/[A-Za-z0-9-]+$/;
 
@@ -58,7 +59,10 @@ async function startBuild(hookUrl, fetch) {
 	}
 	let response = null;
 	try {
-		response = await fetch(hookUrl, { method: "POST" });
+		response = await fetch(hookUrl, {
+			method: "POST",
+			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+		});
 	} catch {
 		// The error of `fetch` can hold the address, which is the secret.
 		throw new FailedDeployHookCall("network error");
@@ -79,7 +83,11 @@ async function waitForDate(served, expected, fetch, wait) {
 	let date = served;
 	for (let check = 0; check < CHECK_LIMIT && date < expected; check += 1) {
 		await wait(CHECK_INTERVAL_MS);
-		date = await dataDate(fetch, PRODUCTION_FILE);
+		try {
+			date = await dataDate(fetch, PRODUCTION_FILE);
+		} catch {
+			// A failed read says nothing about the build. The next check reads again.
+		}
 	}
 	if (date < expected) {
 		throw new MissingUpdate(date, expected);
@@ -88,18 +96,39 @@ async function waitForDate(served, expected, fetch, wait) {
 }
 
 /**
- * Reads `as_of` of a data file, and stops the download there. The file has
- * several megabytes, and the date is at its start.
- *
  * @param {typeof globalThis.fetch} fetch
  * @param {string} url
  * @returns {Promise<string>} The date in the form `2026-12-25`.
  */
 async function dataDate(fetch, url) {
-	const response = await fetch(url);
-	if (!response.ok || response.body === null) {
-		throw new MissingDataDate(url, `HTTP ${response.status}`);
+	let date = null;
+	try {
+		const response = await fetch(url, {
+			signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+		});
+		if (!response.ok) {
+			throw new MissingDataDate(url, `HTTP ${response.status}`);
+		}
+		date = await firstDate(response);
+	} catch (error) {
+		throw error instanceof MissingDataDate
+			? error
+			: new MissingDataDate(url, "network error");
 	}
+	if (date === null) {
+		throw new MissingDataDate(url, "no as_of");
+	}
+	return date;
+}
+
+/**
+ * Reads `as_of` of a data file, and stops the download there. The file has
+ * several megabytes, and the date is at its start.
+ *
+ * @param {Response} response
+ * @returns {Promise<string | null>} The date, or null if the file has none.
+ */
+async function firstDate(response) {
 	let text = "";
 	for await (const part of response.body.pipeThrough(new TextDecoderStream())) {
 		text += part;
@@ -108,5 +137,5 @@ async function dataDate(fetch, url) {
 			return date;
 		}
 	}
-	throw new MissingDataDate(url, "no as_of");
+	return null;
 }

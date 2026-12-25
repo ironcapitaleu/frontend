@@ -31,12 +31,12 @@ deploy hook is an address of Cloudflare Pages. A `POST` to it builds one branch.
 
 ## Options Considered
 
-| Option | New data reaches arkadic.dev first | A failed build is visible | Change in `arkad` |
-| ------ | ---------------------------------- | ------------------------- | ----------------- |
-| **A scheduled workflow here (chosen)** | Yes | Yes, the run fails | No |
+| Option | New data normally reaches arkadic.dev first | A failed build is visible | Change in `arkad` |
+| ------ | ------------------------------------------- | ------------------------- | ----------------- |
+| **A scheduled workflow here (chosen)** | Yes | Yes, for `main`. The run fails | No |
 | The daily run of `arkad` calls a second hook | No, both builds start together | No, the run ends after the call | Yes, the workflow, a secret, and OpenTofu |
 | The app loads the data from the bucket | Not applicable | Not applicable | Yes, and the build no longer checks the data |
-| A release each day | Yes | Yes | No, but a person approves each release |
+| A release each day | Yes | Yes | No, but a release also ships the code of `dev` |
 
 ## Consequences
 
@@ -45,6 +45,10 @@ deploy hook is an address of Cloudflare Pages. A `POST` to it builds one branch.
 - A wrong value in the data reaches arkadic.com on the same day, without a release.
 - A new schema version that `main` does not read fails the build. arkadic.com then keeps its data
   until a release, and each run of the job fails.
+- If the build of `dev` fails, arkadic.dev keeps its data, and the job sees no newer data. arkadic.com
+  then gets no new data either, and the job does not fail.
+- A build of `main` takes the latest release of the bucket. If arkadic.dev did not build that release,
+  arkadic.com serves it first.
 - A rollback in Cloudflare Pages lasts only until the next build. After a rollback, a person turns the
   workflow off until `main` holds the fix.
 - A second release of data with the same date starts no build. arkadic.com gets it on the next day.

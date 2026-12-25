@@ -2,7 +2,7 @@
 // runs it.
 //
 // `PRODUCTION_DEPLOY_HOOK_URL` holds the deploy hook of the branch `main`. On a
-// failure, the script exits with 1, and arkadic.com keeps its data.
+// failure, the script exits with 1.
 
 import { setTimeout } from "node:timers/promises";
 
@@ -18,12 +18,17 @@ try {
 	log(
 		"info",
 		"production_data_check",
-		"arkadic.com serves the data of arkadic.dev",
+		"The data of arkadic.com is not older than the data of arkadic.dev",
 		{ build_started: started, as_of: date },
 	);
 } catch (error) {
-	log("error", "production_data_failed", "arkadic.com keeps its data", {
-		error: error instanceof Error ? error.message : `${error}`,
-	});
+	log(
+		"error",
+		"production_data_failed",
+		"Found no proof of current data on arkadic.com",
+		{
+			error: error instanceof Error ? error.message : `${error}`,
+		},
+	);
 	process.exitCode = 1;
 }

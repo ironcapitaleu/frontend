@@ -2,7 +2,7 @@ name: Production data
 
 # Brings new data to arkadic.com without a release. If arkadic.dev serves newer
 # data, the job starts a build of the released commit of `main` and waits for it.
-# The daily data is ready in the morning. The later runs repeat a failed one.
+# The daily data is ready in the morning. If a run fails, the next one tries again.
 #
 # After a rollback in Cloudflare Pages, turn this workflow off until `main` holds
 # the fix. Otherwise the next build puts the bad commit back.

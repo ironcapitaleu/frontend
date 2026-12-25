@@ -38,7 +38,7 @@ export class MissingDataDate extends ProductionDataFailure {
 	 * @param {string} reason The HTTP status, or what the file lacks.
 	 */
 	constructor(url, reason) {
-		super("MissingDataDate", `Found no date of the data in '${url}'`, reason);
+		super("MissingDataDate", `Found no data date in '${url}'`, reason);
 	}
 }
 
