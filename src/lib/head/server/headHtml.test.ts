@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { parseCompanyFile } from "../../company/parseCompanyFile";
 import type { PageHead } from "../pageHead";
 import { withPageHead, withSummary } from "./headHtml";
@@ -16,6 +16,10 @@ const HEAD: PageHead = {
 	canonical: "https://arkadic.com/companies/T",
 	indexable: true,
 };
+
+function countOf(part: string, text: string): number {
+	return text.split(part).length - 1;
+}
 
 describe("withPageHead", () => {
 	it("should write every escaped tag when the head has all parts", () => {
@@ -119,15 +123,53 @@ describe("index.html", () => {
 });
 
 describe("the summary of a company page", () => {
-	it("should be hidden from a visitor with JavaScript when index.html marks the document", () => {
-		const html = readFileSync("index.html", "utf8");
-		const summary = renderSummary(parseCompanyFile(minimalCompanyFile()));
+	it("should be marked for hiding when index.html runs its script", () => {
+		const expectedResult = 'root.classList.add("js")';
 
-		const expectedResult = { marked: true, hidden: true };
+		const result = readFileSync("index.html", "utf8");
 
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should name the ticker and the CIK when the company has both", () => {
+		const expectedResult = "AAPL · CIK 0000320193";
+
+		const result = renderSummary(parseCompanyFile(goldCompanyFiles.AAPL));
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should list five filings when the company has more", () => {
+		const expectedResult = 5;
+
+		const result = countOf(
+			"<li",
+			renderSummary(parseCompanyFile(goldCompanyFiles.AAPL)),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave the filings out when the company has none", () => {
+		const file = parseCompanyFile(goldCompanyFiles.AAPL);
+
+		const expectedResult = "Newest SEC filings";
+
+		const result = renderSummary({ ...file, filings: [] });
+
+		expect(result).not.toContain(expectedResult);
+	});
+
+	it("should name a filing without a link when its accession number is malformed", () => {
+		const file = parseCompanyFile(goldCompanyFiles.AAPL);
+		const filings = [{ ...file.filings[0], accessionNumber: "unknown" }];
+
+		const expectedResult = { filings: 1, links: 0 };
+
+		const html = renderSummary({ ...file, filings });
 		const result = {
-			marked: html.includes('root.classList.add("js")'),
-			hidden: summary.startsWith('<main class="[.js_&amp;]:hidden '),
+			filings: countOf("<li", html),
+			links: countOf("<a ", html),
 		};
 
 		expect(result).toEqual(expectedResult);

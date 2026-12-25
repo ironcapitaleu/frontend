@@ -1303,7 +1303,7 @@ unknown company or tab answers with the status 404.
 (`CompanySummary`): the masthead, the key figures of the last fiscal year
 (revenue, net income, net margin, and free cash flow), and the five newest
 filings. Each section opens with the 2 px rule of §4. A figure without a value is
-left out. It serves crawlers and AI agents. A visitor with JavaScript never sees
+left out. The summary serves crawlers and AI agents. A visitor with JavaScript never sees
 it: the page opens with its loader.
 
 ### Rules for the Company Page

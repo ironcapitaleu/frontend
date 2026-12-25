@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
 
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
@@ -8,10 +9,7 @@ import { CompanySummary } from "./CompanySummary";
 const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "mobile1", isRotated: false } };
 
-/**
- * The company page for a reader without JavaScript, on the gold fixtures. The stories cover both
- * themes, a phone, and a company with few figures.
- */
+/** The company page for a reader without JavaScript, on the gold fixtures. */
 const meta: Meta<typeof CompanySummary> = {
 	title: "Company/CompanySummary",
 	component: CompanySummary,
@@ -38,4 +36,19 @@ export const Phone: Story = {
 export const FewFigures: Story = {
 	args: { file: parseCompanyFile(minimalCompanyFile()) },
 	globals: { ...desktop, theme: "light" },
+};
+
+/** A document with the class `js`, as a browser with JavaScript has it. The summary is hidden. */
+export const HiddenWithJavaScript: Story = {
+	play: async ({ canvasElement }) => {
+		const summary = canvasElement.querySelector("main") as HTMLElement;
+
+		const expectedResult = "none";
+
+		document.documentElement.classList.add("js");
+		const result = getComputedStyle(summary).display;
+		document.documentElement.classList.remove("js");
+
+		await expect(result).toBe(expectedResult);
+	},
 };
