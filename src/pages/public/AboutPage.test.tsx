@@ -24,7 +24,7 @@ describe("AboutPage", () => {
 			"https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm";
 
 		const result = screen
-			.getByRole("link", { name: "Open the filing at the SEC" })
+			.getByRole("link", { name: "Open the filing on SEC EDGAR" })
 			.getAttribute("href");
 
 		expect(result).toBe(expectedResult);

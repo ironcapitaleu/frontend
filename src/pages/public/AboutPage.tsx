@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 import { Heading } from "@/components/ui/heading";
+import { Container } from "@/components/ui/section";
 import { Text, TextLink } from "@/components/ui/text";
 import { useSendFeedback } from "@/contexts/SendFeedbackContext";
 
@@ -52,7 +53,7 @@ const TOOLS = [
 	{
 		name: "Company pages",
 		to: "/",
-		text: "Follow revenue, profit, cash, debt, and share count over the years, and open the filings.",
+		text: "Search for a company. Then follow its revenue, profit, cash, debt, and share count over the years, and open its filings.",
 	},
 	{
 		name: "Screener",
@@ -67,7 +68,7 @@ const TOOLS = [
 ] as const;
 
 const MISSING = [
-	"Not every figure opens its own source yet. Until then, the Filings tab of each company lists its reports.",
+	"The figures do not open their own source yet. Until then, the Filings tab of each company lists its reports.",
 	"Some companies have gaps in their figures.",
 	"There are no share prices, so there is no P/E ratio.",
 	"You find only companies that report to the SEC.",
@@ -76,7 +77,7 @@ const MISSING = [
 /** The About page: what Arkadic gives, how a figure comes from a report, and what is missing. */
 function AboutPage() {
 	return (
-		<div className="mx-auto w-full max-w-6xl px-4">
+		<Container width="wide" className="px-4">
 			<Statement />
 			<Band title="See for yourself">
 				<Copy>
@@ -120,7 +121,7 @@ function AboutPage() {
 					yourself.
 				</Copy>
 			</Band>
-		</div>
+		</Container>
 	);
 }
 
@@ -137,7 +138,7 @@ function Statement() {
 			</Heading>
 			<Text
 				font="sans"
-				className="max-w-[34em] text-center text-xl text-balance md:text-18"
+				className="max-w-[34em] text-center text-xl leading-relaxed text-balance md:text-18 md:leading-relaxed"
 			>
 				Arkadic gives you the facts about a company, with their sources. You can
 				check them, and you make your own decision.
@@ -170,7 +171,10 @@ function Band({
 /** A paragraph of the page. */
 function Copy({ children }: { children: ReactNode }) {
 	return (
-		<Text font="sans" className="max-w-[62ch] text-left text-xl">
+		<Text
+			font="sans"
+			className="max-w-[62ch] text-left text-xl leading-relaxed"
+		>
 			{children}
 		</Text>
 	);
@@ -205,14 +209,14 @@ function Receipt() {
 			))}
 			<div className="flex flex-col justify-between gap-x-6 gap-y-1 border-t border-foreground pt-4 leading-relaxed md:flex-row">
 				<span className="text-muted-foreground">{EXAMPLE.filing}</span>
-				<a
+				<TextLink
 					href={EXAMPLE.url}
 					target="_blank"
 					rel="noreferrer"
-					className="py-2 underline underline-offset-4 md:py-0"
+					className="py-2 underline-offset-4 md:py-0"
 				>
-					Open the filing at the SEC
-				</a>
+					Open the filing on SEC EDGAR
+				</TextLink>
 			</div>
 		</div>
 	);
@@ -245,15 +249,17 @@ function Tools() {
 			{TOOLS.map(({ name, to, text }) => (
 				<li
 					key={name}
-					className="grid items-baseline gap-x-6 gap-y-1 border-t border-border py-4 text-xl md:grid-cols-[10rem_minmax(0,1fr)]"
+					className="grid items-baseline gap-x-6 gap-y-1 border-t border-border py-2 text-xl md:grid-cols-[10rem_minmax(0,1fr)]"
 				>
-					<Link
-						to={to}
-						className="font-semibold underline decoration-1 underline-offset-4"
+					<TextLink
+						render={<Link to={to} />}
+						className="py-2 font-semibold underline-offset-4"
 					>
 						{name}
-					</Link>
-					<span className="leading-relaxed text-muted-foreground">{text}</span>
+					</TextLink>
+					<span className="pb-2 leading-relaxed text-muted-foreground">
+						{text}
+					</span>
 				</li>
 			))}
 		</ul>

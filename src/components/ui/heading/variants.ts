@@ -15,7 +15,8 @@ export const headingVariants = cva("text-foreground", {
 			subsection: "font-classic font-medium",
 			// An uppercase label that groups a list.
 			overline: "text-3xl font-semibold uppercase tracking-widest",
-			// The title of a working page or of its error state.
+			// The title of a working page or of its error state, and the statement
+			// at the top of the About page.
 			hero: "font-classic text-5xl font-medium",
 		},
 	},

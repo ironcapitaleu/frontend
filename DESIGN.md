@@ -198,7 +198,8 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   Privacy, Sitemap, Contact, and Login. An example is the statement at the top of
   `AboutPage.tsx`: a `Heading` with the variant `hero` (`font-classic text-5xl
   font-medium`), at `text-60` from 768 px. The facts and the running text of the
-  About page are in `font-sans-serif`.
+  About page are in `font-sans-serif`, with a straight left edge and an open
+  right one, because its short paragraphs leave wide gaps when justified.
   Reserve it for voice — don't sprinkle it on working UI, where it dilutes the
   contrast that makes the classical moments feel significant.
   The title of a working page, such as Account, and the title of an error state
@@ -677,7 +678,7 @@ boxes do not.**
   take the `popover` fill and a shadow. Inline content never casts a shadow.
 - **Page margins.** A wide page, such as the screener (§7) or Side by Side (§9), fills
   up to 90 rem. Its margins are 36 px (`md:px-8`) from 768 px up, and 18 px (`px-4`)
-  below. The header and the company page share a column of 72 rem (`max-w-6xl`) with
+  below. The header, the About page, and the company page share a column of 72 rem (`max-w-6xl`) with
   margins of 18 px, so their edges line up.
 
 ---
