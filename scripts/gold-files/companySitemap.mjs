@@ -11,13 +11,13 @@ export const SITEMAP_URL_LIMIT = 50_000;
 /**
  * Builds the sitemap of the company pages. It lists each active company with a
  * valid ticker, at the address that `companyPath` of the app returns for it. Each
- * address carries the filing date of the newest report as its last change, because
- * a new report changes the figures and the filings of the page. The date of the
- * build says nothing about the page, so it never appears.
+ * address carries the filing date of the newest report as `lastmod`, because a new
+ * report changes the figures and the filings of the page. The site shows a report
+ * only after the next build, so the date can be earlier than the change of the page.
  *
  * @param {{ columns: { cik: string[], tickers: string[][] } }} companies
  *   The content of `companies.json`.
- * @param {{ schema_version: number, columns: { cik: string[], active?: boolean[], latest_filed?: (string | null)[] } }} screener
+ * @param {{ schema_version: number, columns: { cik: string[], active?: boolean[], latest_filed?: string[] } }} screener
  *   The content of `screener.json`, which says whether a company is active, and
  *   when it filed its newest report. A file of schema version 2 has neither
  *   column. Every company counts as active there, as in the screener, and no
@@ -25,19 +25,22 @@ export const SITEMAP_URL_LIMIT = 50_000;
  * @returns {{ xml: string, count: number }} The file, and its number of addresses.
  * @throws {InvalidCompanySitemap} If the sitemap holds no address, or more than
  *   {@link SITEMAP_URL_LIMIT}, or if a screener file of a later schema version
- *   has no column `active`.
+ *   has no column `active` or no column `latest_filed`.
  */
 export function buildCompanySitemap(companies, screener) {
-	const { cik, active, latest_filed: latestFiled } = screener.columns;
-	const everyCompanyIsActive = screener.schema_version === 2;
-	if (!everyCompanyIsActive && active === undefined) {
+	const { cik: ciks, active, latest_filed: latestFiled } = screener.columns;
+	const isVersion2 = screener.schema_version === 2;
+	if (!isVersion2 && active === undefined) {
 		throw new InvalidCompanySitemap("screener.json has no column active");
+	}
+	if (!isVersion2 && latestFiled === undefined) {
+		throw new InvalidCompanySitemap("screener.json has no column latest_filed");
 	}
 
 	const filedByActiveCik = new Map(
-		cik
-			.map((value, index) => [value, latestFiled?.[index] ?? null])
-			.filter((_, index) => everyCompanyIsActive || active[index]),
+		ciks
+			.map((cik, index) => [cik, latestFiled?.[index] ?? null])
+			.filter((_, index) => isVersion2 || active[index]),
 	);
 	const pages = companies.columns.tickers
 		.map((tickers, index) => ({
@@ -56,8 +59,8 @@ export function buildCompanySitemap(companies, screener) {
 }
 
 /**
- * A valid ticker holds only letters, digits, `.` and `-`, so the XML needs no
- * escape.
+ * A valid ticker holds only letters, digits, `.` and `-`, and a date only digits
+ * and `-`, so the XML needs no escape.
  *
  * @param {{ symbol: string, filed: string | null }[]} pages
  * @returns {string}
