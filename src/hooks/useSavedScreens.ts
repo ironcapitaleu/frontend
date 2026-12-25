@@ -1,5 +1,8 @@
 import { ItemName } from "../lib/domain/itemName";
-import { UnknownSavedScreen } from "../lib/savedItems/errors";
+import {
+	UnknownSavedScreen,
+	UnreadableScreenSettings,
+} from "../lib/savedItems/errors";
 import type { SavedItemsGateway, SavedScreen } from "../lib/savedItems/gateway";
 import { type SavedListCalls, useSavedList } from "./useSavedList";
 
@@ -7,7 +10,7 @@ const SCREENS: SavedListCalls<SavedScreen> = {
 	idOf: ({ id }) => id,
 	list: (gateway) => gateway.listScreens(),
 	save: async (gateway, { id, name, settings }) => {
-		if (settings === null) throw new Error("The screen has no settings");
+		if (settings === null) throw new UnreadableScreenSettings();
 		await gateway.saveScreen({ id, name: ItemName.parse(name), settings });
 	},
 	remove: (gateway, id) => gateway.removeScreen(id),
@@ -22,6 +25,7 @@ export type RenameResult = "renamed" | "gone" | "failed";
  * and `restore` then resolves `false`.
  *
  * `rename` resolves how the change ended. A screen that is gone leaves the list.
+ * Wait for the answer before you change the same screen again.
  */
 export function useSavedScreens(gateway: SavedItemsGateway) {
 	const { state, retry, remove, restore, update } = useSavedList(

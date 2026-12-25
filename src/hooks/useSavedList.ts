@@ -40,10 +40,11 @@ const LOADING = { status: "loading" } as const;
  *
  * `remove` and `restore` resolve whether the change worked. The list changes
  * after the answer, so a failure leaves it as it is. A restored item keeps the
- * date of its first save in this list. The backend gives it a new date.
+ * date of its first save in this list. The backend gives it a new date, so the next
+ * load lists it first.
  *
- * `update` changes the list without a request, if it still belongs to the gateway
- * of the render that made this `update`.
+ * `update` changes the list without a request. An `update` from a render with an
+ * old gateway does nothing.
  *
  * The hook ignores an answer that arrives after the unmount or for an old
  * gateway.
