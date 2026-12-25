@@ -64,7 +64,7 @@ export function storeReturnPath(
 	storeRecent(storage, RETURN_PATH_KEY, path, now);
 }
 
-/** Returns the stored path, or `null` if there is none or it is an hour old. */
+/** Returns the stored path, or `null` if there is none or it is at least an hour old. */
 export function readReturnPath(
 	storage: RecentStorage | null,
 	now: number,

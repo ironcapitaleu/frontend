@@ -92,7 +92,7 @@ export const Declined: Story = {
 /** The visitor is back from the sign-in, so the button saves the company by itself. */
 export const SavedAfterSignIn: Story = {
 	parameters: { gateway: signedIn },
-	beforeEach: () => storePendingSave(nike),
+	beforeEach: () => storePendingSave(localStorage, nike, Date.now()),
 	play: async ({ canvasElement }) => {
 		const expectedResult = "Saved";
 

@@ -13,16 +13,26 @@ export interface SaveButtonProps extends ComponentProps<typeof Button> {
 
 /**
  * The look of a "Save" button. It reads "Saved" with a filled icon once the item
- * is saved. A disabled button keeps the focus, because each change disables it
- * for a moment.
+ * is saved.
  */
-export function SaveButton({ name, saved = false, ...props }: SaveButtonProps) {
+export function SaveButton({
+	name,
+	saved = false,
+	disabled = false,
+	...props
+}: SaveButtonProps) {
 	return (
 		<Button
 			variant="outline"
 			size="lg"
-			className="btn-tactile aria-disabled:opacity-50"
+			className={cn(
+				"pointer-coarse:min-h-11",
+				// .btn-tactile sits outside the Tailwind layers, so a disabled button leaves it off.
+				disabled ? "pointer-events-none opacity-50" : "btn-tactile",
+			)}
 			aria-label={saved ? `Saved. Remove ${name}` : `Save ${name}`}
+			disabled={disabled}
+			// Without this prop, the button loses the focus each time a change runs.
 			focusableWhenDisabled
 			{...props}
 		>

@@ -12,16 +12,19 @@ export function storeRecent(
 	now: number,
 ): void {
 	try {
-		if (value === null) storage?.removeItem(key);
-		else storage?.setItem(key, JSON.stringify({ value, at: now }));
+		// A failed write must not leave the earlier value.
+		storage?.removeItem(key);
+		if (value !== null) {
+			storage?.setItem(key, JSON.stringify({ value, at: now }));
+		}
 	} catch {
 		// A full or blocked storage loses the value. Each caller works without it.
 	}
 }
 
 /**
- * Returns the value under `key`, or `null` if there is none or it is an hour
- * old. The value can have any shape, because a user can edit the storage.
+ * Returns the value under `key`, or `null` if there is none or it is at least
+ * an hour old. The value can have any shape, because a user can edit the storage.
  */
 export function readRecent(
 	storage: RecentStorage | null,

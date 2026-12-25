@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Link, useLocation } from "react-router";
 
 import {
@@ -13,6 +14,7 @@ import {
 import { buttonVariants } from "@/components/ui/button";
 import { useAuthContext } from "@/contexts/AuthContext";
 import { signInState } from "@/lib/auth/returnPath";
+import { localStorageOrNull } from "@/lib/recentStorage";
 import { storePendingSave } from "@/lib/savedItems/pendingSave";
 import { cn } from "@/lib/utils";
 import { SaveButton } from "./SaveButton";
@@ -36,6 +38,10 @@ export function SaveCompany(props: SaveCompanyButtonProps) {
 
 function SignInToSave({ company }: Pick<SaveCompanyButtonProps, "company">) {
 	const location = useLocation();
+
+	// A visitor who is back without a sign-in gave up the save. Otherwise, the
+	// next person on this browser gets the company.
+	useEffect(() => storePendingSave(localStorageOrNull(), null, Date.now()), []);
 
 	return (
 		<AlertDialog>
@@ -61,7 +67,9 @@ function SignInToSave({ company }: Pick<SaveCompanyButtonProps, "company">) {
 							buttonVariants(),
 							"btn-tactile pointer-coarse:min-h-11",
 						)}
-						onClick={() => storePendingSave(company)}
+						onClick={() =>
+							storePendingSave(localStorageOrNull(), company, Date.now())
+						}
 					>
 						Sign in or create an account
 					</Link>
