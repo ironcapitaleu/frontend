@@ -23,7 +23,7 @@ import {
  * `forget` when the visitor returns. `forget` leaves the company, because the page
  * that the visitor returns to saves it.
  */
-export function useReturnPath() {
+export function useSignInReturn() {
 	const { state } = useLocation();
 	const [stored] = useState(() =>
 		readReturnPath(localStorageOrNull(), Date.now()),
