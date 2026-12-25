@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { MemoryRouter } from "react-router";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Toaster } from "@/components/ui/sonner";
 import { alwaysFailingSavedItems } from "../../test/fixtures/savedItems/always-failing";
@@ -12,13 +13,17 @@ const meta: Meta<typeof SaveScreenDialog> = {
 	title: "Components/Account/SaveScreenDialog",
 	component: SaveScreenDialog,
 	tags: ["autodocs"],
-	args: { gateway: inMemorySavedItems(), settings: fakeScreenSettings },
+	args: {
+		gateway: inMemorySavedItems(),
+		settings: fakeScreenSettings,
+		onRestore: fn(),
+	},
 	decorators: [
 		(Story) => (
-			<>
+			<MemoryRouter>
 				<Story />
 				<Toaster />
-			</>
+			</MemoryRouter>
 		),
 	],
 };

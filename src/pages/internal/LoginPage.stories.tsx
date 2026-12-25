@@ -6,6 +6,7 @@ import { AuthProvider } from "../../contexts/AuthContext";
 import type { AuthGateway } from "../../lib/auth/gateway";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import { alwaysUnauthenticatedAuth } from "../../test/fixtures/auth/always-unauthenticated";
+import { fakeScreenSettings } from "../../test/fixtures/savedItems/settings";
 import LoginPage from "./LoginPage";
 
 const signedOut = alwaysUnauthenticatedAuth();
@@ -61,6 +62,13 @@ export const NamesWhatItSaves: Story = {
 			returnPath: "/companies/NKE",
 			saving: { cik: "0000320187", name: "NIKE, Inc." },
 		},
+	},
+};
+
+/** The email step for a visitor who asked to save a screen. */
+export const LeadsBackToTheScreen: Story = {
+	parameters: {
+		state: { returnPath: "/screener", saving: { screen: fakeScreenSettings } },
 	},
 };
 

@@ -10,7 +10,7 @@ const SIGN_IN_PAGES = ["/login", "/auth/"];
 /** The router state that a link to the sign-in page carries. */
 export interface SignInState {
 	returnPath: string;
-	/** The company that the visitor asked to save. */
+	/** The item that the visitor asked to save. */
 	saving?: PendingSave;
 }
 
@@ -59,7 +59,7 @@ export function returnPathOfState(state: unknown): string | null {
 	return parseReturnPath((state as Partial<SignInState>).returnPath);
 }
 
-/** Returns the company to save in the router state `state`, or `null`. */
+/** Returns the item to save in the router state `state`, or `null`. */
 export function savingOfState(state: unknown): PendingSave | null {
 	if (typeof state !== "object" || state === null) return null;
 	return parsePendingSave((state as Partial<SignInState>).saving);

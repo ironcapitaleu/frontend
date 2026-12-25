@@ -14,7 +14,13 @@ const open = async (
 	settings = fakeScreenSettings,
 ) => {
 	const user = userEvent.setup();
-	render(<SaveScreenDialog gateway={gateway} settings={settings} />);
+	render(
+		<SaveScreenDialog
+			gateway={gateway}
+			settings={settings}
+			onRestore={() => {}}
+		/>,
+	);
 	await user.click(screen.getByRole("button", { name: "Save screen" }));
 	return { user, field: await screen.findByRole("textbox", { name: "Name" }) };
 };

@@ -1,4 +1,5 @@
-import { type FormEvent, useId, useState } from "react";
+import { type FormEvent, useEffect, useId, useState } from "react";
+import { useLocation, useNavigate } from "react-router";
 
 import { countActiveFilters } from "@/components/screener/screener.logic";
 import {
@@ -19,28 +20,42 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { toast } from "@/components/ui/sonner";
+import { savingOfState } from "@/lib/auth/returnPath";
 import { ITEM_NAME_MAX_LENGTH, ItemName } from "@/lib/domain/itemName";
 import type { SavedItemsGateway } from "@/lib/savedItems/gateway";
 import type { ScreenSettings } from "@/lib/savedItems/screenSettings";
+import { SaveScreenButton } from "./SaveScreenButton";
+
+/** Props for {@link SaveScreenDialog}. */
+export interface SaveScreenDialogProps {
+	gateway: SavedItemsGateway;
+	settings: ScreenSettings;
+	/** Sets the screener to the settings from before the sign-in. */
+	onRestore: (settings: ScreenSettings) => void;
+}
 
 /**
  * The button "Save screen" and its dialog, for a signed-in user. The dialog asks
  * for a name and saves the screen. If the save fails, the dialog stays open with
  * the name and shows an error. While the save runs, nothing closes the dialog.
+ *
+ * If the user asked for a save before the sign-in, the router state carries the
+ * settings. The component then calls `onRestore` with them and opens the dialog
+ * by itself.
  */
 export function SaveScreenDialog({
 	gateway,
 	settings,
-}: {
-	gateway: SavedItemsGateway;
-	settings: ScreenSettings;
-}) {
+	onRestore,
+}: SaveScreenDialogProps) {
 	const [open, setOpen] = useState(false);
 	const [screenId, setScreenId] = useState("");
 	const [pending, setPending] = useState(false);
 	const [nameError, setNameError] = useState<string | null>(null);
 	const [saveError, setSaveError] = useState<string | null>(null);
 	const id = useId();
+	const location = useLocation();
+	const navigate = useNavigate();
 
 	const clearErrors = () => {
 		setNameError(null);
@@ -54,6 +69,16 @@ export function SaveScreenDialog({
 		setScreenId(crypto.randomUUID());
 		setOpen(next);
 	};
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: Only the return from the sign-in opens the dialog, not a new callback
+	useEffect(() => {
+		const asked = savingOfState(location.state);
+		if (asked === null || !("screen" in asked)) return;
+		// A reload keeps the router state, and must not open the dialog again.
+		navigate(location, { replace: true, state: null });
+		onRestore(asked.screen);
+		changeOpen(true);
+	}, []);
 
 	const save = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
@@ -78,17 +103,7 @@ export function SaveScreenDialog({
 
 	return (
 		<AlertDialog open={open} onOpenChange={changeOpen}>
-			<AlertDialogTrigger
-				render={
-					<Button
-						variant="outline"
-						size="lg"
-						className="btn-tactile pointer-coarse:min-h-11"
-					/>
-				}
-			>
-				Save screen
-			</AlertDialogTrigger>
+			<AlertDialogTrigger render={<SaveScreenButton />} />
 			<AlertDialogContent>
 				<form onSubmit={save} noValidate className="grid gap-4">
 					<AlertDialogHeader className="place-items-start text-left">
