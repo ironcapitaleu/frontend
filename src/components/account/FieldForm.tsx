@@ -7,7 +7,6 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Button } from "@/components/ui/button";
 import {
 	Field,
 	FieldDescription,
@@ -15,6 +14,7 @@ import {
 	FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { PendingButton } from "./PendingButton";
 
 /** Props for {@link FieldForm}. */
 export interface FieldFormProps {
@@ -115,13 +115,9 @@ export function FieldForm({
 				>
 					Cancel
 				</AlertDialogCancel>
-				<Button
-					type="submit"
-					className="btn-tactile pointer-coarse:min-h-11"
-					disabled={pending}
-				>
+				<PendingButton type="submit" disabled={pending}>
 					{pending ? submitLabel.pending : submitLabel.idle}
-				</Button>
+				</PendingButton>
 			</AlertDialogFooter>
 		</form>
 	);

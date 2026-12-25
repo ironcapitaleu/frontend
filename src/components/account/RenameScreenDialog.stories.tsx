@@ -165,8 +165,8 @@ export const Pending: Story = {
 			// A closing dialog stays on the page for a moment.
 			open: dialog.hasAttribute("data-open"),
 			buttonsOff: within(dialog)
-				.getAllByRole<HTMLButtonElement>("button")
-				.map((button) => button.disabled),
+				.getAllByRole("button")
+				.map((button) => button.matches(":disabled, [aria-disabled=true]")),
 		};
 
 		await expect(result).toEqual(expectedResult);
