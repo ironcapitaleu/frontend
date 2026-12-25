@@ -1,0 +1,135 @@
+import { type FormEvent, useId, useState } from "react";
+import { toast } from "sonner";
+
+import {
+	AlertDialog,
+	AlertDialogCancel,
+	AlertDialogContent,
+	AlertDialogFooter,
+	AlertDialogHeader,
+	AlertDialogTitle,
+	AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import {
+	Field,
+	FieldDescription,
+	FieldError,
+	FieldLabel,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { ITEM_NAME_MAX_LENGTH, ItemName } from "@/lib/domain/itemName";
+import type { SavedItemsGateway } from "@/lib/savedItems/gateway";
+import type { ScreenSettings } from "@/lib/savedItems/screenSettings";
+
+/**
+ * The button "Save screen" and its dialog, for a signed-in user. The dialog asks
+ * for a name and saves the screen. If the save fails, the dialog stays open with
+ * the name and shows an error. While the save runs, nothing closes the dialog.
+ */
+export function SaveScreenDialog({
+	gateway,
+	settings,
+}: {
+	gateway: SavedItemsGateway;
+	/** How the user set the screener. */
+	settings: ScreenSettings;
+}) {
+	const [open, setOpen] = useState(false);
+	const [screenId, setScreenId] = useState("");
+	const [pending, setPending] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const id = useId();
+
+	const changeOpen = (next: boolean) => {
+		if (pending) return;
+		setError(null);
+		// Each try in one open dialog saves the same screen.
+		setScreenId(crypto.randomUUID());
+		setOpen(next);
+	};
+
+	const save = async (event: FormEvent<HTMLFormElement>) => {
+		event.preventDefault();
+		const input = new FormData(event.currentTarget).get("name");
+		const name = ItemName.tryParse(String(input));
+		if (name === null) {
+			setError(`Enter a name of 1 to ${ITEM_NAME_MAX_LENGTH} characters.`);
+			return;
+		}
+		setError(null);
+		setPending(true);
+		try {
+			await gateway.saveScreen({ id: screenId, name, settings });
+			setOpen(false);
+			toast("Screen saved");
+		} catch {
+			setError("The screen was not saved. Try again.");
+		} finally {
+			setPending(false);
+		}
+	};
+
+	return (
+		<AlertDialog open={open} onOpenChange={changeOpen}>
+			<AlertDialogTrigger
+				render={
+					<Button
+						variant="outline"
+						size="lg"
+						className="btn-tactile pointer-coarse:min-h-11"
+					/>
+				}
+			>
+				Save screen
+			</AlertDialogTrigger>
+			<AlertDialogContent>
+				<form onSubmit={save} noValidate className="grid gap-4">
+					<AlertDialogHeader className="place-items-start text-left">
+						<AlertDialogTitle className="font-serif text-xl font-normal">
+							Save this screen
+						</AlertDialogTitle>
+					</AlertDialogHeader>
+					<Field>
+						<FieldLabel htmlFor={id}>Name</FieldLabel>
+						<Input
+							id={id}
+							name="name"
+							autoComplete="off"
+							aria-invalid={error !== null}
+							aria-describedby={`${id}-hint ${id}-error`}
+						/>
+						<FieldDescription id={`${id}-hint`}>
+							{summaryOf(settings)}
+						</FieldDescription>
+						<FieldError id={`${id}-error`}>{error}</FieldError>
+					</Field>
+					<AlertDialogFooter>
+						<AlertDialogCancel
+							className="btn-tactile pointer-coarse:min-h-11"
+							disabled={pending}
+						>
+							Cancel
+						</AlertDialogCancel>
+						<Button
+							type="submit"
+							className="btn-tactile pointer-coarse:min-h-11"
+							disabled={pending}
+						>
+							{pending ? "Saving…" : "Save screen"}
+						</Button>
+					</AlertDialogFooter>
+				</form>
+			</AlertDialogContent>
+		</AlertDialog>
+	);
+}
+
+/** Says what a save holds. The search counts as a filter. */
+function summaryOf({ filters }: ScreenSettings): string {
+	const count =
+		Object.keys(filters.ranges).length + (filters.search.trim() ? 1 : 0);
+	if (count === 0) return "Saves the columns and the sort order.";
+	const noun = count === 1 ? "filter" : "filters";
+	return `Saves ${count} ${noun}, the columns, and the sort order.`;
+}

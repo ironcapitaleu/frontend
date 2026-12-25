@@ -1,0 +1,111 @@
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+
+import { FailedSavedItemsRequest } from "../../lib/savedItems/errors";
+import type { NewScreen } from "../../lib/savedItems/gateway";
+import type { ScreenSettings } from "../../lib/savedItems/screenSettings";
+import { inMemorySavedItems } from "../../test/fixtures/savedItems/in-memory";
+import { fakeScreenSettings } from "../../test/fixtures/savedItems/settings";
+import { render, screen, waitFor } from "../../test/render";
+import { SaveScreenDialog } from "./SaveScreenDialog";
+
+/** Saved items where the answer of the first save gets lost. */
+function losingTheFirstAnswer() {
+	const gateway = inMemorySavedItems();
+	let calls = 0;
+	return {
+		...gateway,
+		saveScreen: async (saved: NewScreen) => {
+			await gateway.saveScreen(saved);
+			calls += 1;
+			if (calls === 1) throw new FailedSavedItemsRequest("timeout");
+		},
+	};
+}
+
+const open = async (
+	gateway = inMemorySavedItems(),
+	settings = fakeScreenSettings,
+) => {
+	const user = userEvent.setup();
+	render(<SaveScreenDialog gateway={gateway} settings={settings} />);
+	await user.click(screen.getByRole("button", { name: "Save screen" }));
+	return { user, field: await screen.findByRole("textbox", { name: "Name" }) };
+};
+
+const waitUntilClosed = () =>
+	waitFor(() => {
+		if (screen.queryByRole("alertdialog")) throw new Error("still open");
+	});
+
+describe("SaveScreenDialog", () => {
+	it("should save the settings under the trimmed name when the user submits", async () => {
+		const gateway = inMemorySavedItems();
+		const { user, field } = await open(gateway);
+
+		const expectedResult = [
+			{ name: "Profitable", settings: fakeScreenSettings },
+		];
+
+		await user.type(field, " Profitable {Enter}");
+		await waitUntilClosed();
+		const result = (await gateway.listScreens()).map(({ name, settings }) => ({
+			name,
+			settings,
+		}));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should hold one screen with the last name when the answer of the first try got lost", async () => {
+		const gateway = losingTheFirstAnswer();
+		const { user, field } = await open(gateway);
+		await user.type(field, "Old{Enter}");
+		await screen.findByRole("alert");
+
+		const expectedResult = ["New"];
+
+		await user.clear(field);
+		await user.type(field, "New{Enter}");
+		await waitUntilClosed();
+		const result = (await gateway.listScreens()).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should hold two screens when the user opens the dialog twice", async () => {
+		const gateway = inMemorySavedItems();
+		const { user, field } = await open(gateway);
+		await user.type(field, "First{Enter}");
+		await waitUntilClosed();
+
+		const expectedResult = ["Second", "First"];
+
+		await user.click(screen.getByRole("button", { name: "Save screen" }));
+		await user.type(await screen.findByRole("textbox"), "Second{Enter}");
+		await waitUntilClosed();
+		const result = (await gateway.listScreens()).map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each<[string, ScreenSettings["filters"]]>([
+		["Saves the columns and the sort order.", { search: " ", ranges: {} }],
+		[
+			"Saves 1 filter, the columns, and the sort order.",
+			{ search: "bank", ranges: {} },
+		],
+		[
+			"Saves 2 filters, the columns, and the sort order.",
+			{ search: "bank", ranges: { equity: { min: 1, max: null } } },
+		],
+	])("should say %j when the filters are %j", async (hint, filters) => {
+		const { field } = await open(undefined, { ...fakeScreenSettings, filters });
+
+		const expectedResult = hint;
+
+		const result = field;
+
+		expect(result).toHaveAccessibleDescription(expectedResult);
+	});
+});
