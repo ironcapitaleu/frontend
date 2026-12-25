@@ -1294,6 +1294,7 @@ and descriptions of all pages, and one component writes them
 a function of the host also writes them into the HTML, so a link preview shows the
 company ([ADR 0069](docs/adr/0069-a-function-answers-the-company-pages.md)). An
 unknown company or tab answers with the status 404.
+<<<<<<< HEAD
 
 **Without JavaScript**, the page shows a summary from the HTML
 (`CompanySummary`): the masthead, the key figures of the last fiscal year
@@ -1301,6 +1302,8 @@ unknown company or tab answers with the status 404.
 filings. Each section opens with the 2 px rule of §4. A figure without a value is
 left out. It serves crawlers and AI agents. A visitor with JavaScript never sees
 it: the page opens with its loader.
+=======
+>>>>>>> origin/dev
 
 ### Rules for the Company Page
 

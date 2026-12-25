@@ -10,12 +10,21 @@ abstract class CompanyPageFailure extends Error {
 }
 
 /** The HTML of the app lacks a place that the function writes to. */
+<<<<<<< HEAD
 export class MissingHtmlPlace extends CompanyPageFailure {
 	constructor(place: string) {
 		super(
 			"MissingHtmlPlace",
 			"The HTML of the app has no place for a part of a page",
 			place,
+=======
+export class MissingHeadMarker extends CompanyPageFailure {
+	constructor(marker: string) {
+		super(
+			"MissingHeadMarker",
+			"The HTML of the app has no place for the head of a page",
+			marker,
+>>>>>>> origin/dev
 		);
 	}
 }

@@ -2,7 +2,10 @@
 // The function runs on Workers, so its tests use the Response of Node, not jsdom.
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+<<<<<<< HEAD
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+=======
+>>>>>>> origin/dev
 import { answerCompanyPage, type CompanyPageHost } from "./companyPage";
 import { LISTING_SHARDS, shardOf } from "./listingShard";
 
@@ -13,8 +16,12 @@ const APPLE = {
 };
 
 const FILES: Readonly<Record<string, string>> = {
+<<<<<<< HEAD
 	"/": '<head><title>Arkadic</title></head><div id="root"></div>',
 	"/data/companies/0000320193.json": JSON.stringify(goldCompanyFiles.AAPL),
+=======
+	"/": "<head><title>Arkadic</title></head>",
+>>>>>>> origin/dev
 	...Object.fromEntries(
 		Array.from({ length: LISTING_SHARDS }, (_, index) => [
 			`/data/listings/${index}.json`,
@@ -91,6 +98,7 @@ describe("answerCompanyPage", () => {
 	});
 
 	it.each([
+<<<<<<< HEAD
 		["the name", "APPLE INC.</h1>"],
 		["the revenue", "$478.8B"],
 		[
@@ -154,6 +162,8 @@ describe("answerCompanyPage", () => {
 	});
 
 	it.each([
+=======
+>>>>>>> origin/dev
 		["the HTML of the app does not load", { ...FILES, "/": undefined }],
 		["the shard does not load", { "/": FILES["/"] }],
 		[
