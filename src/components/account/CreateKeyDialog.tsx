@@ -19,7 +19,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { useKeyAction } from "@/hooks/useKeyAction";
 import type { CreatedApiKey } from "@/lib/apiKeys/gateway";
-import { KEY_NAME_MAX_LENGTH, KeyName } from "@/lib/apiKeys/keyName";
+import { ITEM_NAME_MAX_LENGTH, ItemName } from "@/lib/domain/itemName";
 import { NewKeyStep } from "./NewKeyStep";
 
 /**
@@ -35,7 +35,7 @@ export function CreateKeyDialog({
 	/** Set it when the account can hold no more active keys. */
 	disabled?: boolean;
 	/** Creates the key. A rejection shows an error in the dialog. */
-	onCreate: (name: KeyName) => Promise<CreatedApiKey>;
+	onCreate: (name: ItemName) => Promise<CreatedApiKey>;
 	/**
 	 * Gets the focus after a request, and when the button is disabled as the
 	 * dialog closes. A new key can fill the account and disable the button, also
@@ -65,10 +65,10 @@ export function CreateKeyDialog({
 	const create = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		const input = new FormData(event.currentTarget).get("name");
-		const name = KeyName.tryParse(String(input));
+		const name = ItemName.tryParse(String(input));
 		if (name === null) {
 			clearError();
-			setNameError(`Enter a name of 1 to ${KEY_NAME_MAX_LENGTH} characters.`);
+			setNameError(`Enter a name of 1 to ${ITEM_NAME_MAX_LENGTH} characters.`);
 			return;
 		}
 		setNameError(null);
@@ -124,7 +124,7 @@ export function CreateKeyDialog({
 								aria-describedby={`${id}-hint ${id}-error`}
 							/>
 							<FieldDescription id={`${id}-hint`}>
-								Name the place that uses the key. 1 to {KEY_NAME_MAX_LENGTH}{" "}
+								Name the place that uses the key. 1 to {ITEM_NAME_MAX_LENGTH}{" "}
 								characters.
 							</FieldDescription>
 							<FieldError id={`${id}-error`}>{nameError ?? error}</FieldError>

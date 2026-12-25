@@ -1,9 +1,31 @@
+import type { ItemName } from "../domain/itemName";
 import type { FailedSavedItemsRequest } from "./errors";
+import type { ScreenSettings } from "./screenSettings";
 
 /** A company that the account saved. */
 export interface SavedCompany {
 	/** The CIK with ten digits, such as `0000320193`. It names the company. */
 	cik: string;
+	savedAt: Date;
+}
+
+/** A screen that the account saves. */
+export interface NewScreen {
+	/**
+	 * A UUID that the app creates for each new screen. A repeated save has the same
+	 * ID, so it creates no second screen.
+	 */
+	id: string;
+	name: ItemName;
+	settings: ScreenSettings;
+}
+
+/** A screen that the account saved. */
+export interface SavedScreen {
+	id: string;
+	name: string;
+	/** The settings, or `null` if the app cannot read them. */
+	settings: ScreenSettings | null;
 	savedAt: Date;
 }
 
@@ -21,4 +43,15 @@ export interface SavedItemsGateway {
 	saveCompany(cik: string): Promise<void>;
 	/** Removes the company `cik`. Resolves also when it is not saved. */
 	removeCompany(cik: string): Promise<void>;
+	/** Resolves the saved screens, the newest save first. */
+	listScreens(): Promise<readonly SavedScreen[]>;
+	/**
+	 * Saves `screen`. Two screens can have the same name. A screen with an ID that is
+	 * saved already stays as it is.
+	 */
+	saveScreen(screen: NewScreen): Promise<void>;
+	/** Changes the name of the screen `id`. Rejects when it is not saved. */
+	renameScreen(id: string, name: ItemName): Promise<void>;
+	/** Removes the screen `id`. Resolves also when it is not saved. */
+	removeScreen(id: string): Promise<void>;
 }
