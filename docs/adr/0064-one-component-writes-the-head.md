@@ -50,6 +50,24 @@ of the function until the list of companies loads.
 **Consequences.** Both use `companyHead`. Only the function writes the link preview. All other
 pages still get their head from JavaScript.
 
+## Amendment 2: `index.html` Holds the Shared Tags of the Link Preview
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-25 |
+| Decided by | The owner, in the chat: the look of the image. The agent of STA-1042: the place of the tags |
+| Ticket | [STA-1042](https://linear.app/state-machine/issue/STA-1042), accessed 2026-12-25 |
+
+**Reason.** Only the company pages had a link preview, and it had no image.
+
+**Decision.** `index.html` holds the tags of the link preview that every page shares: the site name,
+the type, the image, the card type, and the title "Arkadic". For a company page, the function
+replaces the title, and adds the description and the address.
+
+**Consequences.** All pages share one image at `https://arkadic.com/link-preview.png`. A network can
+keep an old image in its cache, so a new image needs a new file name. A chat shows the title
+"Arkadic" for every page other than a company page.
+
 ## Options Considered
 
 | Option | Heads during the travel of the logo | Check that every route has a title |
