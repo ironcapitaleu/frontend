@@ -17,8 +17,13 @@ export function useScrollToHash(): void {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: see above
 	useEffect(() => {
 		if (isTraveling || hash === "") return;
-		const target = document.getElementById(hash.slice(1));
-		target?.scrollIntoView();
-		target?.focus({ preventScroll: true });
+		scrollToPart(hash.slice(1));
 	}, [hash, key, isTraveling]);
+}
+
+/** Scrolls to the part of the page with this `id`, and moves the focus there. The address stays. */
+export function scrollToPart(id: string): void {
+	const target = document.getElementById(id);
+	target?.scrollIntoView();
+	target?.focus({ preventScroll: true });
 }

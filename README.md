@@ -9,6 +9,7 @@ A modern React + Vite application for Arkadic's investment partnership website (
   app craft (elegant motion, an accent spark); see [DESIGN.md](./DESIGN.md)
 - **Stock Screener** - Filter and sort companies by the fundamentals of their filings
 - **Company Search** - Find a company by name, ticker, or CIK from the home page or the screener
+- **Companies from A to Z** - Browse each active company with a ticker at `/companies`
 - **Responsive Design** - Optimized for all device sizes
 - **TypeScript** - Full type safety and better developer experience
 
@@ -120,7 +121,8 @@ This application is configured for Cloudflare Pages deployment:
 - `scripts/public-pages.mjs`, a step of the build, writes a file for each page of the sitemap, such
   as `about.html`. The file holds the title and the text of the page, so a crawler reads both without
   JavaScript. A visitor with JavaScript never sees this copy of the text. The file of the home page
-  also holds the structured data of the site. `npm run dev` does not write the files
+  also holds the structured data of the site. The file of `/companies` holds a link to each company
+  of `sitemap-companies.xml`. `npm run dev` does not write the files
 - `public/_redirects` holds the rules of every other route of `src/App.tsx`. The route answers with
   `app.html`, the HTML of the app without the text of a page, and the status 200. Each address with a
   slash at the end leads to the one without it. `src/redirects.test.ts` fails if a route has no rules
@@ -172,6 +174,7 @@ says why. "Deployment" above says how most parts work.
 | Text of the company pages, written for each request | `functions/companies/[[path]].ts` | [ADR 0069](./docs/adr/0069-a-function-answers-the-company-pages.md) |
 | How many figures the HTML of a company page shows | `src/components/company/TabFigures.logic.ts` | [ADR 0080](./docs/adr/0080-the-html-shows-a-sample-of-the-data.md) |
 | Status 404 for an address without a page | `404.html` from `scripts/public-pages.mjs`, `functions/companies/[[path]].ts` | [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md) |
+| Link to each company page, at `/companies` | `src/pages/public/CompaniesPage.tsx`, `scripts/gold-files/listedFile.mjs` | [ADR 0084](./docs/adr/0084-one-page-links-every-company.md) |
 | Address of a company page | `src/lib/company/search.ts` | [ADR 0018](./docs/adr/0018-company-page-by-cik.md) |
 | Lists of the pages | `public/sitemap.xml`, `scripts/gold-files/sitemap.mjs` | None |
 | Notice to Bing about changed pages, every three hours | `.github/workflows/index-now.yaml`, `scripts/index-now/` | [ADR 0074](./docs/adr/0074-a-scheduled-job-tells-indexnow.md) |
@@ -210,6 +213,10 @@ names no value, the step drops it. If the parser of the page rejects a section, 
 section stays in its company file. If the sitemap lists that company, the sitemap step
 logs it
 ([ADR 0081](./docs/adr/0081-the-filed-facts-load-on-a-click.md)).
+
+Last, `fetch.mjs` writes `/data/listed-companies.json` for the page `/companies`. The file holds the
+active companies with a ticker, each with its CIK, its name, and the ticker of its address, in the
+schema of `companies.json`.
 
 After `vite build`, `scripts/gold-files/sitemap.mjs` writes `dist/sitemap-companies.xml`. The file
 lists each active company with a ticker, at the address with its first valid ticker. It also lists
@@ -285,6 +292,11 @@ src/
 ```
 
 ## Detailed Feature Overview
+
+### Companies from A to Z
+
+- Links each active company with a ticker at `/companies`, by the first letter of its name
+- Shows the ticker and the name, and no figure
 
 ### Stock Screener
 

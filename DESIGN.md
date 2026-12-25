@@ -2663,7 +2663,28 @@ desktop and fewer on a narrow window.
 
 ---
 
-## 10. Quick reference for contributors
+## 10. Companies from A to Z
+
+The page `/companies` links to each active company that has a ticker. It gives a search engine a
+path to every company page, and a reader a list to browse
+([ADR 0084](./docs/adr/0084-one-page-links-every-company.md)). The sitemap page links to it.
+
+- **Only the ticker and the name.** The page shows no figure and no count.
+- **The masthead** is the one of the Sitemap page: a classical title over a double rule.
+- **The row of letters** wraps and does not scroll. Each letter is a bordered link of at least 44 px,
+  and a press moves the view and the focus to its section. The address stays, so Back from a company
+  returns to the place in the list. If the visitor opened an address with a `#`, such as
+  `/companies#m`, Back returns to that letter. A letter without a company has no link. "0–9" comes last.
+- **Each section** opens with the letter in Playfair over a 2 px ink rule. "All letters" at the right
+  leads back to the row.
+- **The rows** are links of at least 44 px over a hairline: the ticker in Roboto Mono, then the name
+  in capitals. They read from left to right in three columns from 1024 px, two from 640 px, and one below.
+- **While the list loads,** the brand loader stands in its place. After a failure, one line and
+  "Retry" do.
+
+---
+
+## 11. Quick reference for contributors
 
 - **Hold the dual mandate:** classical foundation, modern spark. Ask of any
   screen — does it feel _timeless AND modern, trustworthy AND elegant_? If it's
