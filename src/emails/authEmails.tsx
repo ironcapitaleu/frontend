@@ -18,7 +18,7 @@ export const SUPABASE_SIGN_IN_LINK =
 /** The template variable that Supabase Auth replaces with the email of the account. */
 const SUPABASE_EMAIL = "{{ .Email }}";
 
-/** The mail to Arkadic with which a person reports a change that they did not make. */
+/** The link that starts an email to Arkadic, to report a change that the user did not make. */
 const REPORT_LINK =
 	"mailto:contact@ironcapital.eu?subject=My%20Arkadic%20email%20was%20changed";
 
@@ -117,7 +117,7 @@ export const EmailChangedEmail = ({
 			</>
 		}
 		action={{ label: "Report a problem", url: REPORT_LINK }}
-		note="If you made this change, you do not need to do anything. If you did not, report it now."
+		note="If you made this change, you do not need to do anything. If you did not, write to contact@ironcapital.eu now."
 		assetOrigin={assetOrigin}
 	/>
 );

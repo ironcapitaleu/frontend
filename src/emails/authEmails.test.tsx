@@ -62,12 +62,20 @@ describe("renderAuthEmails", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should open a mail to Arkadic when the email is the notice of a change", async () => {
+	it("should open an email to Arkadic when the email is the notice of a change", async () => {
 		const expectedResult = ["email-changed.html"];
 
 		const result = await filesWith(
 			'href="mailto:contact@ironcapital.eu?subject=My%20Arkadic%20email%20was%20changed"',
 		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show the address for a report when the email is the notice of a change", async () => {
+		const expectedResult = ["email-changed.html"];
+
+		const result = await filesWith("write to contact@ironcapital.eu now");
 
 		expect(result).toEqual(expectedResult);
 	});
