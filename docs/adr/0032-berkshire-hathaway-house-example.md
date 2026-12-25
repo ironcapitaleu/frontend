@@ -37,7 +37,7 @@ In this ADR, the **house example** is the one company these places name. The
 ## Amendment 1: The About Page Shows a Figure of Apple
 
 Date: 2026-12-25. Decided by the owner, in the chat
-([ironcapitaleu/frontend#834](https://github.com/ironcapitaleu/frontend/pull/834), accessed
+([ironcapitaleu/frontend#835](https://github.com/ironcapitaleu/frontend/pull/835), accessed
 2026-12-25).
 
 **Context.** The About page takes one real figure back to its report. The design showed the free
