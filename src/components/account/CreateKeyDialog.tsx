@@ -64,6 +64,8 @@ export function CreateKeyDialog({
 
 	const create = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
+		// A closing dialog still takes a press of Enter for a moment.
+		if (!open) return;
 		const input = new FormData(event.currentTarget).get("name");
 		const name = ItemName.tryParse(String(input));
 		if (name === null) {

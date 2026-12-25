@@ -55,6 +55,8 @@ export function RevokeKeyDialog({
 	};
 
 	const revoke = async () => {
+		// A closing dialog still takes a press of Enter for a moment.
+		if (!open) return;
 		hasRequested.current = true;
 		const hasWorked = await run(async () => {
 			await onRevoke(apiKey.id);

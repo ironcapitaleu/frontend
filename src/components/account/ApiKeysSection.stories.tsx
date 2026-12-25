@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { expect, fn, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { Toaster } from "@/components/ui/sonner";
 import { FailedApiKeyRequest, MissingApiAccess } from "@/lib/apiKeys/errors";
@@ -305,6 +305,32 @@ export const RevokeCanceled: Story = {
 		const result = within(canvasElement).getByLabelText("Revoke Data export");
 
 		await waitFor(() => expect(result).toHaveFocus());
+	},
+};
+
+const revokeKey = fn(inMemoryApiKeys(activeKeys).revokeKey);
+
+/** The user cancels and presses Enter while the dialog closes. No key is revoked. */
+export const EnterIgnoredAfterCancel: Story = {
+	args: { gateway: { ...inMemoryApiKeys(activeKeys), revokeKey } },
+	play: async ({ canvasElement }) => {
+		revokeKey.mockClear();
+		const expectedResult = { buttonFocused: true, requests: 0 };
+		const dialog = within(await askToRevoke(canvasElement));
+		const button = dialog.getByRole("button", { name: "Revoke key" });
+		// The dialog moves the focus one frame after it opens.
+		await waitFor(() => {
+			const cancel = dialog.getByRole("button", { name: "Cancel" });
+			if (document.activeElement !== cancel) throw new Error("no focus yet");
+		});
+
+		await userEvent.tab();
+		await userEvent.keyboard("{Escape}");
+		const buttonFocused = document.activeElement === button;
+		await userEvent.keyboard("{Enter}");
+		const result = { buttonFocused, requests: revokeKey.mock.calls.length };
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
