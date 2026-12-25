@@ -1,4 +1,4 @@
-import { FailedSavedItemsRequest } from "../../../lib/savedItems/errors";
+import { UnknownSavedScreen } from "../../../lib/savedItems/errors";
 import type {
 	SavedCompany,
 	SavedItemsGateway,
@@ -37,7 +37,7 @@ export function inMemorySavedItems(
 		},
 		renameScreen: async (id, name) => {
 			if (!heldScreens.some((screen) => screen.id === id)) {
-				throw new FailedSavedItemsRequest("HTTP status 404");
+				throw new UnknownSavedScreen();
 			}
 			heldScreens = heldScreens.map((screen) =>
 				screen.id === id ? { ...screen, name: name.value } : screen,
