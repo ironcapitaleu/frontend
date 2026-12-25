@@ -1,5 +1,6 @@
 import { TOTAL_DEBT } from "../../pages/company/tabs/debtLine";
-import type { CompanyFile, SegmentAxis } from "../company/companyFile";
+import { AXIS_NOUNS } from "../company/axisNouns";
+import type { CompanyFile } from "../company/companyFile";
 import type { Nullable, TabKey } from "../company/types";
 
 /** The texts of one tab in the head of the page, without the name of the site. */
@@ -8,13 +9,6 @@ export interface TabTexts {
 	readonly title: string;
 	readonly description: string;
 }
-
-/** The word that names one entry of each split of the revenue. A business line has no word, because no title names it. */
-const SPLIT_NOUNS: readonly (readonly [SegmentAxis, string])[] = [
-	["business", "Segment"],
-	["geographic", "Region"],
-	["product", "Product"],
-];
 
 /** The maximum number of splits in the title. The description names all of them. */
 const TITLE_SPLITS = 2;
@@ -167,11 +161,13 @@ function splitsWith(
 	file: CompanyFile | null,
 	field: "revenue" | "operatingIncome",
 ): string[] {
-	return SPLIT_NOUNS.filter(([axis]) =>
-		file?.segments.segments.some(
-			(segment) => segment.axis === axis && hasFigure(segment[field]),
-		),
-	).map(([, noun]) => noun);
+	return Object.entries(AXIS_NOUNS)
+		.filter(([axis]) =>
+			file?.segments.segments.some(
+				(segment) => segment.axis === axis && hasFigure(segment[field]),
+			),
+		)
+		.map(([, noun]) => noun);
 }
 
 function hasLine(file: CompanyFile | null, line: string): boolean {
