@@ -59,8 +59,12 @@ describe("_headers", () => {
 });
 
 describe("robots.txt", () => {
-	it("should allow every crawler and name both sitemaps when a crawler reads it", () => {
+	it("should refuse only the crawlers for AI training and name both sitemaps when a crawler reads it", () => {
 		const expectedResult = [
+			"User-agent: GPTBot",
+			"User-agent: ClaudeBot",
+			"User-agent: CCBot",
+			"Disallow: /",
 			"User-agent: *",
 			"Allow: /",
 			"Sitemap: https://arkadic.com/sitemap.xml",

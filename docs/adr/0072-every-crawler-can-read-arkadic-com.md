@@ -57,6 +57,54 @@ font from another origin, and a browser refuses a font without the header.
 - Another website can still show a whole page in an `<iframe>`. This header does not control that.
 - A tool on another origin that has to read the files in a browser needs its own rule.
 
+## Amendment 2: The Crawlers for AI Training Stay Out
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-25 |
+| Decided by | The owner, in the chat: "let's do it and block the AI training crawlers". The agent recommended the three names below |
+| Ticket | [STA-1073](https://linear.app/state-machine/issue/STA-1073), accessed 2026-12-25 |
+
+**Reason.** The owner does not want others to use the work of the company. A crawler for training
+sends no visitor. The large AI companies use another name for search, so a site can refuse one and
+allow the other.
+
+**Decision.** `robots.txt` refuses three crawlers and allows every other one. This replaces point 1
+of the decision.
+
+| Crawler | Why it stays out | What stays allowed |
+| ------- | ---------------- | ------------------ |
+| `GPTBot` | OpenAI trains with its pages | `OAI-SearchBot`, for the search of ChatGPT |
+| `ClaudeBot` | Anthropic trains with its pages | `Claude-SearchBot` and `Claude-User`, for the answers of Claude |
+| `CCBot` | Common Crawl publishes its pages as a free data set, and AI projects train with it | |
+
+`Google-Extended` stays allowed. It controls training, and also "grounding (providing content from
+the Google Search index to the model at prompt time)". Without it, Gemini finds fewer facts on the
+site.
+
+**Consequences.**
+
+- The block is a request. A crawler that ignores the file still reads the site.
+- The block covers later visits only. A model keeps the text that it learned before.
+- A later AI model can know less about Arkadic from its training. AI tools with a search still find
+  the site.
+- The setting "Bot Preference Sync" of Cloudflare can add rules to the file, and its rules refuse
+  `Google-Extended`. Keep it off.
+
+**Sources**, all accessed 2026-12-25:
+
+- OpenAI: "Each setting is independent of the others"
+  ([Overview of OpenAI Crawlers](https://developers.openai.com/api/docs/bots), as an excerpt in a web
+  search, because the network of the agent blocks the page).
+- Anthropic: the names and the purpose of its three crawlers
+  ([Anthropic Help Center](https://support.claude.com/en/articles/8896518-does-anthropic-crawl-data-from-the-web-and-how-can-site-owners-block-the-crawler)).
+- Common Crawl: the name `CCBot` and its rule for `robots.txt`
+  ([CCBot](https://commoncrawl.org/ccbot), as an excerpt in a web search, for the same reason).
+- Google: the quote on grounding
+  ([Google-Extended](https://developers.google.com/crawling/docs/google-extended)).
+- Cloudflare: the rules that the setting adds
+  ([robots.txt setting](https://developers.cloudflare.com/bots/additional-configurations/managed-robots-txt/)).
+
 ## Options Considered
 
 | Option | Search engines list the site | AI tools can cite the site | AI models can train on the pages |

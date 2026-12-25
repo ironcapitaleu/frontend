@@ -1,6 +1,14 @@
-# Every crawler can read every page. arkadic.dev and the preview deployments serve this file too.
-# They stay out of search through the `noindex` header in `_headers`. A crawler sees that header
-# only if it can read the page, so this file blocks no page.
+# These crawlers collect text to train AI models, so they stay out. The file is a request, and a
+# crawler can ignore it. `Google-Extended` is not in the list, because Gemini also needs it to find
+# pages for its answers.
+User-agent: GPTBot
+User-agent: ClaudeBot
+User-agent: CCBot
+Disallow: /
+
+# Every other crawler can read every page. arkadic.dev and the preview deployments serve this file
+# too. They stay out of search through the `noindex` header in `_headers`. A search engine sees that
+# header only if it can read the page, so this file blocks no search engine.
 User-agent: *
 Allow: /
 
