@@ -141,7 +141,7 @@ function LoadedCompany({
  * The mark in the middle of the page while the company file loads.
  *
  * The state is as tall as the window, so the footer starts below it and the company does not push the
- * footer away when it shows. The padding keeps the mark in the middle of the visible part. On a page
+ * footer away when it shows. The padding keeps the mark near the middle of the window. On a page
  * that the mark travels to, the state fills only the free space, because the travel measures the footer
  * against it. The state keeps that height after the travel, so the mark stays where it landed.
  */

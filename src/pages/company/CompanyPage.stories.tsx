@@ -1,4 +1,5 @@
 import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import { type ReactNode, useState } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -14,6 +15,7 @@ import {
 	alwaysLoadedStatementLayoutSource,
 } from "../../test/fixtures/company/always-loaded";
 import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
+import { alwaysStillPage } from "../../test/fixtures/travel/always-still";
 import { alwaysTravelingPage } from "../../test/fixtures/travel/always-traveling";
 import {
 	hitsAboveAndBelow,
@@ -420,6 +422,47 @@ export const LoadingWhileTraveling: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = false;
 
+		const result = loadingFillsTheWindow(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Starts with a running travel, and ends it on a press. */
+function EndingTravel({ children }: { children: ReactNode }) {
+	const [travel, setTravel] = useState(alwaysTravelingPage);
+	return (
+		<PageTravelContext value={travel}>
+			<button type="button" onClick={() => setTravel(alwaysStillPage())}>
+				End the travel
+			</button>
+			{children}
+		</PageTravelContext>
+	);
+}
+
+/**
+ * The company file is still loading after the travel of the mark ends. The state keeps its height, so
+ * the mark stays where it landed.
+ */
+export const LoadingAfterTravel: Story = {
+	parameters: { companySource: neverAnsweringSource },
+	decorators: [
+		withFooterRoom,
+		(Story) => (
+			<EndingTravel>
+				<Story />
+			</EndingTravel>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const end = within(canvasElement).getByRole("button", {
+			name: "End the travel",
+		});
+
+		const expectedResult = false;
+
+		await userEvent.click(end);
 		const result = loadingFillsTheWindow(canvasElement);
 
 		await expect(result).toBe(expectedResult);
