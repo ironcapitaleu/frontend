@@ -8,6 +8,7 @@ import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { Text } from "@/components/ui/text";
+import { cn } from "@/lib/utils";
 import { useCompanyFile } from "../../hooks/useCompanyFile";
 import type { CompanyFile } from "../../lib/company/companyFile";
 import { companyRoute } from "../../lib/company/companyRoute";
@@ -92,9 +93,9 @@ function CompanyContent({
 
 /**
  * The regions of a loaded company, top to bottom: the masthead, the tab
- * strip, and the panel of the tab. The panel places the switches of the tab
- * above its cards. A tab without the period switch passes the annual view
- * and no switch to its panel.
+ * strip, and the panel of the tab. On a tab with the period switch, the
+ * switch sits above the cards and stays at the top of the window while the
+ * reader scrolls them. A tab without it passes the annual view to its panel.
  */
 function LoadedCompany({
 	ticker,
@@ -117,17 +118,21 @@ function LoadedCompany({
 				<CompanyMasthead company={file.company} />
 				<CompanyTabs symbol={ticker.value} activeTab={tab.key} period={view} />
 			</div>
-			<section aria-label={tab.label}>
-				<Panel
-					tab={tab}
-					file={file}
-					period={view}
-					periodSwitch={
-						tab.hasPeriodSwitch ? (
-							<PeriodSwitch value={period} onChange={changePeriod} />
-						) : null
-					}
-				/>
+			<section aria-label={tab.label} className="flex flex-col gap-4">
+				{tab.hasPeriodSwitch && (
+					<div className="sticky top-0 z-20 -mx-4 bg-background px-4 py-2 print:static">
+						<PeriodSwitch value={period} onChange={changePeriod} />
+					</div>
+				)}
+				{/* A focused control of a card scrolls clear of the bar (WCAG 2.4.11, Focus Not Obscured). */}
+				<div
+					className={cn(
+						tab.hasPeriodSwitch &&
+							"[&_:is(a,button,input,[tabindex])]:scroll-mt-16",
+					)}
+				>
+					<Panel tab={tab} file={file} period={view} />
+				</div>
 			</section>
 		</div>
 	);

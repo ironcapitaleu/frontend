@@ -6,7 +6,6 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { PeriodSwitch } from "../components/company/PeriodSwitch";
 import type { CompanyFile, FinancialsBlock } from "../lib/company/companyFile";
 import { parseCompanyFile } from "../lib/company/parseCompanyFile";
 import { COMPANY_TABS, type PeriodView } from "../lib/company/tabs";
@@ -60,13 +59,7 @@ export const WIDTHS = {
 export const FINANCIALS_PANEL_META: Meta<typeof FinancialsPanel> = {
 	args: { tab: COMPANY_TABS[1], file: apple, period: "annual" },
 	parameters: { viewport: { options: VIEWPORTS } },
-	render: (args) => (
-		<FinancialsCards
-			{...args}
-			layouts={statementLayouts}
-			periodSwitch={<PeriodSwitch value={args.period} onChange={() => {}} />}
-		/>
-	),
+	render: (args) => <FinancialsCards {...args} layouts={statementLayouts} />,
 	decorators: [
 		(Story) => (
 			<div className="p-4">
