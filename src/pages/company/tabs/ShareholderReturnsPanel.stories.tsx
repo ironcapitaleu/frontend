@@ -60,7 +60,6 @@ const meta: Meta<typeof ShareholderReturnsPanel> = {
 		tab: COMPANY_TABS[3],
 		file: apple,
 		period: "annual",
-		periodSwitch: null,
 	},
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
