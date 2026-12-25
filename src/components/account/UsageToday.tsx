@@ -2,10 +2,11 @@ import { Meter } from "@base-ui/react/meter";
 import { Link } from "react-router";
 
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { API_KEYS_PATH, BILLING_PATH } from "@/lib/account/paths";
 import type { ApiUsage } from "@/lib/usage/gateway";
 import { cn } from "@/lib/utils";
+import { AccountCardTitle } from "./AccountCardTitle";
 import { timeUntil, utcTime } from "./resetText";
 
 const NUMBER = new Intl.NumberFormat("en-US");
@@ -32,9 +33,7 @@ export function UsageToday({
 	return (
 		<Card>
 			<CardHeader>
-				<CardTitle>
-					<h2 className="font-serif text-xl font-normal">Today</h2>
-				</CardTitle>
+				<AccountCardTitle>Today</AccountCardTitle>
 			</CardHeader>
 			<CardContent className="flex flex-col items-start gap-4">
 				{dailyLimit === null ? (
