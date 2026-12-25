@@ -1062,6 +1062,7 @@ describe("StockScreener", () => {
 		])(
 			"should show %s when the link %s follows the first screen",
 			async (_, link, count) => {
+				const user = userEvent.setup();
 				render(<ScreenerWithLinks />, {
 					initialEntries: [
 						{ pathname: "/screener", state: { screen: fakeScreenSettings } },
@@ -1071,7 +1072,7 @@ describe("StockScreener", () => {
 
 				const expectedResult = count;
 
-				await userEvent.click(screen.getByRole("link", { name: link }));
+				await user.click(screen.getByRole("link", { name: link }));
 				const result = await resultCount();
 
 				expect(result).toBe(expectedResult);
