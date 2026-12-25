@@ -141,12 +141,12 @@ export function SavedCompanies({ gateway }: { gateway: SavedItemsGateway }) {
 			) : saved.state.status === "loading" ||
 				figures.state.status === "loading" ? (
 				<LoadingRows />
-			) : saved.state.companies.length === 0 ? (
+			) : saved.state.items.length === 0 ? (
 				<NoCompanies />
 			) : (
 				<SavedCompaniesTable
 					entries={savedCompanyEntries(
-						saved.state.companies,
+						saved.state.items,
 						figures.state.snapshot.rows,
 					)}
 					removing={saved.state.removing}
