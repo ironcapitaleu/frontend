@@ -20,9 +20,9 @@ export interface CompanyPageHost {
 
 /**
  * Answers the request for a company page with the HTML of the app, the head of the company, its
- * structured data, and its summary. A reader without JavaScript gets the title, the link preview,
- * and the main figures of the tab. An unknown company or tab gets the status 404, and the app shows its "not
- * found" page.
+ * structured data, and the summary of the tab. A reader without JavaScript gets the title, the link
+ * preview, and the main figures of the tab. An unknown company or tab gets the status 404, and the
+ * app shows its "not found" page.
  *
  * The head is the one that the app writes after it loads. If a step fails, the visitor gets the
  * page without any of the three parts, and the failure is logged. If only the summary fails, the page

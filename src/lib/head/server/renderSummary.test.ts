@@ -35,6 +35,28 @@ describe("renderSummary", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should print the figures of the tab when the tab is Financials", () => {
+		const expectedResult = "Operating cash flow";
+
+		const result = renderSummary(
+			parseCompanyFile(goldCompanyFiles.AAPL),
+			"financials",
+		);
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should fall back to the newest filings when the tab has no figure", () => {
+		const file = parseCompanyFile(goldCompanyFiles.AAPL);
+		const segments = { ...file.segments, segments: [] };
+
+		const expectedResult = "Newest SEC filings";
+
+		const result = renderSummary({ ...file, segments }, "segments");
+
+		expect(result).toContain(expectedResult);
+	});
+
 	it("should leave the filings out when the company has none", () => {
 		const file = parseCompanyFile(goldCompanyFiles.AAPL);
 
