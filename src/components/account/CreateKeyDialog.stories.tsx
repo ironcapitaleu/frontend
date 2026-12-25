@@ -73,18 +73,18 @@ export const NameRefused: Story = {
 const createKey = fn(inMemoryApiKeys().createKey);
 
 /** The user cancels and presses Enter while the dialog closes. No key is created. */
-export const EnterAfterCancel: Story = {
+export const EnterIgnoredAfterCancel: Story = {
 	args: { onCreate: createKey },
 	play: async ({ canvasElement }) => {
 		createKey.mockClear();
-		const expectedResult = { fieldOnPage: true, requests: 0 };
+		const expectedResult = { fieldFocused: true, requests: 0 };
 		const dialog = await open(canvasElement);
 		const field = dialog.getByRole("textbox");
 
 		await userEvent.type(field, "Data export{Escape}");
-		const fieldOnPage = field.isConnected;
+		const fieldFocused = document.activeElement === field;
 		await userEvent.keyboard("{Enter}");
-		const result = { fieldOnPage, requests: createKey.mock.calls.length };
+		const result = { fieldFocused, requests: createKey.mock.calls.length };
 
 		await expect(result).toEqual(expectedResult);
 	},

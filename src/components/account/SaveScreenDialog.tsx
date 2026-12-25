@@ -83,7 +83,7 @@ export function SaveScreenDialog({
 	const save = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
 		// A closing dialog still takes a press of Enter for a moment.
-		if (!open || pending) return;
+		if (!open) return;
 		clearErrors();
 		const input = new FormData(event.currentTarget).get("name");
 		const name = ItemName.tryParse(String(input));
