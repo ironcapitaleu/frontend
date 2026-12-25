@@ -20,8 +20,8 @@ export function AccountDeleted() {
 					tone="muted"
 					className="max-w-[48ch] text-center text-balance"
 				>
-					Your saved items are gone, and your API keys stop within 60 seconds.
-					The screener and the company pages stay open to you.
+					Your saved items are gone, and your API keys stop working within 60
+					seconds. The screener and the company pages stay open to you.
 				</Text>
 				<Button
 					variant="outline"

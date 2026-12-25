@@ -34,3 +34,8 @@ export const Default: Story = {
 		await expect(result).toBe(expectedResult);
 	},
 };
+
+/** The page on a phone. */
+export const Mobile: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+};
