@@ -109,9 +109,9 @@ function CompanyIndex({ listings }: { listings: readonly CompanyListing[] }) {
 }
 
 /**
- * Leads a plain press on a link to the part of the page with this `id`, and keeps the `#` out of the address. With a `#`
- * there, the browser returns to that part after Back, and not to the place that the visitor left. A
- * press that opens a new tab follows the link.
+ * Leads a plain press on a link to the part of the page with this `id`, and keeps the `#` out of the
+ * address. With a `#` there, the browser returns to that part after Back, and not to the place that
+ * the visitor left. A press that opens a new tab follows the link.
  */
 function jumpTo(event: MouseEvent, id: string) {
 	if (event.metaKey || event.ctrlKey || event.shiftKey) return;
