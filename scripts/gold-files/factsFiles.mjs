@@ -5,7 +5,7 @@ import { join } from "node:path";
  * The most facts files that a build writes. Cloudflare Pages accepts 20,000 files, and the company
  * files take most of them.
  */
-export const FACTS_FILES = 2000;
+const FACTS_FILES = 2000;
 
 /** The number of facts files that the step builds at the same time. */
 const PARALLEL_FILES = 16;
@@ -14,7 +14,8 @@ const PARALLEL_FILES = 16;
  * Moves the filed facts, the section `provenance` of each company file, into the facts files, so a
  * page downloads them only when a reader opens them. A company file with facts then holds
  * `provenance_path`, the path of its facts file. Each facts file holds the sections of its
- * companies by CIK. If a section names no value, the step drops it.
+ * companies by CIK. If a section names no value, the step drops it. A malformed section stays in its
+ * company file, so the page rejects that company and the build goes on.
  *
  * @param {string} dataDir The folder of the gold files, such as `public/data`.
  * @returns {Promise<{ files: number, companies: number }>} The number of facts files, and the
@@ -55,7 +56,7 @@ async function takeSections(dataDir, factsFile, ciks) {
 	for (const cik of ciks) {
 		const path = join(dataDir, "companies", `${cik}.json`);
 		const { provenance, ...file } = JSON.parse(await readFile(path, "utf8"));
-		if (provenance === undefined) continue;
+		if (!Array.isArray(provenance?.values)) continue;
 		if (provenance.values.length > 0) {
 			sections[cik] = provenance;
 			file.provenance_path = factsFile;

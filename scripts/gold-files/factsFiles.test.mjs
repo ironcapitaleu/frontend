@@ -11,8 +11,9 @@ const SNOWFLAKE = "0001640147";
 const NEIGHBOR = "0000000147";
 const WITHOUT_VALUES = "0000320193";
 const WITHOUT_SECTION = "0000789019";
+const MALFORMED = "0001018724";
 
-/** Runs the step on four small company files in a new folder, and returns the folder and the counts. */
+/** Runs the step on five small company files in a new folder, and returns the folder and the counts. */
 async function run() {
 	const dir = await mkdtemp(join(tmpdir(), "facts-files-test-"));
 	await mkdir(join(dir, "companies"));
@@ -21,6 +22,7 @@ async function run() {
 		[NEIGHBOR]: { schema_version: 4, provenance: { values: [2] } },
 		[WITHOUT_VALUES]: { schema_version: 4, provenance: { values: [] } },
 		[WITHOUT_SECTION]: { schema_version: 4 },
+		[MALFORMED]: { schema_version: 4, provenance: null },
 	};
 	for (const [cik, file] of Object.entries(files)) {
 		await writeFile(
@@ -65,6 +67,16 @@ describe("writeFactsFiles", () => {
 		},
 	);
 
+	it("should leave the company file as it is when its section is malformed", async () => {
+		const { dir } = await run();
+
+		const expectedResult = { schema_version: 4, provenance: null };
+
+		const result = await readJson(dir, "companies", `${MALFORMED}.json`);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should write no file when none of its companies has facts", async () => {
 		const { dir } = await run();
 
@@ -85,7 +97,7 @@ describe("writeFactsFiles", () => {
 });
 
 describe("factsPath", () => {
-	it("should be the CIK modulo 2,000 when the CIK is larger", () => {
+	it("should name the file by the CIK modulo 2,000 when the CIK is larger", () => {
 		const expectedResult = "facts/147.json";
 
 		const result = factsPath(SNOWFLAKE);

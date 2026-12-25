@@ -198,7 +198,8 @@ Financials tab needs it. The fixtures in `scripts/gold-files/fixtures/` are a co
 Then `fetch.mjs` moves the section `provenance` of each company file into
 `/data/facts/<n>.json`, so a page downloads the filed facts only when a reader
 opens them. `<n>` is the CIK modulo 2,000. A facts file holds the sections of its
-companies by CIK, and the company file names it in `provenance_path`
+companies by CIK, and the company file names it in `provenance_path`. If a section
+names no value, the step drops it
 ([ADR 0081](./docs/adr/0081-the-filed-facts-load-on-a-click.md)).
 
 After `vite build`, `scripts/gold-files/sitemap.mjs` writes `dist/sitemap-companies.xml`. The file
