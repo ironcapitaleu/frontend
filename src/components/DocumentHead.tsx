@@ -68,5 +68,5 @@ function hasServedHead(): boolean {
 	const served = document.head
 		.querySelector('meta[property="og:title"]')
 		?.getAttribute("content");
-	return served?.replace(/\s+/g, " ").trim() === document.title;
+	return served?.replace(/[\t\n\f\r ]+/g, " ").trim() === document.title;
 }

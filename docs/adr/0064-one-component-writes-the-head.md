@@ -44,8 +44,8 @@ A company page has several addresses. Each of its tickers and its CIK open the s
 pages ([ADR 0069](0069-a-function-answers-the-company-pages.md)).
 
 **Decision.** For a company page, a function also writes the head into the HTML. The component
-still writes the head of every page in the browser. It keeps the head of the function until the
-list of companies loads.
+still writes the head of every page in the browser. On the first page, it keeps the head
+of the function until the list of companies loads.
 
 **Consequences.** Both use `companyHead`. Only the function writes the link preview. All other
 pages still get their head from JavaScript.

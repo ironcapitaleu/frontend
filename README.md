@@ -123,7 +123,8 @@ This application is configured for Cloudflare Pages deployment:
 - `functions/companies/[[path]].ts` answers the company pages. It adds the title, the
   description, the canonical link, and the link preview of the company to the HTML of the app. A
   crawler reads them without JavaScript. An unknown company or tab answers 404. If the
-  function fails, it logs `company_page_failure` and the page opens without these tags.
+  function throws an error, it logs `company_page_failure` and the page opens without these tags.
+  Above the CPU limit of Cloudflare, the visitor gets Error 1102, and the log has no such line.
   Set the project to "Fail open" under Settings > Runtime. Above the daily requests of Cloudflare,
   the page then opens without these tags
   ([Routing](https://developers.cloudflare.com/pages/functions/routing/), accessed 2026-12-25).

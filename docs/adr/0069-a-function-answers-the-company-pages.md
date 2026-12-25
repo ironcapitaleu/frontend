@@ -59,8 +59,8 @@ companies. The prototype of the function had 64 lookup files.
 - Code runs for each request of a company page. An error that the function catches costs
   the head, not the page.
 - The function cannot catch a limit of the host. Above the daily requests, the setting "Fail open"
-  serves the static files in place of an error page. Nobody has checked the setting yet.
-- Above the CPU time, the visitor gets an error page, whatever the setting is.
+  serves the static files in place of an error page.
+- Above the CPU limit, the visitor gets an error page, whatever the setting is.
 - The function shares the daily requests with the feedback function (ADR 0040). A crawl of every
   tab of every company sends 91,872 requests.
 - Until the app has the list of companies, the first page keeps the head that the function wrote.
@@ -74,6 +74,7 @@ companies. The prototype of the function had 64 lookup files.
 
 - The CPU time of the function on Cloudflare is not measured. The dashboard shows it after the
   first deployment.
+- Is the project set to "Fail open"? Only the owner can see the setting in the dashboard.
 - STA-795 can change the address of a company page. The function can then send the redirects.
 
 ## Sources
@@ -90,4 +91,5 @@ companies. The prototype of the function had 64 lookup files.
 - The CPU time: "When a Worker exceeds its CPU time limit, Cloudflare returns Error 1102 to the
   client"
   ([Limits](https://developers.cloudflare.com/workers/platform/limits/), accessed 2026-12-25).
+  The same page describes "Fail open" under the daily requests only.
 - The answers of a site without a function: [ADR 0067](0067-one-redirect-rule-per-route.md).
