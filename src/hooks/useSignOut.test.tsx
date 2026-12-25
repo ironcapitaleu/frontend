@@ -1,5 +1,5 @@
 import { act, renderHook } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 
 import { toast } from "../components/ui/sonner";
 import { AuthProvider, useAuthContext } from "../contexts/AuthContext";
@@ -25,6 +25,10 @@ function signOutOnSecondCallAuth(): AuthGateway {
 }
 
 describe("useSignOut", () => {
+	afterEach(() => {
+		toast.dismiss();
+	});
+
 	it.each(["signOut", "signOutEverywhere"] as const)(
 		"should keep the user when %s is called while a sign-out runs",
 		async (second) => {
@@ -68,5 +72,29 @@ describe("useSignOut", () => {
 		const result = "duration" in shown ? shown.duration : null;
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should close the message of the old failure when the next sign-out works", async () => {
+		const gateway: AuthGateway = {
+			...signedInUntilSignOutAuth(),
+			signOutEverywhere: alwaysFailingAuth().signOutEverywhere,
+		};
+		const { result: hook } = await act(async () =>
+			renderHook(() => useSignOut(), {
+				wrapper: ({ children }) => (
+					<AuthProvider gateway={gateway}>{children}</AuthProvider>
+				),
+			}),
+		);
+
+		const expectedResult = ["You are signed out."];
+
+		await act(() => hook.current.signOutEverywhere());
+		await act(() => hook.current.signOut());
+		const result = toast
+			.getToasts()
+			.map((shown) => ("title" in shown ? shown.title : null));
+
+		expect(result).toEqual(expectedResult);
 	});
 });

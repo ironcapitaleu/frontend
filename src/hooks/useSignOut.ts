@@ -1,3 +1,5 @@
+import { useRef } from "react";
+
 import { toast } from "../components/ui/sonner";
 import { useAuthContext } from "../contexts/AuthContext";
 import { useAuthAction } from "./useAuthAction";
@@ -12,6 +14,7 @@ import { useAuthAction } from "./useAuthAction";
 export function useSignOut() {
 	const { signOut, signOutEverywhere } = useAuthContext();
 	const { pending, run } = useAuthAction();
+	const failureToast = useRef<string | number | null>(null);
 
 	const runAndReport = async (
 		action: typeof signOut,
@@ -19,9 +22,15 @@ export function useSignOut() {
 		failure: string,
 	) => {
 		if (pending) return;
-		if (await run(action)) toast.success(success);
+		// The message of an old failure is wrong after a later success.
+		if (failureToast.current !== null) toast.dismiss(failureToast.current);
+		failureToast.current = null;
+		if (await run(action)) {
+			toast.success(success);
+			return;
+		}
 		// The page can change with the failure, so the message stays longer than usual.
-		else toast.error(failure, { duration: 10_000 });
+		failureToast.current = toast.error(failure, { duration: 10_000 });
 	};
 
 	return {
