@@ -2,11 +2,11 @@ import { useState } from "react";
 import { useLocation } from "react-router";
 
 import {
-	localStorageOrNull,
 	readReturnPath,
 	returnPathOfState,
 	storeReturnPath,
 } from "../lib/auth/returnPath";
+import { localStorageOrNull } from "../lib/recentStorage";
 
 /**
  * The page to return to after a sign-in. The hook reads the stored path once,
