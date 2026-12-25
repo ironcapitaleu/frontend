@@ -71,7 +71,7 @@ describe("DocumentHead", () => {
 		renderAt("/contact");
 
 		const expectedResult = {
-			description: "Send a message to Arkadic.",
+			description: "Arkadic is based in Zürich, Switzerland.",
 			canonical: "https://arkadic.com/contact",
 			robots: null,
 		};

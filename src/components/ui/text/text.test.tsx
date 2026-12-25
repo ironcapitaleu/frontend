@@ -27,9 +27,9 @@ describe("Text", () => {
 
 describe("TextLink", () => {
 	it("should expose the destination when given an href", () => {
-		render(<TextLink href="mailto:contact@ironcapital.eu">Email us</TextLink>);
+		render(<TextLink href="mailto:contact@arkadic.com">Email us</TextLink>);
 
-		const expectedResult = "mailto:contact@ironcapital.eu";
+		const expectedResult = "mailto:contact@arkadic.com";
 
 		const result = screen.getByRole("link", { name: "Email us" });
 
