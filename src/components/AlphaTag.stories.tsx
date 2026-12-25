@@ -11,6 +11,7 @@ import {
 } from "@/test/fixtures/company/always-loaded";
 
 import { AlphaTag } from "./AlphaTag";
+import Footer from "./Footer";
 import { PageStage } from "./PageStage";
 import { Logo } from "./ui/logo";
 
@@ -122,6 +123,12 @@ export const FollowsLinkFromHome: Story = {
 			await page.findByRole("link", { name: "What is still missing" }),
 		);
 
+		// Both pages are in the document only while the travel runs.
+		await waitFor(() => {
+			if (canvasElement.querySelectorAll("[data-page]").length !== 2)
+				throw new Error("No travel started");
+		});
+
 		await waitFor(
 			() => {
 				const section = document.getElementById("missing") as HTMLElement;
@@ -136,7 +143,7 @@ export const FollowsLinkFromHome: Story = {
 	},
 };
 
-/** The parts of the site that the travel uses: the small mark, the tag, and the page. */
+/** The parts of the site that the travel uses, with the tag: the small mark, the page, and the footer. */
 function Frame() {
 	return (
 		<div className="flex min-h-screen flex-col">
@@ -149,6 +156,7 @@ function Frame() {
 			<main className="flex flex-1 flex-col">
 				<PageStage />
 			</main>
+			<Footer onSendFeedback={() => {}} />
 		</div>
 	);
 }
