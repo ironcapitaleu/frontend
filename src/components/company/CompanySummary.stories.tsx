@@ -9,9 +9,8 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "mobile1", isRotated: false } };
 
 /**
- * The company page before the app runs, on the gold fixtures. The empty bar at the top holds the
- * place of the site header. The stories cover both themes, a phone, and a company with few
- * figures.
+ * The company page for a reader without JavaScript, on the gold fixtures. The stories cover both
+ * themes, a phone, and a company with few figures.
  */
 const meta: Meta<typeof CompanySummary> = {
 	title: "Company/CompanySummary",

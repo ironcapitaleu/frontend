@@ -5,19 +5,21 @@
 // keeps the last good deployment.
 
 import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 
+import { shardPath } from "../../src/lib/head/server/listingShard.ts";
 import { buildListingShards } from "./listingShards.mjs";
 import { log } from "./log.mjs";
 
 const SOURCE = "dist/data/companies.json";
-const TARGET_DIR = "dist/data/listings";
+const TARGET_DIR = `dist${dirname(shardPath(0))}`;
 
 try {
 	const shards = buildListingShards(JSON.parse(await readFile(SOURCE, "utf8")));
 	await mkdir(TARGET_DIR, { recursive: true });
 	await Promise.all(
 		shards.map((shard, index) =>
-			writeFile(`${TARGET_DIR}/${index}.json`, JSON.stringify(shard)),
+			writeFile(`dist${shardPath(index)}`, JSON.stringify(shard)),
 		),
 	);
 	log(

@@ -4,7 +4,7 @@ import { log } from "../../log/log";
 import { companyAddress, companyHead } from "../pageHead";
 import { FailedAssetRequest } from "./errors";
 import { withPageHead, withSummary } from "./headHtml";
-import { type ListingShard, shardOf } from "./listingShard";
+import { type ListingShard, shardOf, shardPath } from "./listingShard";
 import { renderSummary } from "./renderSummary";
 
 /** What the function of the company pages gets from its host. */
@@ -17,7 +17,7 @@ export interface CompanyPageHost {
 
 /**
  * Answers the request for a company page with the HTML of the app, the head of the company, and its
- * summary, so a reader without JavaScript gets the title, the link preview, and the key figures. An
+ * summary. A reader without JavaScript gets the title, the link preview, and the key figures. An
  * unknown company or tab gets the status 404, and the app shows its "not found" page.
  *
  * The head is the one that the app writes after it loads. If a step fails, the visitor gets the
@@ -94,10 +94,7 @@ async function findListing(symbol: string, host: CompanyPageHost) {
 	if (ticker === null) {
 		return null;
 	}
-	const file = await loadFile(
-		`/data/listings/${shardOf(ticker.value)}.json`,
-		host,
-	);
+	const file = await loadFile(shardPath(shardOf(ticker.value)), host);
 	const shard = (await file.json()) as ListingShard;
 	return Object.hasOwn(shard, ticker.value) ? shard[ticker.value] : null;
 }

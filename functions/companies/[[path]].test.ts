@@ -31,17 +31,37 @@ describe("onRequest", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should answer 404 when no shard has the company", async () => {
-		const expectedResult = 404;
+	it.each(["GET", "HEAD"])(
+		"should answer 404 when the method is %s and no shard has the company",
+		async (method) => {
+			const expectedResult = 404;
 
-		const response = await send("GET", async ({ pathname }) =>
-			pathname === "/"
+			const response = await send(method, async ({ pathname }) =>
+				pathname === "/"
+					? new Response("<head><title>Arkadic</title></head>")
+					: Response.json({}),
+			);
+			const result = response.status;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	// The rules of `public/_headers` depend on the host, such as `noindex` on arkadic.dev.
+	it("should ask for the static files on the host of the request when it reads a page", async () => {
+		const hosts = new Set<string>();
+
+		const expectedResult = ["arkadic.dev"];
+
+		await send("GET", async ({ host, pathname }) => {
+			hosts.add(host);
+			return pathname === "/"
 				? new Response("<head><title>Arkadic</title></head>")
-				: Response.json({}),
-		);
-		const result = response.status;
+				: Response.json({});
+		});
+		const result = [...hosts];
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should answer as before when the request does not read a page", async () => {

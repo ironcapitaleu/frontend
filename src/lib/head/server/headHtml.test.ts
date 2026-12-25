@@ -2,8 +2,11 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
+import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import { parseCompanyFile } from "../../company/parseCompanyFile";
 import type { PageHead } from "../pageHead";
 import { withPageHead, withSummary } from "./headHtml";
+import { renderSummary } from "./renderSummary";
 
 const HTML = "<html><head><title>Arkadic</title></head><body></body></html>";
 
@@ -109,6 +112,22 @@ describe("index.html", () => {
 		const result = {
 			width: png.readUInt32BE(16),
 			height: png.readUInt32BE(20),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("the summary of a company page", () => {
+	it("should be hidden from a visitor with JavaScript when index.html marks the document", () => {
+		const html = readFileSync("index.html", "utf8");
+		const summary = renderSummary(parseCompanyFile(minimalCompanyFile()));
+
+		const expectedResult = { marked: true, hidden: true };
+
+		const result = {
+			marked: html.includes('root.classList.add("js")'),
+			hidden: summary.startsWith('<main class="[.js_&amp;]:hidden '),
 		};
 
 		expect(result).toEqual(expectedResult);

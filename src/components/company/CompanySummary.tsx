@@ -10,30 +10,24 @@ const FILING_COUNT = 5;
 const SECTION_TITLE = "border-t-2 border-foreground pt-3 text-24";
 
 /**
- * The company page before the app runs: the masthead, the key figures of the last fiscal year, and
- * the links to the newest SEC filings. The function of the company pages writes it into the HTML,
- * so a reader without JavaScript gets the facts of the page. The app replaces it when it starts.
+ * The company page for a reader without JavaScript, such as a crawler: the masthead, the key figures
+ * of the last fiscal year, and the links to the newest SEC filings. The function of the company
+ * pages writes it into the HTML.
  *
- * An empty bar has the height of the site header, so the masthead keeps its place when the app
- * takes over. The component uses no hook and no context, because the function renders it once to
- * text.
+ * A visitor with JavaScript never sees it. A script in `index.html` puts the class `js` on the
+ * document before the first paint, and the class hides the summary. The app then shows the same
+ * facts. The component uses no hook and no context, because the function renders it once to text.
  */
 function CompanySummary({ file }: { file: CompanyFile }) {
 	const lastYear = lastYearOf(file);
 	return (
-		<>
-			<div
-				aria-hidden="true"
-				className="h-16 box-content border-b-2 border-border"
-			/>
-			<main className="w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">
-				<CompanyMasthead company={file.company} />
-				{lastYear !== null && (
-					<KeyFigures lastYear={lastYear} currency={file.company.currency} />
-				)}
-				<NewestFilings file={file} />
-			</main>
-		</>
+		<main className="[.js_&]:hidden w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">
+			<CompanyMasthead company={file.company} />
+			{lastYear !== null && (
+				<KeyFigures lastYear={lastYear} currency={file.company.currency} />
+			)}
+			<NewestFilings file={file} />
+		</main>
 	);
 }
 

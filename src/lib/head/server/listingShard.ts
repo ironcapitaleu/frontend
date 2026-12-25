@@ -20,3 +20,8 @@ export function shardOf(symbol: string): number {
 	}
 	return hash % LISTING_SHARDS;
 }
+
+/** Returns the path under which the site serves the shard with this number. */
+export function shardPath(shard: number): string {
+	return `/data/listings/${shard}.json`;
+}
