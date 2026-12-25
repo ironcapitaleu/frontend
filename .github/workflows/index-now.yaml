@@ -1,0 +1,46 @@
+name: IndexNow
+
+# Tells Bing and the other search engines of IndexNow which pages of arkadic.com
+# changed. The site changes at a release, so most runs send nothing. The cache
+# holds the sitemaps of the last notice. Without it, one notice names every page.
+
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: index-now
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    # A manual run on another branch cannot read the cache of `main`.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Read the last notice
+        uses: actions/cache/restore@v6
+        with:
+          path: last-notice.xml
+          key: index-now-${{ github.run_id }}
+          restore-keys: index-now-
+
+      - name: Send the notice
+        run: node scripts/index-now/send.mjs last-notice.xml
+
+      - name: Keep the notice
+        uses: actions/cache/save@v6
+        with:
+          path: last-notice.xml
+          key: index-now-${{ github.run_id }}
