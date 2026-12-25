@@ -9,7 +9,6 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import { useSavedCompanies } from "@/hooks/useSavedCompanies";
 import { useScreenerSnapshot } from "@/hooks/useScreenerSnapshot";
 import { useUndoableRemoval } from "@/hooks/useUndoableRemoval";
@@ -20,6 +19,7 @@ import {
 } from "@/lib/savedItems/companyEntries";
 import type { SavedItemsGateway } from "@/lib/savedItems/gateway";
 import { LoadFailure } from "./LoadFailure";
+import { LoadingRows } from "./LoadingRows";
 import { SavedCompaniesTable } from "./SavedCompaniesTable";
 
 /**
@@ -69,7 +69,7 @@ export function SavedCompanies({ gateway }: { gateway: SavedItemsGateway }) {
 				/>
 			) : saved.state.status === "loading" ||
 				figures.state.status === "loading" ? (
-				<LoadingRows />
+				<LoadingRows label="Loading the saved companies" />
 			) : saved.state.items.length === 0 ? (
 				<NoCompanies />
 			) : (
@@ -132,19 +132,6 @@ function NoCompanies() {
 			>
 				Find a company
 			</Button>
-		</div>
-	);
-}
-
-function LoadingRows() {
-	return (
-		<div role="status" aria-label="Loading the saved companies">
-			{["w-2/3", "w-1/2", "w-3/5"].map((width) => (
-				<div key={width} className="flex h-14 items-center justify-between">
-					<Skeleton className={`h-4 ${width}`} />
-					<Skeleton className="h-8 w-18" />
-				</div>
-			))}
 		</div>
 	);
 }
