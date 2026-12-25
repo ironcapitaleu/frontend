@@ -113,8 +113,8 @@ This application is configured for Cloudflare Pages deployment:
 - Publish directory: `dist`
 - `scripts/public-pages.mjs`, a step of the build, writes a file for each page of the sitemap, such
   as `about.html`. The file holds the title and the text of the page, so a crawler reads both without
-  JavaScript. A visitor with JavaScript never sees this copy of the text. `npm run dev` does not
-  write the files
+  JavaScript. A visitor with JavaScript never sees this copy of the text. The file of the home page
+  also holds the structured data of the site. `npm run dev` does not write the files
 - `public/_redirects` holds the rules of every other route of `src/App.tsx`. The route answers with
   `app.html`, the HTML of the app without the text of a page, and the status 200. Each address with a
   slash at the end leads to the one without it. `src/redirects.test.ts` fails if a route has no rules
@@ -124,15 +124,15 @@ This application is configured for Cloudflare Pages deployment:
   accessed 2026-12-24). [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md)
   says why
 - `functions/companies/[[path]].ts` answers the company pages. It adds the title, the
-  description, the canonical link, and the link preview of the company to the HTML of the app.
-  It also writes the component `CompanySummary` into the body: the name, the key figures of the
-  last fiscal year, and the newest filings. A crawler reads both without JavaScript, and a visitor
-  with JavaScript never sees the summary. An unknown company or tab answers 404. If the head
-  fails, the page opens without either part. If only the summary fails, the page keeps its head.
-  Both failures write a line `company_page_failure` to the log.
+  description, the canonical link, the link preview, and the structured data of the company to the
+  HTML of the app. It also writes the component `CompanySummary` into the body: the name, the key
+  figures of the last fiscal year, and the newest filings. A crawler reads all of it without
+  JavaScript, and a visitor with JavaScript never sees the summary. An unknown company or tab
+  answers 404. If the head fails, the page opens without any of these parts. If only the summary
+  fails, the page keeps the rest. Both failures write a line `company_page_failure` to the log.
   Above the CPU limit of Cloudflare, the visitor gets Error 1102, and the log has no such line.
   Set the project to "Fail open" under Settings > Runtime. Above the daily requests of Cloudflare,
-  the page then opens without either part
+  the page then opens without any of these parts
   ([Routing](https://developers.cloudflare.com/pages/functions/routing/), accessed 2026-12-25).
   [ADR 0069](./docs/adr/0069-a-function-answers-the-company-pages.md) says why. `npm run dev`
   does not run the function. Use `npm run build && npx wrangler pages dev`
@@ -152,6 +152,7 @@ says why. "Deployment" above says how most parts work.
 | ---- | ------ | -------- |
 | Title, description, and canonical link of each page, and `noindex` for a page that stays out of search | `src/lib/head/pageHead.ts` | [ADR 0064](./docs/adr/0064-one-component-writes-the-head.md) |
 | Link preview | `index.html`, `src/lib/head/server/headHtml.ts` | [ADR 0064](./docs/adr/0064-one-component-writes-the-head.md), Amendments 1 to 3 |
+| Structured data (schema.org) of the home page and the company pages | `src/lib/head/server/structuredData.ts` | None |
 | Text of the public pages, written by the build | `scripts/public-pages.mjs` | [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md), Amendment 2 |
 | Text of the company pages, written for each request | `functions/companies/[[path]].ts` | [ADR 0069](./docs/adr/0069-a-function-answers-the-company-pages.md) |
 | Status 404 for an address without a page | `404.html` from `scripts/public-pages.mjs`, `functions/companies/[[path]].ts` | [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md) |

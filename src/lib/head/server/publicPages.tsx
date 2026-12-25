@@ -9,7 +9,8 @@ import { ScreenerSourceProvider } from "../../../contexts/ScreenerSourceContext"
 import { SITEMAP_MEMBERS } from "../../../pages/public/sitemap";
 import { pageHead } from "../pageHead";
 import { FailedPageRender } from "./errors";
-import { withPageHead, withSummary } from "./headHtml";
+import { withPageHead, withStructuredData, withSummary } from "./headHtml";
+import { SITE_DATA } from "./structuredData";
 
 const PAGES = import.meta.glob<ComponentType>(
 	[
@@ -44,10 +45,15 @@ export function publicPages(appHtml: string): PublicPage[] {
 	return SITEMAP_MEMBERS.map(({ module, path }) => ({
 		path,
 		html: withSummary(
-			withPageHead(appHtml, pageHead(path)),
+			withSiteData(path, withPageHead(appHtml, pageHead(path))),
 			renderPage(path, PAGES[`../../../pages/public/${module}.tsx`]),
 		),
 	}));
+}
+
+/** Adds the name of the site and its owner to the home page. Every other page stays as it is. */
+function withSiteData(path: string, html: string): string {
+	return path === "/" ? withStructuredData(html, SITE_DATA) : html;
 }
 
 /** Renders a page to text, and names the page in the error if that fails. */

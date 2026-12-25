@@ -1,11 +1,14 @@
 import { parseCompanyFile } from "../../company/parseCompanyFile";
+import type { CompanyListing } from "../../company/source";
+import { findTab } from "../../company/tabs";
 import { Ticker } from "../../domain/ticker";
 import { log } from "../../log/log";
 import { companyAddress, companyHead } from "../pageHead";
 import { FailedAssetRequest } from "./errors";
-import { withPageHead, withSummary } from "./headHtml";
+import { withPageHead, withStructuredData, withSummary } from "./headHtml";
 import { type ListingShard, shardOf, shardPath } from "./listingShard";
 import { renderSummary } from "./renderSummary";
+import { companyData } from "./structuredData";
 
 /** What the function of the company pages gets from its host. */
 export interface CompanyPageHost {
@@ -16,14 +19,15 @@ export interface CompanyPageHost {
 }
 
 /**
- * Answers the request for a company page with the HTML of the app, the head of the company, and its
- * summary. A reader without JavaScript gets the title, the link preview, and the key figures. An
- * unknown company or tab gets the status 404, and the app shows its "not found" page.
+ * Answers the request for a company page with the HTML of the app, the head of the company, its
+ * structured data, and its summary. A reader without JavaScript gets the title, the link preview,
+ * and the key figures. An unknown company or tab gets the status 404, and the app shows its "not
+ * found" page.
  *
  * The head is the one that the app writes after it loads. If a step fails, the visitor gets the
- * page without the head and the summary, and the failure is logged. If only the summary fails, the
- * page keeps its head. The host also answers any address that is not the address of a company page,
- * and one with a slash at the end.
+ * page without any of the three parts, and the failure is logged. If only the summary fails, the page
+ * keeps its head and its structured data. The host also answers any address that is not the address
+ * of a company page, and one with a slash at the end.
  */
 export async function answerCompanyPage(
 	pathname: string,
@@ -50,7 +54,12 @@ export async function answerCompanyPage(
 		const html = withPageHead(await page.text(), head);
 		const filled =
 			listing !== null && head.indexable
-				? await addSummary(html, pathname, listing.cik, host)
+				? await addSummary(
+						addCompanyData(html, listing, address.segment),
+						pathname,
+						listing.cik,
+						host,
+					)
 				: html;
 		return new Response(filled, {
 			status: head.indexable ? 200 : 404,
@@ -60,6 +69,19 @@ export async function answerCompanyPage(
 		logFailure("A company page went out without its head", pathname, error);
 		return host.answerWithoutFunction();
 	}
+}
+
+/** Adds the structured data of the company and the tab to `html`. */
+function addCompanyData(
+	html: string,
+	listing: CompanyListing,
+	segment: string | undefined,
+): string {
+	const tab = findTab(segment);
+	// Only the type needs the check, because the caller passes no unknown tab.
+	return tab === null
+		? html
+		: withStructuredData(html, companyData(listing, tab));
 }
 
 /** Adds the summary of the company to `html`. Returns `html` as it is if that fails. */
