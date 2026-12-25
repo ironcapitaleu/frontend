@@ -1,0 +1,62 @@
+import {
+	FIELD_ORDER,
+	type FilterState,
+	type NumericRowField,
+	type Range,
+	type SortConfig,
+} from "../../components/screener/screener.logic";
+
+/**
+ * What a saved screen holds: how the reader set the screener, and no company or
+ * figure. It is plain JSON, so it crosses the storage and the network as it is.
+ */
+export interface ScreenSettings {
+	readonly filters: FilterState;
+	readonly sort: SortConfig;
+	/** The number columns that show, from left to right. */
+	readonly columns: readonly NumericRowField[];
+	/** Whether the screen shows companies that stopped filing. */
+	readonly includeStoppedFilers: boolean;
+}
+
+/**
+ * Reads `value` as the settings of a screen. Returns `null` if a part is missing
+ * or unknown. A screen without one of its filters shows companies that the reader
+ * excluded, so no part is left out in silence.
+ */
+export function parseScreenSettings(value: unknown): ScreenSettings | null {
+	if (!isRecord(value)) return null;
+	const { filters, sort, columns, includeStoppedFilers } = value;
+	const valid =
+		isFilterState(filters) &&
+		isSortConfig(sort) &&
+		Array.isArray(columns) &&
+		columns.every(isField) &&
+		typeof includeStoppedFilers === "boolean";
+	return valid ? { filters, sort, columns, includeStoppedFilers } : null;
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+	typeof value === "object" && value !== null && !Array.isArray(value);
+
+const isFilterState = (value: unknown): value is FilterState =>
+	isRecord(value) &&
+	typeof value.search === "string" &&
+	isRecord(value.ranges) &&
+	Object.entries(value.ranges).every(
+		([field, range]) => isField(field) && isRange(range),
+	);
+
+const isSortConfig = (value: unknown): value is SortConfig =>
+	isRecord(value) &&
+	(value.field === "name" || isField(value.field)) &&
+	(value.direction === "asc" || value.direction === "desc");
+
+const isField = (value: unknown): value is NumericRowField =>
+	FIELD_ORDER.some((field) => field === value);
+
+const isRange = (value: unknown): value is Range =>
+	isRecord(value) && isBound(value.min) && isBound(value.max);
+
+const isBound = (value: unknown): value is number | null =>
+	value === null || Number.isFinite(value);
