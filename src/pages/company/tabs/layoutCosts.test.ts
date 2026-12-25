@@ -258,6 +258,31 @@ describe("layoutCostShares", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should draw the rest on a phone when one of the parts ends before the window", () => {
+		const block = blockOf(annual, {
+			Revenue: [100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100],
+			NoninterestExpense: [50, 50, 50, 50, 50, 50, 50, 50, 50, 50, 50],
+			CompensationExpense: [30, 30, 30, 30, 30, 30, 30, 30, 30, 30, 30],
+			OccupancyExpense: [10, 10, 10, 10, 10, 10, null, null, null, null, null],
+		});
+		const expectedResult = [
+			["Salaries and benefits", [0.3, 0.3, 0.3, 0.3, 0.3]],
+			["Other noninterest expense", [0.2, 0.2, 0.2, 0.2, 0.2]],
+		];
+
+		const result = layoutCostShares(
+			block,
+			statementLayouts.bank.income,
+			"annual",
+			true,
+		).series.map(({ name, points }) => [
+			name,
+			points.map(({ value }) => value),
+		]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should count only the periods with a cost when the first periods hold none", () => {
 		const lines = {
 			Revenue: [100, 100, 100, 100, 100],

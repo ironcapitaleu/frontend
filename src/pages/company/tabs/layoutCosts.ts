@@ -32,8 +32,8 @@ interface CostLine {
  * as a share of revenue, as lines over the periods of the window of `view`.
  *
  * - The parts of a cost take its place, and one more line holds the rest of
- *   it. {@link drawnParts} selects the parts. When it selects none, the cost
- *   itself takes the line.
+ *   it. {@link drawnParts} selects the parts. When no selected part has a value
+ *   in the window, the cost itself takes the line.
  * - A share is `null` where the line is missing or the revenue is not above
  *   zero. A line with no share in the window is left out.
  */
@@ -117,10 +117,11 @@ function costLines(
 		reads: [concept],
 	});
 	const whole = line(row);
-	const filed = drawn.map(line);
 	// A part of the desktop window can lack a value in each period of a phone.
-	if (filed.every(({ amounts }) => amounts.every((amount) => amount === null)))
-		return [whole];
+	const filed = drawn
+		.map(line)
+		.filter(({ amounts }) => amounts.some((amount) => amount !== null));
+	if (filed.length === 0) return [whole];
 	// Without one of the parts, the rest holds that part too, so it takes no value.
 	const left = whole.amounts.map((amount, at) => {
 		const values = filed.map(({ amounts }) => amounts[at]);

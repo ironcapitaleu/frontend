@@ -184,11 +184,12 @@ insurer file none of them, so the card was empty.
    no rest in most fiscal years. With a line only for a part without a gap, 18 companies lose a part
    that one or two years lack.
 3. **If the file holds no total, each part takes a line**, because no rest can hold it. A total in a few
-   periods is enough for part 2. If each part took a line until most periods hold the total, GWG
-   Holdings would lose its cost of the latest fiscal year, and no company would gain a line.
+   periods is enough for part 2. The other option gives each part a line unless most periods hold the
+   total. With it, GWG Holdings loses its cost of the latest fiscal year, and no company gains a line.
 4. **The window of a desktop decides which parts take a line**, on a phone too. A phone shows fewer
-   periods, so its own window can split the same cost in another way. If no drawn part has a value in the
-   periods of the phone, the cost itself takes the line there.
+   periods, so its own window can split the same cost in another way. A drawn part without a value
+   in the periods of the phone takes no line there, and the rest holds what the other parts leave. If no
+   drawn part has a value there, the cost itself takes the line.
 5. **The rest has no share in a period that lacks a drawn part**, because it holds that part too. The
    table of card 2.1 counts the missing part as zero, so its rest shows a value there. The table also
    gives a part of too few periods its own row, so its rest is smaller in those periods.
