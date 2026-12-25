@@ -92,7 +92,7 @@ export function SaveScreenDialog({
 		try {
 			await gateway.saveScreen({ id: screenId, name, settings });
 			setOpen(false);
-			toast.success(`${name.value} is saved.`);
+			toast.success(`“${name.value}” is saved.`);
 		} catch {
 			setSaveError("The request did not work. Try again.");
 		} finally {

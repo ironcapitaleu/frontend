@@ -116,7 +116,7 @@ export const SaveFailed: Story = {
 export const Saved: Story = {
 	play: async ({ canvasElement }) => {
 		// Toasts outlive a story, so no other story uses this name.
-		const expectedResult = "Banks with little debt is saved.";
+		const expectedResult = "“Banks with little debt” is saved.";
 
 		await submitName(canvasElement, "Banks with little debt");
 		await waitFor(() => {
