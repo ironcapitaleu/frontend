@@ -1,7 +1,6 @@
 import { type FormEvent, useEffect, useId, useState } from "react";
-import { toast } from "sonner";
 
-import { describeActiveFilters } from "@/components/screener/screener.logic";
+import { countActiveFilters } from "@/components/screener/screener.logic";
 import {
 	AlertDialog,
 	AlertDialogCancel,
@@ -19,6 +18,7 @@ import {
 	FieldLabel,
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { toast } from "@/components/ui/sonner";
 import { ITEM_NAME_MAX_LENGTH, ItemName } from "@/lib/domain/itemName";
 import { localStorageOrNull } from "@/lib/recentStorage";
 import type { SavedItemsGateway } from "@/lib/savedItems/gateway";
@@ -31,7 +31,6 @@ import type { ScreenSettings } from "@/lib/savedItems/screenSettings";
 /** Props for {@link SaveScreenDialog}. */
 export interface SaveScreenDialogProps {
 	gateway: SavedItemsGateway;
-	/** How the user set the screener. */
 	settings: ScreenSettings;
 	/** Sets the screener to the settings from before the sign-in. */
 	onRestore: (settings: ScreenSettings) => void;
@@ -53,12 +52,18 @@ export function SaveScreenDialog({
 	const [open, setOpen] = useState(false);
 	const [screenId, setScreenId] = useState("");
 	const [pending, setPending] = useState(false);
-	const [error, setError] = useState<string | null>(null);
+	const [nameError, setNameError] = useState<string | null>(null);
+	const [saveError, setSaveError] = useState<string | null>(null);
 	const id = useId();
+
+	const clearErrors = () => {
+		setNameError(null);
+		setSaveError(null);
+	};
 
 	const changeOpen = (next: boolean) => {
 		if (pending) return;
-		setError(null);
+		clearErrors();
 		// Each try in one open dialog saves the same screen.
 		setScreenId(crypto.randomUUID());
 		setOpen(next);
@@ -76,20 +81,20 @@ export function SaveScreenDialog({
 
 	const save = async (event: FormEvent<HTMLFormElement>) => {
 		event.preventDefault();
+		clearErrors();
 		const input = new FormData(event.currentTarget).get("name");
 		const name = ItemName.tryParse(String(input));
 		if (name === null) {
-			setError(`Enter a name of 1 to ${ITEM_NAME_MAX_LENGTH} characters.`);
+			setNameError(`Enter a name of 1 to ${ITEM_NAME_MAX_LENGTH} characters.`);
 			return;
 		}
-		setError(null);
 		setPending(true);
 		try {
 			await gateway.saveScreen({ id: screenId, name, settings });
 			setOpen(false);
-			toast("Screen saved");
+			toast.success(`${name.value} is saved.`);
 		} catch {
-			setError("The screen was not saved. Try again.");
+			setSaveError("The request did not work. Try again.");
 		} finally {
 			setPending(false);
 		}
@@ -121,13 +126,13 @@ export function SaveScreenDialog({
 							id={id}
 							name="name"
 							autoComplete="off"
-							aria-invalid={error !== null}
+							aria-invalid={nameError !== null}
 							aria-describedby={`${id}-hint ${id}-error`}
 						/>
 						<FieldDescription id={`${id}-hint`}>
 							{summaryOf(settings)}
 						</FieldDescription>
-						<FieldError id={`${id}-error`}>{error}</FieldError>
+						<FieldError id={`${id}-error`}>{nameError ?? saveError}</FieldError>
 					</Field>
 					<AlertDialogFooter>
 						<AlertDialogCancel
@@ -150,11 +155,12 @@ export function SaveScreenDialog({
 	);
 }
 
-/** Says what a save holds. The search and the stopped filers count as filters. */
+/** Says what a save holds. */
 function summaryOf(settings: ScreenSettings): string {
-	const count =
-		describeActiveFilters(settings.filters).length +
-		(settings.includeStoppedFilers ? 1 : 0);
+	const count = countActiveFilters(
+		settings.filters,
+		settings.includeStoppedFilers,
+	);
 	if (count === 0) return "Saves the columns and the sort order.";
 	const noun = count === 1 ? "filter" : "filters";
 	return `Saves ${count} ${noun}, the columns, and the sort order.`;

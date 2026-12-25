@@ -187,6 +187,9 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   `className="font-classic text-5xl md:text-7xl font-medium leading-tight"`.
   Reserve it for voice — don't sprinkle it on working UI, where it dilutes the
   contrast that makes the classical moments feel significant.
+  The title of a working page, such as Account, and the title of an error state
+  on the company page are in `font-classic` too. The section headings of a
+  working page stay in `font-serif`.
 - **The base layer** already sets `h1`→`font-serif text-36`, `h2`→`text-24`,
   `h3`→`text-18`, so plain headings render as classical serif without extra
   classes. Add `font-classic` when you want the Playfair display voice instead.
@@ -1279,8 +1282,9 @@ The `:tab` segment matches without regard to case. A segment in another
 spelling redirects, with `replace`, to the tab's own URL. The URLs of the tabs
 that wait for data (see "Waits for Data" below) redirect to Overview the same
 way. Any other unknown tab renders the no-such-tab state, which links to
-Overview. Company pages are routes with a parameter, so the sitemap does not
-list them.
+Overview. Company pages are routes with a parameter, so `public/sitemap.xml`
+does not list them. The build writes the Overview address of each active
+company with a ticker to `sitemap-companies.xml`.
 
 The title of the document names the company, its first ticker, and the content
 of the tab. A company without a ticker shows its CIK there. Every ticker of a
@@ -2521,8 +2525,9 @@ desktop and fewer on a narrow window.
   and black-on-white when we speak about who we are. Crisp sans, fast motion,
   and the data colors when the user is doing work.
 - Style with **semantic tokens**, never raw colors — keep dark mode working.
-- **Playfair (`font-classic`)** for statements of principle and brand display;
-  serif base headings otherwise; **Inter** for UI; **Roboto Mono** for numbers.
+- **Playfair (`font-classic`)** for statements of principle, brand display, and
+  page titles; serif base headings otherwise; **Inter** for UI; **Roboto Mono**
+  for numbers.
 - Keep running prose in a **justified, `65ch`, 1.6-leading** column.
 - Buttons get **`.btn-tactile`**; animate height with **`grid-template-rows`**.
 - Reach for a **shadcn/ui primitive** first; add a **Storybook story** for new

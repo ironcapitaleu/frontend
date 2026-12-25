@@ -5,3 +5,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://arkadic.com/sitemap.xml
+Sitemap: https://arkadic.com/sitemap-companies.xml

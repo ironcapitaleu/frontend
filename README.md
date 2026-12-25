@@ -111,8 +111,17 @@ This application is configured for Cloudflare Pages deployment:
 
 - Build command: `npm run build`
 - Publish directory: `dist`
-- SPA redirects are handled automatically by Cloudflare Pages for SPAs.
-- `public/robots.txt` allows every crawler and names the sitemap.
+- `public/_redirects` holds two rules for each route of `src/App.tsx` other than `/`. The route
+  answers with the HTML of the app and the status 200, and the same address with
+  a slash at the end leads to it. `src/redirects.test.ts` fails if a route has no
+  rules
+- The build copies `index.html` to `404.html`. Any other address answers with
+  this copy and the status 404, and the app shows its "not found" page
+  ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/),
+  accessed 2026-12-24). The address of an unknown company still answers 200.
+  [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md) says why
+- `public/robots.txt` allows every crawler and names both sitemaps: `sitemap.xml` with
+  the fixed pages, and `sitemap-companies.xml` with the company pages.
 - `public/_headers` sends `X-Robots-Tag: noindex` on `arkadic.dev` and on every
   `pages.dev` host. The header asks search engines to list only `arkadic.com`
   ([Headers](https://developers.cloudflare.com/pages/configuration/headers/),
@@ -139,9 +148,16 @@ each file. Company files and `screener.json` can have schema version 2, 3, or 4.
 `companies.json` must have version 2. `layouts.json` must have
 version 1. It lists the rows of the statements for each industry template. The
 Financials tab needs it. The fixtures in `scripts/gold-files/fixtures/` are a copy of
-`gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/count.mjs`
+`gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/sitemap.mjs` writes
+`dist/sitemap-companies.xml`. The file lists each active company with a ticker, at the
+address with its first valid ticker. The step fails the build in these cases:
+
+- The file holds no address, or more than 50,000.
+- `screener.json` has a schema version later than 2 and no column `active`.
+
+Then `scripts/gold-files/count.mjs`
 counts the files of `dist/` and fails the build above 20,000 files, the limit of
-Cloudflare Pages. To build with the latest release of development, run
+Cloudflare Pages. It also fails the build if `dist/404.html` is missing. To build with the latest release of development, run
 `CF_PAGES_BRANCH=dev npm run build`.
 
 The daily run of `arkad` starts a build of `dev` only. A build of `main` takes

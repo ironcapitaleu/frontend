@@ -1,8 +1,13 @@
 // The last step of `npm run build`: counts the files of `dist/`, the folder
 // that Cloudflare Pages deploys. It logs the count, and exits with 1 above the
-// file limit of Pages, so the build fails before Pages rejects the upload.
+// file limit of Pages, so the build fails before Pages rejects the upload. It
+// also exits with 1 if `404.html` is missing.
 
-import { checkPagesFileLimit, countFiles } from "./fileCount.mjs";
+import {
+	checkNotFoundPage,
+	checkPagesFileLimit,
+	countFiles,
+} from "./fileCount.mjs";
 import { log } from "./log.mjs";
 
 const OUTPUT_DIR = "dist";
@@ -14,6 +19,7 @@ try {
 		files,
 	});
 	checkPagesFileLimit(files);
+	await checkNotFoundPage(OUTPUT_DIR);
 } catch (error) {
 	log(
 		"error",
