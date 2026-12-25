@@ -94,7 +94,9 @@ export const OpensAPageAtItsPart: Story = {
 		await userEvent.click(canvas.getByRole("link", { name: "Open the part" }));
 		const page = await canvas.findByText("Second long page");
 		const part = canvas.getByRole("heading", { name: "Part" });
-		await waitFor(() => expect(part).toHaveFocus());
+		await waitFor(() => {
+			if (document.activeElement !== part) throw new Error("no focus yet");
+		});
 		const result = {
 			page: page.textContent,
 			distance: Math.abs(Math.round(part.getBoundingClientRect().top)),

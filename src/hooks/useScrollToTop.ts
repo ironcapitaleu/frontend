@@ -14,8 +14,8 @@ export function useScrollToTop(): void {
 	const navigation = useNavigationType();
 	const page = companyAddress(pathname)?.symbol ?? pathname;
 
-	// A layout effect, so the first paint of the new page is at the top, and the scroll of
-	// `useScrollToHash` to a `#` comes after this one.
+	// A layout effect runs before the first paint, so the new page shows at its top. It also runs
+	// before the effect of `useScrollToHash`, so the scroll to a `#` comes last.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: only a new page scrolls, not a new kind of navigation.
 	useLayoutEffect(() => {
 		if (navigation === "POP") return;

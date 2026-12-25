@@ -6,7 +6,7 @@ export interface FooterProps {
 	onSendFeedback: () => void;
 }
 
-/** The site footer: the copyright, the link to every company, the legal links, and the button that opens the feedback panel. */
+/** The site footer: the copyright, the links to pages, and the button that opens the feedback panel. */
 function Footer({ onSendFeedback }: FooterProps) {
 	return (
 		<footer
