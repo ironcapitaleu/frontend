@@ -45,7 +45,7 @@ export const PUBLIC_PAGE_TEXTS: Readonly<Record<string, PageTexts>> = {
 	},
 	"/contact": {
 		title: "Contact | Arkadic",
-		description: "Send a message to Arkadic.",
+		description: "Arkadic is based in Zürich, Switzerland.",
 	},
 	"/privacy": {
 		title: "Privacy Policy | Arkadic",

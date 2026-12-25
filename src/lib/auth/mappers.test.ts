@@ -76,7 +76,7 @@ describe("toAuthFailure", () => {
 		);
 
 		const expectedResult =
-			"[InvalidSignInCode] The sign-in code or link was not accepted, Reason: 'Token has expired or is invalid'";
+			"[InvalidSignInCode] The code or link was not accepted, Reason: 'Token has expired or is invalid'";
 
 		const result = toAuthFailure(error).message;
 

@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
+import { expect } from "storybook/test";
 
 import AboutPage from "./AboutPage";
 
 /**
- * The About page: the opening statement, one real figure with the filed values behind it, how a
- * figure comes from a report, the tools, what Arkadic leaves to the reader, what is still missing,
- * and who makes it. It holds no state and takes no props. A router backs its links.
+ * The About page: what Arkadic gives a visitor, and what is still missing. A
+ * router backs its links.
  */
 const meta: Meta<typeof AboutPage> = {
 	title: "Pages/AboutPage",
@@ -29,3 +29,17 @@ type Story = StoryObj<typeof AboutPage>;
 
 /** The full About page with every section. */
 export const Default: Story = {};
+
+/** On a phone, each title stands above its content, and the long tags break to fit. */
+export const Phone: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const page = canvasElement.ownerDocument.documentElement;
+
+		const expectedResult = 0;
+
+		const result = page.scrollWidth - page.clientWidth;
+
+		await expect(result).toBe(expectedResult);
+	},
+};

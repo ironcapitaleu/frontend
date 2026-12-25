@@ -59,7 +59,10 @@ example company keeps decision 1.
 
 **Source.** The file `/data/companies/0000320193.json` of arkadic.com, read on 2026-12-25 (`as_of`
 2026-12-24): `lines.OperatingCashFlow`, `lines.CapitalExpenditures`, and
-`metrics.free_cash_flow` for the period that ended on 2026-09-26.
+`metrics.free_cash_flow` for the period that ended on 2026-09-26. The tags under the two values,
+the filing `0000320193-26-000026`, and its date come from the SEC, read on 2026-12-25:
+`https://data.sec.gov/api/xbrl/companyconcept/CIK0000320193/us-gaap/<tag>.json`, with the tag
+`NetCashProvidedByUsedInOperatingActivities` or `PaymentsToAcquirePropertyPlantAndEquipment`.
 
 ## Options Considered
 
