@@ -15,7 +15,17 @@ describe("describeScreen", () => {
 		[
 			"two ranges have a lower end",
 			fakeScreenSettings,
-			"Revenue growth at least 10%, Net margin at least 20%",
+			"Revenue growth at least 10% · Net margin at least 20%",
+		],
+		[
+			"the name of a filter holds a comma",
+			withFilters({
+				ranges: {
+					netMarginTtm: { min: 0.2, max: null },
+					sharesChange1y: { min: null, max: 0 },
+				},
+			}),
+			"Net margin at least 20% · Common shares, 1Y change at most 0%",
 		],
 		[
 			"a range has an upper end",

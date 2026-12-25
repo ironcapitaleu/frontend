@@ -8,7 +8,7 @@ import type { ScreenSettings } from "./screenSettings";
 
 /**
  * Says in words which companies a screen shows, such as `Revenue growth at least
- * 10%, Net margin at least 20%`, or `No filters`.
+ * 10% · Net margin at least 20%`, or `No filters`.
  */
 export function describeScreen({
 	filters,
@@ -18,7 +18,7 @@ export function describeScreen({
 		field === "search" ? `${label} “${value}”` : `${label} ${inWords(value)}`,
 	);
 	if (includeStoppedFilers) parts.push("With companies that stopped filing");
-	return parts.length === 0 ? "No filters" : parts.join(", ");
+	return parts.length === 0 ? "No filters" : parts.join(" · ");
 }
 
 /** The range with words for its sign, such as `at least 20%` for `≥ 20%`. */

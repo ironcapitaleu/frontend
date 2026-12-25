@@ -39,12 +39,32 @@ const meta: Meta<typeof SavedScreensList> = {
 export default meta;
 type Story = StoryObj<typeof SavedScreensList>;
 
-/** Three screens. The last one has no filter. */
-export const Default: Story = {};
+/** Three screens with the number of companies that each one finds. The last one has no filter. */
+export const Default: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["5 companies", "1 company", "6 companies"];
+
+		const result = within(canvasElement)
+			.getAllByText(/^compan(y|ies)$/)
+			.map((unit) => unit.parentElement?.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
 
 /** On a phone, the number and the buttons stand below the filters. */
 export const Mobile: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const filters = canvas.getByText("No filters").getBoundingClientRect();
+
+		const result = canvas
+			.getByRole("button", { name: `Rename ${fakeSavedScreens[2].name}` })
+			.getBoundingClientRect();
+
+		await expect(result.top).toBeGreaterThanOrEqual(filters.bottom);
+	},
 };
 
 /** The rows did not load, so no number shows. */
@@ -57,7 +77,7 @@ export const WithoutCounts: Story = {
 	},
 };
 
-/** The app cannot read the settings of the first screen, so its name is no link. */
+/** The app cannot read the settings of the first screen, so its name is no link and the row says so. */
 export const Unreadable: Story = {
 	args: {
 		screens: [
@@ -66,11 +86,17 @@ export const Unreadable: Story = {
 		],
 	},
 	play: async ({ canvasElement }) => {
-		const expectedResult = fakeSavedScreens.slice(1).map(({ name }) => name);
+		const expectedResult = {
+			links: fakeSavedScreens.slice(1).map(({ name }) => name),
+			rowSaysSo: true,
+		};
+		const canvas = within(canvasElement);
 
-		const result = within(canvasElement)
-			.getAllByRole("link")
-			.map((link) => link.textContent);
+		const [firstRow] = canvas.getAllByRole("listitem");
+		const result = {
+			links: canvas.getAllByRole("link").map((link) => link.textContent),
+			rowSaysSo: firstRow.textContent?.includes("We cannot open this screen."),
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},
