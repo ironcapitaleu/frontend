@@ -127,8 +127,8 @@ This application is configured for Cloudflare Pages deployment:
   description, the canonical link, the link preview, and the structured data of the company to the
   HTML of the app. It also writes the component `CompanySummary` into the body: the name, and a
   sample of the main figures of the tab. Overview and Filings get the key figures of the last fiscal
-  year and the newest filings. A crawler reads all of it without
-  JavaScript, and a visitor with JavaScript never sees the summary. An unknown company or tab
+  year and the newest filings. The summary also links to the six tabs. A crawler reads all of it
+  without JavaScript, and a visitor with JavaScript never sees the summary. An unknown company or tab
   answers 404. If the head fails, the page opens without any of these parts. If only the summary
   fails, the page keeps the rest. Both failures write a line `company_page_failure` to the log.
   Above the CPU limit of Cloudflare, the visitor gets Error 1102, and the log has no such line.
@@ -194,13 +194,17 @@ Financials tab needs it. The fixtures in `scripts/gold-files/fixtures/` are a co
 `gold/fixtures/` of `arkad`.
 
 After `vite build`, `scripts/gold-files/sitemap.mjs` writes `dist/sitemap-companies.xml`. The file
-lists each active company with a ticker, at the address with its first valid ticker. `lastmod`
-holds the filing date of the newest report of the company. The site shows a report only after the
-next build, so the date can be earlier than the change of the page. A `screener.json` of schema
+lists each active company with a ticker, at the address with its first valid ticker. It also lists
+each tab of the company whose HTML shows figures of its own. Filings shows the same text as Overview
+in the HTML, so the sitemap leaves it out. `lastmod` holds the filing date of the newest report of
+the company. The site shows a report only after the next build, so the date can be earlier than the
+change of the page. A `screener.json` of schema
 version 2, such as the fixture, has no filing date, so its addresses carry no `lastmod`.
 `sitemap.mjs` fails the build in these cases:
 
-- The file holds no address, or more than 50,000.
+- The file holds no address, or more than 50,000. A company takes five addresses at most.
+- The app can read no company file. If it cannot read some of them, the sitemap lists these companies
+  without their tabs, and the log names each one.
 - `screener.json` has a schema version later than 2, and no column `active` or no column
   `latest_filed`.
 
