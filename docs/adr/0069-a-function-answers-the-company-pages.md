@@ -36,6 +36,35 @@ The choice binds every address under `/companies/`.
 5. **The build splits the list of companies into 61 small files.** The function reads one of them,
    not the list of all companies.
 
+## Amendment 1: The Function Also Writes a Summary
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-25 |
+| Decided by | The owner, in the chat: key figures that a crawler can read, and a summary that a visitor with JavaScript never sees. The agent of STA-1041, within its task: the content of the summary |
+| Ticket | [STA-1041](https://linear.app/state-machine/issue/STA-1041), accessed 2026-12-25 |
+
+**Reason.** A reader without JavaScript still got an empty body.
+
+**Decision.** The function also reads the file of the company. It renders the name, the key figures,
+and the newest filings into the body, with the components of the app. If only this step throws an
+error, the page keeps its head.
+
+Every reader gets the same HTML. A script in `index.html` adds the class `js`, which hides the
+summary from a visitor with JavaScript. The owner saw the summary before the app loaded and rejected
+it, because it looked ugly.
+
+**Consequences.**
+
+- The function does more than a text edit. In Node, it takes about 4 to 6 ms for large
+  companies, and more on its first run.
+- On a preview, 1,500 random companies and the 100 companies with the largest files answered 200.
+  The large ones got eight requests each. No answer was an error of the CPU limit.
+- The median time to the first byte of the 1,500 companies was 0.19 s, from another machine and
+  another sample than the table below. The two numbers do not prove a slowdown.
+- The CPU time on Cloudflare is still not measured. Above its limit, a visitor gets Error 1102 in
+  place of the page.
+
 ## Options Considered
 
 Measured on 2026-12-25 on preview deployments of two prototypes, with 25 requests for each of three

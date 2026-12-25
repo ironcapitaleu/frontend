@@ -10,6 +10,8 @@
       // src/lib/theme/theme.ts.
       (() => {
         const root = document.documentElement;
+        // Hides the summary of a company page, which is for readers without JavaScript.
+        root.classList.add("js");
         root.classList.add("dark");
         root.style.colorScheme = "dark";
         try {
