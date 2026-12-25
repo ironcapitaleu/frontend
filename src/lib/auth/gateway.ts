@@ -30,8 +30,9 @@ export interface ProviderConnection {
 	/** The email of the account at the provider, or `null` if it gave none. */
 	email: string | null;
 	/**
-	 * Whether the user can disconnect the account. `false` if it is the only one that
-	 * holds the email of the user, because the user would then lose this email.
+	 * Whether the user can disconnect the account. `true` only if another identity of the
+	 * user, such as another connected account, holds the email of the user. Without one,
+	 * the user loses this email.
 	 */
 	removable: boolean;
 }
@@ -116,7 +117,9 @@ export interface AuthGateway {
 	getProviderConnections(): Promise<ProviderConnection[]>;
 	/**
 	 * Sends the browser to `provider` to connect an account there to the current
-	 * user. The provider returns the user to the URL `returnTo`.
+	 * user. The provider returns the user to the URL `returnTo`. A success means only
+	 * that the browser leaves for the provider. If the connection fails there, for
+	 * example because the account belongs to another user, `returnTo` carries the error.
 	 */
 	connectProvider(
 		provider: OAuthProvider,

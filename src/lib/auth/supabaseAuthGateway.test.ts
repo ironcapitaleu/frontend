@@ -568,16 +568,29 @@ describe("supabaseAuthGateway", () => {
 		});
 
 		it.each([
-			{ situation: "it is the last identity", identities: [GOOGLE_IDENTITY] },
-			{ situation: "the id is unknown", identities: [EMAIL_IDENTITY] },
+			{
+				situation: "it is the last identity",
+				id: "google-1",
+				identities: [GOOGLE_IDENTITY],
+			},
+			{
+				situation: "the id is unknown",
+				id: "google-1",
+				identities: [EMAIL_IDENTITY],
+			},
+			{
+				situation: "the id is the email identity",
+				id: "email-1",
+				identities: [EMAIL_IDENTITY, GOOGLE_IDENTITY],
+			},
 		])(
 			"should not ask the auth server to remove the account when $situation",
-			async ({ identities }) => {
+			async ({ id, identities }) => {
 				answerWithIdentities(identities);
 
 				const expectedResult = 0;
 
-				await supabaseAuthGateway().disconnectProvider("google-1");
+				await supabaseAuthGateway().disconnectProvider(id);
 				const result = auth.unlinkIdentity.mock.calls.length;
 
 				expect(result).toBe(expectedResult);

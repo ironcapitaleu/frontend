@@ -25,10 +25,11 @@ export function toAuthUser(user: User | null): AuthUser | null {
 	return { id: user.id, email: user.email ?? null };
 }
 
-const OAUTH_PROVIDERS: readonly string[] = [
-	"google",
-	"github",
-] satisfies OAuthProvider[];
+/** The keys are all OAuth providers. A record makes the compiler report a missing one. */
+const OAUTH_PROVIDERS: Record<OAuthProvider, true> = {
+	google: true,
+	github: true,
+};
 
 /**
  * Maps the identities of the vendor `User` to the app's {@link ProviderConnection}s.
@@ -62,7 +63,7 @@ export function toProviderConnections(user: User): ProviderConnection[] {
 function isOAuthIdentity<T extends { provider: string }>(
 	identity: T,
 ): identity is T & { provider: OAuthProvider } {
-	return OAUTH_PROVIDERS.includes(identity.provider);
+	return Object.hasOwn(OAUTH_PROVIDERS, identity.provider);
 }
 
 /** Supabase compares emails in lower case, but keeps the spelling of the provider. */

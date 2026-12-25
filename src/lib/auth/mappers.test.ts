@@ -103,11 +103,13 @@ describe("toProviderConnections", () => {
 
 	it.each([
 		{
+			outcome: "the account as not removable",
 			situation: "it is the only identity",
 			identities: [makeIdentity("google", "investor@arkadic.test")],
 			expectedResult: [false],
 		},
 		{
+			outcome: "only the account with the other email as removable",
 			situation: "the other identity has another email",
 			identities: [
 				makeIdentity("google", "investor@arkadic.test"),
@@ -116,6 +118,7 @@ describe("toProviderConnections", () => {
 			expectedResult: [false, true],
 		},
 		{
+			outcome: "both accounts as removable",
 			situation: "the other identity spells the email in upper case",
 			identities: [
 				makeIdentity("google", "investor@arkadic.test"),
@@ -124,7 +127,7 @@ describe("toProviderConnections", () => {
 			expectedResult: [true, true],
 		},
 	])(
-		"should report $expectedResult as removable when $situation",
+		"should report $outcome when $situation",
 		({ identities, expectedResult }) => {
 			const user = makeUser({ identities });
 
