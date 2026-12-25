@@ -325,4 +325,6 @@ export type LeftOutReason =
 	/** It covers only a part of the operating cash flow. */
 	| "part_of_operating_cash_flow"
 	/** It also covers investing and financing cash flows. */
-	| "covers_other_flows";
+	| "covers_other_flows"
+	/** Another element counts for the line. */
+	| "other_element_counts";

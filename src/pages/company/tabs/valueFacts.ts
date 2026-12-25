@@ -70,6 +70,7 @@ const LEFT_OUT_TEXT: Readonly<Record<LeftOutReason, string>> = {
 	part_of_operating_cash_flow:
 		"It covers only a part of the operating cash flow.",
 	covers_other_flows: "It also covers investing and financing cash flows.",
+	other_element_counts: "Another filed fact counts for this line.",
 };
 
 /** The text for a reason that the app does not know. */
