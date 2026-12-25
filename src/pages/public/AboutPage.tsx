@@ -69,7 +69,7 @@ const TOOLS = [
 ] as const;
 
 const MISSING = [
-	"The figures do not open their own source yet. Until then, the Filings tab of each company lists its reports.",
+	"Only free cash flow opens its own source so far. For the other figures, the Filings tab of each company lists its reports.",
 	"Some companies have gaps in their figures.",
 	"There are no share prices, so there is no P/E ratio.",
 	"You find only companies that report to the SEC.",
