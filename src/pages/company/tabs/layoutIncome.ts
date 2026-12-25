@@ -1,12 +1,4 @@
-import type {
-	ChartSeries,
-	ChartSeriesProps,
-} from "../../../components/company/ChartCard";
-import { formatInUnit } from "../../../components/company/format";
-import type {
-	FinancialsBlock,
-	IndustryTemplate,
-} from "../../../lib/company/companyFile";
+import type { FinancialsBlock } from "../../../lib/company/companyFile";
 import { derivedQuarters } from "../../../lib/company/derivedQuarters";
 import type {
 	ConceptRow,
@@ -16,7 +8,6 @@ import type {
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { Nullable } from "../../../lib/company/types";
 import { type Bridge, Running } from "./cashBridge";
-import { toChartPeriod, windowStart } from "./chartSeries";
 import { roundsToZero } from "./incomeCards";
 import { isRevenueBeforeInterest } from "./industryFlow";
 
@@ -24,45 +15,49 @@ import { isRevenueBeforeInterest } from "./industryFlow";
 type LineReader = (line: string) => Nullable<number>;
 
 /** A cost between the revenue and the income before tax, and the rows that it adds up. */
-interface CostRow {
+export interface CostRow {
 	readonly row: ConceptRow;
 	readonly parts: readonly ConceptRow[];
 	/** The row that holds what the parts leave of the cost, or `null` when the layout has none. */
 	readonly rest: Nullable<OtherRow>;
 }
 
-/** The cost of a bank whose revenue holds the interest income. Its layout puts the row above the revenue. */
-const INTEREST_EXPENSE: CostRow = {
-	row: {
-		kind: "concept",
-		concept: "OperatingInterestExpense",
-		label: "Interest expense",
-		depth: 1,
-		weight: -1,
-	},
-	parts: [],
-	rest: null,
-};
+/** The amounts of one period that the bridge draws. */
+interface LayoutAmounts {
+	readonly revenue: number;
+	/** Whether the revenue of a bank holds the interest income, so the interest expense is a cost. */
+	readonly beforeInterest: boolean;
+	/** The costs with a value, below zero when they reduce the income. */
+	readonly costs: readonly SignedCost[];
+	/** What the costs leave open before tax. */
+	readonly openBeforeTax: number;
+	/** The income before tax, filed or computed, or `null` when the file lacks it and the income tax. */
+	readonly pretax: Nullable<number>;
+	readonly incomeTax: Nullable<number>;
+	/** What is open after tax. It holds the income tax when the file lacks it. */
+	readonly openAfterTax: number;
+	readonly netIncome: number;
+}
 
-/**
- * Whether cards 2.3 and 2.4 follow the statement layout of `template`. The
- * layouts of a bank and of an insurer hold no operating income, so
- * {@link layoutBridge} and {@link layoutCostShares} draw the cards.
- */
-export function readsLayout(template: Nullable<IndustryTemplate>): boolean {
-	return template === "bank" || template === "insurer";
+/** One cost of the bridge. */
+interface SignedCost {
+	readonly concept: string;
+	readonly label: string;
+	readonly value: number;
 }
 
 /**
- * Returns the income bridge of the period at `index` along `rows`, the income
- * statement of a layout, or `null` when the file lacks revenue or net income
- * there. It runs from the revenue, minus each cost of the layout, to the income
- * before tax, minus the income tax, to the net income.
+ * Returns the income bridge of the period at `index`, or `null` when the file
+ * lacks revenue or net income there. `rows` is the income statement of a layout.
+ * The bridge runs from the revenue, minus each cost, to the income before tax,
+ * minus the income tax, to the net income.
  *
  * - A cost without a value gives way to its parts, such as the benefits and
  *   claims of an insurer that files no total of its costs.
- * - One row holds what the costs leave open before tax, and "Other items" what
- *   is open after tax. Each takes a row only when it is not zero.
+ * - The interest expense of a bank is a cost when the revenue holds the
+ *   interest income.
+ * - One row holds what the costs leave open before tax, and one what is open
+ *   after tax. Each takes a row only when it is not zero.
  * - When the file lacks the income before tax, it is the net income plus the
  *   income tax, and the note says so.
  *
@@ -77,20 +72,9 @@ export function layoutBridge(
 ): Bridge | null {
 	const period = block.periods[index];
 	const read = (line: string) => block.line(line)[index] ?? null;
-	const revenue = read("Revenue");
-	const netIncome = read("NetIncome");
-	if (period === undefined || revenue === null || netIncome === null) {
-		return null;
-	}
-	const incomeTax = read("IncomeTaxExpense");
-	const filedPretax = read("PretaxIncome");
-	const pretax =
-		filedPretax ?? (incomeTax === null ? null : netIncome + incomeTax);
-	const beforeInterest = isRevenueBeforeInterest(read);
-	const costs = filedCosts(
-		beforeInterest ? [INTEREST_EXPENSE, ...costRows(rows)] : costRows(rows),
-		read,
-	);
+	const amounts = layoutAmounts(rows, read);
+	if (period === undefined || amounts === null) return null;
+	const { revenue, costs, pretax, incomeTax, netIncome } = amounts;
 	const steps = new Running();
 	const step = (key: string, label: string, value: number) =>
 		steps.step(key, label, "income", value);
@@ -98,39 +82,29 @@ export function layoutBridge(
 		steps.total(key, label, "income", value);
 	const rest = (key: string, label: string, value: number) =>
 		roundsToZero(value, revenue) ? [] : [step(key, label, value)];
-	const costSum = costs.reduce((sum, { value }) => sum + value, 0);
-	const beforeTax = pretax ?? revenue + costSum;
-	const openBeforeTax = beforeTax - revenue - costSum;
+	const tax = "IncomeTaxExpense";
 	const bars = [
 		total(
 			"Revenue",
-			beforeInterest ? "Total revenue" : labelOf(rows, "Revenue"),
+			amounts.beforeInterest ? "Total revenue" : labelOf(rows, "Revenue"),
 			revenue,
 		),
 		...costs.map(({ concept, label, value }) => step(concept, label, value)),
 		...rest(
 			"otherPretaxIncome",
-			restLabel(openBeforeTax, costs.length > 0),
-			openBeforeTax,
+			restLabel(amounts.openBeforeTax, costs.length > 0),
+			amounts.openBeforeTax,
 		),
 		...(pretax === null
 			? []
 			: [total("PretaxIncome", labelOf(rows, "PretaxIncome"), pretax)]),
 		...(incomeTax === null
 			? []
-			: [
-					step(
-						"IncomeTaxExpense",
-						labelOf(rows, "IncomeTaxExpense"),
-						-incomeTax,
-					),
-				]),
+			: [step(tax, labelOf(rows, tax), 0 - incomeTax)]),
 		...rest(
 			"otherNetIncome",
-			pretax !== null && incomeTax === null
-				? "Income tax and other items"
-				: "Other items",
-			netIncome - beforeTax + (incomeTax ?? 0),
+			incomeTax === null ? "Income tax and other items" : "Other items",
+			amounts.openAfterTax,
 		),
 		total("NetIncome", labelOf(rows, "NetIncome"), netIncome),
 	];
@@ -138,15 +112,15 @@ export function layoutBridge(
 		"Revenue",
 		...costs.map(({ concept }) => concept),
 		"PretaxIncome",
-		"IncomeTaxExpense",
+		tax,
 		"NetIncome",
 	];
 	return {
 		period,
 		derived:
 			view === "quarterly" && derivedQuarters(block, reads)[index] === true,
-		...(filedPretax === null &&
-			pretax !== null && {
+		...(pretax !== null &&
+			read("PretaxIncome") === null && {
 				note: `The company file holds no income before tax for ${period.label}, so the bridge adds the income tax to the net income.`,
 			}),
 		sections: [{ key: "income", label: null, total: netIncome, rows: bars }],
@@ -155,128 +129,40 @@ export function layoutBridge(
 	};
 }
 
-/** One line of card 2.4: its amounts over the window, and the lines of the file that they read. */
-interface CostLine {
-	readonly key: string;
-	readonly name: string;
-	readonly amounts: readonly Nullable<number>[];
-	readonly reads: readonly string[];
-}
-
-/**
- * Returns card 2.4 along `rows`, the income statement of a layout: each cost
- * as a share of revenue, as lines over the periods of the window of `view`.
- *
- * - The parts of a cost take its place, and one more line holds the rest of
- *   it. If the file lacks every part in a period that has the cost, the cost
- *   itself takes the line in every period.
- * - A share is `null` where the line is missing or the revenue is not above
- *   zero. A line with no share in the window is left out.
- */
-export function layoutCostShares(
-	block: FinancialsBlock,
+/** Returns the amounts of one period along `rows`, or `null` when the file lacks revenue or net income. */
+function layoutAmounts(
 	rows: readonly LayoutRow[],
-	view: PeriodView,
-	phone = false,
-): ChartSeriesProps {
-	const from = windowStart(block, view, phone);
-	const amountsOf = (concept: string) =>
-		block.periods
-			.slice(from)
-			.map((_, at) => block.line(concept)[from + at] ?? null);
-	const revenues = amountsOf("Revenue");
-	const paidInterest = amountsOf(INTEREST_EXPENSE.row.concept).map(
-		(value, at) =>
-			isRevenueBeforeInterest((line) => block.line(line)[from + at] ?? null)
-				? value
-				: null,
-	);
-	const lines: CostLine[] = [
-		{
-			key: INTEREST_EXPENSE.row.concept,
-			name: INTEREST_EXPENSE.row.label,
-			amounts: paidInterest,
-			reads: [INTEREST_EXPENSE.row.concept],
-		},
-		...costRows(rows).flatMap((cost) => costLines(cost, amountsOf)),
-	];
-	const series: ChartSeries[] = lines.map(({ key, name, amounts, reads }) => {
-		const derived =
-			view === "quarterly" ? derivedQuarters(block, ["Revenue", ...reads]) : [];
-		return {
-			key,
-			name,
-			points: amounts.map((amount, at) => ({
-				value: shareOf(amount, revenues[at]),
-				derived: derived[from + at] === true,
-			})),
-			format: (value: number) => formatInUnit(value, "percent"),
-		};
-	});
+	read: LineReader,
+): LayoutAmounts | null {
+	const revenue = read("Revenue");
+	const netIncome = read("NetIncome");
+	if (revenue === null || netIncome === null) return null;
+	// Only the layout of a bank holds this row, above the revenue.
+	const interest = conceptRow(rows, "OperatingInterestExpense");
+	const paid =
+		interest !== undefined && isRevenueBeforeInterest(read)
+			? [{ row: interest, parts: [], rest: null }]
+			: [];
+	const costs = filedCosts([...paid, ...costRows(rows)], read);
+	const incomeTax = read("IncomeTaxExpense");
+	const pretax =
+		read("PretaxIncome") ?? (incomeTax === null ? null : netIncome + incomeTax);
+	const afterCosts = costs.reduce((sum, { value }) => sum + value, revenue);
+	const beforeTax = pretax ?? afterCosts;
 	return {
-		periods: block.periods.slice(from).map(toChartPeriod),
-		series: series.filter(({ points }) =>
-			points.some(({ value }) => value !== null),
-		),
+		revenue,
+		beforeInterest: paid.length > 0,
+		costs,
+		openBeforeTax: beforeTax - afterCosts,
+		pretax,
+		incomeTax,
+		openAfterTax: netIncome - beforeTax + (incomeTax ?? 0),
+		netIncome,
 	};
 }
 
-/** Returns the lines of one cost: its parts and the rest of it, or the cost itself. */
-function costLines(
-	{ row, parts, rest }: CostRow,
-	amountsOf: (concept: string) => readonly Nullable<number>[],
-): CostLine[] {
-	const line = ({ concept, label }: ConceptRow): CostLine => ({
-		key: concept,
-		name: label,
-		amounts: amountsOf(concept),
-		reads: [concept],
-	});
-	const whole = line(row);
-	const filed = parts
-		.map(line)
-		.filter(({ amounts }) => amounts.some((amount) => amount !== null));
-	const splits =
-		filed.length > 0 &&
-		whole.amounts.every(
-			(amount, at) =>
-				amount === null || filed.some(({ amounts }) => amounts[at] !== null),
-		);
-	if (!splits) return [whole];
-	// Without one of the parts, the rest holds that part too, so it takes no value.
-	const left = whole.amounts.map((amount, at) => {
-		const values = filed.map(({ amounts }) => amounts[at]);
-		return amount === null || values.includes(null)
-			? null
-			: amount - values.reduce<number>((sum, value) => sum + (value ?? 0), 0);
-	});
-	const hasRest = left.some(
-		(value, at) =>
-			value !== null && !roundsToZero(value, whole.amounts[at] ?? 0),
-	);
-	if (rest === null || !hasRest) return filed;
-	return [
-		...filed,
-		{
-			key: `other${rest.concept}`,
-			name: rest.label,
-			amounts: left,
-			reads: [row.concept, ...filed.map(({ key }) => key)],
-		},
-	];
-}
-
-function shareOf(
-	amount: Nullable<number>,
-	revenue: Nullable<number>,
-): Nullable<number> {
-	return amount === null || revenue === null || revenue <= 0
-		? null
-		: amount / revenue;
-}
-
 /** Returns the costs of `rows`, each with its parts: the lines one level below the totals, between the revenue and the income before tax. */
-function costRows(rows: readonly LayoutRow[]): CostRow[] {
+export function costRows(rows: readonly LayoutRow[]): CostRow[] {
 	const place = (concept: string) =>
 		rows.findIndex((row) => row.kind === "concept" && row.concept === concept);
 	const between = rows.slice(place("Revenue") + 1, place("PretaxIncome"));
@@ -297,7 +183,7 @@ function costRows(rows: readonly LayoutRow[]): CostRow[] {
 }
 
 /** Returns each cost with a value, below zero when it reduces the income. A cost without a value gives way to its parts. */
-function filedCosts(costs: readonly CostRow[], read: LineReader) {
+function filedCosts(costs: readonly CostRow[], read: LineReader): SignedCost[] {
 	const signed = ({ concept, label, weight }: ConceptRow, sign: number) => {
 		const value = read(concept);
 		return value === null
@@ -319,8 +205,16 @@ function restLabel(value: number, hasCosts: boolean): string {
 
 /** Returns the label that the layout gives to the line `concept`. */
 function labelOf(rows: readonly LayoutRow[], concept: string): string {
-	const row = rows.find(
-		(one) => one.kind === "concept" && one.concept === concept,
+	return conceptRow(rows, concept)?.label ?? concept;
+}
+
+/** Returns the row of the line `concept`, or `undefined` when the layout has none. */
+export function conceptRow(
+	rows: readonly LayoutRow[],
+	concept: string,
+): ConceptRow | undefined {
+	return rows.find(
+		(row): row is ConceptRow =>
+			row.kind === "concept" && row.concept === concept,
 	);
-	return row?.label ?? concept;
 }

@@ -130,7 +130,7 @@ would hide the steps to the next total.
 - Cards 2.3 and 2.4 keep their own lines
   ([STA-932](https://linear.app/state-machine/issue/STA-932), accessed 2026-12-24).
 
-## Amendment 4: The Income Bridge and the Cost Structure Follow the Layout
+## Amendment 4: The Income Bridge Follows the Layout
 
 Date: 2026-12-25. Decided by the agent of STA-932 and STA-1083.
 
@@ -150,15 +150,10 @@ billion USD into "Other items", and the file holds the lines behind that amount.
 4. **If the file lacks the income before tax, the card computes it and says so**, as card 3.5 does
    ([ADR 0059](0059-bank-and-insurer-flow-from-the-revenue-sources.md)).
 
-5. **For a bank and an insurer, card 2.4 draws the same costs, split into their parts.** If the file
-   lacks every part in a period that has the cost, the cost itself takes the line. A mix draws a cost
-   that falls only because a part starts.
-6. **The page leaves out card 2.4 when no cost has a share**, for every template.
-
 ### Consequences
 
-- In the latest fiscal year of 698 banks, the costs explain the income before tax of 658 up to 0.1 %
-  of the revenue. 15 more pay the interest expense out of the revenue. 157 of the 190 insurers have
+- The count covers the latest fiscal year of 698 banks. For 658 of them, the costs explain the income
+  before tax within 0.1 % of the revenue. For 15 more, they do so with the interest expense. 157 of the 190 insurers have
   a total of their costs and an income before tax, filed or computed. The total explains the
   income of 128 of them.
 - A new cost row in the layout shows on card 2.3 without a change of the app.
@@ -166,6 +161,35 @@ billion USD into "Other items", and the file holds the lines behind that amount.
 ### Sources
 
 - The gold release of development of 2026-12-25, read on that date.
+
+## Amendment 5: The Cost Structure Follows the Layout
+
+Date: 2026-12-25. Decided by the agent of STA-932 and STA-1083.
+
+### Reason
+
+Card 2.4 looked for the cost of revenue, the R&D, and the SG&A of an industrial company. A bank and an
+insurer file none of them, so the card was empty.
+
+### Decision
+
+1. **For a bank and an insurer, card 2.4 draws the costs that card 2.3 subtracts, split into their
+   parts.** One more line holds the rest of a cost.
+2. **If the file lacks every part in a period that has the cost, the cost itself takes the line in
+   every period.** A line that changes its meaning between two periods shows a change that did not
+   happen.
+3. **The page leaves out card 2.4 when no cost has a share**, for every template.
+
+### Consequences
+
+- In the annual view, card 2.4 has a line for 704 of 707 banks and for 187 of 190 insurers.
+- Of 1,357 sampled companies with another template, 348 had an empty card 2.4. They show card 2.3
+  alone.
+
+### Sources
+
+- The gold release of development of 2026-12-25, read on that date. The sample is every eighth company
+  file of the other templates. The counts cover the files with a fiscal year.
 
 ## Options Considered
 

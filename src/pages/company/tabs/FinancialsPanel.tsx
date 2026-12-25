@@ -32,7 +32,9 @@ import { cashBridge } from "./cashBridge";
 import { amountFormat, formatPercentTick, windowStart } from "./chartSeries";
 import { type ComparisonKey, fcfComparisons } from "./fcfComparison";
 import { costShares, incomeBridge } from "./incomeCards";
-import { layoutBridge, layoutCostShares, readsLayout } from "./layoutIncome";
+import { isBankOrInsurer } from "./industryFlow";
+import { layoutCostShares } from "./layoutCosts";
+import { layoutBridge } from "./layoutIncome";
 import type { TabPanelProps } from "./index";
 import { statementCsv, statementCsvName } from "./statementCsv";
 import {
@@ -475,7 +477,7 @@ function IncomePair({
 }) {
 	const block = file.financials[view];
 	const { periods, chosen, index } = useBridgePeriod(block, view, phone, pins);
-	const followsLayout = readsLayout(file.company.template);
+	const followsLayout = isBankOrInsurer(file.company.template);
 	const shares = React.useMemo(
 		() =>
 			followsLayout
