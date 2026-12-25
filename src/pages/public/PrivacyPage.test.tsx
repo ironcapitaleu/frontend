@@ -54,4 +54,28 @@ describe("PrivacyPage", () => {
 
 		expect(result).toHaveAttribute("href", expectedResult);
 	});
+
+	it("should say what the visit statistics record when listing the collected data", () => {
+		render(<PrivacyPage />);
+
+		const expectedResult =
+			"We also count the visits to this website. For each page view, Cloudflare Web Analytics records the address of the page, the website that led you to it, your country, your browser, operating system and type of device, and how fast the page loaded.";
+
+		const result = screen.getByText(/^We also count the visits/);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should name Cloudflare Web Analytics when listing processors", () => {
+		render(<PrivacyPage />);
+
+		const expectedResult = "Cloudflare Web Analytics";
+
+		const result = screen.getByRole("heading", {
+			level: 3,
+			name: "Cloudflare Web Analytics",
+		});
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
 });

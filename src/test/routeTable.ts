@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { PROFILE_PATH } from "../lib/account/paths";
 
-/** One route of `src/App.tsx`: its path, and the component that it shows. */
+/** One route of `src/App.tsx`: its path, and the outermost component of its element. */
 export interface AppRoute {
 	readonly path: string;
 	readonly element: string;
