@@ -39,7 +39,7 @@ later tickets add. A **sample** is a small part of the figures that a visitor se
 
 | Option | Each tab has its own text | What a copier gets from the HTML |
 | ------ | ------------------------- | -------------------------------- |
-| **Five years of the main lines, rounded (chosen)** | Yes | Five years at most of 13 lines, and of the revenue and operating income of the parts |
+| **Five years of the main lines, rounded (chosen)** | Yes | Five years at most of 13 lines, and of up to 30 rows of revenue and operating income by segment, region, and product. For segments, only the older years and the exact values are missing |
 | Every line and every year | Yes | The data set, already in tables |
 | Key figures of one year, as before | No | Four figures |
 

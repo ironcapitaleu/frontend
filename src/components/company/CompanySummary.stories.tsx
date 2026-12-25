@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
+import { appleWithProducts } from "@/test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "@/test/fixtures/company/minimal-company-file";
 import { CompanySummary } from "./CompanySummary";
@@ -55,9 +56,9 @@ export const Financials: Story = {
 	globals: { ...desktop, theme: "light" },
 };
 
-/** The Segments tab of Apple, in the dark theme. */
+/** The Segments tab of Apple with its products, in the dark theme. It shows every split. */
 export const Segments: Story = {
-	args: { tab: "segments" },
+	args: { file: appleWithProducts(), tab: "segments" },
 	globals: { ...desktop, theme: "dark" },
 };
 

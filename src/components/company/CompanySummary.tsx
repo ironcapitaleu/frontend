@@ -29,7 +29,7 @@ const LINK =
 const TABLE = [
 	"w-full border-b border-foreground text-sm",
 	"[&_th]:h-10 [&_th]:px-2 [&_th]:text-left [&_th]:whitespace-nowrap",
-	"[&_td]:px-2 [&_td]:text-right [&_td]:font-monospace [&_td]:tabular-nums",
+	"[&_td]:px-2 [&_td]:text-right [&_td]:whitespace-nowrap [&_td]:font-monospace [&_td]:tabular-nums",
 	"[&_thead]:border-t-2 [&_thead]:border-b [&_thead]:border-foreground",
 	"[&_thead_th]:font-semibold [&_thead_th]:text-muted-foreground",
 	"[&_thead_th+th]:text-right [&_thead_th+th]:font-monospace",

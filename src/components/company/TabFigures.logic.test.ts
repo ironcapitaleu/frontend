@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
 import type { TabKey } from "@/lib/company/types";
+import { appleWithProducts } from "@/test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "@/test/fixtures/company/minimal-company-file";
 import { SAMPLE_YEARS, tabFiguresOf } from "./TabFigures.logic";
@@ -15,9 +16,9 @@ const SEGMENT_TITLES = [
 	"Revenue by region",
 ];
 
-/** The first row of the table of `tab` for `file`: its name and its last value. */
-function firstRowOf(tab: TabKey, file = APPLE) {
-	const row = tabFiguresOf(file, tab)[0].rows[0];
+/** The first row of the first table of `tab` for Apple: its name and its last value. */
+function firstRowOf(tab: TabKey) {
+	const row = tabFiguresOf(APPLE, tab)[0].rows[0];
 	return [row.name, row.values.at(-1)];
 }
 
@@ -93,6 +94,16 @@ describe("tabFiguresOf", () => {
 		const expectedResult = SEGMENT_TITLES;
 
 		const result = tabFiguresOf(APPLE, "segments").map(({ title }) => title);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add the revenue by product when the company reports products", () => {
+		const expectedResult = [...SEGMENT_TITLES, "Revenue by product"];
+
+		const result = tabFiguresOf(appleWithProducts(), "segments").map(
+			({ title }) => title,
+		);
 
 		expect(result).toEqual(expectedResult);
 	});
