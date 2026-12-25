@@ -1350,7 +1350,8 @@ most: the revenue by segment, by region, and by product, and the operating incom
 region. Financials, Shareholder returns, and Capital structure show one table each. A tab without
 figures shows the same as Overview. Each section opens with the 2 px rule of §4. A key figure
 or a line without any value is left out. A single missing year reads a dimmed `—`. The summary
-serves crawlers and AI agents. Under the masthead, links lead to the six tabs. A visitor with
+serves crawlers and AI agents. Under the masthead, links lead to the six tabs. Overview ends
+with the links of card 1.9. A visitor with
 JavaScript never sees the summary: the page opens with its loader.
 
 ### Rules for the Company Page
@@ -1505,6 +1506,7 @@ says so and offers "Try again".
 | 1.6 Common Shares Outstanding | Line, one series, at every balance sheet date | `shares.shares_outstanding`, `shares.split_factor` |
 | 1.7 Research and Development | Line, one series, as a share of revenue | `metrics.research_development_share` |
 | 1.8 Return on Equity and Assets | Lines, three series in percent, one value per fiscal year, both columns | `lines.NetIncome` over the average of `lines.Equity`, of `lines.Assets`, and of the tangible equity, at the start and the end of the year |
+| 1.9 Companies in the Same Industry | Links with ticker and name, both columns | `same_industry`, which the build adds to the company file |
 
 The `metrics.*` and `lines.*` fields come from `financials.annual` or
 `financials.quarterly`, as the switch says. Card 1.6 ignores the switch,
@@ -1549,6 +1551,15 @@ return past a bound draws on the bound as §3 says. A very small equity gives
 such a return. [ADR 0052](./docs/adr/0052-bound-the-axis-of-returns-on-capital.md)
 records why. A loss draws below the zero line. The "Data" table adds the net
 income, the equity, the assets, the goodwill, and the intangible assets.
+
+**The links of card 1.9.** The card links to up to six companies that share the SIC
+code and the currency of the company. They are its neighbors by revenue of the
+last four quarters, three above and three below where the group allows it, and the
+highest revenue comes first. A company without a revenue comes last. So every
+company of a group gets a link, not only the largest ones. A company without a SIC
+code, or alone in its industry, has no card. The card shows no figure and compares
+nothing. The build finds the companies (`scripts/gold-files/sameIndustry.mjs`), so the
+page does not load `screener.json`.
 
 Card 1.2 of a bank leaves out a margin that has no value in any period, unless
 neither margin has one. The caption names a margin that stands alone, such as

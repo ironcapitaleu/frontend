@@ -9,6 +9,7 @@ import type {
 	FinancialMetrics,
 	FinancialsBlock,
 	FiscalPeriod,
+	IndustryCompany,
 	IndustryTemplate,
 	LeftOutReason,
 	ReportForm,
@@ -186,6 +187,7 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 		segments: readSegments(file.segments, version),
 		filings,
 		facts: readFactsPlace(file),
+		sameIndustry: readSameIndustry(file.same_industry),
 	};
 }
 
@@ -568,6 +570,19 @@ function readFilings(value: unknown): readonly FiledReport[] {
 		fiscalYear: fiscalYears[index],
 		fiscalPeriod: fiscalPeriods[index],
 	}));
+}
+
+/** Reads the companies of the same industry. The build writes them, and a file without them has no links. */
+function readSameIndustry(value: unknown): readonly IndustryCompany[] {
+	return value === undefined
+		? []
+		: readArray(value, "same_industry", (entry, path) => {
+				const company = readObject(entry, path);
+				return {
+					ticker: readString(company.ticker, `${path}.ticker`),
+					name: readString(company.name, `${path}.name`),
+				};
+			});
 }
 
 /** Reads where the filed facts are. `provenance_path` wins over `provenance`. */

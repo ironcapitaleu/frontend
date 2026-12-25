@@ -1,5 +1,9 @@
 import { MISSING, MISSING_INK } from "@/components/screener/format";
-import type { CompanyFile, CompanyProfile } from "@/lib/company/companyFile";
+import type {
+	CompanyFile,
+	CompanyProfile,
+	IndustryCompany,
+} from "@/lib/company/companyFile";
 import { formatDate } from "@/lib/company/dates";
 import { pageSymbol } from "@/lib/company/search";
 import { COMPANY_TABS, tabPath } from "@/lib/company/tabs";
@@ -37,7 +41,8 @@ const TABLE = [
  * One tab of the company page for a reader without JavaScript, such as a crawler. It shows the
  * masthead, the links to the tabs, and the main figures of the last fiscal years. Overview, Filings,
  * and a tab without figures show the key figures of the last fiscal year and the links to the newest
- * SEC filings. The function of the company pages writes it into the HTML.
+ * SEC filings. Overview ends with the links to companies of the same industry. The function of the
+ * company pages writes it into the HTML.
  *
  * A visitor with JavaScript never sees it. A script in `index.html` puts the class `js` on the
  * document before the first paint, and the class hides the summary. The app then shows the same
@@ -50,6 +55,7 @@ function CompanySummary({ file, tab }: { file: CompanyFile; tab: TabKey }) {
 			<CompanyMasthead company={file.company} />
 			<TabLinks company={file.company} current={tab} />
 			{tables.length === 0 && <Overview file={file} />}
+			{tab === "overview" && <SameIndustry companies={file.sameIndustry} />}
 			{tables.map((figures) => (
 				<FiguresTable
 					key={figures.title}
@@ -210,6 +216,31 @@ function NewestFilings({ file: { company, filings } }: { file: CompanyFile }) {
 						);
 					},
 				)}
+			</ul>
+		</section>
+	);
+}
+
+/** The links to companies of the same industry, as in card 1.9 of the app. */
+function SameIndustry({
+	companies,
+}: {
+	companies: readonly IndustryCompany[];
+}) {
+	if (companies.length === 0) {
+		return null;
+	}
+	return (
+		<section className="flex flex-col gap-3">
+			<h2 className={SECTION_TITLE}>Companies in the Same Industry</h2>
+			<ul className="m-0 flex list-none flex-col gap-2 p-0 text-sm">
+				{companies.map(({ ticker, name }) => (
+					<li key={ticker}>
+						<a href={`/companies/${ticker}`} className={LINK}>
+							{name} ({ticker})
+						</a>
+					</li>
+				))}
 			</ul>
 		</section>
 	);

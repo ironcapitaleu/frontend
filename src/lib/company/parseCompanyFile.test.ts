@@ -175,6 +175,27 @@ describe("parseCompanyFile on a made-up file", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should read the companies of the same industry when the build has added them", () => {
+		const companies = [{ ticker: "DELL", name: "DELL TECHNOLOGIES INC." }];
+
+		const expectedResult = companies;
+
+		const result = parseCompanyFile({
+			...minimalCompanyFile(),
+			same_industry: companies,
+		}).sameIndustry;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read no company of the same industry when the file holds none", () => {
+		const expectedResult: string[] = [];
+
+		const result = parseCompanyFile(minimalCompanyFile()).sameIndustry;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should label each share count as a quarter when the file is valid", () => {
 		const expectedResult = [
 			{

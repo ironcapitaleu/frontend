@@ -127,7 +127,8 @@ This application is configured for Cloudflare Pages deployment:
   description, the canonical link, the link preview, and the structured data of the company to the
   HTML of the app. It also writes the component `CompanySummary` into the body: the name, and a
   sample of the main figures of the tab. Overview and Filings get the key figures of the last fiscal
-  year and the newest filings. The summary also links to the six tabs. A crawler reads all of it
+  year and the newest filings. Overview also links to companies of the same industry. The summary
+  links to the six tabs. A crawler reads all of it
   without JavaScript, and a visitor with JavaScript never sees the summary. An unknown company or tab
   answers 404. If the head fails, the page opens without any of these parts. If only the summary
   fails, the page keeps the rest. If the company file fails, the title also names the tab in general
@@ -203,6 +204,11 @@ names no value, the step drops it. If the parser of the page rejects a section, 
 section stays in its company file. If the sitemap lists that company, the sitemap step
 logs it
 ([ADR 0081](./docs/adr/0081-the-filed-facts-load-on-a-click.md)).
+
+Last, `fetch.mjs` writes `same_industry` into the file of each active company with a
+ticker: the ticker and the name of up to six companies with the same SIC code and
+currency, the nearest by revenue. A company without a SIC code, or alone in its
+industry, gets none.
 
 After `vite build`, `scripts/gold-files/sitemap.mjs` writes `dist/sitemap-companies.xml`. The file
 lists each active company with a ticker, at the address with its first valid ticker. It also lists

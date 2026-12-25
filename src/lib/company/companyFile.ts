@@ -24,6 +24,16 @@ export interface CompanyFile {
 	readonly segments: SegmentsHistory;
 	readonly filings: readonly FiledReport[];
 	readonly facts: CompanyFacts;
+	/** A few companies with the same SIC code, the highest revenue first. Empty when the file holds none. */
+	readonly sameIndustry: readonly IndustryCompany[];
+}
+
+/** A company that the page of another one links to. */
+export interface IndustryCompany {
+	/** The ticker in the address of its page, such as `DELL`. */
+	readonly ticker: string;
+	/** The name in the form of `readableName`. */
+	readonly name: string;
 }
 
 /**

@@ -3,6 +3,7 @@ import * as React from "react";
 import { ChartCard } from "../../../components/company/ChartCard";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
+import { SameIndustryCard } from "../../../components/company/SameIndustryCard";
 import { cn } from "../../../lib/utils";
 import { CashFactsCard } from "./CashFactsCard";
 import type { TabPanelProps } from "./index";
@@ -14,7 +15,8 @@ import { type OverviewCard, overviewCards } from "./overviewCards";
  * 1.6 shows every balance sheet date in either view, and card 1.8 every fiscal
  * year. On a desktop the cards fill two columns, and cards 1.1 and 1.8 take
  * both. Below 1024 px they stack in the order of their numbers. A value of
- * card 1.4 opens its filed facts.
+ * card 1.4 opens its filed facts. Card 1.9 links to companies of the same
+ * industry, if the file names any.
  */
 export function OverviewPanel({ file, period }: TabPanelProps) {
 	const cards = React.useMemo(
@@ -47,6 +49,12 @@ export function OverviewPanel({ file, period }: TabPanelProps) {
 					/>
 				),
 			)}
+			<SameIndustryCard
+				number="1.9"
+				sic={file.company.sic}
+				companies={file.sameIndustry}
+				className="min-w-0 lg:col-span-2"
+			/>
 		</div>
 	);
 }

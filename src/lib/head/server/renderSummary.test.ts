@@ -5,6 +5,7 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import { parseCompanyFile } from "../../company/parseCompanyFile";
 import { renderSummary } from "./renderSummary";
 
@@ -48,6 +49,25 @@ describe("renderSummary", () => {
 
 		expect(result).toContain(expectedResult);
 	});
+
+	it.each([
+		["link", "Overview", "overview", true],
+		["not link", "Financials", "financials", false],
+	] as const)(
+		"should %s to a company of the same industry when the tab is %s",
+		(_, __, tab, expectedResult) => {
+			const file = parseCompanyFile({
+				...minimalCompanyFile(),
+				same_industry: [{ ticker: "DELL", name: "DELL TECHNOLOGIES INC." }],
+			});
+
+			const result = renderSummary(file, tab).includes(
+				'<a href="/companies/DELL"',
+			);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 
 	it("should link to the six tabs when a crawler reads a company page", () => {
 		const expectedResult = [
