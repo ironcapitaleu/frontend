@@ -72,7 +72,7 @@ export function SavedCompaniesTable({
 						<TableRow key={cik}>
 							<TableHead
 								scope="row"
-								className="py-2 whitespace-normal wrap-anywhere"
+								className="relative py-2 whitespace-normal wrap-anywhere"
 							>
 								<CompanyName entry={entry} />
 								{entry.row && <PhoneFigures row={entry.row} />}
@@ -132,7 +132,8 @@ function CompanyName({ entry }: { entry: SavedCompanyEntry }) {
 	return (
 		<Link
 			to={companyPath({ cik, name, tickers: ticker === null ? [] : [ticker] })}
-			className="flex items-baseline gap-2 rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+			// The pseudo-element spreads over the cell, so a tap beside the name counts too.
+			className="flex items-baseline gap-2 rounded-sm underline-offset-4 outline-none after:absolute after:inset-0 hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
 		>
 			<span>{name}</span>
 			{/* The ticker stands first for the eye. The name comes first in the

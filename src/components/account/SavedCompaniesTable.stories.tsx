@@ -34,20 +34,20 @@ type Story = StoryObj<typeof SavedCompaniesTable>;
 /** Six companies, the newest filing first. */
 export const Default: Story = {};
 
-/** One company stopped filing, and its net loss is far above its revenue. */
-const withExtremes = savedCompanyEntries(
-	fakeSavedCompanies,
-	DATED_SCREENER_ROWS.map((row, index) =>
-		index === 0
-			? {
-					...row,
-					active: false,
-					latestFiled: "2024-02-02",
-					netMarginTtm: -11_141.667,
-				}
-			: row,
-	),
-);
+/**
+ * The first company stopped filing, and its net loss is far above its revenue. The
+ * second company has no revenue and no growth.
+ */
+const withExtremes = savedCompanyEntries(fakeSavedCompanies, [
+	{
+		...DATED_SCREENER_ROWS[0],
+		active: false,
+		latestFiled: "2024-02-02",
+		netMarginTtm: -11_141.667,
+	},
+	{ ...DATED_SCREENER_ROWS[1], revenueTtm: null, revenueGrowthTtm: null },
+	...DATED_SCREENER_ROWS.slice(2),
+]);
 
 /**
  * A screen of 640 px leaves 608 px for the table. There, a long name wraps and each
@@ -82,11 +82,22 @@ export const Tablet: Story = {
 
 /**
  * On a phone, the ticker, the revenue, and the growth stand under the name. A mark says
- * that a company stopped filing.
+ * that a company stopped filing. A tap anywhere in the cell opens the company.
  */
 export const Mobile: Story = {
 	args: { entries: withExtremes },
 	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const [expectedResult] = within(canvasElement).getAllByRole("link");
+
+		const cell = expectedResult.closest("th")?.getBoundingClientRect();
+		const result = document.elementFromPoint(
+			(cell?.left ?? 0) + 4,
+			(cell?.bottom ?? 0) - 4,
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** The data of today does not hold the second company. */
