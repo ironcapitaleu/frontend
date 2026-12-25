@@ -51,6 +51,19 @@ describe("App", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it.each(["/login", "/auth/confirm", "/account", "/account/profile"])(
+		"should show the home page when a visitor opens %s and the site has no accounts",
+		async (path) => {
+			render(<App />, { hasAccounts: false, initialEntries: [path] });
+
+			const expectedResult = "Research businesses.";
+
+			const result = await screen.findByText(/Research businesses/i);
+
+			expect(result).toHaveTextContent(expectedResult);
+		},
+	);
+
 	it("should open the AAPL company page when the reader follows the screener preview link", async () => {
 		const user = userEvent.setup();
 		render(<App />, { initialEntries: ["/screener"] });

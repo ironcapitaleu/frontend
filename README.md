@@ -111,6 +111,8 @@ This application is configured for Cloudflare Pages deployment:
 
 - Build command: `npm run build`
 - Publish directory: `dist`
+- `VITE_ACCOUNTS=off` builds the site without accounts. The header then shows no "Sign in", and the
+  sign-in and account pages lead to the home page. `wrangler.toml` sets it for production
 - `scripts/public-pages.mjs`, a step of the build, writes a file for each page of the sitemap, such
   as `about.html`. The file holds the title and the text of the page, so a crawler reads both without
   JavaScript. A visitor with JavaScript never sees this copy of the text. The file of the home page

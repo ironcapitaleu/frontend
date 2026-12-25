@@ -18,17 +18,21 @@ const lookingUp: AuthGateway = {
 
 /**
  * The site header: the brand mark, the tag "Alpha", the links, the theme picker, and the account.
- * Each story injects an auth gateway through the `gateway` parameter.
+ * Each story injects an auth gateway through the `gateway` parameter. The `hasAccounts` parameter
+ * says whether the site has accounts.
  */
 const meta: Meta<typeof Header> = {
 	title: "Components/Header",
 	component: Header,
 	tags: ["autodocs"],
-	parameters: { layout: "fullscreen", gateway: signedOut },
+	parameters: { layout: "fullscreen", gateway: signedOut, hasAccounts: true },
 	decorators: [
 		(Story, { parameters }) => (
 			<ThemeProvider>
-				<AuthProvider gateway={parameters.gateway as AuthGateway}>
+				<AuthProvider
+					gateway={parameters.gateway as AuthGateway}
+					hasAccounts={parameters.hasAccounts as boolean}
+				>
 					<MemoryRouter>
 						<Story />
 					</MemoryRouter>
@@ -43,6 +47,12 @@ type Story = StoryObj<typeof Header>;
 
 /** Signed out, the last link is "Sign in". */
 export const SignedOut: Story = {
+	globals: { viewport: { value: "desktop", isRotated: false } },
+};
+
+/** If the site has no accounts, the last link is "Contact". */
+export const WithoutAccounts: Story = {
+	parameters: { hasAccounts: false },
 	globals: { viewport: { value: "desktop", isRotated: false } },
 };
 

@@ -30,3 +30,6 @@ kv_namespaces = []
 VITE_SUPABASE_URL = "https://tvyzemsqdhsuownbctps.supabase.co"
 VITE_TURNSTILE_SITE_KEY = "0x4AAAAAAGf0kzQE4KQ1JtAq"
 FEEDBACK_ENVIRONMENT = "production"
+# The Supabase project above is deleted, so nobody can sign in. "off" hides the sign-in and the
+# account pages. Remove this line in the PR that names the new project.
+VITE_ACCOUNTS = "off"

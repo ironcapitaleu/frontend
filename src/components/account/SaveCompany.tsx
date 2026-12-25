@@ -10,10 +10,12 @@ import { SignInToSave } from "./SignInToSave";
  * Saves a company for any visitor. A signed-in user gets the
  * {@link SaveCompanyButton}. For a signed-out visitor, the button opens a dialog
  * that leads to the sign-in and back to this page, which then saves the company.
+ * If the site has no accounts, it shows nothing.
  */
 export function SaveCompany(props: SaveCompanyButtonProps) {
-	const { user, loading } = useAuthContext();
+	const { user, loading, hasAccounts } = useAuthContext();
 
+	if (!hasAccounts) return null;
 	if (user) return <SaveCompanyButton {...props} />;
 	if (loading) return <SaveButton name={props.company.name} disabled />;
 	return (

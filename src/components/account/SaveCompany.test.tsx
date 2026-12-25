@@ -161,4 +161,17 @@ describe("SaveCompany", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should show nothing when the site has no accounts", () => {
+		const { container } = render(
+			<SaveCompany gateway={inMemorySavedItems()} company={nike} />,
+			{ hasAccounts: false },
+		);
+
+		const expectedResult = "";
+
+		const result = container.innerHTML;
+
+		expect(result).toBe(expectedResult);
+	});
 });
