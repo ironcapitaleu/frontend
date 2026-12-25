@@ -47,6 +47,8 @@ no company removes a stored company at that moment.
 - A new "Save" link passes `{ ...signInState(location), saving: company }`.
 - A direct visit of `/login` within the hour keeps the stored company, because a return from a
   provider looks the same. If another person signs in there, that person gets the company.
+- A sign-in page that a visitor left open still carries the company in its router state. If another
+  person signs in there, that person gets the company.
 
 ## Options Considered
 
