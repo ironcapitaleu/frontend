@@ -106,7 +106,7 @@ export const EmailChangedEmail = ({
 	<EmailFrame
 		title="Your email was changed"
 		preview="Your Arkadic account now uses another email."
-		body={`Your Arkadic account now uses ${newEmail}. The old address no longer opens your account.`}
+		body={`Your Arkadic account now uses ${newEmail}. We send your sign-in codes there.`}
 		action={{ label: "Report a problem", url: CONTACT_LINK }}
 		note="If you made this change, you need to do nothing. If you did not, report it now."
 		assetOrigin={assetOrigin}
