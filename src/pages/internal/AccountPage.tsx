@@ -1,7 +1,6 @@
 import { Navigate, useLocation } from "react-router";
 
 import { AccountCardTitle } from "@/components/account/AccountCardTitle";
-import { PendingButton } from "@/components/account/PendingButton";
 import {
 	Card,
 	CardContent,
@@ -9,6 +8,7 @@ import {
 	CardHeader,
 } from "@/components/ui/card";
 import { Heading } from "@/components/ui/heading";
+import { PendingButton } from "@/components/ui/pending-button";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { usePageTravel } from "../../contexts/PageTravelContext";
 import { useSignOut } from "../../hooks/useSignOut";

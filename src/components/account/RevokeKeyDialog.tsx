@@ -10,10 +10,10 @@ import {
 	AlertDialogHeader,
 	AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { PendingButton } from "@/components/ui/pending-button";
 import { toast } from "@/components/ui/sonner";
 import { useKeyAction } from "@/hooks/useKeyAction";
 import type { ApiKey } from "@/lib/apiKeys/gateway";
-import { PendingButton } from "./PendingButton";
 
 /**
  * The dialog that asks before the revocation of one API key. It stays open while
