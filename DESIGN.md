@@ -1333,8 +1333,8 @@ fiscal year (revenue, net income, net margin, and free cash flow), and the five 
 filings. Each other tab shows the masthead and its main figures over five fiscal
 years at most, a sample of the data
 ([ADR 0080](docs/adr/0080-the-html-shows-a-sample-of-the-data.md)). Segments shows a table of the
-revenue and one of the operating income for each way to split the company: by segment, region, and
-product. Financials, Shareholder returns, and Capital structure show one table each. A tab without
+revenue by segment, by region, and by product, and a table of the operating income by segment and
+by region. Financials, Shareholder returns, and Capital structure show one table each. A tab without
 figures shows the same as Overview. Each section opens with the 2 px rule of §4. A key figure
 or a line without any value is left out. A single missing year reads a dimmed `—`. The summary
 serves crawlers and AI agents. Under the masthead, links lead to the

@@ -62,6 +62,28 @@ export const Segments: Story = {
 	globals: { ...desktop, theme: "dark" },
 };
 
+/** The Segments tab of Meta on a phone. Each loss of Reality Labs keeps its minus sign on its line. */
+export const LossOnPhone: Story = {
+	args: { file: parseCompanyFile(goldCompanyFiles.META), tab: "segments" },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const lineCount = (cell: HTMLElement) => {
+			const range = document.createRange();
+			range.selectNodeContents(cell);
+			return new Set([...range.getClientRects()].map(({ top }) => top)).size;
+		};
+
+		const expectedResult: (string | null)[] = [];
+
+		const result = within(canvasElement)
+			.getAllByRole("cell")
+			.filter((cell) => lineCount(cell) > 1)
+			.map((cell) => cell.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** The Shareholder returns tab of Alphabet. It paid no dividend in some years, so a cell reads `—`. */
 export const MissingValue: Story = {
 	args: {
