@@ -33,7 +33,6 @@ import { cn } from "../../../lib/utils";
 import { isChartable, TICK_SLOTS } from "./statementLink";
 import type { StatementKey } from "./statementTable";
 import {
-	allNodes,
 	cellText,
 	isDerived,
 	OPEN_AT_START,
@@ -49,7 +48,7 @@ import {
 	visibleRows,
 } from "./statementTree";
 import { useFactsSheet } from "./useFactsSheet";
-import { rowFigure } from "./valueFacts";
+import { statementFigures } from "./valueFacts";
 
 /**
  * The first column stays fixed while the periods scroll sideways. On a phone,
@@ -107,7 +106,8 @@ function phoneColumns(shows: PhoneShows) {
  * the row that the cash bridge lights fills its row. A click or a tap on a
  * value of a fiscal year or a quarter opens its filed facts. The "Facts" button
  * opens the newest value, and the selects of the view reach the others, so the
- * keyboard opens every one. TTM and the "Other …" rows open no facts. When the file holds none
+ * keyboard opens every one. The TTM column, which reads "Latest" on a balance
+ * sheet, and the "Other …" rows open no facts. When the file holds none
  * of the lines, the card shows one line that says so, with no caption and no
  * span chips.
  */
@@ -231,7 +231,12 @@ export function StatementTreeCard({
 		.filter(({ ttm }) => !ttm)
 		.slice(0, TREND_PERIODS[view])
 		.reverse();
-	const { facts, newest } = useStatementFacts(file, view, nodes, columns);
+	const { newest, ...choices } = React.useMemo(
+		() => statementFigures(nodes, columns),
+		[nodes, columns],
+	);
+	const facts = useFactsSheet({ file, view, ...choices });
+	const rowsWithFacts = new Set(choices.names.map(({ key }) => key));
 	const hasDerived = rows.some((node) =>
 		shown.some((column) => isDerived(node, column)),
 	);
@@ -335,7 +340,7 @@ export function StatementTreeCard({
 									phone={phone}
 									unit={unit}
 									link={litLink}
-									onFacts={facts.show}
+									onFacts={rowsWithFacts.has(node.key) ? facts.show : undefined}
 								/>
 							))}
 						</TableBody>
@@ -351,7 +356,7 @@ export function StatementTreeCard({
 						</span>
 						<span className="md:hidden">
 							{shows === "figures"
-								? "Tick a row to chart it. Tap a period to pin it for the cards below, and tap it again to drop it. Tap a value to see its filed facts."
+								? "Tick a row to chart it. Tap a period to pin it for the cards below, and tap it again to drop it. Tap a value of a year or a quarter to see its filed facts."
 								: "Tick a row to chart it. Tap a bar to pin its period, and tap it again to drop it. Figures has larger period headers to tap."}
 						</span>
 					</p>
@@ -367,39 +372,6 @@ export function StatementTreeCard({
 			</CardContent>
 		</Card>
 	);
-}
-
-/**
- * The view of the filed facts for the values of `nodes`, and the value that the
- * "Facts" button opens: the first row with a value in the newest period.
- * TTM ends on no period of the file, so it has no facts.
- */
-function useStatementFacts(
-	file: CompanyFile,
-	view: PeriodView,
-	nodes: readonly TreeNode[],
-	columns: readonly StatementColumn[],
-) {
-	const { figures, names, periods, newest } = React.useMemo(() => {
-		const rows = allNodes(nodes).flatMap((node) => {
-			const figure = rowFigure(node);
-			return figure === null ? [] : [{ node, figure }];
-		});
-		const values = columns
-			.filter(({ ttm }) => !ttm)
-			.flatMap(({ key: end, label, read }) => {
-				const first = rows.find(({ node }) => node.value(read) !== null);
-				return first === undefined ? [] : [{ key: first.node.key, end, label }];
-			});
-		return {
-			figures: rows.map(({ figure }) => figure),
-			names: rows.map(({ node: { key, label } }) => ({ key, label })),
-			periods: values.map(({ end, label }) => ({ key: end, label })),
-			newest: values.at(0),
-		};
-	}, [nodes, columns]);
-	const facts = useFactsSheet({ file, view, figures, names, periods });
-	return { facts, newest };
 }
 
 /**
@@ -718,8 +690,8 @@ function StatementTreeRow({
 	phone: ReturnType<typeof phoneColumns>;
 	unit: TableUnit;
 	link: TableLink;
-	/** Opens the filed facts of the row `key` in the period that ends on `end`. */
-	onFacts: (key: string, end: string) => void;
+	/** Opens the filed facts of the row `key` in the period that ends on `end`. An "Other …" row has none. */
+	onFacts?: (key: string, end: string) => void;
 }) {
 	const strong = STRONG_KINDS.has(node.kind);
 	const muted = node.kind === "margin";
@@ -785,12 +757,17 @@ function StatementTreeRow({
 			{columns.map((column) => {
 				const value = node.value(column.read);
 				const text = value === null ? null : cellText(node.kind, value, unit);
-				const opens = value !== null && !column.ttm && !node.other;
+				const opens = value !== null && !column.ttm && onFacts !== undefined;
+				const openFacts = () => {
+					// A drag that selects a figure to copy it also ends in a click.
+					if (window.getSelection()?.isCollapsed === false) return;
+					onFacts?.(node.key, column.key);
+				};
 				return (
 					<TableCell
 						key={column.key}
 						// The "Facts" button is the keyboard path to the same view.
-						onClick={opens ? () => onFacts(node.key, column.key) : undefined}
+						onClick={opens ? openFacts : undefined}
 						onMouseEnter={() => link.onLight(column.ttm ? null : column.key)}
 						className={cn(
 							"text-right font-monospace",
@@ -798,7 +775,7 @@ function StatementTreeRow({
 							column.ttm && "border-l",
 							link.lit === column.key && "bg-accent",
 							link.pins.includes(column.key) && PINNED_RULE,
-							opens && "cursor-pointer",
+							opens && "cursor-pointer max-md:h-11",
 							phone.period,
 						)}
 					>

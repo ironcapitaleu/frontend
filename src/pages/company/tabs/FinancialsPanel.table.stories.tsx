@@ -853,25 +853,47 @@ export const FactsByKeyboard: Story = {
 };
 
 /**
- * Play test: Microsoft's annual income statement at 1280 px. A click on the
- * TTM revenue opens no view, and a click on the revenue of FY2026 opens one.
+ * Play test: Microsoft's annual income statement at 1280 px. A click on the TTM
+ * revenue, on the row "Other income", or on a selected figure opens no view. A
+ * click on the revenue of FY2026 opens one.
  */
-export const TtmOpensNoFacts: Story = {
+export const CellsWithoutFacts: Story = {
 	args: { file: microsoft },
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const row = incomeTable(canvasElement)
-			.getByRole("rowheader", { name: "Total revenue" })
-			.closest("tr") as HTMLElement;
-		const [year, ttm] = [...row.querySelectorAll("td")].slice(-3, -1);
+		const cellsOf = (name: string) => {
+			const row = incomeTable(canvasElement)
+				.getByRole("rowheader", { name })
+				.closest("tr") as HTMLElement;
+			return [...row.querySelectorAll("td")].slice(-3, -1);
+		};
+		const [year, ttm] = cellsOf("Total revenue");
+		const [other] = cellsOf("Other income");
+		const opensAfter = async (cell: HTMLElement) => {
+			fireEvent.click(cell);
+			await nextFrames(2);
+			return screen.queryByRole("dialog") !== null;
+		};
 
-		const expectedResult = { ttm: null, year: "Total revenue, FY2026" };
+		const expectedResult = {
+			ttm: false,
+			other: false,
+			selected: false,
+			year: "Total revenue, FY2026",
+		};
 
-		await userEvent.click(ttm);
-		await nextFrames(2);
-		const afterTtm = screen.queryByRole("dialog");
-		await userEvent.click(year);
-		const result = { ttm: afterTtm, year: (await openFacts())[0] };
+		const afterTtm = await opensAfter(ttm);
+		const afterOther = await opensAfter(other);
+		window.getSelection()?.selectAllChildren(year);
+		const afterSelection = await opensAfter(year);
+		window.getSelection()?.removeAllRanges();
+		fireEvent.click(year);
+		const result = {
+			ttm: afterTtm,
+			other: afterOther,
+			selected: afterSelection,
+			year: (await openFacts())[0],
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},

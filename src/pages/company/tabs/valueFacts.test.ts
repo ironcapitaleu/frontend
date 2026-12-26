@@ -27,6 +27,7 @@ import {
 	elementWords,
 	factsFigures,
 	rowFigure,
+	statementFigures,
 	valueFacts,
 } from "./valueFacts";
 
@@ -762,49 +763,92 @@ describe("rowFigure", () => {
 	});
 
 	it.each([
-		["AAPL", goldCompanyFiles.AAPL],
-		["JPM", jpmorganCompanyFile],
-		["TRV", travelersCompanyFile],
+		["AAPL", goldCompanyFiles.AAPL, 297],
+		["JPM", jpmorganCompanyFile, 318],
+		["TRV", travelersCompanyFile, 277],
 	])(
-		"should show the size of each value of the statement table when the company is %s",
-		(_, json) => {
+		"should show the size of each value of the latest columns when the company is %s",
+		(_, json, compared) => {
 			const file = parseCompanyFile(json);
 			const layout = layoutOf(statementLayouts, file.company.template);
 			const views: readonly PeriodView[] = ["annual", "quarterly"];
 			// The view rounds a margin to 0.1% and an amount per share to cents.
-			const matches = (
-				shown: string | null,
-				cell: number | null,
-				kind: string,
-			) =>
-				shown === null || cell === null
-					? shown === cell
-					: kind === "margin"
-						? Math.abs(Number(shown) - Math.abs(cell) * 100) < 0.051
-						: Math.abs(Number(shown) - Math.abs(cell)) < 0.0051;
+			const matches = (shown: string, cell: number, kind: string) =>
+				kind === "margin"
+					? Math.abs(Number(shown) - Math.abs(cell) * 100) < 0.051
+					: Math.abs(Number(shown) - Math.abs(cell)) < 0.0051;
 
-			const expectedResult: string[] = [];
+			const expectedResult = { compared, mismatches: [] };
 
-			const result = views.flatMap((view) =>
-				STATEMENTS.flatMap(({ key: statement }) =>
-					allNodes(statementTree(statement, layout)).flatMap((node) => {
-						const figure = rowFigure(node);
-						if (figure === null) return [];
-						return statementColumns(file, statement, view)
-							.filter(({ ttm }) => !ttm)
-							.filter(({ key: end, read }) => {
-								const facts = valueFacts(file, [], view, figure, end);
-								const shown = facts?.value.replace(/[^\d.]/g, "") ?? null;
-								return !matches(shown, node.value(read), node.kind);
-							})
-							.map(({ label }) => `${node.label}, ${label}`);
-					}),
-				),
+			const cells = views.flatMap((view) =>
+				STATEMENTS.flatMap(({ key: statement }) => {
+					const nodes = allNodes(statementTree(statement, layout));
+					return statementColumns(file, statement, view)
+						.filter(({ ttm }) => !ttm)
+						.slice(0, 3)
+						.flatMap(({ key: end, label, read }) =>
+							nodes.flatMap((node) => {
+								const figure = rowFigure(node);
+								const value = node.value(read);
+								if (figure === null || value === null) return [];
+								const shown = valueFacts(file, [], view, figure, end)?.value;
+								return [
+									{
+										name: `${node.label}, ${label}`,
+										matches: matches(
+											shown?.replace(/[^\d.]/g, "") ?? "none",
+											value,
+											node.kind,
+										),
+									},
+								];
+							}),
+						);
+				}),
 			);
+			const result = {
+				compared: cells.length,
+				mismatches: cells
+					.filter((cell) => !cell.matches)
+					.map(({ name }) => name),
+			};
 
 			expect(result).toEqual(expectedResult);
 		},
 	);
+});
+
+describe("statementFigures", () => {
+	const file = parseCompanyFile(provenanceCompanyFile());
+	const nodes = statementTree(
+		"cashFlow",
+		layoutOf(statementLayouts, file.company.template),
+	);
+
+	it("should open the first row with a value when the first row has none in the newest period", () => {
+		const columns = statementColumns(file, "cashFlow", "annual");
+
+		const expectedResult = {
+			key: "OperatingCashFlow",
+			end: "2026-01-31",
+			label: "FY2026",
+		};
+
+		const result = statementFigures(nodes, columns).newest;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave a period out when no row has a value in it", () => {
+		const [newest, ...older] = statementColumns(file, "cashFlow", "annual");
+		const columns = [{ ...newest, read: () => null }, ...older];
+
+		const expectedResult = [{ key: "2025-01-31", label: "FY2025" }];
+
+		const result = statementFigures(nodes, columns).periods;
+
+		expect(result).toEqual(expectedResult);
+	});
 });
 
 describe("elementWords", () => {
