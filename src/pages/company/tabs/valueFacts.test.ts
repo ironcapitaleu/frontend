@@ -637,6 +637,16 @@ describe("valueFacts of a return", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should put the balance at the end in parentheses when it is below zero", () => {
+		const lines = { Equity: [10, -2] };
+
+		const expectedResult = "Average equity, ($10 + (−$2)) ÷ 2";
+
+		const result = returnFacts("returnOnEquity", ENDS, lines)?.lines?.[1].name;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should print two decimals when the average ends in half a dollar", () => {
 		const lines = { Equity: [100, 201] };
 
@@ -870,7 +880,7 @@ describe('valueFacts of an "Other …" row', () => {
 	const REST = [
 		["Total assets", "Assets", "+", true, []],
 		["Current assets", "CurrentAssets", "−", false, []],
-		["Inventory", "Inventory", "−", false, ["CurrentAssets"]],
+		["Inventory, net", "Inventory", "−", false, ["CurrentAssets"]],
 		["Goodwill", "Goodwill", "−", false, []],
 	] as const;
 
@@ -957,10 +967,10 @@ describe('valueFacts of an "Other …" row', () => {
 			value: "$80",
 			lines: [
 				["+", "Total assets", "$100"],
-				["−", "Inventory", "$20"],
+				["−", "Inventory, net", "$20"],
 			],
 			notes: [
-				"Our data lacks a value for these lines, so the result can still hold them: Current assets, Goodwill.",
+				'Our data lacks a value for these lines, so the result can still hold them or a part of them: "Current assets", "Goodwill".',
 			],
 		};
 
@@ -973,7 +983,7 @@ describe('valueFacts of an "Other …" row', () => {
 		const lines = { Assets: four(100), Goodwill: four(10) };
 
 		const expectedResult = [
-			"Our data lacks a value for these lines, so the result can still hold them: Current assets, Inventory.",
+			'Our data lacks a value for these lines, so the result can still hold them or a part of them: "Current assets", "Inventory, net".',
 		];
 
 		const result = otherFacts(lines)?.notes;
@@ -1005,7 +1015,7 @@ describe('valueFacts of an "Other …" row', () => {
 				["−", "Current assets, $60 + $60 + $60 + $60", "$240"],
 			],
 			notes: [
-				"Our data lacks a value for these lines, so the result can still hold them: Goodwill.",
+				'Our data lacks a value for these lines, so the result can still hold them or a part of them: "Goodwill".',
 			],
 		};
 

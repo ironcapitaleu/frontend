@@ -316,7 +316,7 @@ function restNotes(
 		? {}
 		: {
 				notes: [
-					`Our data lacks a value for these lines, so the result can still hold them: ${missing.join(", ")}.`,
+					`Our data lacks a value for these lines, so the result can still hold them or a part of them: ${missing.map((name) => `"${name}"`).join(", ")}.`,
 				],
 			};
 }
@@ -489,7 +489,10 @@ function averageRows(
 				value: amount(block.line(first.concept)[index] ?? 0),
 			},
 			{
-				name: `Average ${figure.balance}, (${ends.map(({ value }) => amount(value)).join(" + ")}) ÷ 2`,
+				name: `Average ${figure.balance}, (${ends
+					.map(({ value }) => amount(value))
+					.map(termText)
+					.join(" + ")}) ÷ 2`,
 				operator: "÷",
 				value: amount(total / 2),
 			},

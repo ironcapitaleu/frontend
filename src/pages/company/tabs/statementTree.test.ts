@@ -673,6 +673,13 @@ describe("statementTree", () => {
 			...statementLayouts.industrial,
 			income: [
 				{
+					kind: "concept" as const,
+					label: "Total operating costs",
+					concept: "OperatingExpenses",
+					depth: 1,
+					weight: 1 as const,
+				},
+				{
 					kind: "other" as const,
 					label: "Other operating income",
 					concept: "OperatingIncome",
@@ -706,11 +713,11 @@ describe("statementTree", () => {
 		const expectedResult = [
 			["+", "Operating income", true, []],
 			["−", "Gross profit", true, []],
-			["+", "Operating expenses", false, []],
+			["+", "Total operating costs", false, []],
 			["+", "Research development", false, ["OperatingExpenses"]],
 		];
 
-		const result = statementTree("income", layout)[0].rest?.map(
+		const result = statementTree("income", layout)[1].rest?.map(
 			({ operator, name, needed, insteadOf }) => [
 				operator,
 				name,
