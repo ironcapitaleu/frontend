@@ -37,6 +37,8 @@ export interface ValueFacts {
 	readonly average?: { readonly name: string; readonly value: string };
 	/** What the calculation subtracts last, such as the 100% of the year before in a growth. */
 	readonly less?: { readonly name: string; readonly value: string };
+	/** A sentence that names a line that the calculation misses. */
+	readonly gap?: string;
 }
 
 /** One amount as the company filed it. */
@@ -356,8 +358,9 @@ function Calculation({
 	parts,
 	average,
 	less,
+	gap,
 	value,
-}: Pick<ValueFacts, "parts" | "average" | "less" | "value">) {
+}: Pick<ValueFacts, "parts" | "average" | "less" | "gap" | "value">) {
 	// If no line has known facts, "Filed facts" already says so.
 	const explained = parts.some(({ origin }) => origin !== null) ? parts : [];
 	return (
@@ -372,6 +375,7 @@ function Calculation({
 					<AmountLine name="Result" value={value} />
 				</div>
 			</div>
+			{gap && <p className="text-sm text-muted-foreground">{gap}</p>}
 			{explained.map((part) => (
 				<PartOrigin key={part.name} part={part} />
 			))}

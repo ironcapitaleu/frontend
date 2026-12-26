@@ -266,9 +266,9 @@ export function valueFacts(
 			average: averageRow(block, figure.parts[1], index, amount),
 		}),
 		...(figure.kind === "growth" &&
-			hasDivisor && {
-				less: { name: "The year before", value: formatPercent(1) },
-			}),
+			(hasDivisor
+				? { less: { name: "The year before", value: formatPercent(1) } }
+				: { gap: "Our data has no value for the year before." })),
 	};
 }
 
@@ -323,7 +323,7 @@ function placedParts(
 	if (kind === "return") {
 		return [{ ...first, index }, at(index, "÷"), at(index - 1, "÷")];
 	}
-	const before = yearBefore(block, part.concept, index);
+	const before = growthBaseIndex(block, part.concept, index);
 	return [at(index, "+"), ...(before === null ? [] : [at(before, "÷")])];
 }
 
@@ -333,7 +333,7 @@ function placedParts(
  * days earlier, the nearest to 365 days first, then the later one. Returns
  * `null` without such a period.
  */
-function yearBefore(
+function growthBaseIndex(
 	block: FinancialsBlock,
 	concept: string,
 	index: number,
