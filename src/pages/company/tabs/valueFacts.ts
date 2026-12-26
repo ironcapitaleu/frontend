@@ -238,9 +238,9 @@ export function valueFacts(
 		facts: factRows(file, origins, amount),
 		parts,
 		...(figure.isGrowth &&
-			hasDivisor && {
-				less: { name: "The year before", value: formatPercent(1) },
-			}),
+			(hasDivisor
+				? { less: { name: "The year before", value: formatPercent(1) } }
+				: { gap: "Our data has no value for the year before." })),
 	};
 }
 
@@ -255,7 +255,7 @@ function placedParts(
 ): PlacedPart[] {
 	if (!isGrowth) return parts.map((part) => ({ ...part, index }));
 	const [part] = parts;
-	const before = yearBefore(block, part.concept, index);
+	const before = growthBaseIndex(block, part.concept, index);
 	const at = (place: number, operator: Operator): PlacedPart => ({
 		...part,
 		name: `${part.name}, ${block.periods[place].label}`,
@@ -271,7 +271,7 @@ function placedParts(
  * days earlier, the nearest to 365 days first, then the later one. Returns
  * `null` without such a period.
  */
-function yearBefore(
+function growthBaseIndex(
 	block: FinancialsBlock,
 	concept: string,
 	index: number,
