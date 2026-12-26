@@ -1,5 +1,12 @@
 import type { Meta } from "@storybook/react-vite";
-import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
+import {
+	expect,
+	fireEvent,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from "storybook/test";
 
 import {
 	FINANCIALS_PANEL_META,
@@ -16,10 +23,12 @@ import {
 	jpmorgan,
 	lastPeriodHead,
 	lastPeriodInView,
+	microsoft,
 	newestCell,
 	nextFrames,
 	pinnedHeaders,
 	scrollAndSettle,
+	snowflake,
 	spokenPeriods,
 	statementTableOf,
 	trendsFitStory,
@@ -772,6 +781,118 @@ export const NoFiguresSwitchOnDesktop: Story = {
 		const result = {
 			...incomeColumnsShown(canvasElement),
 			switch: incomeShowsSwitch(canvasElement).checkVisibility(),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Opens the cash flow of the story, and returns its table. */
+async function cashFlowTable(canvasElement: HTMLElement) {
+	await userEvent.click(
+		within(canvasElement).getByRole("button", { name: "Cash flow" }),
+	);
+	return within(canvasElement).getByRole("table", { name: "2.1 Cash Flow" });
+}
+
+/** The title and the value of the open view of the filed facts. */
+async function openFacts() {
+	const dialog = await screen.findByRole("dialog");
+	return [
+		within(dialog).getByRole("heading", { level: 2 }).textContent,
+		dialog.querySelector('[aria-live="polite"]')?.textContent,
+	];
+}
+
+/**
+ * Play test: the quarterly cash flow of Snowflake at 390 px. A press on the
+ * capital expenditures of Q4 FY2026 opens the facts of that value.
+ */
+export const CellOpensFacts: Story = {
+	args: { file: snowflake, period: "quarterly" },
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const table = within(await cashFlowTable(canvasElement));
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Expand all" }),
+		);
+		const row = table
+			.getByRole("rowheader", { name: "Capital expenditures" })
+			.closest("tr") as HTMLElement;
+
+		const expectedResult = ["Capital expenditures, Q4 FY2026", "$16,069,000"];
+
+		await userEvent.click(
+			row.querySelector("td:nth-last-child(2)") as HTMLElement,
+		);
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the annual cash flow of Snowflake at 1280 px, by keyboard. "Facts"
+ * opens the newest value of the first row.
+ */
+export const FactsByKeyboard: Story = {
+	args: { file: snowflake },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await cashFlowTable(canvasElement);
+		const card = within(canvasElement).getByRole("region", { name: /^2\.1 / });
+
+		const expectedResult = ["Operating cash flow, FY2026", "$1,221,942,000"];
+
+		within(card).getByRole("button", { name: "Facts" }).focus();
+		await userEvent.keyboard("{Enter}");
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Microsoft's annual income statement at 1280 px. A click on the TTM
+ * revenue, on the row "Other income", or on a selected figure opens no view. A
+ * click on the revenue of FY2026 opens one.
+ */
+export const CellsWithoutFacts: Story = {
+	args: { file: microsoft },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const cellsOf = (name: string) => {
+			const row = incomeTable(canvasElement)
+				.getByRole("rowheader", { name })
+				.closest("tr") as HTMLElement;
+			return [...row.querySelectorAll("td")].slice(-3, -1);
+		};
+		const [year, ttm] = cellsOf("Total revenue");
+		const [other] = cellsOf("Other income");
+		const opensAfter = async (cell: HTMLElement) => {
+			fireEvent.click(cell);
+			await nextFrames(2);
+			return screen.queryByRole("dialog") !== null;
+		};
+
+		const expectedResult = {
+			ttm: false,
+			other: false,
+			selected: false,
+			year: "Total revenue, FY2026",
+		};
+
+		const afterTtm = await opensAfter(ttm);
+		const afterOther = await opensAfter(other);
+		window.getSelection()?.selectAllChildren(year);
+		const afterSelection = await opensAfter(year);
+		window.getSelection()?.removeAllRanges();
+		fireEvent.click(year);
+		const result = {
+			ttm: afterTtm,
+			other: afterOther,
+			selected: afterSelection,
+			year: (await openFacts())[0],
 		};
 
 		await expect(result).toEqual(expectedResult);

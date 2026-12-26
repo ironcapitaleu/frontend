@@ -187,6 +187,7 @@ export function FinancialsCards({
 				key={statement}
 				number="2.1"
 				title={title}
+				file={file}
 				statement={statement}
 				nodes={nodes}
 				view={period}

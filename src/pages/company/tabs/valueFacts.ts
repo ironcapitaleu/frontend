@@ -26,10 +26,11 @@ import {
 } from "./chartSeries";
 import { LONG_TERM_PART, TOTAL_DEBT } from "./debtLine";
 import { edgarFilingIndexUrl } from "./filingsTable";
+import { allNodes, type StatementColumn, type TreeNode } from "./statementTree";
 
-/** A figure of a chart whose values open the view of the filed facts. */
+/** A figure whose values open the view of the filed facts. */
 export interface FactsFigure {
-	/** The key of its series in the chart. */
+	/** The key of its series in the chart, or of its row in the statement table. */
 	readonly key: string;
 	/** The metric that holds the value. A figure without one is its only line. */
 	readonly metric?: keyof FinancialMetrics;
@@ -96,7 +97,7 @@ function returnOn(
 	};
 }
 
-/** The figures whose filed facts a chart can open. */
+/** The figures of the charts. The margins and the free cash flow are rows of the statement table too. */
 const FIGURES: readonly FactsFigure[] = [
 	lineFigure("revenue", "Revenue", "Revenue"),
 	lineFigure("netIncome", "Net income", "NetIncome"),
@@ -187,6 +188,48 @@ export function factsFigures(
 	);
 }
 
+/**
+ * Returns the figure of a row of the statement table, or `null` for an "Other …"
+ * row. The lines behind such a row differ from one period to the next.
+ */
+export function rowFigure({
+	key,
+	label,
+	other,
+}: Pick<TreeNode, "key" | "label" | "other">): FactsFigure | null {
+	if (other) return null;
+	const [figure = lineFigure(key, label, key)] = factsFigures([{ key }]);
+	return figure;
+}
+
+/**
+ * Returns the figures of the rows of `nodes`, with the name of each row, and the
+ * periods of `columns` in which a row has a value. `newest` is the first row with
+ * a value in the newest period. The TTM column is no period of its view, so it is
+ * left out.
+ */
+export function statementFigures(
+	nodes: readonly TreeNode[],
+	columns: readonly StatementColumn[],
+) {
+	const rows = allNodes(nodes).flatMap((node) => {
+		const figure = rowFigure(node);
+		return figure === null ? [] : [{ node, figure }];
+	});
+	const values = columns
+		.filter(({ ttm }) => !ttm)
+		.flatMap(({ key: end, label, read }) => {
+			const first = rows.find(({ node }) => node.value(read) !== null);
+			return first === undefined ? [] : [{ key: first.node.key, end, label }];
+		});
+	return {
+		figures: rows.map(({ figure }) => figure),
+		names: rows.map(({ node: { key, label } }) => ({ key, label })),
+		periods: values.map(({ end, label }) => ({ key: end, label })),
+		newest: values.at(0),
+	};
+}
+
 const LEFT_OUT_TEXT: Readonly<Record<LeftOutReason, string>> = {
 	zero: "Its amount is zero.",
 	part_of_counted_fact: "A fact that counts already holds this amount.",
@@ -275,7 +318,7 @@ export function valueFacts(
 	};
 }
 
-/** Returns the value of `figure` in the period at `index`, as its chart draws it. */
+/** Returns the value of `figure` in the period at `index`, as its card shows it. */
 function figureValue(
 	block: FinancialsBlock,
 	figure: FactsFigure,
