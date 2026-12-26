@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
 
+import type { ValueOrigin } from "../../../lib/company/companyFile";
 import {
 	parseCompanyFile,
 	parseValueOrigins,
 } from "../../../lib/company/parseCompanyFile";
-import type { ValueOrigin } from "../../../lib/company/companyFile";
-import type { IsoDate } from "../../../lib/company/types";
 import type { PeriodView } from "../../../lib/company/tabs";
+import type { IsoDate } from "../../../lib/company/types";
 import { minimalMetrics } from "../../../test/fixtures/company/minimal-company-file";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
 import { FACTS_CARDS, overviewCards } from "./overviewCards";
