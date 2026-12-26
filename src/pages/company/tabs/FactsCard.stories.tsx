@@ -16,6 +16,7 @@ import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { failingOnceValueOriginSource } from "../../../test/fixtures/company/failing-once";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
 import { FactsCard } from "./FactsCard";
+import { OverviewChart } from "./OverviewChart";
 import { overviewCards } from "./overviewCards";
 
 const snowflake = parseCompanyFile(provenanceCompanyFile());
@@ -25,7 +26,10 @@ function cardOf(view: PeriodView, file = snowflake, wanted = "1.4") {
 		({ number }) => number === wanted,
 	);
 	if (card === undefined) throw new Error(`Overview has no card ${wanted}`);
-	return { file, view, card };
+	const chart: React.ComponentProps<typeof FactsCard>["chart"] = (
+		onBarClick,
+	) => <OverviewChart card={card} onBarClick={onBarClick} />;
+	return { file, view, card, chart };
 }
 
 /** The file of Snowflake without a free cash flow, and with `returns` as its shareholder returns. */

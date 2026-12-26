@@ -1,17 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
+import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { commaToDigitWidth } from "../../../test/commaWidth";
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { classesOnlyCompanyFile } from "../../../test/fixtures/company/classes-only-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
 import { ShareholderReturnsPanel } from "./ShareholderReturnsPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
+const snowflake = parseCompanyFile(provenanceCompanyFile());
 
 /** A made-up company whose total ends two quarters before its two classes. */
 const classesOnly = parseCompanyFile(
@@ -69,9 +72,11 @@ const meta: Meta<typeof ShareholderReturnsPanel> = {
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
-			<div className="p-4">
-				<Story />
-			</div>
+			<CompanySourceProvider>
+				<div className="p-4">
+					<Story />
+				</div>
+			</CompanySourceProvider>
 		),
 	],
 };
@@ -259,6 +264,36 @@ export const AmazonOnPhone: Story = {
 export const AmazonOnPhoneDark: Story = {
 	args: { file: amazon },
 	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: "Facts" of card 4.4 opens the latest free cash flow, and its select reaches the cash returned. */
+export const FactsOfCard44: Story = {
+	args: { file: snowflake },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "4.4 Free Cash Flow vs Cash Returned",
+		});
+
+		const expectedResult = {
+			title: "Free cash flow, FY2026",
+			figures: ["Free cash flow", "Repurchases and dividends"],
+		};
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const title = within(dialog).getByRole("heading", { level: 2 }).textContent;
+		await userEvent.click(
+			within(dialog).getByRole("combobox", { name: "Figure" }),
+		);
+		const options = await screen.findAllByRole("option");
+		const result = {
+			title,
+			figures: options.map((option) => option.textContent),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /** Play test: a company that files no total for the latest quarter, at 1280 px. A press on "Class A" moves cards 4.1 and 4.2 to that class. */

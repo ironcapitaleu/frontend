@@ -2179,7 +2179,10 @@ mono figures, and a year with no value reads `—`.
 **Card 4.4.** The card states the share of free cash flow returned in the
 latest year that has one, in large mono figures, such as `75.1%` of free cash
 flow returned. A year whose free cash flow is missing or not above zero has no
-share. The tooltip of cash returned adds the share of that year.
+share. The tooltip of cash returned adds the share of that year. The "Facts" button
+opens "The Filed Facts of a Value" for the latest free cash flow, and its selects
+reach the cash returned and every other year. The stated share has no view of its own,
+because it divides the two values that the view shows.
 
 ### Capital Structure
 
