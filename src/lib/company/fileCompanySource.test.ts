@@ -121,6 +121,26 @@ describe("fileCompanySource on the origins of values", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should request the new facts file when a new company file names another path", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({ fetchFile: servingFacts(requested) });
+		const republished = parseCompanyFile({
+			...withoutFacts,
+			provenance_path: "facts/148.json",
+		});
+
+		const expectedResult = [
+			`${GOLD_FILES_URL}/${FACTS_PATH}`,
+			`${GOLD_FILES_URL}/facts/148.json`,
+		];
+
+		await source.origins(separate);
+		await source.origins(republished);
+		const result = requested;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should request the facts file again when the first request failed", async () => {
 		const requested: string[] = [];
 		const source = fileCompanySource({

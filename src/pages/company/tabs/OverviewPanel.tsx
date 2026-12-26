@@ -5,17 +5,7 @@ import { cn } from "../../../lib/utils";
 import { FactsCard } from "./FactsCard";
 import type { TabPanelProps } from "./index";
 import { OverviewChart } from "./OverviewChart";
-import { overviewCards } from "./overviewCards";
-
-/** The cards whose values open their filed facts. */
-const FACTS_CARDS: readonly string[] = [
-	"1.1",
-	"1.2",
-	"1.3",
-	"1.4",
-	"1.5",
-	"1.7",
-];
+import { FACTS_CARDS, overviewCards } from "./overviewCards";
 
 /**
  * The panel of Overview (DESIGN.md §8 "Overview"): cards 1.1 to 1.8 on the

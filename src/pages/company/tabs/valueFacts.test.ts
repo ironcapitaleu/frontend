@@ -7,7 +7,7 @@ import {
 import type { PeriodView } from "../../../lib/company/tabs";
 import { minimalMetrics } from "../../../test/fixtures/company/minimal-company-file";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
-import { overviewCards } from "./overviewCards";
+import { FACTS_CARDS, overviewCards } from "./overviewCards";
 import { elementWords, factsFigures, valueFacts } from "./valueFacts";
 
 const [FREE_CASH_FLOW, SHAREHOLDER_RETURNS, OPERATING_LINE] = [
@@ -299,18 +299,6 @@ describe("valueFacts", () => {
 
 		expect(result).toBe(expectedResult);
 	});
-});
-
-describe("valueFacts of a figure without a metric", () => {
-	it("should take the value from the line when the figure names no metric", () => {
-		const file = provenanceCompanyFile();
-
-		const expectedResult = "$1,221,942,000";
-
-		const result = factsOf(file, "annual", OPERATING_LINE)?.value;
-
-		expect(result).toBe(expectedResult);
-	});
 
 	it("should name the date of a balance when a fact has no first day", () => {
 		const file = provenanceCompanyFile();
@@ -446,18 +434,30 @@ describe("valueFacts of a ratio", () => {
 	});
 });
 
+describe("valueFacts of a figure without a metric", () => {
+	it("should take the value from the line when the figure names no metric", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = "$1,221,942,000";
+
+		const result = factsOf(file, "annual", OPERATING_LINE)?.value;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
 describe("factsFigures", () => {
-	it.each(["1.1", "1.2", "1.3", "1.4", "1.5", "1.7"])(
+	it.each(FACTS_CARDS)(
 		"should have a figure for each series when card %s opens its filed facts",
 		(wanted) => {
 			const file = parseCompanyFile(provenanceCompanyFile());
-			const series =
-				overviewCards(file, "annual").find(({ number }) => number === wanted)
-					?.data.series ?? [];
+			const series = overviewCards(file, "annual").find(
+				({ number }) => number === wanted,
+			)?.data.series;
 
-			const expectedResult = series.map(({ key }) => key);
+			const expectedResult = series?.map(({ key }) => key);
 
-			const result = factsFigures(series).map(({ key }) => key);
+			const result = factsFigures(series ?? []).map(({ key }) => key);
 
 			expect(result).toEqual(expectedResult);
 		},

@@ -48,7 +48,7 @@ export interface FileCompanySourceOptions {
  * One source requests `listFile` once and `layouts.json` once, and keeps
  * each for every later load. It also keeps the last company file, so the page and
  * the head of the document share one request. It keeps the origins of the last
- * company too, so the cards of a page share one request. A failed request keeps nothing, so
+ * company file too, so the cards of a page share one request. A failed request keeps nothing, so
  * the next load asks again.
  * Create one source per page load, at module scope.
  */
@@ -68,13 +68,18 @@ export function fileCompanySource({
 			await requestJson(`${baseUrl}/layouts.json`, fetchFile),
 		),
 	);
-	const loadCompany = keptForLastCik(async (cik) =>
+	const loadCompany = keptForLast(async (cik: string) =>
 		parseCompanyFile(
 			await requestJson(`${baseUrl}/companies/${cik}.json`, fetchFile),
 		),
 	);
-	const loadOrigins = keptForLastCik(async (cik, path: string) =>
-		parseFactsFile(await requestJson(`${baseUrl}/${path}`, fetchFile), cik),
+	const loadOrigins = keptForLast(async ({ company, facts }: CompanyFile) =>
+		facts.kind === "included"
+			? facts.origins
+			: parseFactsFile(
+					await requestJson(`${baseUrl}/${facts.path}`, fetchFile),
+					company.cik,
+				),
 	);
 	return {
 		list: async () => (await loadCompanyList()).listings,
@@ -86,10 +91,7 @@ export function fileCompanySource({
 			return loadCompany(cik);
 		},
 		layouts: loadLayouts,
-		origins: async ({ company, facts }) =>
-			facts.kind === "included"
-				? facts.origins
-				: loadOrigins(company.cik, facts.path),
+		origins: loadOrigins,
 	};
 }
 
@@ -108,16 +110,16 @@ function keptOnSuccess<T>(load: () => Promise<T>): () => Promise<T> {
 }
 
 /**
- * Returns `load` with its first success kept for the last CIK, so a call with
- * another CIK loads again. A failure is not kept.
+ * Returns `load` with its first success kept for the last key, so a call with
+ * another key loads again. A failure is not kept.
  */
-function keptForLastCik<T, Rest extends readonly unknown[]>(
-	load: (cik: string, ...rest: Rest) => Promise<T>,
-): (cik: string, ...rest: Rest) => Promise<T> {
-	let last: { cik: string; load: () => Promise<T> } | null = null;
-	return (cik, ...rest) => {
-		if (last?.cik !== cik) {
-			last = { cik, load: keptOnSuccess(() => load(cik, ...rest)) };
+function keptForLast<Key, T>(
+	load: (key: Key) => Promise<T>,
+): (key: Key) => Promise<T> {
+	let last: { key: Key; load: () => Promise<T> } | null = null;
+	return (key) => {
+		if (last === null || last.key !== key) {
+			last = { key, load: keptOnSuccess(() => load(key)) };
 		}
 		return last.load();
 	};
