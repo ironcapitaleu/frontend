@@ -6,6 +6,10 @@ import { appleWithProducts } from "@/test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "@/test/fixtures/company/minimal-company-file";
 import {
+	onlyLargeCustomers,
+	withLargeCustomers,
+} from "@/test/fixtures/company/with-large-customers";
+import {
 	SAMPLE_YEARS,
 	tabFiguresOf,
 	tabsWithFigures,
@@ -27,6 +31,16 @@ function firstRowOf(tab: TabKey) {
 }
 
 describe("tabsWithFigures", () => {
+	it("should keep Segments when the company reports large customers and no segment", () => {
+		const expectedResult = true;
+
+		const result = tabsWithFigures(onlyLargeCustomers()).some(
+			({ key }) => key === "segments",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should leave out Overview, Filings, and Segments when the company reports no segment", () => {
 		const segments = { ...APPLE.segments, segments: [] };
 
@@ -128,6 +142,38 @@ describe("tabFiguresOf", () => {
 		);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add the customers of the newest year alone when the company reports large customers", () => {
+		const expectedResult = {
+			title: "Large customers",
+			caption: "Share of the total revenue, as filed",
+			years: ["FY2026"],
+			rows: [
+				["Example Stores Inc.", "29.0%"],
+				["Customer A", "10.4%"],
+			],
+		};
+
+		const customers = tabFiguresOf(withLargeCustomers(), "segments").at(-1);
+		const result = {
+			...customers,
+			years: customers?.years.map(({ label }) => label),
+			rows: customers?.rows.map(({ name, values }) => [name, ...values]),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should say that later years hold no customer when the last fiscal year has none", () => {
+		const file = withLargeCustomers([["2025-01-26", "Customer A", 0.12]]);
+
+		const expectedResult =
+			"Share of the total revenue, as filed. The company file holds no large customer after FY2025.";
+
+		const result = tabFiguresOf(file, "segments").at(-1)?.caption;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should leave a line out when it has no value in these years", () => {

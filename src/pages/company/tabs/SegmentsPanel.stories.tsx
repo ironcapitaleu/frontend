@@ -1,6 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { MemoryRouter } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
@@ -13,6 +15,12 @@ import {
 	jpmorganWithSegments,
 	travelersCompanyFile,
 } from "../../../test/fixtures/company/template-company-files";
+import {
+	customerListSource,
+	manyLargeCustomers,
+	onlyLargeCustomers,
+	withLargeCustomers,
+} from "../../../test/fixtures/company/with-large-customers";
 import { clippedLabels, overlappingLabels } from "../../../test/flowLabels";
 import { NO_PRODUCT_INCOME } from "./segmentCards";
 import { BACK_TO_SEGMENTS, NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
@@ -70,10 +78,10 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Segments cards 3.1 to 3.5 on the gold company files. Apple reports five
- * regions, Meta and Alphabet report segments that lose money, and NVIDIA and
- * Alphabet renamed their segments. Each company shows in both themes at
- * 1280 px and at 390 px.
+ * Segments cards 3.1 to 3.5 on the gold company files, and card 3.6 on made-up
+ * customers. Apple reports five regions, Meta and Alphabet report segments that
+ * lose money, and NVIDIA and Alphabet renamed their segments. Each company
+ * shows in both themes at 1280 px and at 390 px.
  */
 const meta: Meta<typeof SegmentsPanel> = {
 	title: "Pages/CompanyPage/SegmentsPanel",
@@ -87,9 +95,13 @@ const meta: Meta<typeof SegmentsPanel> = {
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
-			<div className="p-4">
-				<Story />
-			</div>
+			<CompanySourceProvider list={customerListSource}>
+				<MemoryRouter>
+					<div className="p-4">
+						<Story />
+					</div>
+				</MemoryRouter>
+			</CompanySourceProvider>
 		),
 	],
 };
@@ -161,6 +173,36 @@ export const AppleDark: Story = {
 	},
 };
 
+/** Play test: Meta with made-up customers at 1280 px, in the light theme. Card 3.6 follows the flow. */
+export const LargeCustomers: Story = {
+	args: { file: manyLargeCustomers() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "3.6 Large Customers";
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.at(-1)?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a company with made-up customers and no segments at 390 px, in the dark theme. */
+export const LargeCustomersWithoutSegmentsDark: Story = {
+	args: { file: onlyLargeCustomers() },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["3.6 Large Customers"];
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.map((heading) => heading.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /**
  * Play test: Apple with made-up products at 1280 px, in the light theme.
  * "Product" titles the cards by product, and cards 3.2, 3.3, and 3.4 note that
@@ -218,10 +260,15 @@ export const AppleProductsOnPhoneDark: Story = {
 /**
  * Play test: Alphabet with made-up parts of Google Services at 1280 px, in the
  * light theme. "4 business lines" in card 3.3 opens the cards of the parts of Google
- * Services, and the back button returns to the business segments.
+ * Services without card 3.6, and the back button returns to the business segments.
  */
 export const AlphabetParts: Story = {
-	args: { file: alphabetWithParts() },
+	args: {
+		file: {
+			...alphabetWithParts(),
+			largeCustomers: withLargeCustomers().largeCustomers,
+		},
+	},
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);

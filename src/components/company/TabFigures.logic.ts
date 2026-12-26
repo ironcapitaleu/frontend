@@ -4,6 +4,7 @@ import type { CompanyFile, FiscalPeriod } from "@/lib/company/companyFile";
 import { COMPANY_TABS, type CompanyTab } from "@/lib/company/tabs";
 import type { Nullable, TabKey } from "@/lib/company/types";
 import { TOTAL_DEBT } from "@/pages/company/tabs/debtLine";
+import { largeCustomersCard } from "@/pages/company/tabs/largeCustomers";
 import {
 	type SwitchAxis,
 	segmentAxes,
@@ -20,6 +21,8 @@ export const SAMPLE_YEARS = 5;
 /** One table of the main figures of a tab over the last fiscal years, ready to print. */
 export interface TabFigures {
 	readonly title: string;
+	/** The muted line under the title. It names the unit. For the large customers, it also says if the last fiscal year has none. */
+	readonly caption: string;
 	/** The fiscal years, oldest first, {@link SAMPLE_YEARS} at most. */
 	readonly years: readonly FiscalPeriod[];
 	readonly rows: readonly FigureRow[];
@@ -56,9 +59,12 @@ export function tabFiguresOf(
 				financialRows(file),
 			);
 		case "segments":
-			return segmentAxes(file.segments).flatMap((axis) =>
-				segmentFigures(file, axis),
-			);
+			return [
+				...segmentAxes(file.segments).flatMap((axis) =>
+					segmentFigures(file, axis),
+				),
+				...customerFigures(file),
+			];
 		case "shareholderReturns":
 			return annualFigures(file, "Dividends and buybacks", returnRows(file));
 		case "capitalStructure":
@@ -134,6 +140,30 @@ function segmentFigures(
 	];
 }
 
+/**
+ * The large customers of the newest fiscal year alone. `Customer A` can stand for another customer in
+ * another year, so a row over several years can mix two of them.
+ */
+function customerFigures(file: CompanyFile): readonly TabFigures[] {
+	const card = largeCustomersCard(file, null);
+	return card === null
+		? []
+		: [
+				{
+					title: "Large customers",
+					caption: ["Share of the total revenue, as filed", card.ended]
+						.filter((part) => part !== null)
+						.join(". "),
+					years: [card.year],
+					rows: card.rows.map(({ key, name, share }) => ({
+						key,
+						name,
+						values: [share],
+					})),
+				},
+			];
+}
+
 function annualFigures(
 	file: CompanyFile,
 	title: string,
@@ -161,6 +191,7 @@ function figures(
 		: [
 				{
 					title,
+					caption: `By fiscal year, in ${company.currency}`,
 					years: years.slice(-SAMPLE_YEARS),
 					rows: filled.map((filed) => ({
 						...filed,

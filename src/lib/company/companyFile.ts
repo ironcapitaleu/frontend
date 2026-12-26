@@ -22,6 +22,8 @@ export interface CompanyFile {
 	/** The stock splits, oldest filing first. Empty when the file holds none. */
 	readonly shareSplits: readonly ShareSplit[];
 	readonly segments: SegmentsHistory;
+	/** The large customers as the company files them, by fiscal year. Empty when the file holds none. */
+	readonly largeCustomers: readonly LargeCustomer[];
 	readonly filings: readonly FiledReport[];
 	readonly facts: CompanyFacts;
 }
@@ -239,6 +241,21 @@ export interface Segment {
 	readonly parentMember: Nullable<string>;
 	readonly revenue: readonly Nullable<number>[];
 	readonly operatingIncome: readonly Nullable<number>[];
+}
+
+/** The share of one large customer in the total revenue of one fiscal year, from the annual report of that year. */
+export interface LargeCustomer {
+	readonly fiscalYear: FiscalPeriod;
+	/** The member as filed, such as `WalmartInc` or `CustomerA`. */
+	readonly member: string;
+	/** The name that the page prints, such as `Walmart Inc.` or `Customer A`. */
+	readonly name: string;
+	/** A fraction of the total revenue, such as `0.29`. */
+	readonly share: number;
+	/** The CIK of the listed company that the name stands for, or `null` when gold does not know one. */
+	readonly customerCik: Nullable<string>;
+	/** The annual report that holds the share. */
+	readonly accessionNumber: string;
 }
 
 /** The form of a periodic report: a 10-K, a 10-Q, a transition report, or an amendment. */
