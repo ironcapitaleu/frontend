@@ -1858,7 +1858,7 @@ below zero, a faint `stripe` tint covers the part of each row below zero. Each
 step draws a dashed `muted-foreground` mark where it starts, so a step that
 crosses zero never reads as a bar from zero. The axis reaches at most twice the
 largest bar from zero on each side of zero. A step past that bound draws to the
-bound and ends in a break mark in the page color, and its amount keeps the full
+bound and ends in a break mark in the color of the row, and its amount keeps the full
 value ([ADR 0020](./docs/adr/0020-bound-the-axis-of-the-cash-bridge.md)).
 
 A click or a tap on a row opens "The Filed Facts of a Value" for that row in the

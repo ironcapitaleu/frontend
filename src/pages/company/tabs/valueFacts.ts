@@ -43,7 +43,7 @@ import {
 
 /** A figure whose values open the view of the filed facts. */
 export interface FactsFigure {
-	/** The key of its series in the chart, or of its row in the statement table. */
+	/** The key of its series in the chart, or of its row in the statement table or the cash bridge. */
 	readonly key: string;
 	/** The metric that holds the value. A figure without one is its only line. */
 	readonly metric?: keyof FinancialMetrics;

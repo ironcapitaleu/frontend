@@ -26,7 +26,7 @@ export type LineReader = (line: string) => Nullable<number>;
 export type TreeRowKind =
 	"line" | "subtotal" | "key" | "margin" | "perShare" | "freeCashFlow";
 
-/** One line that an "Other …" row adds or subtracts. */
+/** One line that an "Other …" row or a row of the cash bridge adds or subtracts. */
 export interface RestPart {
 	readonly name: string;
 	readonly concept: string;

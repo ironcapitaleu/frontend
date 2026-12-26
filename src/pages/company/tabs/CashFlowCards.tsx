@@ -26,6 +26,7 @@ import {
 	ToggleGroupItem,
 } from "../../../components/ui/toggle-group";
 import type { FiscalPeriod } from "../../../lib/company/companyFile";
+import { selectsText } from "../../../lib/selectsText";
 import { cn } from "../../../lib/utils";
 import {
 	type BridgeAxis,
@@ -253,9 +254,9 @@ export function BridgeTable({
 	);
 }
 
-/** A break across the end of a bar that the axis cuts, in the page color. */
+/** A break across the end of a bar that the axis cuts, in the color of the row. */
 const BREAK =
-	"repeating-linear-gradient(120deg, var(--background) 0 2px, transparent 2px 4px)";
+	"repeating-linear-gradient(120deg, var(--row-color, var(--background)) 0 2px, transparent 2px 4px)";
 
 /**
  * One row of the bridge. The bar is hidden from a screen reader, which reads
@@ -290,16 +291,17 @@ function BridgeBar({
 	const { left, width } = span;
 	const zero = place(0);
 	const open = () => {
-		// A drag that selects an amount to copy it also ends in a click.
-		if (window.getSelection()?.isCollapsed === false) return;
-		onOpen?.();
+		if (!selectsText()) onOpen?.();
 	};
 	return (
 		<tr
 			onMouseEnter={onLight}
 			// The "Facts" button is the keyboard path to the same view.
 			onClick={onOpen && open}
-			className={cn(onOpen && "cursor-pointer hover:bg-accent max-md:h-11")}
+			className={cn(
+				onOpen &&
+					"cursor-pointer hover:bg-accent hover:[--row-color:var(--accent)] max-md:h-11",
+			)}
 		>
 			<th
 				scope="row"
@@ -337,7 +339,7 @@ function BridgeBar({
 						marginLeft: `${left}%`,
 						width: `${width}%`,
 						background: derived
-							? `repeating-linear-gradient(45deg, ${fill} 0 3px, var(--background) 3px 5px)`
+							? `repeating-linear-gradient(45deg, ${fill} 0 3px, var(--row-color, var(--background)) 3px 5px)`
 							: fill,
 					}}
 				>

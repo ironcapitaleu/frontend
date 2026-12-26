@@ -130,6 +130,32 @@ export const BridgeRowOpensFacts: Story = {
 	},
 };
 
+/** Play test: Apple's cash flow at 390 px. Each row and each control of card 2.3 is at least 44 px tall. */
+export const BridgeTapTargetsOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		const card = within(canvas.getByRole("region", { name: /^2\.3 / }));
+		const targets = [
+			card.getByRole("combobox", { name: "Period of the bridge" }),
+			card.getByRole("button", { name: "Facts" }),
+			...card
+				.getAllByRole("rowheader")
+				.filter((header) => header.getAttribute("scope") === "row")
+				.map((header) => header.closest("tr") as HTMLElement),
+		];
+
+		const expectedResult: string[] = [];
+
+		const result = targets
+			.filter((target) => target.getBoundingClientRect().height < 44)
+			.map((target) => target.textContent ?? "");
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /**
  * Play test: Apple's income statement at 1280 px. Choosing FY2025 in the
  * select of card 2.3 draws the bridge of that year, which ends on its net
