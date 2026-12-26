@@ -11,8 +11,8 @@ export interface LargeCustomerRow {
 	/** The member as filed. No other row of the year holds it. */
 	readonly key: string;
 	readonly name: string;
-	/** The page of the customer, or `null` when the name stands for no known listed company. */
-	readonly path: Nullable<string>;
+	/** The CIK of the customer, or `null` when the name stands for no known listed company. */
+	readonly customerCik: Nullable<string>;
 	/** The share of the total revenue, such as `29.0%`. */
 	readonly share: string;
 	readonly accessionNumber: string;
@@ -27,6 +27,8 @@ export interface LargeCustomersCardData {
 	readonly year: FiscalPeriod;
 	/** The customers of `year`, the largest share first. */
 	readonly rows: readonly LargeCustomerRow[];
+	/** Says that the file holds no customer after the newest year of `years`, or `null` when that year is the last fiscal year. */
+	readonly ended: Nullable<string>;
 }
 
 /**
@@ -36,7 +38,7 @@ export interface LargeCustomersCardData {
  * @returns the card, or `null` when the company file holds no large customer.
  */
 export function largeCustomersCard(
-	{ company, largeCustomers }: CompanyFile,
+	{ company, financials, largeCustomers }: CompanyFile,
 	endsOn: Nullable<string>,
 ): Nullable<LargeCustomersCardData> {
 	const byEnd = new Map(
@@ -47,16 +49,24 @@ export function largeCustomersCard(
 	);
 	const year = years.find((one) => one.endsOn === endsOn) ?? years[0];
 	if (year === undefined) return null;
+	const lastYear = financials.annual.periods.at(-1);
+	const isOld =
+		lastYear !== undefined &&
+		lastYear.endsOn > years[0].endsOn &&
+		lastYear.label !== years[0].label;
 	return {
 		years,
 		year,
+		ended: isOld
+			? `The company file holds no large customer after ${years[0].label}.`
+			: null,
 		rows: largeCustomers
 			.filter(({ fiscalYear }) => fiscalYear.endsOn === year.endsOn)
 			.sort((first, second) => second.share - first.share)
 			.map(({ member, name, share, customerCik, accessionNumber }) => ({
 				key: member,
 				name,
-				path: customerCik === null ? null : `/companies/${customerCik}`,
+				customerCik,
 				share: formatPercent(share * 100),
 				accessionNumber,
 				edgarUrl: edgarFilingIndexUrl(company.cik, accessionNumber),

@@ -87,7 +87,7 @@ export const BACK_TO_SEGMENTS = "Business segments";
  * below 1024 px they stack in the order of their numbers. A company with no
  * segments shows one line that says so. A bank or an insurer shows card 3.5
  * under that line, because its flow starts at the revenue sources. Card 3.6 lists
- * the large customers, and leaves the view of the parts of one segment.
+ * the large customers. The view of the parts of one segment does not show it.
  */
 export function SegmentsPanel({ file }: TabPanelProps) {
 	const axes = React.useMemo(() => segmentAxes(file.segments), [file]);

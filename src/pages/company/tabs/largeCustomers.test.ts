@@ -59,15 +59,33 @@ describe("largeCustomersCard", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should link only the listed company when the other customer has no name", () => {
-		const expectedResult = ["/companies/0000000002", null];
+	it("should hold the CIK of the listed company alone when the other customer has no name", () => {
+		const expectedResult = ["0000000002", null];
 
 		const result = largeCustomersCard(withLargeCustomers(), null)?.rows.map(
-			({ path }) => path,
+			({ customerCik }) => customerCik,
 		);
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it.each([
+		["2026-01-25", "the last fiscal year has a customer", null],
+		[
+			"2025-01-26",
+			"the last fiscal year has no customer",
+			"The company file holds no large customer after FY2025.",
+		],
+	])(
+		"should end the customers at %s when %s",
+		(endsOn, _condition, expectedResult) => {
+			const file = withLargeCustomers([[endsOn, "Customer A", 0.12]]);
+
+			const result = largeCustomersCard(file, null)?.ended;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 
 	it("should link to the annual report on EDGAR when the file names it", () => {
 		const expectedResult =

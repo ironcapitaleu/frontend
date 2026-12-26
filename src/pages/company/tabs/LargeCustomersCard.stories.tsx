@@ -2,7 +2,9 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
 import { expect, screen, userEvent, within } from "storybook/test";
 
+import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import {
+	customerListSource,
 	manyLargeCustomers,
 	onlyLargeCustomers,
 	withLargeCustomers,
@@ -26,8 +28,7 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Card 3.6 on made-up customers: a listed company, a customer without a name, and a long list. Each
- * shows at 1280 px and at 390 px.
+ * Card 3.6 on made-up customers: a listed company, a customer without a name, and a long list.
  */
 const meta: Meta<typeof LargeCustomersCard> = {
 	title: "Pages/CompanyPage/LargeCustomersCard",
@@ -37,11 +38,13 @@ const meta: Meta<typeof LargeCustomersCard> = {
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
-			<MemoryRouter>
-				<div className="p-4">
-					<Story />
-				</div>
-			</MemoryRouter>
+			<CompanySourceProvider list={customerListSource}>
+				<MemoryRouter>
+					<div className="p-4">
+						<Story />
+					</div>
+				</MemoryRouter>
+			</CompanySourceProvider>
 		),
 	],
 };
@@ -60,11 +63,12 @@ function customerNames(canvasElement: HTMLElement): string[] {
 export const Named: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "/companies/0000000002";
+		const expectedResult = "/companies/EXST";
 
-		const result = within(canvasElement)
-			.getByRole("link", { name: "Example Stores Inc." })
-			.getAttribute("href");
+		const link = await within(canvasElement).findByRole("link", {
+			name: "Example Stores Inc.",
+		});
+		const result = link.getAttribute("href");
 
 		await expect(result).toBe(expectedResult);
 	},
@@ -108,6 +112,20 @@ export const Unnamed: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a company whose last fiscal year has no large customer, at 390 px. The note says so. */
+export const EndedOnPhone: Story = {
+	args: { file: withLargeCustomers([["2025-01-26", "Customer A", 0.12]]) },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult =
+			/^The company file holds no large customer after FY2025\./;
+
+		const result = within(canvasElement).getByText(expectedResult);
+
+		await expect(result).toBeVisible();
 	},
 };
 

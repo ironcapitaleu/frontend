@@ -250,7 +250,7 @@ export interface LargeCustomer {
 	readonly member: string;
 	/** The name that the page prints, such as `Walmart Inc.` or `Customer A`. */
 	readonly name: string;
-	/** A fraction of the total revenue, above 0 and at most 1. */
+	/** A fraction of the total revenue, such as `0.29`. */
 	readonly share: number;
 	/** The CIK of the listed company that the name stands for, or `null` when gold does not know one. */
 	readonly customerCik: Nullable<string>;

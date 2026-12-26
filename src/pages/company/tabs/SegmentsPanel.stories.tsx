@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
@@ -15,8 +16,10 @@ import {
 	travelersCompanyFile,
 } from "../../../test/fixtures/company/template-company-files";
 import {
+	customerListSource,
 	manyLargeCustomers,
 	onlyLargeCustomers,
+	withLargeCustomers,
 } from "../../../test/fixtures/company/with-large-customers";
 import { clippedLabels, overlappingLabels } from "../../../test/flowLabels";
 import { NO_PRODUCT_INCOME } from "./segmentCards";
@@ -92,11 +95,13 @@ const meta: Meta<typeof SegmentsPanel> = {
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
-			<MemoryRouter>
-				<div className="p-4">
-					<Story />
-				</div>
-			</MemoryRouter>
+			<CompanySourceProvider list={customerListSource}>
+				<MemoryRouter>
+					<div className="p-4">
+						<Story />
+					</div>
+				</MemoryRouter>
+			</CompanySourceProvider>
 		),
 	],
 };
@@ -255,10 +260,15 @@ export const AppleProductsOnPhoneDark: Story = {
 /**
  * Play test: Alphabet with made-up parts of Google Services at 1280 px, in the
  * light theme. "4 business lines" in card 3.3 opens the cards of the parts of Google
- * Services, and the back button returns to the business segments.
+ * Services without card 3.6, and the back button returns to the business segments.
  */
 export const AlphabetParts: Story = {
-	args: { file: alphabetWithParts() },
+	args: {
+		file: {
+			...alphabetWithParts(),
+			largeCustomers: withLargeCustomers().largeCustomers,
+		},
+	},
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);

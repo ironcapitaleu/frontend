@@ -1,5 +1,6 @@
 import type { CompanyFile } from "@/lib/company/companyFile";
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
+import type { CompanyListSource } from "@/lib/company/source";
 import { goldCompanyFiles } from "./gold-company-files";
 import { minimalCompanyFile } from "./minimal-company-file";
 
@@ -17,6 +18,18 @@ const NAMED_AND_UNNAMED: readonly MadeUpCustomer[] = [
 	["2026-01-25", "Example Stores Inc.", 0.29, "0000000002"],
 	["2026-01-25", "Customer A", 0.104],
 ];
+
+/** A list of companies that holds the one listed customer of these files, with a made-up ticker. */
+export const customerListSource: CompanyListSource = {
+	list: async () => [
+		{
+			cik: "0000000002",
+			name: "Example Stores Inc.",
+			filedName: "Example Stores Inc.",
+			tickers: ["EXST"],
+		},
+	],
+};
 
 /** The section `large_customers` of a company file with `customers`. */
 export function largeCustomers(

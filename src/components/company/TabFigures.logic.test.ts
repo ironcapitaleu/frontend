@@ -165,6 +165,17 @@ describe("tabFiguresOf", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should say that later years hold no customer when the last fiscal year has none", () => {
+		const file = withLargeCustomers([["2025-01-26", "Customer A", 0.12]]);
+
+		const expectedResult =
+			"Share of the total revenue, as filed. The company file holds no large customer after FY2025.";
+
+		const result = tabFiguresOf(file, "segments").at(-1)?.caption;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should leave a line out when it has no value in these years", () => {
 		const expectedResult = ["Revenue", "Free cash flow"];
 

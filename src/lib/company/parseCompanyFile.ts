@@ -1,3 +1,4 @@
+import { isCik } from "../domain/cik";
 import { readableName, untaggedName } from "./name";
 import type {
 	CompanyFacts,
@@ -145,9 +146,8 @@ type Labeler = (endsOn: IsoDate) => string;
  * holds no filed share count and no split. A file of version 3 or 4 can
  * also hold the segment axes `product` and `subsegment`, and each of its
  * segments holds a `parent_member`. A file of version 4 also holds the industry
- * template of the company, which can be `null`. A file without `large_customers`
- * holds no large customer. The parser ignores the template
- * of a segment. The filed facts are in `provenance`, or in the file that
+ * template of the company, which can be `null`. The parser ignores the template
+ * of a segment. A file without `large_customers` holds no large customer. The filed facts are in `provenance`, or in the file that
  * `provenance_path` names. A file with neither key holds no facts.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
@@ -546,6 +546,13 @@ function readSegments(value: unknown, version: SchemaVersion): SegmentsHistory {
 	};
 }
 
+function readCik(value: unknown, path: string): string {
+	if (!isCik(value)) {
+		throw new InvalidCompanyFile(path, "a CIK of ten digits");
+	}
+	return value;
+}
+
 /** Reads the large customers. The key is optional, so a missing value gives an empty list. */
 function readLargeCustomers(value: unknown): readonly LargeCustomer[] {
 	if (value === undefined) return [];
@@ -560,7 +567,7 @@ function readLargeCustomers(value: unknown): readonly LargeCustomer[] {
 			member: readString(customer.member, `${path}.member`),
 			name: readString(customer.name, `${path}.name`),
 			share: readNumber(customer.share, `${path}.share`),
-			customerCik: nullable(readString)(
+			customerCik: nullable(readCik)(
 				customer.customer_cik,
 				`${path}.customer_cik`,
 			),

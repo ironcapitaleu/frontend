@@ -426,6 +426,21 @@ describe("parseCompanyFile on a made-up file", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should name the CIK when a large customer holds one without its leading zeros", () => {
+		const file = {
+			...minimalCompanyFile(),
+			large_customers: largeCustomers([
+				["2026-01-25", "Example Stores Inc.", 0.29, "2"],
+			]),
+		};
+
+		const expectedResult = /large_customers\[0\]\.customer_cik/;
+
+		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
 	it("should name the share when a large customer holds a text there", () => {
 		const [customer] = largeCustomers();
 		const file = {

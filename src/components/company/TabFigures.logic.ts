@@ -151,7 +151,9 @@ function customerFigures(file: CompanyFile): readonly TabFigures[] {
 		: [
 				{
 					title: "Large customers",
-					caption: "Share of the total revenue, as filed",
+					caption: ["Share of the total revenue, as filed", card.ended]
+						.filter((part) => part !== null)
+						.join(". "),
 					years: [card.year],
 					rows: card.rows.map(({ key, name, share }) => ({
 						key,

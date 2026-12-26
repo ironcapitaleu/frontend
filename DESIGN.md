@@ -1370,10 +1370,9 @@ unknown company or tab answers with the status 404.
 fiscal year (revenue, net income, net margin, and free cash flow), and the five newest
 filings. Each other tab shows the masthead and its main figures over five fiscal
 years at most, a sample of the data
-([ADR 0080](docs/adr/0080-the-html-shows-a-sample-of-the-data.md)). Segments shows five tables at
-most: the revenue by segment, by region, and by product, and the operating income by segment and by
-region. A company with large customers gets one more table, with the customers of the newest fiscal
-year alone. Financials, Shareholder returns, and Capital structure show one table each. A tab without
+([ADR 0080](docs/adr/0080-the-html-shows-a-sample-of-the-data.md)). Segments shows six tables at
+most: the revenue by segment, by region, and by product, the operating income by segment and by
+region, and the large customers of the newest fiscal year that has one. Financials, Shareholder returns, and Capital structure show one table each. A tab without
 figures shows the same as Overview. Each section opens with the 2 px rule of §4. A key figure
 or a line without any value is left out. A single missing year reads a dimmed `—`. The summary
 serves crawlers and AI agents. Under the masthead, links lead to the six tabs. A visitor with
@@ -2128,10 +2127,11 @@ with the largest share first. The share is a share of the total revenue of that 
 opens with the newest fiscal year that has a customer. If there are more years, a picker lists
 them, newest first. The card prints the name as filed, such as `Customer A`, and never says who is
 behind it. If gold knows the listed company of a name, the name links to the page of that company
-by its CIK. Each row links to the annual report on SEC EDGAR with the word "Report", so all three columns fit
+by the rule of the home search. Each row links to the annual report on SEC EDGAR with the word "Report", so all three columns fit
 on a phone. A note says that a company does not
 have to name its customers, that `Customer A` can stand for another customer in another year, and
-that shares can overlap. The card gives no sum. It spans both columns. It does not follow the
+that shares can overlap. The card gives no sum. If the last fiscal year has no
+large customer, the note also says after which year the file holds none. It spans both columns. It does not follow the
 switch, and the view of the parts of one segment does not show it. A company with customers and no
 segments shows it under the line that says so. A file without customers shows no card.
 

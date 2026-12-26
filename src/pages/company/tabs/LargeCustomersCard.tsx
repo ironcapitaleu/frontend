@@ -16,6 +16,9 @@ import {
 	TableHeader,
 	TableRow,
 } from "@/components/ui/table";
+import { useCompanyList } from "@/hooks/useCompanyList";
+import { companyPath } from "@/lib/company/search";
+import type { FiledListing } from "@/lib/company/source";
 import { cn } from "@/lib/utils";
 import { CardNote } from "../../../components/company/ChartCard";
 import { CompanyCard } from "../../../components/company/CompanyCard";
@@ -24,7 +27,10 @@ import {
 	WRAPPED_ROW_LABEL,
 } from "../../../components/company/format";
 import type { CompanyFile } from "../../../lib/company/companyFile";
-import { largeCustomersCard } from "./largeCustomers";
+import {
+	type LargeCustomersCardData,
+	largeCustomersCard,
+} from "./largeCustomers";
 
 /** The note under card 3.6. */
 export const LARGE_CUSTOMERS_NOTE =
@@ -49,8 +55,19 @@ export function LargeCustomersCard({ file }: { file: CompanyFile }) {
 		() => largeCustomersCard(file, chosen),
 		[file, chosen],
 	);
-	if (card === null) return null;
-	const { years, year, rows } = card;
+	return card && <CustomersCard card={card} onYearChange={setChosen} />;
+}
+
+/** The card with its data. It loads the list of companies, so a page without customers never does. */
+function CustomersCard({
+	card: { years, year, rows, ended },
+	onYearChange,
+}: {
+	card: LargeCustomersCardData;
+	onYearChange: (endsOn: string) => void;
+}) {
+	const { state } = useCompanyList();
+	const listings = state.status === "loaded" ? state.listings : [];
 	return (
 		<CompanyCard
 			tab="segments"
@@ -63,7 +80,7 @@ export function LargeCustomersCard({ file }: { file: CompanyFile }) {
 				years.length > 1 && (
 					<Select
 						value={year.endsOn}
-						onValueChange={(next) => setChosen(String(next))}
+						onValueChange={(next) => onYearChange(String(next))}
 					>
 						<SelectTrigger
 							aria-label="Fiscal year of the customers"
@@ -104,13 +121,12 @@ export function LargeCustomersCard({ file }: { file: CompanyFile }) {
 								className={cn(FIXED_ROW_FILL_COLUMN, "font-normal")}
 							>
 								<span className={cn(WRAPPED_ROW_LABEL, NAME_WIDTH)}>
-									{row.path === null ? (
-										row.name
-									) : (
-										<Link to={row.path} className={LINK}>
-											{row.name}
-										</Link>
-									)}
+									<CustomerName
+										name={row.name}
+										listing={listings.find(
+											({ cik }) => cik === row.customerCik,
+										)}
+									/>
 								</span>
 							</TableHead>
 							<TableCell className="text-right font-monospace">
@@ -139,8 +155,31 @@ export function LargeCustomersCard({ file }: { file: CompanyFile }) {
 				</TableBody>
 			</Table>
 			<div className="mt-4">
-				<CardNote note={LARGE_CUSTOMERS_NOTE} />
+				<CardNote
+					note={
+						ended === null
+							? LARGE_CUSTOMERS_NOTE
+							: `${ended} ${LARGE_CUSTOMERS_NOTE}`
+					}
+				/>
 			</div>
 		</CompanyCard>
+	);
+}
+
+/** The name of a customer. It links to the page of `listing`, and without a listing it stays text. */
+function CustomerName({
+	name,
+	listing,
+}: {
+	name: string;
+	listing?: FiledListing;
+}) {
+	return listing === undefined ? (
+		name
+	) : (
+		<Link to={companyPath(listing)} className={LINK}>
+			{name}
+		</Link>
 	);
 }
