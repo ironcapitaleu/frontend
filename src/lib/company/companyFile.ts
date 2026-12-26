@@ -302,7 +302,7 @@ export interface FiledFact {
 	/** The element, of US GAAP or of the company, such as `NetCashProvidedByUsedInOperatingActivities`. */
 	readonly element: string;
 	readonly value: number;
-	/** The first day of the period, or `null` where the file does not give it. */
+	/** The first day of the period, or `null` for a balance at `endsOn`. */
 	readonly startsOn: Nullable<IsoDate>;
 	readonly endsOn: IsoDate;
 	/** The filing that holds the fact. */

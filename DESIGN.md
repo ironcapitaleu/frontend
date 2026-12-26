@@ -1276,8 +1276,7 @@ and "Class A and Class B", so a sum of counts can be wrong. A file without the s
 filed count and no split.
 
 A file of version 4 can hold the section `provenance`: the filed facts and the
-rules behind each value of the operating cash flow and the capital
-expenditures. A file without the section, or a value without an entry in it,
+rules behind the values of 17 lines of the statements, such as the revenue. A file without the section, or a value without an entry in it,
 has no known origin. In place of the section, the file can hold `provenance_path`,
 the path of a facts file. That file holds the section of several companies, each
 under its CIK. The `ValueOriginSource` port serves the
@@ -1535,12 +1534,12 @@ under the chart names each split that `split_factor` shows, such as
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
 
-**The filed facts.** A click or a tap on a bar of card 1.4 opens "The Filed
-Facts of a Value" for the value of the bar. The "Facts" button beside "Data" opens
-it for the latest free cash flow, or for the latest repurchases and dividends if
-the company has no free cash flow, such as a bank. The selects of the view reach
-every other value. The company file names the facts of the free cash flow only, so the
-repurchases and dividends say that their facts are not known.
+**The filed facts.** A click or a tap on a bar of card 1.1, 1.4, or 1.5 opens
+"The Filed Facts of a Value" for the value of the bar. The "Facts" button beside
+"Data" opens it for the latest value of the first series. If the first series has no
+value, the button takes the second series. An example is a bank, which has no free
+cash flow. The selects of the view reach every other value. The total long-term
+debt has no known facts, so its view says so.
 
 **The debt line.** Card 1.5, "Free Cash Flow vs Debt", and "Change in a Year" draw
 `lines.LongTermDebt`, the long-term debt without the part due within a year.

@@ -239,6 +239,9 @@ const CARDS: readonly CardSource[] = [
 	},
 ];
 
+/** The cards whose values open their filed facts. */
+export const FACTS_CARDS: readonly string[] = ["1.1", "1.4", "1.5"];
+
 /**
  * Returns cards 1.1 to 1.8 of Overview for the view of the Annual / Quarterly
  * switch. The annual view shows every fiscal year of the file, and the

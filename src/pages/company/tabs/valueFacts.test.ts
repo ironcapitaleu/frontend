@@ -6,9 +6,25 @@ import {
 } from "../../../lib/company/parseCompanyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
-import { CASH_FIGURES, elementWords, valueFacts } from "./valueFacts";
+import { FACTS_CARDS, overviewCards } from "./overviewCards";
+import { elementWords, factsFigures, valueFacts } from "./valueFacts";
 
-const [FREE_CASH_FLOW, SHAREHOLDER_RETURNS] = CASH_FIGURES;
+const [FREE_CASH_FLOW, SHAREHOLDER_RETURNS, OPERATING_LINE] = [
+	...factsFigures([{ key: "freeCashFlow" }, { key: "shareholderReturns" }]),
+	{
+		key: "operating",
+		name: "Operating cash flow",
+		parts: [
+			{
+				name: "Operating cash flow",
+				concept: "OperatingCashFlow",
+				operator: "+",
+			},
+		],
+	} as const,
+];
+
+const [CASH_AND_INVESTMENTS] = factsFigures([{ key: "cashAndInvestments" }]);
 
 const YEAR = "1 Feb 2025 to 31 Jan 2026";
 const NINE_MONTHS = "1 Feb 2025 to 31 Oct 2025";
@@ -281,6 +297,105 @@ describe("valueFacts", () => {
 		const result = factsOf(file, "annual", figure);
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the date of a balance when a fact has no first day", () => {
+		const file = provenanceCompanyFile();
+		const cash = {
+			...file.provenance.values[2],
+			concept: "CashAndEquivalents",
+		};
+		file.provenance.facts.element[0] = "CashAndCashEquivalentsAtCarryingValue";
+		file.provenance.facts.period_start[0] = null;
+		file.provenance.values = [cash];
+		const { annual } = file.financials;
+		const withCash = {
+			...file,
+			financials: {
+				...file.financials,
+				annual: {
+					...annual,
+					lines: { CashAndEquivalents: [1, 2828163000] },
+					metrics: { ...annual.metrics, cash_and_investments: [1, 2828163000] },
+				},
+			},
+		};
+
+		const expectedResult = "At 31 Jan 2026";
+
+		const result = valueFacts(
+			parseCompanyFile(withCash),
+			parseValueOrigins(file.provenance),
+			"annual",
+			CASH_AND_INVESTMENTS,
+			"2026-01-31",
+		)?.facts[0].period;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("valueFacts of a figure without a metric", () => {
+	it("should take the value from the line when the figure names no metric", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = "$1,221,942,000";
+
+		const result = factsOf(file, "annual", OPERATING_LINE)?.value;
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("factsFigures", () => {
+	it.each(FACTS_CARDS)(
+		"should have a figure for each series when card %s opens its filed facts",
+		(wanted) => {
+			const file = parseCompanyFile(provenanceCompanyFile());
+			const series = overviewCards(file, "annual").find(
+				({ number }) => number === wanted,
+			)?.data.series;
+
+			const expectedResult = series?.map(({ key }) => key);
+
+			const result = factsFigures(series ?? []).map(({ key }) => key);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should name the lines of each figure when the series are those of cards 1.1 and 1.5", () => {
+		const series = [
+			{ key: "revenue" },
+			{ key: "netIncome" },
+			{ key: "cashAndInvestments" },
+			{ key: "longTermDebt" },
+			{ key: "totalLongTermDebt" },
+		];
+
+		const expectedResult = [
+			["Revenue"],
+			["NetIncome"],
+			["CashAndEquivalents", "ShortTermInvestments"],
+			["LongTermDebt"],
+			["LongTermDebtIncludingCurrentMaturities"],
+		];
+
+		const result = factsFigures(series).map(({ parts }) =>
+			parts.map(({ concept }) => concept),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave a series out when it has no figure", () => {
+		const series = [{ key: "grossMargin" }];
+
+		const expectedResult: string[] = [];
+
+		const result = factsFigures(series).map(({ key }) => key);
+
+		expect(result).toEqual(expectedResult);
 	});
 });
 

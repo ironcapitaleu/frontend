@@ -15,14 +15,16 @@ import type { PeriodView } from "../../../lib/company/tabs";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { failingOnceValueOriginSource } from "../../../test/fixtures/company/failing-once";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
-import { CashFactsCard } from "./CashFactsCard";
+import { FactsCard } from "./FactsCard";
 import { overviewCards } from "./overviewCards";
 
 const snowflake = parseCompanyFile(provenanceCompanyFile());
 
-function cardOf(view: PeriodView, file = snowflake) {
-	const card = overviewCards(file, view).find(({ number }) => number === "1.4");
-	if (card === undefined) throw new Error("Overview has no card 1.4");
+function cardOf(view: PeriodView, file = snowflake, wanted = "1.4") {
+	const card = overviewCards(file, view).find(
+		({ number }) => number === wanted,
+	);
+	if (card === undefined) throw new Error(`Overview has no card ${wanted}`);
 	return { file, view, card };
 }
 
@@ -64,12 +66,13 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Card 1.4 of Overview on the cash flow of Snowflake. FY2026 and its fourth
+ * A card of Overview whose bars open their filed facts. Most stories show card
+ * 1.4 on the cash flow of Snowflake. FY2026 and its fourth
  * quarter name their filed facts. FY2025 and the third quarter do not.
  */
-const meta: Meta<typeof CashFactsCard> = {
-	title: "Pages/CompanyPage/CashFactsCard",
-	component: CashFactsCard,
+const meta: Meta<typeof FactsCard> = {
+	title: "Pages/CompanyPage/FactsCard",
+	component: FactsCard,
 	tags: ["autodocs"],
 	args: cardOf("annual"),
 	parameters: { viewport: { options: VIEWPORTS } },
@@ -85,7 +88,7 @@ const meta: Meta<typeof CashFactsCard> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof CashFactsCard>;
+type Story = StoryObj<typeof FactsCard>;
 
 /** Opens the view with a click on the bar of a series in a period, both counted from 0. */
 async function clickBar(
@@ -271,6 +274,71 @@ export const WithoutFreeCashFlow: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const expectedResult = "Repurchases and dividends, FY2025";
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Facts" }),
+		);
+		const result = within(await screen.findByRole("dialog")).getByRole(
+			"heading",
+			{ level: 2 },
+		).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The file of Snowflake with lines that hold no filed facts. */
+function withLines(lines: Readonly<Record<string, readonly number[]>>) {
+	const { financials } = snowflake;
+	return {
+		...snowflake,
+		financials: {
+			...financials,
+			annual: {
+				...financials.annual,
+				line: (concept: string) => lines[concept] ?? [null, null],
+			},
+		},
+	};
+}
+
+/** Play test: a click on a bar of card 1.1 opens the net income of its year. */
+export const NetIncomeOfCard11: Story = {
+	args: cardOf(
+		"annual",
+		withLines({
+			Revenue: [3626396000, 4684000000],
+			NetIncome: [-1289202000, -1332000000],
+		}),
+		"1.1",
+	),
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Net income, FY2025",
+			amount: "−$1,289,202,000",
+		};
+
+		const dialog = await clickBar(canvasElement, 1, 0);
+		const result = {
+			title: within(dialog).getByRole("heading", { level: 2 }).textContent,
+			amount: dialog.querySelector('[aria-live="polite"]')?.textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on a phone, "Facts" of card 1.5 opens the debt of a company without cash and investments. */
+export const TotalDebtOfCard15OnPhoneDark: Story = {
+	args: cardOf(
+		"annual",
+		withLines({ LongTermDebtIncludingCurrentMaturities: [100, 200] }),
+		"1.5",
+	),
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Total long-term debt, FY2026";
 
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Facts" }),

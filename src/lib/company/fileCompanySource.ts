@@ -47,7 +47,8 @@ export interface FileCompanySourceOptions {
  *
  * One source requests `listFile` once and `layouts.json` once, and keeps
  * each for every later load. It also keeps the last company file, so the page and
- * the head of the document share one request. A failed request keeps nothing, so
+ * the head of the document share one request. It keeps the origins of the last
+ * company file too, so the cards of a page share one request. A failed request keeps nothing, so
  * the next load asks again.
  * Create one source per page load, at module scope.
  */
@@ -67,21 +68,19 @@ export function fileCompanySource({
 			await requestJson(`${baseUrl}/layouts.json`, fetchFile),
 		),
 	);
-	let lastCompany: { cik: string; load: () => Promise<CompanyFile> } | null =
-		null;
-	const loadCompany = (cik: string): Promise<CompanyFile> => {
-		if (lastCompany?.cik !== cik) {
-			lastCompany = {
-				cik,
-				load: keptOnSuccess(async () =>
-					parseCompanyFile(
-						await requestJson(`${baseUrl}/companies/${cik}.json`, fetchFile),
-					),
+	const loadCompany = keptForLast(async (cik: string) =>
+		parseCompanyFile(
+			await requestJson(`${baseUrl}/companies/${cik}.json`, fetchFile),
+		),
+	);
+	const loadOrigins = keptForLast(async ({ company, facts }: CompanyFile) =>
+		facts.kind === "included"
+			? facts.origins
+			: parseFactsFile(
+					await requestJson(`${baseUrl}/${facts.path}`, fetchFile),
+					company.cik,
 				),
-			};
-		}
-		return lastCompany.load();
-	};
+	);
 	return {
 		list: async () => (await loadCompanyList()).listings,
 		load: async (ticker: Ticker): Promise<CompanyFile> => {
@@ -92,13 +91,7 @@ export function fileCompanySource({
 			return loadCompany(cik);
 		},
 		layouts: loadLayouts,
-		origins: async ({ company, facts }) =>
-			facts.kind === "included"
-				? facts.origins
-				: parseFactsFile(
-						await requestJson(`${baseUrl}/${facts.path}`, fetchFile),
-						company.cik,
-					),
+		origins: loadOrigins,
 	};
 }
 
@@ -113,6 +106,22 @@ function keptOnSuccess<T>(load: () => Promise<T>): () => Promise<T> {
 			});
 		}
 		return kept;
+	};
+}
+
+/**
+ * Returns `load` with its first success kept for the last key, so a call with
+ * another key loads again. A failure is not kept.
+ */
+function keptForLast<Key, T>(
+	load: (key: Key) => Promise<T>,
+): (key: Key) => Promise<T> {
+	let last: { key: Key; load: () => Promise<T> } | null = null;
+	return (key) => {
+		if (last === null || last.key !== key) {
+			last = { key, load: keptOnSuccess(() => load(key)) };
+		}
+		return last.load();
 	};
 }
 
