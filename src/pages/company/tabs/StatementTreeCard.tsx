@@ -700,7 +700,7 @@ function StatementTreeRow({
 	return (
 		<TableRow
 			className={cn(
-				"even:bg-stripe",
+				"even:bg-stripe max-md:h-11",
 				link.litRow === node.key && "bg-accent even:bg-accent",
 				node.kind === "key" && "border-t border-t-foreground",
 				muted && "text-muted-foreground",
@@ -775,7 +775,7 @@ function StatementTreeRow({
 							column.ttm && "border-l",
 							link.lit === column.key && "bg-accent",
 							link.pins.includes(column.key) && PINNED_RULE,
-							opens && "cursor-pointer max-md:h-11",
+							opens && "cursor-pointer",
 							phone.period,
 						)}
 					>

@@ -839,6 +839,19 @@ describe("statementFigures", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should leave the TTM column out when the statement has one", () => {
+		const [latest, ...older] = statementColumns(file, "cashFlow", "annual");
+		const ttm = { ...latest, key: "ttm", label: "TTM", ttm: true };
+
+		const expectedResult = ["2026-01-31", "2025-01-31"];
+
+		const result = statementFigures(nodes, [ttm, latest, ...older]).periods.map(
+			({ key }) => key,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should leave a period out when no row has a value in it", () => {
 		const [newest, ...older] = statementColumns(file, "cashFlow", "annual");
 		const columns = [{ ...newest, read: () => null }, ...older];

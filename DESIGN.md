@@ -1714,7 +1714,7 @@ company file. For example, a capital expenditure stands in parentheses in the
 table and reads above zero in the view. An amount per share stays split-adjusted,
 so it can differ from the filing. A value without known facts says so. The TTM
 column, which reads "Latest" on the balance sheet, and the "other" rows open no
-view, and their cells take no pointer. On a phone a cell that opens the view is
+view, and their cells take no pointer. On a phone each row is at least
 44 px tall. A drag that selects a figure opens no view.
 
 "Download all periods (CSV)" saves the statement in the chosen period view,
