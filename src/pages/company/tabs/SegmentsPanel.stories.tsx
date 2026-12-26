@@ -80,10 +80,10 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Segments cards 3.1 to 3.5 on the gold company files. Apple reports five
- * regions, Meta and Alphabet report segments that lose money, and NVIDIA and
- * Alphabet renamed their segments. Each company shows in both themes at
- * 1280 px and at 390 px.
+ * Segments cards 3.1 to 3.5 on the gold company files, and card 3.6 on made-up
+ * customers. Apple reports five regions, Meta and Alphabet report segments that
+ * lose money, and NVIDIA and Alphabet renamed their segments. Each company
+ * shows in both themes at 1280 px and at 390 px.
  */
 const meta: Meta<typeof SegmentsPanel> = {
 	title: "Pages/CompanyPage/SegmentsPanel",
