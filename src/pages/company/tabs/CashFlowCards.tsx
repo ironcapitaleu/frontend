@@ -1,7 +1,12 @@
 import * as React from "react";
 
-import { CardHeading, ChartCard } from "../../../components/company/ChartCard";
+import {
+	CardHeading,
+	CardNote,
+	ChartCard,
+} from "../../../components/company/ChartCard";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
+import { Button } from "../../../components/ui/button";
 import {
 	Card,
 	CardAction,
@@ -21,6 +26,7 @@ import {
 	ToggleGroupItem,
 } from "../../../components/ui/toggle-group";
 import type { FiscalPeriod } from "../../../lib/company/companyFile";
+import { selectsText } from "../../../lib/selectsText";
 import { cn } from "../../../lib/utils";
 import {
 	type BridgeAxis,
@@ -29,6 +35,7 @@ import {
 	barSpan,
 	bridgeAxis,
 	bridgeColor,
+	bridgeRows,
 	type Bridge,
 	type CutEnds,
 	cutEnds,
@@ -55,6 +62,8 @@ export interface BridgeCardProps {
 	readonly currency: string;
 	/** Gets the key of the row under the pointer, or `null` when the pointer leaves the bridge. */
 	readonly onLightRow?: (key: string | null) => void;
+	/** Opens the filed facts of the row `key`. Leave it out for a bridge whose rows open none. */
+	readonly onFacts?: (key: string) => void;
 }
 
 /**
@@ -67,7 +76,9 @@ export interface BridgeCardProps {
  * derived quarter draws hatched bars and a line under the bridge says why.
  * Another line says when the card computes a total that the file lacks.
  * The select in the header picks the period. The row under the pointer
- * goes to `onLightRow`, so the table can light it.
+ * goes to `onLightRow`, so the table can light it. With `onFacts`, a click or a
+ * tap on a row opens its filed facts, and the "Facts" button opens the first
+ * row.
  */
 export function BridgeCard({
 	number,
@@ -80,10 +91,12 @@ export function BridgeCard({
 	format,
 	currency,
 	onLightRow,
+	onFacts,
 }: BridgeCardProps) {
 	const titleId = React.useId();
 	const label =
 		periods.find(({ endsOn }) => endsOn === chosen)?.label ?? chosen;
+	const [first] = bridge === null ? [] : bridgeRows(bridge);
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
 			<CardHeader>
@@ -91,14 +104,24 @@ export function BridgeCard({
 				<CardDescription>
 					{description} · {currency}
 				</CardDescription>
-				<CardAction>
+				<CardAction className="flex flex-wrap justify-end gap-2">
+					{first !== undefined && onFacts !== undefined && (
+						<Button
+							variant="outline"
+							className="btn-tactile max-md:h-11 print:hidden"
+							aria-haspopup="dialog"
+							onClick={() => onFacts(first.key)}
+						>
+							Facts
+						</Button>
+					)}
 					<Select
 						value={chosen}
 						onValueChange={(next) => onChoose(String(next))}
 					>
 						<SelectTrigger
 							aria-label="Period of the bridge"
-							className="btn-tactile font-monospace max-md:h-11"
+							className="btn-tactile font-monospace max-md:data-[size=default]:h-11"
 						>
 							<SelectValue>{() => label}</SelectValue>
 						</SelectTrigger>
@@ -123,6 +146,16 @@ export function BridgeCard({
 						format={format}
 						labelledBy={titleId}
 						onLightRow={onLightRow}
+						onOpenRow={onFacts}
+					/>
+				)}
+				{first !== undefined && onFacts !== undefined && (
+					<CardNote
+						note={
+							<span className="print:hidden">
+								Click or tap a row to see the filed facts behind its value.
+							</span>
+						}
 					/>
 				)}
 				{bridge?.note !== undefined && (
@@ -148,6 +181,8 @@ export interface BridgeTableProps {
 	readonly labelledBy: string;
 	/** Gets the key of the row under the pointer, or `null` when the pointer leaves the table. */
 	readonly onLightRow?: (key: string | null) => void;
+	/** Gets the key of the row that the reader clicks or taps. Leave it out for rows that open nothing. */
+	readonly onOpenRow?: (key: string) => void;
 	/** The span of the bars. Leave it out for {@link bridgeAxis}. */
 	readonly axis?: BridgeAxis;
 	/** The color of the bar of a row. Leave it out for {@link bridgeColor}. */
@@ -168,6 +203,7 @@ export function BridgeTable({
 	format,
 	labelledBy,
 	onLightRow,
+	onOpenRow,
 	axis = bridgeAxis(bridge),
 	colorOf = bridgeColor,
 	describe = (row) => format(row.value),
@@ -185,6 +221,7 @@ export function BridgeTable({
 			zeroOnAxis={axis.low <= 0 && axis.high >= 0}
 			place={place}
 			onLight={() => onLightRow?.(one.key)}
+			onOpen={onOpenRow && (() => onOpenRow(one.key))}
 		/>
 	);
 	return (
@@ -217,9 +254,9 @@ export function BridgeTable({
 	);
 }
 
-/** A break across the end of a bar that the axis cuts, in the page color. */
+/** A break across the end of a bar that the axis cuts, in the color of the row. */
 const BREAK =
-	"repeating-linear-gradient(120deg, var(--background) 0 2px, transparent 2px 4px)";
+	"repeating-linear-gradient(120deg, var(--row-color, var(--background)) 0 2px, transparent 2px 4px)";
 
 /**
  * One row of the bridge. The bar is hidden from a screen reader, which reads
@@ -236,6 +273,7 @@ function BridgeBar({
 	zeroOnAxis,
 	place,
 	onLight,
+	onOpen,
 }: {
 	row: BridgeRow;
 	derived: boolean;
@@ -247,11 +285,24 @@ function BridgeBar({
 	zeroOnAxis: boolean;
 	place: (value: number) => number;
 	onLight: () => void;
+	/** Opens the row, or `undefined` when the row opens nothing. */
+	onOpen?: () => void;
 }) {
 	const { left, width } = span;
 	const zero = place(0);
+	const open = () => {
+		if (!selectsText()) onOpen?.();
+	};
 	return (
-		<tr onMouseEnter={onLight}>
+		<tr
+			onMouseEnter={onLight}
+			// The "Facts" button is the keyboard path to the same view.
+			onClick={onOpen && open}
+			className={cn(
+				onOpen &&
+					"cursor-pointer hover:bg-accent hover:[--row-color:var(--accent)] max-md:h-11",
+			)}
+		>
 			<th
 				scope="row"
 				className={cn(
@@ -288,7 +339,7 @@ function BridgeBar({
 						marginLeft: `${left}%`,
 						width: `${width}%`,
 						background: derived
-							? `repeating-linear-gradient(45deg, ${fill} 0 3px, var(--background) 3px 5px)`
+							? `repeating-linear-gradient(45deg, ${fill} 0 3px, var(--row-color, var(--background)) 3px 5px)`
 							: fill,
 					}}
 				>

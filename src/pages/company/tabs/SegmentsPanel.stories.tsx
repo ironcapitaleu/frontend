@@ -473,6 +473,22 @@ export const AppleOnPhone: Story = {
 	globals: { ...phone, theme: "light" },
 };
 
+/** Play test: the picker of the fiscal year is at least 44 px tall at 390 px. */
+export const PickerOnPhone: Story = {
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const picker = await within(canvasElement).findByRole("combobox", {
+			name: "Fiscal year of the flow",
+		});
+
+		const expectedResult = true;
+
+		const result = picker.getBoundingClientRect().height >= 44;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: a long segment name, at 390 px. The row label of card 3.3 wraps, so it leaves room for the figures. */
 export const LeavesRoomForTheFigures: Story = {
 	args: { file: longSegmentName },

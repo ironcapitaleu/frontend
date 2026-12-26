@@ -29,6 +29,7 @@ import { ChangeInAYearCard, OwnsAndOwesCard } from "./BalanceCards";
 import { changeInAYear, ownsAndOwes } from "./balanceCards";
 import { BridgeCard, FcfComparisonCard } from "./CashFlowCards";
 import { cashBridge } from "./cashBridge";
+import { cashBridgeFigures } from "./cashBridgeFacts";
 import { amountFormat, formatPercentTick, windowStart } from "./chartSeries";
 import { type ComparisonKey, fcfComparisons } from "./fcfComparison";
 import { costShares, incomeBridge } from "./incomeCards";
@@ -61,6 +62,8 @@ import {
 	statementColumns,
 	statementTree,
 } from "./statementTree";
+import { useFactsSheet } from "./useFactsSheet";
+import { valueFacts } from "./valueFacts";
 
 /**
  * The panel of Financials (DESIGN.md §8 "Financials"). It loads the statement
@@ -424,6 +427,15 @@ function CashFlowPair({
 		() => fcfComparisons(file, view, phone),
 		[file, view, phone],
 	);
+	const choices = React.useMemo(
+		() => cashBridgeFigures(block, view, periods),
+		[block, view, periods],
+	);
+	const facts = useFactsSheet({
+		file,
+		factsOf: (known, figure, end) => valueFacts(file, known, view, figure, end),
+		...choices,
+	});
 	if (chosen === undefined) return null;
 	const { currency } = file.company;
 	return (
@@ -437,6 +449,7 @@ function CashFlowPair({
 				chosen={chosen}
 				onChoose={onChoose}
 				onLightRow={onLightRow}
+				onFacts={(row) => facts.show(row, chosen)}
 				format={amountFormat(currency)}
 				currency={currency}
 			/>
@@ -448,6 +461,7 @@ function CashFlowPair({
 				period={chosen}
 				caption={currency}
 			/>
+			{facts.sheet}
 		</div>
 	);
 }

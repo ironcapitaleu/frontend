@@ -59,7 +59,7 @@ function CustomersCard({
 					>
 						<SelectTrigger
 							aria-label="Fiscal year of the customers"
-							className="btn-tactile font-monospace max-md:h-11"
+							className="btn-tactile font-monospace max-md:data-[size=default]:h-11"
 						>
 							<SelectValue>{() => year.label}</SelectValue>
 						</SelectTrigger>

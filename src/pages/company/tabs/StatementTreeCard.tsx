@@ -29,6 +29,7 @@ import {
 import { PHONE_QUERY } from "../../../hooks/usePhone";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
+import { selectsText } from "../../../lib/selectsText";
 import { cn } from "../../../lib/utils";
 import { isChartable, TICK_SLOTS } from "./statementLink";
 import type { StatementKey } from "./statementTable";
@@ -763,9 +764,7 @@ function StatementTreeRow({
 				const text = value === null ? null : cellText(node.kind, value, unit);
 				const opens = value !== null;
 				const openFacts = () => {
-					// A drag that selects a figure to copy it also ends in a click.
-					if (window.getSelection()?.isCollapsed === false) return;
-					onFacts(node.key, column.key);
+					if (!selectsText()) onFacts(node.key, column.key);
 				};
 				return (
 					<TableCell

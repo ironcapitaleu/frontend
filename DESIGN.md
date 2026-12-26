@@ -1851,15 +1851,23 @@ has no legend: each row names its line and its signed amount. A missing line
 takes no row, and the "other" row of its section holds its amount. Without net
 income or a roll-up, the card says that the file lacks a line of the bridge.
 The bridge is derived when a line that it reads is a derived quarter. It then
-draws hatched bars, and a line under the bridge says why.
+draws hatched bars on the color of the row, and a line under the bridge says why.
 
 The zero line sits where zero falls on the axis. When the running total falls
 below zero, a faint `stripe` tint covers the part of each row below zero. Each
 step draws a dashed `muted-foreground` mark where it starts, so a step that
 crosses zero never reads as a bar from zero. The axis reaches at most twice the
 largest bar from zero on each side of zero. A step past that bound draws to the
-bound and ends in a break mark in the page color, and its amount keeps the full
+bound and ends in a break mark in the color of the row, and its amount keeps the full
 value ([ADR 0020](./docs/adr/0020-bound-the-axis-of-the-cash-bridge.md)).
+
+A click or a tap on a row opens "The Filed Facts of a Value" for that row in the
+period of the bridge. The "Facts" button in the header opens the first row, and
+the selects of the view reach every other row and period. The view keeps the
+sign of the row, so a capital expenditure reads below zero. An "other" row shows
+its total and each line that the bridge takes out of it. The net change in cash
+names the exchange rate effect when the file lacks it, because the sum leaves it
+out. On a phone each row is at least 44 px tall.
 
 **Free cash flow against another measure.** Card 2.4 sets free cash flow
 against one measure, which a switch picks: net income, capital expenditures,

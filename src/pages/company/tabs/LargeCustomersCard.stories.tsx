@@ -94,6 +94,22 @@ export const OlderYearDark: Story = {
 	},
 };
 
+/** Play test: the picker of the fiscal year is at least 44 px tall at 390 px. */
+export const PickerOnPhone: Story = {
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const picker = await within(canvasElement).findByRole("combobox", {
+			name: "Fiscal year of the customers",
+		});
+
+		const expectedResult = true;
+
+		const result = picker.getBoundingClientRect().height >= 44;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: a customer without a name has no link to a company, and one fiscal year has no picker. */
 export const Unnamed: Story = {
 	args: { file: onlyLargeCustomers([["2026-01-25", "Customer A", 0.104]]) },
