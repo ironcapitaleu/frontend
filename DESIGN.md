@@ -1704,6 +1704,16 @@ On a phone the trend is 96 px wide, so that it fits beside the line names.
 In Trends a screen reader hears each shown period and its figure in the trend
 cell, since the period columns hide and the trend is a picture.
 
+**The filed facts of a cell.** A click or a tap on a value of a fiscal year or a
+quarter opens "The Filed Facts of a Value" for its row and its period. The hint
+under the table says so. The "Facts" button in the header of the card opens the
+newest period, at the first row that has a value there. The selects of the view
+reach every other row and period, also a row inside a closed total, so the
+keyboard opens every value. The view prints an amount as the company filed it,
+so a capital expenditure stands in parentheses in the table and reads above zero
+in the view. A value without known facts says so. TTM and the "other" rows open
+no view, and their cells take no pointer.
+
 "Download all periods (CSV)" saves the statement in the chosen period view,
 every period but TTM, newest first. It holds each row of the table, open or
 not, with the same label, order, and sign. A row with a value only in

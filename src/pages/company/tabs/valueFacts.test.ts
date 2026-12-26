@@ -7,10 +7,28 @@ import {
 } from "../../../lib/company/parseCompanyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { IsoDate } from "../../../lib/company/types";
+import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { statementLayouts } from "../../../test/fixtures/company/gold-statement-layouts";
 import { minimalMetrics } from "../../../test/fixtures/company/minimal-company-file";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
+import {
+	jpmorganCompanyFile,
+	travelersCompanyFile,
+} from "../../../test/fixtures/company/template-company-files";
 import { FACTS_CARDS, overviewCards } from "./overviewCards";
-import { elementWords, factsFigures, valueFacts } from "./valueFacts";
+import { STATEMENTS } from "./statementTable";
+import {
+	allNodes,
+	layoutOf,
+	statementColumns,
+	statementTree,
+} from "./statementTree";
+import {
+	elementWords,
+	factsFigures,
+	rowFigure,
+	valueFacts,
+} from "./valueFacts";
 
 const [FREE_CASH_FLOW, SHAREHOLDER_RETURNS, OPERATING_LINE] = [
 	...factsFigures([{ key: "freeCashFlow" }, { key: "shareholderReturns" }]),
@@ -701,6 +719,92 @@ describe("factsFigures", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+});
+
+describe("rowFigure", () => {
+	it("should read the one line of the row when the row is a line of the file", () => {
+		const row = { key: "Assets", label: "Total assets", other: false };
+
+		const expectedResult = {
+			key: "Assets",
+			parts: [{ name: "Total assets", concept: "Assets", operator: "+" }],
+		};
+
+		const result = rowFigure(row);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should divide the line by the revenue when the row is a margin", () => {
+		const row = { key: "netMargin", label: "Net margin", other: false };
+
+		const expectedResult = [
+			["+", "NetIncome"],
+			["÷", "Revenue"],
+		];
+
+		const result = rowFigure(row)?.parts.map(({ operator, concept }) => [
+			operator,
+			concept,
+		]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should have no figure when the row holds the rest of its total", () => {
+		const row = { key: "otherAssets", label: "Other assets", other: true };
+
+		const expectedResult = null;
+
+		const result = rowFigure(row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each([
+		["AAPL", goldCompanyFiles.AAPL],
+		["JPM", jpmorganCompanyFile],
+		["TRV", travelersCompanyFile],
+	])(
+		"should show the size of each value of the statement table when the company is %s",
+		(_, json) => {
+			const file = parseCompanyFile(json);
+			const layout = layoutOf(statementLayouts, file.company.template);
+			const views: readonly PeriodView[] = ["annual", "quarterly"];
+			// The view rounds a margin to 0.1% and an amount per share to cents.
+			const matches = (
+				shown: string | null,
+				cell: number | null,
+				kind: string,
+			) =>
+				shown === null || cell === null
+					? shown === cell
+					: kind === "margin"
+						? Math.abs(Number(shown) - Math.abs(cell) * 100) < 0.051
+						: Math.abs(Number(shown) - Math.abs(cell)) < 0.0051;
+
+			const expectedResult: string[] = [];
+
+			const result = views.flatMap((view) =>
+				STATEMENTS.flatMap(({ key: statement }) =>
+					allNodes(statementTree(statement, layout)).flatMap((node) => {
+						const figure = rowFigure(node);
+						if (figure === null) return [];
+						return statementColumns(file, statement, view)
+							.filter(({ ttm }) => !ttm)
+							.filter(({ key: end, read }) => {
+								const facts = valueFacts(file, [], view, figure, end);
+								const shown = facts?.value.replace(/[^\d.]/g, "") ?? null;
+								return !matches(shown, node.value(read), node.kind);
+							})
+							.map(({ label }) => `${node.label}, ${label}`);
+					}),
+				),
+			);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
 });
 
 describe("elementWords", () => {

@@ -1,5 +1,12 @@
 import type { Meta } from "@storybook/react-vite";
-import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
+import {
+	expect,
+	fireEvent,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from "storybook/test";
 
 import {
 	FINANCIALS_PANEL_META,
@@ -16,10 +23,12 @@ import {
 	jpmorgan,
 	lastPeriodHead,
 	lastPeriodInView,
+	microsoft,
 	newestCell,
 	nextFrames,
 	pinnedHeaders,
 	scrollAndSettle,
+	snowflake,
 	spokenPeriods,
 	statementTableOf,
 	trendsFitStory,
@@ -773,6 +782,96 @@ export const NoFiguresSwitchOnDesktop: Story = {
 			...incomeColumnsShown(canvasElement),
 			switch: incomeShowsSwitch(canvasElement).checkVisibility(),
 		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Opens the cash flow of the story, and returns its table. */
+async function cashFlowTable(canvasElement: HTMLElement) {
+	await userEvent.click(
+		within(canvasElement).getByRole("button", { name: "Cash flow" }),
+	);
+	return within(canvasElement).getByRole("table", { name: "2.1 Cash Flow" });
+}
+
+/** The title and the value of the open view of the filed facts. */
+async function openFacts() {
+	const dialog = await screen.findByRole("dialog");
+	return [
+		within(dialog).getByRole("heading", { level: 2 }).textContent,
+		dialog.querySelector('[aria-live="polite"]')?.textContent,
+	];
+}
+
+/**
+ * Play test: the quarterly cash flow of Snowflake at 390 px. A press on the
+ * capital expenditures of Q4 FY2026 opens the facts of that value.
+ */
+export const CellOpensFacts: Story = {
+	args: { file: snowflake, period: "quarterly" },
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const table = within(await cashFlowTable(canvasElement));
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Expand all" }),
+		);
+		const row = table
+			.getByRole("rowheader", { name: "Capital expenditures" })
+			.closest("tr") as HTMLElement;
+
+		const expectedResult = ["Capital expenditures, Q4 FY2026", "$16,069,000"];
+
+		await userEvent.click(
+			row.querySelector("td:nth-last-child(2)") as HTMLElement,
+		);
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the annual cash flow of Snowflake at 1280 px, by keyboard. "Facts"
+ * opens the newest value of the first row.
+ */
+export const FactsByKeyboard: Story = {
+	args: { file: snowflake },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await cashFlowTable(canvasElement);
+		const card = within(canvasElement).getByRole("region", { name: /^2\.1 / });
+
+		const expectedResult = ["Operating cash flow, FY2026", "$1,221,942,000"];
+
+		within(card).getByRole("button", { name: "Facts" }).focus();
+		await userEvent.keyboard("{Enter}");
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Microsoft's annual income statement at 1280 px. A click on the
+ * TTM revenue opens no view, and a click on the revenue of FY2026 opens one.
+ */
+export const TtmOpensNoFacts: Story = {
+	args: { file: microsoft },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const row = incomeTable(canvasElement)
+			.getByRole("rowheader", { name: "Total revenue" })
+			.closest("tr") as HTMLElement;
+		const [year, ttm] = [...row.querySelectorAll("td")].slice(-3, -1);
+
+		const expectedResult = { ttm: null, year: "Total revenue, FY2026" };
+
+		await userEvent.click(ttm);
+		await nextFrames(2);
+		const afterTtm = screen.queryByRole("dialog");
+		await userEvent.click(year);
+		const result = { ttm: afterTtm, year: (await openFacts())[0] };
 
 		await expect(result).toEqual(expectedResult);
 	},
