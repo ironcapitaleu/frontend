@@ -456,14 +456,14 @@ describe("valueFacts of a ratio", () => {
 		const expectedResult = {
 			value: "25.0%",
 			less: undefined,
-			gap: "Our data has no value for the year before.",
+			notes: ["Our data has no value for the year before."],
 		};
 
 		const facts = valueFacts(file, [], "annual", GROWTH, "2026-01-31");
 		const result = {
 			value: facts?.value,
 			less: facts?.less,
-			gap: facts?.gap,
+			notes: facts?.notes,
 		};
 
 		expect(result).toEqual(expectedResult);
@@ -471,50 +471,108 @@ describe("valueFacts of a ratio", () => {
 });
 
 describe("valueFacts of a return", () => {
-	const [RETURN_ON_EQUITY] = factsFigures([{ key: "returnOnEquity" }]);
+	const ENDS = ["2025-01-31", "2026-01-31"];
 
-	/** The file with a net income of $30 and the given equity at each of `ends`. */
-	function equityFile(ends: readonly string[], equity: readonly number[]) {
+	/** The view of the return `key` for FY2026, with a net income of $30 and the given `lines`. */
+	function returnFacts(
+		key: string,
+		ends: readonly string[],
+		lines: Readonly<Record<string, readonly (number | null)[]>>,
+	) {
 		const file = provenanceCompanyFile();
 		const annual = {
 			period_ends: [...ends],
-			lines: { NetIncome: ends.map(() => 30), Equity: [...equity] },
+			lines: { NetIncome: ends.map(() => 30), ...lines },
 			derived: {},
 			metrics: minimalMetrics(ends.length),
 		};
-		return parseCompanyFile({
-			...file,
-			financials: { ...file.financials, annual },
-		});
+		const [figure] = factsFigures([{ key }]);
+		return valueFacts(
+			parseCompanyFile({
+				...file,
+				financials: { ...file.financials, annual },
+			}),
+			[],
+			"annual",
+			figure,
+			"2026-01-31",
+		);
 	}
 
-	it("should divide by the average of the balance when the year before has one", () => {
-		const file = equityFile(["2025-01-31", "2026-01-31"], [100, 200]);
+	it.each([
+		["returnOnEquity", "Equity", "equity"],
+		["returnOnAssets", "Assets", "assets"],
+	])(
+		"should divide by the average of the balance for %s",
+		(key, concept, name) => {
+			const lines = { [concept]: [100, 200] };
+
+			const expectedResult = {
+				value: "20.0%",
+				average: { name: `Average ${name}, ($100 + $200) ÷ 2`, value: "$150" },
+				notes: undefined,
+				parts: [
+					["Net income", "$30"],
+					[`${concept}, FY2025`, "$100"],
+					[`${concept}, FY2026`, "$200"],
+				],
+			};
+
+			const facts = returnFacts(key, ENDS, lines);
+			const result = {
+				value: facts?.value,
+				average: facts?.average,
+				notes: facts?.notes,
+				parts: facts?.parts.map(({ name, value }) => [name, value]),
+			};
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should show how the lines give the balance when the balance has more than one line", () => {
+		const lines = {
+			Equity: [120, 230],
+			Goodwill: [20, 20],
+			IntangibleAssets: [null, 10],
+		};
 
 		const expectedResult = {
 			value: "20.0%",
-			average: { name: "Average equity, ($100 + $200) ÷ 2", value: "$150" },
+			average: "Average tangible equity, ($100 + $200) ÷ 2",
+			notes: [
+				"FY2025: equity $120 − goodwill $20 − intangible assets without a value, which counts as zero = $100.",
+				"FY2026: equity $230 − goodwill $20 − intangible assets $10 = $200.",
+			],
 			parts: [
-				["Net income", "$30"],
-				["Equity, FY2026", "$200"],
-				["Equity, FY2025", "$100"],
+				"Net income",
+				"Equity, FY2025",
+				"Goodwill, FY2025",
+				"Equity, FY2026",
+				"Goodwill, FY2026",
+				"Intangible assets, FY2026",
 			],
 		};
 
-		const facts = valueFacts(
-			file,
-			[],
-			"annual",
-			RETURN_ON_EQUITY,
-			"2026-01-31",
-		);
+		const facts = returnFacts("returnOnTangibleEquity", ENDS, lines);
 		const result = {
 			value: facts?.value,
-			average: facts?.average,
-			parts: facts?.parts.map(({ name, value }) => [name, value]),
+			average: facts?.average?.name,
+			notes: facts?.notes,
+			parts: facts?.parts.map(({ name }) => name),
 		};
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should print two decimals when the average ends in half a dollar", () => {
+		const lines = { Equity: [100, 201] };
+
+		const expectedResult = "$150.50";
+
+		const result = returnFacts("returnOnEquity", ENDS, lines)?.average?.value;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it.each([
@@ -524,23 +582,13 @@ describe("valueFacts of a return", () => {
 			["2025-10-31", "2026-01-31"],
 			[100, 200],
 		],
-		[
-			"the average is not above zero",
-			["2025-01-31", "2026-01-31"],
-			[-300, 200],
-		],
+		["the average is not above zero", ENDS, [-300, 200]],
 	])("should be null when %s", (_, ends, equity) => {
-		const file = equityFile(ends, equity);
+		const lines = { Equity: equity };
 
 		const expectedResult = null;
 
-		const result = valueFacts(
-			file,
-			[],
-			"annual",
-			RETURN_ON_EQUITY,
-			"2026-01-31",
-		);
+		const result = returnFacts("returnOnEquity", ends, lines);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -567,10 +615,7 @@ describe("factsFigures", () => {
 				({ number }) => number === wanted,
 			)?.data.series;
 
-			// The release names no facts for goodwill and intangible assets.
-			const expectedResult = series
-				?.map(({ key }) => key)
-				.filter((key) => key !== "returnOnTangibleEquity");
+			const expectedResult = series?.map(({ key }) => key);
 
 			const result = factsFigures(series ?? []).map(({ key }) => key);
 

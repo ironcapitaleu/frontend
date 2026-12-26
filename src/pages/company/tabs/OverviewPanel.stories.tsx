@@ -1,5 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
 import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
@@ -399,6 +399,31 @@ export const AppleReturns: Story = {
 		];
 
 		const result = await returnsIn(canvasElement, "FY2026");
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: "Facts" of card 1.8 opens the fiscal year when the switch reads "Quarterly". */
+export const ReturnFactsInTheQuarterlyView: Story = {
+	args: { period: "quarterly" },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.8 Return on Equity and Assets",
+		});
+
+		const expectedResult = {
+			title: "Return on equity, FY2026",
+			amount: "142.3%",
+		};
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const result = {
+			title: within(dialog).getByRole("heading", { level: 2 }).textContent,
+			amount: dialog.querySelector('[aria-live="polite"]')?.textContent,
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},

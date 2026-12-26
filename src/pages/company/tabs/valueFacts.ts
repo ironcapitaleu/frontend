@@ -18,7 +18,12 @@ import type {
 import { formatDate } from "../../../lib/company/dates";
 import { daysBetween } from "../../../lib/company/periodLabels";
 import type { PeriodView } from "../../../lib/company/tabs";
-import { balanceAtStart, formatPercent, overAverage } from "./chartSeries";
+import {
+	balanceAtStart,
+	formatPercent,
+	lessLines,
+	overAverage,
+} from "./chartSeries";
 import { LONG_TERM_PART, TOTAL_DEBT } from "./debtLine";
 import { edgarFilingIndexUrl } from "./filingsTable";
 
@@ -38,10 +43,15 @@ export interface FactsFigure {
 	}[];
 	/**
 	 * `growth` is the one line of the figure over the same line a year before,
-	 * less 100%. `return` is its first line over the average of its second line
-	 * at the start and at the end of the year.
+	 * less 100%. `return` is its first line over the average of its balance at
+	 * the start and at the end of the year.
 	 */
 	readonly kind?: "growth" | "return";
+	/**
+	 * The name of the balance of a return, such as `equity`. The balance is the
+	 * second line of the figure, less each later line.
+	 */
+	readonly balance?: string;
 }
 
 /** One line of a figure in one period of a block. */
@@ -72,16 +82,21 @@ function shareOfRevenue(
 /** A figure that is the net income over the average of `balance` in a year. */
 function returnOn(
 	key: string,
-	name: string,
-	balance: { readonly name: string; readonly concept: string },
+	balance: string,
+	[line, ...others]: readonly {
+		readonly name: string;
+		readonly concept: string;
+	}[],
 ): FactsFigure {
 	return {
 		key,
-		name,
+		name: `Return on ${balance}`,
 		kind: "return",
+		balance,
 		parts: [
 			{ name: "Net income", concept: "NetIncome", operator: "+" },
-			{ ...balance, operator: "÷" },
+			{ ...line, operator: "÷" },
+			...others.map((other) => ({ ...other, operator: "−" as const })),
 		],
 	};
 }
@@ -160,14 +175,13 @@ const FIGURES: readonly FactsFigure[] = [
 		parts: [{ name: "Revenue", concept: "Revenue", operator: "+" }],
 		kind: "growth",
 	},
-	returnOn("returnOnEquity", "Return on equity", {
-		name: "Equity",
-		concept: "Equity",
-	}),
-	returnOn("returnOnAssets", "Return on assets", {
-		name: "Assets",
-		concept: "Assets",
-	}),
+	returnOn("returnOnEquity", "equity", [{ name: "Equity", concept: "Equity" }]),
+	returnOn("returnOnAssets", "assets", [{ name: "Assets", concept: "Assets" }]),
+	returnOn("returnOnTangibleEquity", "tangible equity", [
+		{ name: "Equity", concept: "Equity" },
+		{ name: "Goodwill", concept: "Goodwill" },
+		{ name: "Intangible assets", concept: "IntangibleAssets" },
+	]),
 	...[LONG_TERM_PART, TOTAL_DEBT].map(({ key, name, line }) =>
 		lineFigure(key, name, line),
 	),
@@ -262,50 +276,80 @@ export function valueFacts(
 				: amount(value),
 		facts: factRows(file, origins, amount),
 		parts,
-		...(figure.kind === "return" && {
-			average: averageRow(block, figure.parts[1], index, amount),
-		}),
+		...(figure.kind === "return" && averageRows(block, figure, index, amount)),
 		...(figure.kind === "growth" &&
 			(hasDivisor
 				? { less: { name: "The year before", value: formatPercent(1) } }
-				: { gap: "Our data has no value for the year before." })),
+				: { notes: ["Our data has no value for the year before."] })),
 	};
 }
 
 /** Returns the value of `figure` in the period at `index`, as its chart draws it. */
 function figureValue(
 	block: FinancialsBlock,
-	{ kind, metric, parts }: FactsFigure,
+	figure: FactsFigure,
 	index: number,
 ): number | null {
+	const { kind, metric, parts } = figure;
 	const first = block.line(parts[0].concept)[index] ?? null;
 	if (kind === "return") {
-		const balance = block.line(parts[1].concept);
+		const balance = balanceOf(block, figure);
 		const start = balanceAtStart(block.periods, balance, index);
 		return overAverage(first, start, balance[index] ?? null);
 	}
 	return metric === undefined ? first : (block.metrics[metric][index] ?? null);
 }
 
-/** Writes the average of a balance over the year at `index`, with its formula. */
-function averageRow(
+/** Returns the balance of a return in each period of `block`. */
+function balanceOf(
 	block: FinancialsBlock,
-	{ name, concept }: FactsFigure["parts"][number],
+	{ parts }: FactsFigure,
+): readonly (number | null)[] {
+	const [line, ...others] = parts
+		.slice(1)
+		.map(({ concept }) => block.line(concept));
+	return lessLines(line, others);
+}
+
+/**
+ * Writes the average that divides the return at `index`, with its formula. If
+ * the balance has more than one line, a note for each end of the year shows how
+ * the lines give it.
+ */
+function averageRows(
+	block: FinancialsBlock,
+	figure: FactsFigure,
 	index: number,
 	amount: (value: number) => string,
-): NonNullable<ValueFacts["average"]> {
-	const balance = block.line(concept);
-	const [start, end] = [balance[index - 1] ?? 0, balance[index] ?? 0];
+): Pick<ValueFacts, "average" | "notes"> {
+	const balance = balanceOf(block, figure);
+	const ends = [index - 1, index].flatMap((place) => {
+		const value = balance[place] ?? null;
+		return value === null ? [] : [{ place, value }];
+	});
+	const lines = figure.parts.slice(1);
+	const total = ends.reduce((sum, { value }) => sum + value, 0);
 	return {
-		name: `Average ${name.toLowerCase()}, (${amount(start)} + ${amount(end)}) ÷ 2`,
-		value: amount((start + end) / 2),
+		average: {
+			name: `Average ${figure.balance}, (${ends.map(({ value }) => amount(value)).join(" + ")}) ÷ 2`,
+			value: amount(total / 2),
+		},
+		...(lines.length > 1 && {
+			notes: ends.map(({ place, value }) => {
+				const terms = lines.map(({ name, concept }) => {
+					const term = block.line(concept)[place] ?? null;
+					return `${name.toLowerCase()} ${term === null ? "without a value, which counts as zero" : amount(term)}`;
+				});
+				return `${block.periods[place].label}: ${terms.join(" − ")} = ${amount(value)}.`;
+			}),
+		}),
 	};
 }
 
 /**
  * Returns the lines of `figure` with their periods in `block`. A growth reads
  * its line at `index` and a year before, and names both periods. A return reads
- * its balance at the end of the year and of the year before.
+ * each line of its balance at the start and at the end of the year.
  */
 function placedParts(
 	block: FinancialsBlock,
@@ -313,18 +357,30 @@ function placedParts(
 	index: number,
 ): PlacedPart[] {
 	if (kind === undefined) return parts.map((part) => ({ ...part, index }));
-	const [first, part = first] = parts;
-	const at = (place: number, operator: Operator): PlacedPart => ({
+	const [first, ...lines] = parts;
+	const at = (
+		part: FactsFigure["parts"][number],
+		place: number,
+		operator: Operator,
+	): PlacedPart => ({
 		...part,
 		name: `${part.name}, ${block.periods[place].label}`,
 		operator,
 		index: place,
 	});
 	if (kind === "return") {
-		return [{ ...first, index }, at(index, "÷"), at(index - 1, "÷")];
+		return [
+			{ ...first, index },
+			...[index - 1, index].flatMap((place) =>
+				lines.map((line) => at(line, place, line.operator)),
+			),
+		];
 	}
-	const before = growthBaseIndex(block, part.concept, index);
-	return [at(index, "+"), ...(before === null ? [] : [at(before, "÷")])];
+	const before = growthBaseIndex(block, first.concept, index);
+	return [
+		at(first, index, "+"),
+		...(before === null ? [] : [at(first, before, "÷")]),
+	];
 }
 
 /**
@@ -464,13 +520,19 @@ function periodText({ startsOn, endsOn }: FiledFact): string {
 		: `${formatDate(startsOn)} to ${formatDate(endsOn)}`;
 }
 
-/** Writes an amount in full, such as `$1,120,314,000`, so that it matches the filing. */
+/**
+ * Writes an amount in full, such as `$1,120,314,000`, so that it matches the
+ * filing. An amount with cents has two decimals, such as `$150.50`.
+ */
 function exactAmount(currency: string): (value: number) => string {
-	const format = new Intl.NumberFormat("en-US", {
-		style: "currency",
-		currency,
-		minimumFractionDigits: 0,
-		maximumFractionDigits: 2,
-	});
-	return (value) => format.format(value).replace("-", "−");
+	const withDecimals = (decimals: number) =>
+		new Intl.NumberFormat("en-US", {
+			style: "currency",
+			currency,
+			minimumFractionDigits: decimals,
+			maximumFractionDigits: decimals,
+		});
+	const [whole, cents] = [withDecimals(0), withDecimals(2)];
+	return (value) =>
+		(Number.isInteger(value) ? whole : cents).format(value).replace("-", "−");
 }

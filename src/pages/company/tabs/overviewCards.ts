@@ -14,6 +14,7 @@ import {
 	balanceAtStart,
 	formatPercent,
 	formatPercentTick,
+	lessLines,
 	lineSeries,
 	overAverage,
 	periodSpan,
@@ -473,15 +474,10 @@ function returnsOn(
 function tangibleEquity({
 	financials: { annual },
 }: CompanyFile): readonly (number | null)[] {
-	const goodwill = annual.line("Goodwill");
-	const intangibles = annual.line("IntangibleAssets");
-	return annual
-		.line("Equity")
-		.map((equity, year) =>
-			equity === null
-				? null
-				: equity - (goodwill[year] ?? 0) - (intangibles[year] ?? 0),
-		);
+	return lessLines(annual.line("Equity"), [
+		annual.line("Goodwill"),
+		annual.line("IntangibleAssets"),
+	]);
 }
 
 /**
