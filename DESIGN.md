@@ -1536,10 +1536,10 @@ under the chart names each split that `split_factor` shows, such as
 
 **The filed facts.** A click or a tap on a bar of card 1.1, 1.4, or 1.5 opens
 "The Filed Facts of a Value" for the value of the bar. The "Facts" button beside
-"Data" opens it for the latest value of the first series, or of the second series
-if the first has no value, such as the free cash flow of a bank. The selects of the
-view reach every other value. The total long-term debt has no known facts, so its
-view says so.
+"Data" opens it for the latest value of the first series. If the first series has no
+value, the button takes the second series. An example is a bank, which has no free
+cash flow. The selects of the view reach every other value. The total long-term
+debt has no known facts, so its view says so.
 
 **The debt line.** Card 1.5, "Free Cash Flow vs Debt", and "Change in a Year" draw
 `lines.LongTermDebt`, the long-term debt without the part due within a year.

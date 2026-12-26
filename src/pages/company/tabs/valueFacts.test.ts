@@ -6,6 +6,7 @@ import {
 } from "../../../lib/company/parseCompanyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
+import { overviewCards } from "./overviewCards";
 import { elementWords, factsFigures, valueFacts } from "./valueFacts";
 
 const [FREE_CASH_FLOW, SHAREHOLDER_RETURNS, OPERATING_LINE] = [
@@ -22,6 +23,8 @@ const [FREE_CASH_FLOW, SHAREHOLDER_RETURNS, OPERATING_LINE] = [
 		],
 	} as const,
 ];
+
+const [CASH_AND_INVESTMENTS] = factsFigures([{ key: "cashAndInvestments" }]);
 
 const YEAR = "1 Feb 2025 to 31 Jan 2026";
 const NINE_MONTHS = "1 Feb 2025 to 31 Oct 2025";
@@ -310,17 +313,57 @@ describe("valueFacts of a figure without a metric", () => {
 
 	it("should name the date of a balance when a fact has no first day", () => {
 		const file = provenanceCompanyFile();
+		const cash = {
+			...file.provenance.values[2],
+			concept: "CashAndEquivalents",
+		};
+		file.provenance.facts.element[0] = "CashAndCashEquivalentsAtCarryingValue";
 		file.provenance.facts.period_start[0] = null;
+		file.provenance.values = [cash];
+		const { annual } = file.financials;
+		const withCash = {
+			...file,
+			financials: {
+				...file.financials,
+				annual: {
+					...annual,
+					lines: { CashAndEquivalents: [1, 2828163000] },
+					metrics: { ...annual.metrics, cash_and_investments: [1, 2828163000] },
+				},
+			},
+		};
 
 		const expectedResult = "At 31 Jan 2026";
 
-		const result = factsOf(file, "annual", OPERATING_LINE)?.facts[0].period;
+		const result = valueFacts(
+			parseCompanyFile(withCash),
+			parseValueOrigins(file.provenance),
+			"annual",
+			CASH_AND_INVESTMENTS,
+			"2026-01-31",
+		)?.facts[0].period;
 
 		expect(result).toBe(expectedResult);
 	});
 });
 
 describe("factsFigures", () => {
+	it.each(["1.1", "1.4", "1.5"])(
+		"should have a figure for each series when card %s opens its filed facts",
+		(wanted) => {
+			const file = parseCompanyFile(provenanceCompanyFile());
+			const series =
+				overviewCards(file, "annual").find(({ number }) => number === wanted)
+					?.data.series ?? [];
+
+			const expectedResult = series.map(({ key }) => key);
+
+			const result = factsFigures(series).map(({ key }) => key);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
 	it("should name the lines of each figure when the series are those of cards 1.1 and 1.5", () => {
 		const series = [
 			{ key: "revenue" },
