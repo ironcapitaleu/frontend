@@ -68,6 +68,18 @@ Date: 2026-12-26. Decided by: the agent of STA-1060.
 - **Consequences:** a value can list up to 40 facts, and "Our calculation" stands below them. If a
   later release has values with many more facts, the list needs groups.
 
+## Amendment 2: One List Also Holds the Facts of an "Other …" Row
+
+Date: 2026-12-26. Decided by: the agent of STA-1060.
+
+- **Reason:** an "Other …" row of the statement table reads its total and each part, and the count of
+  Amendment 1 leaves these rows out. A script counted the facts of each such row in TTM or
+  "Latest", the newest fiscal year, and the newest quarter, in the release of 2026-12-26. Of the
+  241,780 values with facts, 46 have more than 24, and none has more than 45. The script is not in
+  the repository.
+- **Decision:** the view keeps one list without groups for these rows too.
+- **Consequences:** in the counted columns, a value lists up to 45 facts, not 40.
+
 ## Consequences
 
 - A chart needs a map from its series to the lines that each value adds or subtracts.

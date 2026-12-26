@@ -604,6 +604,35 @@ export const ReturnOverAnAverage: Story = {
 	},
 };
 
+/** Play test: a subtracted amount below zero stands in parentheses. The amounts are made up. */
+export const SubtractedLoss: Story = {
+	args: {
+		figures: [{ key: "other", label: "Working capital and other" }],
+		figure: "other",
+		facts: {
+			value: "$50",
+			facts: [],
+			parts: [
+				{
+					name: "Operating cash flow",
+					operator: "+",
+					value: "$20",
+					origin: null,
+				},
+				{ name: "Net income", operator: "−", value: "−$30", origin: null },
+			],
+		},
+	},
+	play: async () => {
+		const expectedResult = "− minus (−$30)";
+
+		const name = await screen.findByText("Net income");
+		const result = name.nextElementSibling?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** A figure without a value in the chosen period. */
 export const NoValue: Story = {
 	args: { facts: null, figure: "shareholderReturns" },

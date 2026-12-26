@@ -668,6 +668,67 @@ function newestYear(file: CompanyFile, statement: StatementKey) {
 }
 
 describe("statementTree", () => {
+	it('should give an "Other …" row its total and each part with its sign when a part has parts of its own', () => {
+		const layout = {
+			...statementLayouts.industrial,
+			income: [
+				{
+					kind: "concept" as const,
+					label: "Total operating costs",
+					concept: "OperatingExpenses",
+					depth: 1,
+					weight: 1 as const,
+				},
+				{
+					kind: "other" as const,
+					label: "Other operating income",
+					concept: "OperatingIncome",
+					depth: 1,
+					weight: 1 as const,
+					terms: [
+						{
+							concept: "GrossProfit",
+							weight: 1 as const,
+							start: true,
+							children: [],
+						},
+						{
+							concept: "OperatingExpenses",
+							weight: -1 as const,
+							start: false,
+							children: [
+								{
+									concept: "ResearchDevelopment",
+									weight: 1 as const,
+									start: false,
+									children: [],
+								},
+							],
+						},
+					],
+				},
+			],
+		};
+
+		const expectedResult = [
+			["+", "Operating income", true, []],
+			["−", "Gross profit", true, []],
+			["+", "Total operating costs", false, []],
+			["+", "Research development", false, ["OperatingExpenses"]],
+		];
+
+		const result = statementTree("income", layout)[1].rest?.map(
+			({ operator, name, needed, insteadOf }) => [
+				operator,
+				name,
+				needed,
+				insteadOf,
+			],
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should start with the interest income when the company is JPMorgan", () => {
 		const expectedResult = [
 			[2, "Interest income", 193_341],

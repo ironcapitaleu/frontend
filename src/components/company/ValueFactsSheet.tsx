@@ -285,7 +285,10 @@ function Part({
 	);
 }
 
-/** A name at the left and an amount at the right, with its sign in front. */
+/**
+ * A name at the left and an amount at the right, with its sign in front. An
+ * amount below zero after a sign stands in parentheses, so two signs never meet.
+ */
 function AmountLine({
 	name,
 	operator,
@@ -295,17 +298,18 @@ function AmountLine({
 	operator?: Operator;
 	value: string;
 }) {
+	const signed = operator !== undefined && operator !== "+";
 	return (
 		<div className="flex items-baseline justify-between gap-4">
 			<span className="min-w-0 wrap-anywhere">{name}</span>
 			<span className="shrink-0 font-monospace">
-				{operator !== undefined && operator !== "+" && (
+				{signed && (
 					<>
 						<span aria-hidden="true">{operator} </span>
 						<span className="sr-only">{SPOKEN[operator]} </span>
 					</>
 				)}
-				{value}
+				{signed && value.startsWith("−") ? `(${value})` : value}
 			</span>
 		</div>
 	);
