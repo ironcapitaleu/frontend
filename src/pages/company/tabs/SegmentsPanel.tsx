@@ -54,6 +54,7 @@ import type {
 } from "../../../lib/company/companyFile";
 import type { TabPanelProps } from "./index";
 import { revenueSourcesCard } from "./industryFlow";
+import { LargeCustomersCard } from "./LargeCustomersCard";
 import { operatingIncomeFlowCard } from "./operatingIncomeFlow";
 import {
 	AXIS_LABELS,
@@ -80,12 +81,13 @@ export const BACK_TO_SEGMENTS = "Business segments";
 
 /**
  * The panel of Segments (DESIGN.md §8 "Segments"): cards 3.1 to 3.5 on the
- * segments of the company file, by fiscal year. It shows the business
+ * segments of the company file, and card 3.6 on its large customers. It shows the business
  * segments first. When the file also holds geographic segments or products, a
  * switch above the cards shows them. On a desktop the cards fill two columns, and
  * below 1024 px they stack in the order of their numbers. A company with no
  * segments shows one line that says so. A bank or an insurer shows card 3.5
- * under that line, because its flow starts at the revenue sources.
+ * under that line, because its flow starts at the revenue sources. Card 3.6 lists
+ * the large customers, and leaves the view of the parts of one segment.
  */
 export function SegmentsPanel({ file }: TabPanelProps) {
 	const axes = React.useMemo(() => segmentAxes(file.segments), [file]);
@@ -126,6 +128,7 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 					{NO_SEGMENTS}
 				</Text>
 				<SegmentFlow file={file} axis={null} parent={null} />
+				<LargeCustomersCard file={file} />
 			</div>
 		);
 	}
@@ -160,6 +163,7 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 					axis={parent === null ? axis : "subsegment"}
 					parent={parent}
 				/>
+				{parent === null && <LargeCustomersCard file={file} />}
 			</div>
 		</div>
 	);

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { MemoryRouter } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import type { CompanyFile } from "../../../lib/company/companyFile";
@@ -13,6 +14,10 @@ import {
 	jpmorganWithSegments,
 	travelersCompanyFile,
 } from "../../../test/fixtures/company/template-company-files";
+import {
+	manyLargeCustomers,
+	onlyLargeCustomers,
+} from "../../../test/fixtures/company/with-large-customers";
 import { clippedLabels, overlappingLabels } from "../../../test/flowLabels";
 import { NO_PRODUCT_INCOME } from "./segmentCards";
 import { BACK_TO_SEGMENTS, NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
@@ -87,9 +92,11 @@ const meta: Meta<typeof SegmentsPanel> = {
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
-			<div className="p-4">
-				<Story />
-			</div>
+			<MemoryRouter>
+				<div className="p-4">
+					<Story />
+				</div>
+			</MemoryRouter>
 		),
 	],
 };
@@ -156,6 +163,36 @@ export const AppleDark: Story = {
 
 		await userEvent.click(canvas.getByRole("button", { name: "Geographic" }));
 		const result = tableRows(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Meta with made-up customers at 1280 px, in the light theme. Card 3.6 follows the flow. */
+export const LargeCustomers: Story = {
+	args: { file: manyLargeCustomers() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "3.6 Large Customers";
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.at(-1)?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a company with made-up customers and no segments at 390 px, in the dark theme. */
+export const LargeCustomersWithoutSegmentsDark: Story = {
+	args: { file: onlyLargeCustomers() },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["3.6 Large Customers"];
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.map((heading) => heading.textContent);
 
 		await expect(result).toEqual(expectedResult);
 	},

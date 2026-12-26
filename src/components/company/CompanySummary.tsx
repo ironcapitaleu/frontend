@@ -54,11 +54,7 @@ function CompanySummary({ file, tab }: { file: CompanyFile; tab: TabKey }) {
 			<TabLinks company={file.company} current={tab} />
 			{tables.length === 0 && <Overview file={file} />}
 			{tables.map((figures) => (
-				<FiguresTable
-					key={figures.title}
-					figures={figures}
-					currency={file.company.currency}
-				/>
+				<FiguresTable key={figures.title} figures={figures} />
 			))}
 		</main>
 	);
@@ -107,18 +103,14 @@ function Overview({ file }: { file: CompanyFile }) {
 
 /** One table of the main figures, one row per line and one column per fiscal year. */
 function FiguresTable({
-	figures: { title, years, rows },
-	currency,
+	figures: { title, caption, years, rows },
 }: {
 	figures: TabFigures;
-	currency: string;
 }) {
 	return (
 		<section className="flex flex-col gap-3">
 			<h2 className={SECTION_TITLE}>{title}</h2>
-			<p className="text-sm text-muted-foreground">
-				By fiscal year, in {currency}
-			</p>
+			<p className="text-sm text-muted-foreground">{caption}</p>
 			<div className="overflow-x-auto">
 				<table className={TABLE}>
 					<thead>

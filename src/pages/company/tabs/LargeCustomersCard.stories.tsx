@@ -1,0 +1,155 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { MemoryRouter } from "react-router";
+import { expect, screen, userEvent, within } from "storybook/test";
+
+import {
+	manyLargeCustomers,
+	onlyLargeCustomers,
+	withLargeCustomers,
+} from "../../../test/fixtures/company/with-large-customers";
+import { LargeCustomersCard } from "./LargeCustomersCard";
+
+const VIEWPORTS = {
+	phone: {
+		name: "Phone",
+		styles: { width: "390px", height: "844px" },
+		type: "mobile",
+	},
+	desktop: {
+		name: "Desktop",
+		styles: { width: "1280px", height: "1024px" },
+		type: "desktop",
+	},
+} as const;
+
+const desktop = { viewport: { value: "desktop", isRotated: false } };
+const phone = { viewport: { value: "phone", isRotated: false } };
+
+/**
+ * Card 3.6 on made-up customers: a listed company, a customer without a name, and a long list. Each
+ * shows at 1280 px and at 390 px.
+ */
+const meta: Meta<typeof LargeCustomersCard> = {
+	title: "Pages/CompanyPage/LargeCustomersCard",
+	component: LargeCustomersCard,
+	tags: ["autodocs"],
+	args: { file: withLargeCustomers() },
+	parameters: { viewport: { options: VIEWPORTS } },
+	decorators: [
+		(Story) => (
+			<MemoryRouter>
+				<div className="p-4">
+					<Story />
+				</div>
+			</MemoryRouter>
+		),
+	],
+};
+
+export default meta;
+type Story = StoryObj<typeof LargeCustomersCard>;
+
+/** Returns the names of the rows, from the largest share to the smallest. */
+function customerNames(canvasElement: HTMLElement): string[] {
+	return within(canvasElement)
+		.getAllByRole("rowheader")
+		.map((cell) => cell.textContent ?? "");
+}
+
+/** Play test: a listed customer links to its company page, and the light theme shows it at 1280 px. */
+export const Named: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "/companies/0000000002";
+
+		const result = within(canvasElement)
+			.getByRole("link", { name: "Example Stores Inc." })
+			.getAttribute("href");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the picker shows an older fiscal year, in the dark theme at 1280 px. */
+export const OlderYearDark: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "FY2025 · share of the total revenue, as filed";
+
+		await userEvent.click(
+			within(canvasElement).getByRole("combobox", {
+				name: "Fiscal year of the customers",
+			}),
+		);
+		await userEvent.click(
+			await screen.findByRole("option", { name: "FY2025" }),
+		);
+		const result = await within(canvasElement).findByText(expectedResult);
+
+		await expect(result).toBeVisible();
+	},
+};
+
+/** Play test: a customer without a name has no link to a company, and one fiscal year has no picker. */
+export const Unnamed: Story = {
+	args: { file: onlyLargeCustomers([["2026-01-25", "Customer A", 0.104]]) },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = {
+			links: ["Report↗ 0000000001-26-000001, opens SEC EDGAR"],
+			pickers: 0,
+		};
+
+		const result = {
+			links: canvas.getAllByRole("link").map((link) => link.textContent),
+			pickers: canvas.queryAllByRole("combobox").length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: nine customers at 1280 px, in the light theme. The largest share leads. */
+export const LongList: Story = {
+	args: { file: manyLargeCustomers() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [..."ABCDEFGH"].map(
+			(letter) => `Customer ${letter}`,
+		);
+
+		const result = customerNames(canvasElement).slice(0, 8);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: nine customers at 390 px, in the dark theme. The table shows every column without a scroll. */
+export const LongListOnPhoneDark: Story = {
+	args: { file: manyLargeCustomers() },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const box = within(canvasElement).getByRole("table").parentElement;
+
+		const expectedResult = box?.clientWidth;
+
+		const result = box?.scrollWidth;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a company without a large customer in its file shows no card. */
+export const WithoutCustomers: Story = {
+	args: { file: withLargeCustomers([]) },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = null;
+
+		const result = within(canvasElement).queryByRole("region");
+
+		await expect(result).toBe(expectedResult);
+	},
+};

@@ -10,6 +10,7 @@ import type {
 	FinancialsBlock,
 	FiscalPeriod,
 	IndustryTemplate,
+	LargeCustomer,
 	LeftOutReason,
 	ReportForm,
 	ReportPeriod,
@@ -144,7 +145,8 @@ type Labeler = (endsOn: IsoDate) => string;
  * holds no filed share count and no split. A file of version 3 or 4 can
  * also hold the segment axes `product` and `subsegment`, and each of its
  * segments holds a `parent_member`. A file of version 4 also holds the industry
- * template of the company, which can be `null`. The parser ignores the template
+ * template of the company, which can be `null`. A file without `large_customers`
+ * holds no large customer. The parser ignores the template
  * of a segment. The filed facts are in `provenance`, or in the file that
  * `provenance_path` names. A file with neither key holds no facts.
  *
@@ -185,6 +187,7 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 		...readShares(file.shares, quarterLabel),
 		...readShareCounts(file.share_counts),
 		segments: readSegments(file.segments, version),
+		largeCustomers: readLargeCustomers(file.large_customers),
 		filings,
 		facts: readFactsPlace(file),
 	};
@@ -541,6 +544,32 @@ function readSegments(value: unknown, version: SchemaVersion): SegmentsHistory {
 			},
 		),
 	};
+}
+
+/** Reads the large customers. The key is optional, so a missing value gives an empty list. */
+function readLargeCustomers(value: unknown): readonly LargeCustomer[] {
+	if (value === undefined) return [];
+	return readArray(value, "large_customers", (entry, path) => {
+		const customer = readObject(entry, path);
+		const endsOn = readDate(
+			customer.fiscal_year_end,
+			`${path}.fiscal_year_end`,
+		);
+		return {
+			fiscalYear: { endsOn, label: fiscalYearLabel(endsOn) },
+			member: readString(customer.member, `${path}.member`),
+			name: readString(customer.name, `${path}.name`),
+			share: readNumber(customer.share, `${path}.share`),
+			customerCik: nullable(readString)(
+				customer.customer_cik,
+				`${path}.customer_cik`,
+			),
+			accessionNumber: readString(
+				customer.accession_number,
+				`${path}.accession_number`,
+			),
+		};
+	});
 }
 
 function readFilings(value: unknown): readonly FiledReport[] {

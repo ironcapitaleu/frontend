@@ -90,7 +90,7 @@ function hasProfit(file: CompanyFile | null): boolean {
 /**
  * The title names the operating income if the business segments hold one. It then
  * leaves out the other splits, because most companies report no operating income
- * for them.
+ * for them. A company that reports only large customers gets a title that names them.
  */
 function segmentTexts(company: string, file: CompanyFile | null): TabTexts {
 	const revenue = splitsWith(file, "revenue");
@@ -100,6 +100,15 @@ function segmentTexts(company: string, file: CompanyFile | null): TabTexts {
 		income.length > 0 &&
 			`operating income by ${LIST.format(income).toLowerCase()}`,
 	].filter((part) => part !== false);
+	if (parts.length === 0 && file !== null && file.largeCustomers.length > 0) {
+		return {
+			title: "Large Customers",
+			description: fromFilings(
+				"Large customers and their share of the revenue",
+				company,
+			),
+		};
+	}
 	return {
 		title: segmentTitle(revenue, income),
 		description:
