@@ -396,7 +396,7 @@ describe("parseCompanyFile on a made-up file", () => {
 		const file = {
 			...minimalCompanyFile(),
 			dependent_companies: dependentCompanies(
-				[["2025-12-31", "Example Supplier Corp", 0.41, "0000000003"]],
+				[["2025-12-31", "Example Supplier Corp /DE/", 0.41, "0000000003"]],
 				21,
 			),
 		};
@@ -406,7 +406,8 @@ describe("parseCompanyFile on a made-up file", () => {
 			companies: [
 				{
 					cik: "0000000003",
-					name: "Example Supplier Corp",
+					name: "EXAMPLE SUPPLIER CORP",
+					filedName: "Example Supplier Corp",
 					fiscalYear: { endsOn: "2025-12-31", label: "FY2025" },
 					share: 0.41,
 					accessionNumber: "0000000003-26-000001",

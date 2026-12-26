@@ -19,6 +19,9 @@ import {
  */
 export const SAMPLE_YEARS = 5;
 
+/** The maximum number of dependent companies in the HTML. The app shows the others. */
+export const SAMPLE_COMPANIES = 5;
+
 /** One table of the main figures of a tab, ready to print. */
 export interface TabFigures {
 	readonly title: string;
@@ -175,9 +178,9 @@ function customerFigures(file: CompanyFile): readonly TabFigures[] {
 			];
 }
 
-/** The companies that name this company as a large customer, as card 3.7 shows them. */
+/** The {@link SAMPLE_COMPANIES} largest shares of card 3.7. */
 function dependentFigures(file: CompanyFile): readonly TabFigures[] {
-	const card = dependentCompaniesCard(file);
+	const card = dependentCompaniesCard(file, SAMPLE_COMPANIES);
 	return card === null
 		? []
 		: [
@@ -189,9 +192,9 @@ function dependentFigures(file: CompanyFile): readonly TabFigures[] {
 						{ key: "share", label: "Share" },
 						{ key: "year", label: "Fiscal year" },
 					],
-					rows: card.rows.map(({ key, name, share, report }) => ({
+					rows: card.rows.map(({ key, filedName, share, report }) => ({
 						key,
-						name,
+						name: filedName,
 						values: [share, report],
 					})),
 				},

@@ -57,7 +57,7 @@ export const TwoCompanies: Story = {
 		const expectedResult = "/companies/EXSU";
 
 		const link = await within(canvasElement).findByRole("link", {
-			name: "Example Supplier Corp",
+			name: "EXAMPLE SUPPLIER CORP",
 		});
 		const result = link.getAttribute("href");
 

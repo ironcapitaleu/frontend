@@ -271,7 +271,10 @@ export interface DependentCompanies {
 /** A company that names another one as a large customer. */
 export interface DependentCompany {
 	readonly cik: string;
+	/** The name in the form of `readableName`, such as `APPLOVIN CORP`. */
 	readonly name: string;
+	/** The name in the form of `untaggedName`, such as `AppLovin Corp`. */
+	readonly filedName: string;
 	/** The fiscal year of the share. */
 	readonly fiscalYear: FiscalPeriod;
 	/** The share of the customer in the total revenue of this company, a fraction such as `0.29`. */

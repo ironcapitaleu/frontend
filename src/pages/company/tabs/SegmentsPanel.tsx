@@ -52,9 +52,9 @@ import type {
 	CompanyFile,
 	SegmentAxis,
 } from "../../../lib/company/companyFile";
+import { DependentCompaniesCard } from "./DependentCompaniesCard";
 import type { TabPanelProps } from "./index";
 import { revenueSourcesCard } from "./industryFlow";
-import { DependentCompaniesCard } from "./DependentCompaniesCard";
 import { LargeCustomersCard } from "./LargeCustomersCard";
 import { operatingIncomeFlowCard } from "./operatingIncomeFlow";
 import {
@@ -82,14 +82,13 @@ export const BACK_TO_SEGMENTS = "Business segments";
 
 /**
  * The panel of Segments (DESIGN.md §8 "Segments"): cards 3.1 to 3.5 on the
- * segments of the company file, and card 3.6 on its large customers. It shows the business
- * segments first. When the file also holds geographic segments or products, a
+ * segments of the company file, card 3.6 on its large customers, and card 3.7 on
+ * the companies that name it as one. It shows the business segments first. When the file also holds geographic segments or products, a
  * switch above the cards shows them. On a desktop the cards fill two columns, and
  * below 1024 px they stack in the order of their numbers. A company with no
  * segments shows one line that says so. A bank or an insurer shows card 3.5
- * under that line, because its flow starts at the revenue sources. Card 3.6 lists
- * the large customers. Card 3.7 lists the companies that name this one as a customer. The view of
- * the parts of one segment shows neither.
+ * under that line, because its flow starts at the revenue sources. The view
+ * of the parts of one segment does not show cards 3.6 and 3.7.
  */
 export function SegmentsPanel({ file }: TabPanelProps) {
 	const axes = React.useMemo(() => segmentAxes(file.segments), [file]);

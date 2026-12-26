@@ -10,7 +10,7 @@ import { dependentCompaniesCard } from "./dependentCompanies";
 const TITLE = "Companies That Name It as a Large Customer";
 
 /** The note under card 3.7. */
-export const DEPENDENT_COMPANIES_NOTE =
+const DEPENDENT_COMPANIES_NOTE =
 	"Each share is from the latest annual report of the company in the row. A company does not have to name its customers, so the real number can be higher.";
 
 /**

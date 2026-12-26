@@ -1378,7 +1378,7 @@ filings. Each other tab shows the masthead and its main figures over five fiscal
 years at most, a sample of the data
 ([ADR 0080](docs/adr/0080-the-html-shows-a-sample-of-the-data.md)). Segments shows seven tables at
 most: the revenue by segment, by region, and by product, the operating income by segment and by
-region, the large customers of the newest fiscal year that has one, and the companies of card 3.7. Financials, Shareholder returns, and Capital structure show one table each. A tab without
+region, the large customers of the newest fiscal year that has one, and the 5 largest shares of card 3.7. Financials, Shareholder returns, and Capital structure show one table each. A tab without
 figures shows the same as Overview. Each section opens with the 2 px rule of §4. A key figure
 or a line without any value is left out. A single missing year reads a dimmed `—`. The summary
 serves crawlers and AI agents. Under the masthead, links lead to the six tabs. A visitor with
@@ -2161,8 +2161,10 @@ first. The share is a share of the revenue of the company in the row. The text o
 annual report is its fiscal year, because the years of the rows can differ. The file holds 10
 companies at most. If there are more, the caption gives the count, such as "the 10 largest of 21
 shares". The note says that the real number can be higher. As in card 3.6, a name links to its page
-only if the list of companies holds it. The card also shows for a company without segments, and it
-does not show without data.
+only if the list of companies holds it. The name is in capitals, as
+on every other page. The card spans both columns and does not follow the switch. The view of the
+parts of one segment does not show it. A company without segments shows it under the line that says
+so. A file without such companies shows no card.
 
 ### Shareholder Returns
 

@@ -148,8 +148,8 @@ type Labeler = (endsOn: IsoDate) => string;
  * also hold the segment axes `product` and `subsegment`, and each of its
  * segments holds a `parent_member`. A file of version 4 also holds the industry
  * template of the company, which can be `null`. The parser ignores the template
- * of a segment. A file without `large_customers` holds no large customer, and one without `dependent_companies` holds no company
- * that names it. The filed facts are in `provenance`, or in the file that
+ * of a segment. A file without `large_customers` holds no large customer. A
+ * file without `dependent_companies` names no dependent company. The filed facts are in `provenance`, or in the file that
  * `provenance_path` names. A file with neither key holds no facts.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
@@ -584,9 +584,11 @@ function readDependentCompanies(value: unknown): DependentCompanies {
 			"dependent_companies.companies",
 			(entry, path) => {
 				const company = readObject(entry, path);
+				const name = readString(company.name, `${path}.name`);
 				return {
 					cik: readCik(company.cik, `${path}.cik`),
-					name: readString(company.name, `${path}.name`),
+					name: readableName(name),
+					filedName: untaggedName(name),
 					...readYearShare(company, path),
 				};
 			},

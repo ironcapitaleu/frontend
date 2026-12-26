@@ -325,15 +325,21 @@ export const AlphabetParts: Story = {
 		});
 
 		await step("return to the business segments", async () => {
-			const expectedResult = "3.1 Revenue by Segment";
+			const expectedResult = [
+				"3.1 Revenue by Segment",
+				"3.6 Large Customers",
+				"3.7 Companies That Name It as a Large Customer",
+			];
 
 			await userEvent.click(
 				canvas.getByRole("button", { name: BACK_TO_SEGMENTS }),
 			);
-			const result = canvas.getAllByRole("heading", { level: 2 })[0]
-				.textContent;
+			const headings = canvas
+				.getAllByRole("heading", { level: 2 })
+				.map((heading) => heading.textContent);
+			const result = [headings[0], ...headings.slice(-2)];
 
-			await expect(result).toBe(expectedResult);
+			await expect(result).toEqual(expectedResult);
 		});
 
 		await step("focus the button of the segment that was left", async () => {

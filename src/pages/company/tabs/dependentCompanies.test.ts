@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
 import {
+	dependentCompanies,
 	manyDependentCompanies,
 	withDependentCompanies,
 } from "../../../test/fixtures/company/with-large-customers";
@@ -38,10 +39,27 @@ describe("dependentCompaniesCard", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should list the largest share first when the file has another order", () => {
+		const file = parseCompanyFile({
+			...minimalCompanyFile(),
+			dependent_companies: dependentCompanies([
+				["2025-12-31", "Example Foods Inc.", 0.12, "0000000004"],
+				["2025-12-31", "Example Supplier Corp", 0.41, "0000000003"],
+			]),
+		});
+
+		const expectedResult = ["41.0%", "12.0%"];
+
+		const result = dependentCompaniesCard(file)?.rows.map(({ share }) => share);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should link to the report of the dependent company when a row names one", () => {
 		const expectedResult = {
 			key: "0000000003",
-			name: "Example Supplier Corp",
+			name: "EXAMPLE SUPPLIER CORP",
+			filedName: "Example Supplier Corp",
 			cik: "0000000003",
 			share: "41.0%",
 			report: "FY2025",
