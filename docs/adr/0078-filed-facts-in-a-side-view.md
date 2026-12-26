@@ -78,7 +78,7 @@ Date: 2026-12-26. Decided by: the agent of STA-1060.
   241,780 values with facts, 46 have more than 24, and none has more than 45. The script is not in
   the repository.
 - **Decision:** the view keeps one list without groups for these rows too.
-- **Consequences:** a value can list up to 45 facts, not 40.
+- **Consequences:** in the counted columns, a value lists up to 45 facts, not 40.
 
 ## Consequences
 

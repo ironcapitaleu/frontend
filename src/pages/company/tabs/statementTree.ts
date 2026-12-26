@@ -229,7 +229,7 @@ function layoutNode(
 	};
 }
 
-/** Returns the lines behind `row`: its total, and less each term. The children of a term stand in for it. */
+/** Returns the lines behind `row`: its total and each term. If a term has no value, its children stand in for it. */
 function restParts(
 	{ concept, terms }: OtherRow,
 	names: ReadonlyMap<string, string>,
@@ -265,7 +265,7 @@ function restParts(
 	];
 }
 
-/** Returns the lines of `parts` that count in one column: each with a value, when no line that it stands in for has one. */
+/** Returns the lines of `parts` that count in one column. A line counts if it has a value and no line that it stands in for has one. */
 export function countedParts(
 	parts: readonly RestPart[],
 	read: LineReader,
@@ -277,19 +277,18 @@ export function countedParts(
 }
 
 /**
- * Returns the names of the lines of `parts` without a value in one column, when
- * nothing stands in for them. An "Other …" row counts them as zero, so its value
- * can still hold them.
+ * Returns the names of the lines of `parts` that have no value in one column. A
+ * line is left out when one that it stands in for has a value. The "Other …" row
+ * can still hold the amount of each line, or the rest of it when lines below
+ * stand in for it.
  */
 export function missingParts(
 	parts: readonly RestPart[],
 	read: LineReader,
 ): readonly string[] {
 	return parts
-		.filter(
-			({ concept, insteadOf }) =>
-				[concept, ...insteadOf].every((line) => read(line) === null) &&
-				!parts.some((part) => part.insteadOf.includes(concept)),
+		.filter(({ concept, insteadOf }) =>
+			[concept, ...insteadOf].every((line) => read(line) === null),
 		)
 		.map(({ name }) => name);
 }

@@ -915,7 +915,8 @@ describe('valueFacts of an "Other …" row', () => {
 		return (
 			facts && {
 				value: facts.value,
-				lines: (facts.lines ?? facts.parts).map(({ name, value }) => [
+				lines: (facts.lines ?? facts.parts).map(({ operator, name, value }) => [
+					operator,
 					name,
 					value,
 				]),
@@ -937,9 +938,9 @@ describe('valueFacts of an "Other …" row', () => {
 		const expectedResult = {
 			value: "$30",
 			lines: [
-				["Total assets", "$100"],
-				["Current assets", "$60"],
-				["Goodwill", "$10"],
+				["+", "Total assets", "$100"],
+				["−", "Current assets", "$60"],
+				["−", "Goodwill", "$10"],
 			],
 			notes: undefined,
 		};
@@ -949,23 +950,45 @@ describe('valueFacts of an "Other …" row', () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should subtract the part below a line and name each gap when lines have no value", () => {
+	it("should subtract the part below a line and name both gaps when the line has no value", () => {
 		const lines = { Assets: four(100), Inventory: four(20) };
 
 		const expectedResult = {
 			value: "$80",
 			lines: [
-				["Total assets", "$100"],
-				["Inventory", "$20"],
+				["+", "Total assets", "$100"],
+				["−", "Inventory", "$20"],
 			],
 			notes: [
-				"Our data lacks a value for these lines, so the result can still hold them: Goodwill.",
+				"Our data lacks a value for these lines, so the result can still hold them: Current assets, Goodwill.",
 			],
 		};
 
 		const result = otherFacts(lines);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name a line and the one below it when neither has a value", () => {
+		const lines = { Assets: four(100), Goodwill: four(10) };
+
+		const expectedResult = [
+			"Our data lacks a value for these lines, so the result can still hold them: Current assets, Inventory.",
+		];
+
+		const result = otherFacts(lines)?.notes;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should put a later quarter in parentheses when its amount is below zero", () => {
+		const lines = { Assets: [-1, -2, 3, 4], CurrentAssets: four(1) };
+
+		const expectedResult = "Total assets, −$1 + (−$2) + $3 + $4";
+
+		const result = otherFacts(lines, "ttm")?.lines[0][1];
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should leave a line out of TTM when one of its quarters has no value", () => {
@@ -978,8 +1001,8 @@ describe('valueFacts of an "Other …" row', () => {
 		const expectedResult = {
 			value: "$160",
 			lines: [
-				["Total assets, $100 + $100 + $100 + $100", "$400"],
-				["Current assets, $60 + $60 + $60 + $60", "$240"],
+				["+", "Total assets, $100 + $100 + $100 + $100", "$400"],
+				["−", "Current assets, $60 + $60 + $60 + $60", "$240"],
 			],
 			notes: [
 				"Our data lacks a value for these lines, so the result can still hold them: Goodwill.",
@@ -995,8 +1018,8 @@ describe('valueFacts of an "Other …" row', () => {
 		const lines = { Assets: four(100), CurrentAssets: four(60) };
 
 		const expectedResult = [
-			["Total assets", "$100"],
-			["Current assets", "$60"],
+			["+", "Total assets", "$100"],
+			["−", "Current assets", "$60"],
 		];
 
 		const result = otherFacts(lines, "latest")?.lines;

@@ -296,6 +296,11 @@ export function valueFacts(
 	};
 }
 
+/** Writes a later term of a sum. An amount below zero stands in parentheses, so two signs never meet. */
+function termText(amount: string, index: number): string {
+	return index > 0 && amount.startsWith("−") ? `(${amount})` : amount;
+}
+
 /** Returns the reader of the period at `index` of `block`. */
 function lineReader(block: FinancialsBlock, index: number): LineReader {
 	return (line) => block.line(line)[index] ?? null;
@@ -348,7 +353,9 @@ export function trailingFacts(
 	}
 	const lines = sums.map(({ part: { name, operator }, values }) => ({
 		name:
-			values.length === 1 ? name : `${name}, ${values.map(amount).join(" + ")}`,
+			values.length === 1
+				? name
+				: `${name}, ${values.map(amount).map(termText).join(" + ")}`,
 		operator,
 		sum: values.reduce((total, value) => total + value, 0),
 	}));

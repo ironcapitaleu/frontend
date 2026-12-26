@@ -1724,7 +1724,7 @@ TTM margin divides the sum of its line by the sum of the revenue. A line that
 states a moment, such as each line of the "Latest" column of the balance sheet,
 shows the latest quarter alone. The view of an "other" row shows its total, less
 each line that the table takes out of it. It names the lines without a value,
-since the row can still hold their amounts. On a phone each row is at least
+because the row can still hold their amounts. On a phone each row is at least
 44 px tall. A drag that selects a figure opens no view.
 
 "Download all periods (CSV)" saves the statement in the chosen period view,
