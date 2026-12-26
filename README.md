@@ -272,7 +272,7 @@ search lists the companies of `companies.json` through it. `fileCompanySource` a
 The Financials tab of the company page reads that port. `fileCompanySource` also
 implements the `ValueOriginSource` port. It returns the filed facts of a company
 from its company file, or from the facts file that `provenance_path` names. Cards 1.1
-to 1.5 and 1.7 of the Overview tab read that port when a reader opens the facts.
+to 1.5, 1.7, and 1.8 of the Overview tab read that port when a reader opens the facts.
 
 ### Project Structure
 

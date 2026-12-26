@@ -134,6 +134,18 @@ export function overAverage(
 	return average > 0 ? amount / average : null;
 }
 
+/** Subtracts `others` from a balance of each period. A missing value of `others` counts as zero. */
+export function lessLines(
+	balance: readonly (number | null)[],
+	others: readonly (readonly (number | null)[])[],
+): readonly (number | null)[] {
+	return balance.map((value, index) =>
+		value === null
+			? null
+			: others.reduce((rest, line) => rest - (line[index] ?? 0), value),
+	);
+}
+
 /** Writes a share count in full, such as `14,532,259,000`. */
 export const FULL_COUNT = new Intl.NumberFormat("en-US");
 

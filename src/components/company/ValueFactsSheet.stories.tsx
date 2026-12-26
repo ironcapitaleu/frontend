@@ -515,7 +515,7 @@ export const GrowthWithoutYearBefore: Story = {
 					origin: null,
 				},
 			],
-			gap: "Our data has no value for the year before.",
+			notes: ["Our data has no value for the year before."],
 		},
 	},
 	globals: { ...phone, theme: "dark" },
@@ -530,6 +530,73 @@ export const GrowthWithoutYearBefore: Story = {
 		).textContent;
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a return explains the net income and each line of its average, also a line without known facts. The amounts are made up. */
+export const ReturnOverAnAverage: Story = {
+	args: {
+		figures: [
+			{ key: "returnOnTangibleEquity", label: "Return on tangible equity" },
+		],
+		figure: "returnOnTangibleEquity",
+		facts: {
+			value: "20.0%",
+			facts: [
+				{
+					name: "Net income loss",
+					element: "NetIncomeLoss",
+					...tenK,
+					value: "$30",
+				},
+			],
+			average: {
+				name: "Average tangible equity, ($100 + $200) ÷ 2",
+				value: "$150",
+			},
+			notes: [
+				"FY2025: equity $120 − goodwill $20 = $100.",
+				"FY2026: equity $220 − goodwill $20 = $200.",
+			],
+			parts: [
+				{
+					name: "Net income",
+					value: "$30",
+					origin: { rules: [asFiled], steps: [], leftOut: [] },
+				},
+				{
+					name: "Equity, FY2025",
+					value: "$120",
+					origin: { rules: [asFiled], steps: [], leftOut: [] },
+				},
+				{ name: "Goodwill, FY2025", value: "$20", origin: null },
+				{
+					name: "Equity, FY2026",
+					value: "$220",
+					origin: { rules: [asFiled], steps: [], leftOut: [] },
+				},
+				{ name: "Goodwill, FY2026", value: "$20", origin: null },
+			].map((part) => ({ ...part, operator: "+" as const })),
+		},
+	},
+	globals: { ...phone, theme: "dark" },
+	play: async () => {
+		const expectedResult = [
+			"Net income",
+			"Equity, FY2025",
+			"Goodwill, FY2025",
+			"Equity, FY2026",
+			"Goodwill, FY2026",
+		];
+
+		const calculation = await screen.findByRole("region", {
+			name: "Our calculation",
+		});
+		const result = within(calculation)
+			.getAllByRole("heading", { level: 4 })
+			.map((heading) => heading.textContent);
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

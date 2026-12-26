@@ -1504,9 +1504,11 @@ It keeps two parts apart, each under the 2 px rule of §4:
   it shows the formula, the reason of the formula, the facts that count, and the
   facts that do not count with the reason. A ratio divides by its last line. A
   growth divides by the same line a year before and subtracts 100%. If the data has
-  no value for that year, the view says so. A derived quarter shows each period that
-  it adds or subtracts. A line that the filing does not report shows "None reported"
-  and the reason, and no facts that count.
+  no value for that year, the view says so. A return divides by the average of a
+  balance at the start and at the end of the year, and shows both balances. A
+  derived quarter shows each period that it adds or subtracts. A line that the
+  filing does not report shows "None reported" and the reason, and no facts that
+  count.
 
 Amounts print in full, such as `$1,221,942,000`, so that they match the filing. A
 value or a line whose facts are not known says so. The view opens with the title
@@ -1536,7 +1538,7 @@ under the chart names each split that `split_factor` shows, such as
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
 
-**The filed facts.** Cards 1.1 to 1.5 and 1.7 open "The Filed Facts of a Value".
+**The filed facts.** Cards 1.1 to 1.5, 1.7, and 1.8 open "The Filed Facts of a Value".
 A click or a tap on a bar opens it for the value of the bar. A line chart opens it
 only with the button, because a click on one of several lines sets that line apart. A
 hint under a bar chart of two or more series names the click. Card 1.3 has no hint.
@@ -1544,7 +1546,9 @@ With the hint, its row grows in the quarterly view and the page moves. The "Fact
 button beside "Data" opens it for the latest value of the first series. If the first
 series has no value, the button takes the next series that has one. An example is a
 bank, which has no free cash flow. The selects of the view reach every other value.
-The total long-term debt has no known facts, so its view says so.
+The total long-term debt has no known facts, so its view says so. The view of the
+return on tangible equity shows the goodwill and the intangible assets that it
+subtracts, and says that their filed facts are not known.
 
 **The debt line.** Card 1.5, "Free Cash Flow vs Debt", and "Change in a Year" draw
 `lines.LongTermDebt`, the long-term debt without the part due within a year.

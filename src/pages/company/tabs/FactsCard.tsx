@@ -79,6 +79,7 @@ export function FactsCard({
 				number={card.number}
 				title={card.title}
 				caption={card.caption}
+				note={card.note}
 				data={{ periods, series: [...series, ...card.tableSeries] }}
 				className={cn("min-w-0", className)}
 				actions={
