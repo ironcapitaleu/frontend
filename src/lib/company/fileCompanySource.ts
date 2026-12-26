@@ -47,7 +47,8 @@ export interface FileCompanySourceOptions {
  *
  * One source requests `listFile` once and `layouts.json` once, and keeps
  * each for every later load. It also keeps the last company file, so the page and
- * the head of the document share one request. A failed request keeps nothing, so
+ * the head of the document share one request. It keeps the origins of the last
+ * company too, so the cards of a page share one request. A failed request keeps nothing, so
  * the next load asks again.
  * Create one source per page load, at module scope.
  */
@@ -67,21 +68,14 @@ export function fileCompanySource({
 			await requestJson(`${baseUrl}/layouts.json`, fetchFile),
 		),
 	);
-	let lastCompany: { cik: string; load: () => Promise<CompanyFile> } | null =
-		null;
-	const loadCompany = (cik: string): Promise<CompanyFile> => {
-		if (lastCompany?.cik !== cik) {
-			lastCompany = {
-				cik,
-				load: keptOnSuccess(async () =>
-					parseCompanyFile(
-						await requestJson(`${baseUrl}/companies/${cik}.json`, fetchFile),
-					),
-				),
-			};
-		}
-		return lastCompany.load();
-	};
+	const loadCompany = keptForLastCik(async (cik) =>
+		parseCompanyFile(
+			await requestJson(`${baseUrl}/companies/${cik}.json`, fetchFile),
+		),
+	);
+	const loadOrigins = keptForLastCik(async (cik, path: string) =>
+		parseFactsFile(await requestJson(`${baseUrl}/${path}`, fetchFile), cik),
+	);
 	return {
 		list: async () => (await loadCompanyList()).listings,
 		load: async (ticker: Ticker): Promise<CompanyFile> => {
@@ -95,10 +89,7 @@ export function fileCompanySource({
 		origins: async ({ company, facts }) =>
 			facts.kind === "included"
 				? facts.origins
-				: parseFactsFile(
-						await requestJson(`${baseUrl}/${facts.path}`, fetchFile),
-						company.cik,
-					),
+				: loadOrigins(company.cik, facts.path),
 	};
 }
 
@@ -113,6 +104,22 @@ function keptOnSuccess<T>(load: () => Promise<T>): () => Promise<T> {
 			});
 		}
 		return kept;
+	};
+}
+
+/**
+ * Returns `load` with its first success kept for the last CIK, so a call with
+ * another CIK loads again. A failure is not kept.
+ */
+function keptForLastCik<T, Rest extends readonly unknown[]>(
+	load: (cik: string, ...rest: Rest) => Promise<T>,
+): (cik: string, ...rest: Rest) => Promise<T> {
+	let last: { cik: string; load: () => Promise<T> } | null = null;
+	return (cik, ...rest) => {
+		if (last?.cik !== cik) {
+			last = { cik, load: keptOnSuccess(() => load(cik, ...rest)) };
+		}
+		return last.load();
 	};
 }
 

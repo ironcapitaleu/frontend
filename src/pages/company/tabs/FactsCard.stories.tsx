@@ -66,7 +66,8 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Card 1.4 of Overview on the cash flow of Snowflake. FY2026 and its fourth
+ * A card of Overview whose bars open their filed facts. Most stories show card
+ * 1.4 on the cash flow of Snowflake. FY2026 and its fourth
  * quarter name their filed facts. FY2025 and the third quarter do not.
  */
 const meta: Meta<typeof FactsCard> = {
