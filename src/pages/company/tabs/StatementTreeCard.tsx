@@ -106,8 +106,7 @@ function phoneColumns(shows: PhoneShows) {
  * `primary` rule. The period that another card lights fills its column, and
  * the row that the cash bridge lights fills its row. A click or a tap on a
  * value opens its filed facts. The "Facts" button opens the newest value, and
- * the selects of the view reach the others, so the keyboard opens every one. An
- * "Other …" row opens no facts. When the file holds none
+ * the selects of the view reach the others, so the keyboard opens every one. When the file holds none
  * of the lines, the card shows one line that says so, with no caption and no
  * span chips.
  */
@@ -243,7 +242,6 @@ export function StatementTreeCard({
 				: valueFacts(file, known, view, figure, end),
 		...choices,
 	});
-	const rowsWithFacts = new Set(choices.names.map(({ key }) => key));
 	const hasDerived = rows.some((node) =>
 		shown.some((column) => isDerived(node, column)),
 	);
@@ -347,7 +345,7 @@ export function StatementTreeCard({
 									phone={phone}
 									unit={unit}
 									link={litLink}
-									onFacts={rowsWithFacts.has(node.key) ? facts.show : undefined}
+									onFacts={facts.show}
 								/>
 							))}
 						</TableBody>
@@ -696,8 +694,8 @@ function StatementTreeRow({
 	phone: ReturnType<typeof phoneColumns>;
 	unit: TableUnit;
 	link: TableLink;
-	/** Opens the filed facts of the row `key` in the column with the key `end`. An "Other …" row has none. */
-	onFacts?: (key: string, end: string) => void;
+	/** Opens the filed facts of the row `key` in the column with the key `end`. */
+	onFacts: (key: string, end: string) => void;
 }) {
 	const strong = STRONG_KINDS.has(node.kind);
 	const muted = node.kind === "margin";
@@ -763,11 +761,11 @@ function StatementTreeRow({
 			{columns.map((column) => {
 				const value = node.value(column.read);
 				const text = value === null ? null : cellText(node.kind, value, unit);
-				const opens = value !== null && onFacts !== undefined;
+				const opens = value !== null;
 				const openFacts = () => {
 					// A drag that selects a figure to copy it also ends in a click.
 					if (window.getSelection()?.isCollapsed === false) return;
-					onFacts?.(node.key, column.key);
+					onFacts(node.key, column.key);
 				};
 				return (
 					<TableCell

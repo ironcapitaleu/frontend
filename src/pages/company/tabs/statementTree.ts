@@ -13,10 +13,11 @@ import type {
 } from "../../../lib/company/statementLayouts";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { Nullable } from "../../../lib/company/types";
+import { elementWords } from "./elementWords";
 import type { StatementKey } from "./statementTable";
 
 /** Reads the value of a line in one column, or `null` when the column lacks it. */
-type LineReader = (line: string) => Nullable<number>;
+export type LineReader = (line: string) => Nullable<number>;
 
 /**
  * How a row reads: a line, a subtotal, a key total, a margin under the line
@@ -24,6 +25,17 @@ type LineReader = (line: string) => Nullable<number>;
  */
 export type TreeRowKind =
 	"line" | "subtotal" | "key" | "margin" | "perShare" | "freeCashFlow";
+
+/** One line that an "Other …" row adds or subtracts. */
+export interface RestPart {
+	readonly name: string;
+	readonly concept: string;
+	readonly operator: "+" | "−";
+	/** `true` for a line without which the row has no value: the total, and the start of a step. */
+	readonly needed: boolean;
+	/** The lines that this one stands in for. It counts only when none of them has a value. */
+	readonly insteadOf: readonly string[];
+}
 
 /** One row of a statement tree and the rows it rolls up. */
 export interface TreeNode {
@@ -34,6 +46,8 @@ export interface TreeNode {
 	readonly depth: number;
 	/** `true` for an "Other …" row, which holds the rest of its total. */
 	readonly other: boolean;
+	/** The lines behind an "Other …" row: its total, less its other parts. */
+	readonly rest?: readonly RestPart[];
 	/** The lines that the value reads in one column. A derived line makes the value derived. */
 	readonly reads: (read: LineReader) => readonly string[];
 	readonly value: (read: LineReader) => Nullable<number>;
@@ -108,7 +122,12 @@ export function statementTree(
 	statement: StatementKey,
 	layout: StatementLayout,
 ): readonly TreeNode[] {
-	const rows = layoutTree(statement, layout[statement]);
+	const names = new Map(
+		layout[statement].flatMap(({ kind, concept, label }) =>
+			kind === "concept" ? [[concept, label] as const] : [],
+		),
+	);
+	const rows = layoutTree(statement, layout[statement], names);
 	if (statement === "income") {
 		return [...withMargins(rows), ...PER_SHARE_ROWS];
 	}
@@ -120,10 +139,12 @@ export function statementTree(
  * its parts, so the table can close them. If they are steps to the next total,
  * they stand beside the row and always show, at their own depth. Rows above
  * the first total, such as the interest income of a bank, stay beside it too.
+ * `names` holds the label of each line of the statement.
  */
 function layoutTree(
 	statement: StatementKey,
 	rows: readonly LayoutRow[],
+	names: ReadonlyMap<string, string>,
 ): readonly TreeNode[] {
 	const tree: TreeNode[] = [];
 	let at = 0;
@@ -133,12 +154,12 @@ function layoutTree(
 			({ depth }, index) => index > at && depth <= row.depth,
 		);
 		const deeper = rows.slice(at + 1, end === -1 ? rows.length : end);
-		const below = layoutTree(statement, deeper);
+		const below = layoutTree(statement, deeper, names);
 		const isStep = leadsToNextTotal(statement, row, deeper);
 		const partsAbove = (tree.at(-1)?.depth ?? 0) > row.depth;
 		const children = isStep ? [] : below;
 		tree.push({
-			...layoutNode(statement, row),
+			...layoutNode(statement, row, names),
 			kind: rowKind(row, partsAbove || children.length > 0),
 			children,
 		});
@@ -177,7 +198,11 @@ function rowKind({ depth }: LayoutRow, isTotal: boolean): TreeRowKind {
  * cash flow and a deduction of the balance sheet show below zero. A cost of the
  * income statement shows as filed, above zero.
  */
-function layoutNode(statement: StatementKey, row: LayoutRow): TreeNode {
+function layoutNode(
+	statement: StatementKey,
+	row: LayoutRow,
+	names: ReadonlyMap<string, string>,
+): TreeNode {
 	const sign = statement === "income" ? 1 : row.weight;
 	const signed = (value: Nullable<number>) =>
 		value === null ? null : sign * value;
@@ -192,42 +217,95 @@ function layoutNode(statement: StatementKey, row: LayoutRow): TreeNode {
 			children: [],
 		};
 	}
+	const rest = restParts(row, names);
 	return {
 		...shared,
 		key: `other${row.concept}`,
 		other: true,
-		reads: (read) => [row.concept, ...readTerms(row.terms, read)],
-		value: (read) => signed(restOf(row, read)),
+		rest,
+		reads: (read) => countedParts(rest, read).map(({ concept }) => concept),
+		value: (read) => signed(restOf(rest, read)),
 		children: [],
 	};
 }
 
+/** Returns the lines behind `row`: its total, and less each term. The children of a term stand in for it. */
+function restParts(
+	{ concept, terms }: OtherRow,
+	names: ReadonlyMap<string, string>,
+): readonly RestPart[] {
+	const nameOf = (line: string) => names.get(line) ?? elementWords(line);
+	const less = (
+		some: readonly LayoutTerm[],
+		weight: number,
+		insteadOf: readonly string[],
+	): RestPart[] =>
+		some.flatMap((term) => [
+			{
+				name: nameOf(term.concept),
+				concept: term.concept,
+				operator: weight * term.weight > 0 ? "−" : "+",
+				needed: term.start,
+				insteadOf,
+			},
+			...less(term.children, weight * term.weight, [
+				...insteadOf,
+				term.concept,
+			]),
+		]);
+	return [
+		{
+			name: nameOf(concept),
+			concept,
+			operator: "+",
+			needed: true,
+			insteadOf: [],
+		},
+		...less(terms, 1, []),
+	];
+}
+
+/** Returns the lines of `parts` that count in one column: each with a value, when no line that it stands in for has one. */
+export function countedParts(
+	parts: readonly RestPart[],
+	read: LineReader,
+): readonly RestPart[] {
+	return parts.filter(
+		({ concept, insteadOf }) =>
+			read(concept) !== null && insteadOf.every((line) => read(line) === null),
+	);
+}
+
 /**
- * Returns what the terms of `row` leave of its total, or `null` when the total
- * or the start of the step has no value.
+ * Returns the names of the lines of `parts` without a value in one column, when
+ * nothing stands in for them. An "Other …" row counts them as zero, so its value
+ * can still hold them.
  */
-function restOf(row: OtherRow, read: LineReader): Nullable<number> {
-	const total = read(row.concept);
-	const lacksStart = row.terms.some(
-		({ concept, start }) => start && read(concept) === null,
-	);
-	return total === null || lacksStart ? null : total - sumOf(row.terms, read);
+export function missingParts(
+	parts: readonly RestPart[],
+	read: LineReader,
+): readonly string[] {
+	return parts
+		.filter(
+			({ concept, insteadOf }) =>
+				[concept, ...insteadOf].every((line) => read(line) === null) &&
+				!parts.some((part) => part.insteadOf.includes(concept)),
+		)
+		.map(({ name }) => name);
 }
 
-/** Adds `terms`, each times its weight. A term without a value counts as the sum of its children, or as zero without any. */
-function sumOf(terms: readonly LayoutTerm[], read: LineReader): number {
-	return terms.reduce(
-		(sum, { concept, weight, children }) =>
-			sum + weight * (read(concept) ?? sumOf(children, read)),
-		0,
-	);
-}
-
-/** Returns the lines that {@link sumOf} reads for `terms`: each term, or its children when it has no value. */
-function readTerms(terms: readonly LayoutTerm[], read: LineReader): string[] {
-	return terms.flatMap(({ concept, children }) =>
-		read(concept) === null ? readTerms(children, read) : [concept],
-	);
+/** Returns the value of an "Other …" row, or `null` when a needed line has no value. */
+export function restOf(
+	parts: readonly RestPart[],
+	read: LineReader,
+): Nullable<number> {
+	if (parts.some(({ concept, needed }) => needed && read(concept) === null)) {
+		return null;
+	}
+	return countedParts(parts, read).reduce((sum, { concept, operator }) => {
+		const value = read(concept) ?? 0;
+		return operator === "−" ? sum - value : sum + value;
+	}, 0);
 }
 
 /** The margins over `Revenue`: the line that each divides, its key, and its label. */
@@ -393,6 +471,23 @@ export function trailingQuarters(
 		: [last - 3, last - 2, last - 1, last];
 }
 
+/** Returns the reader of the TTM column of `statement`. A line has no value when one of its quarters has none. */
+export function trailingReader(
+	quarters: FinancialsBlock,
+	statement: StatementKey,
+): LineReader {
+	const last = quarters.periods.length - 1;
+	return (concept) => {
+		const line = quarters.line(concept);
+		const values = trailingQuarters(statement, concept, last).map(
+			(index) => line[index] ?? null,
+		);
+		return values.includes(null)
+			? null
+			: values.reduce<number>((total, value) => total + (value ?? 0), 0);
+	};
+}
+
 function trailingColumn(
 	quarters: FinancialsBlock,
 	statement: StatementKey,
@@ -413,15 +508,7 @@ function trailingColumn(
 		label: balance ? "Latest" : "TTM",
 		note: `${balance ? "" : "to "}${monthOf(latest)}`,
 		ttm: true,
-		read: (concept) => {
-			const line = quarters.line(concept);
-			const values = trailingQuarters(statement, concept, last).map(
-				(index) => line[index] ?? null,
-			);
-			return values.includes(null)
-				? null
-				: values.reduce<number>((total, value) => total + (value ?? 0), 0);
-		},
+		read: trailingReader(quarters, statement),
 		derived: (concept) => {
 			const flags = quarters.derived(concept);
 			return trailingQuarters(statement, concept, last).some(

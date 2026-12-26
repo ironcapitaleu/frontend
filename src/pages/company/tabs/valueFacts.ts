@@ -25,13 +25,20 @@ import {
 	overAverage,
 } from "./chartSeries";
 import { LONG_TERM_PART, TOTAL_DEBT } from "./debtLine";
+import { elementWords } from "./elementWords";
 import { edgarFilingIndexUrl } from "./filingsTable";
 import type { StatementKey } from "./statementTable";
 import {
 	allNodes,
+	countedParts,
+	type LineReader,
+	missingParts,
+	type RestPart,
+	restOf,
 	type StatementColumn,
 	type TreeNode,
 	trailingQuarters,
+	trailingReader,
 } from "./statementTree";
 
 /** A figure whose values open the view of the filed facts. */
@@ -46,6 +53,8 @@ export interface FactsFigure {
 		readonly concept: string;
 		readonly operator: Operator;
 	}[];
+	/** The lines of an "Other …" row. `parts` holds the same lines. A line counts only in some periods. */
+	readonly rest?: readonly RestPart[];
 	/**
 	 * `growth` is the one line of the figure over the same line a year before,
 	 * less 100%. `return` is its first line over the average of its balance at
@@ -195,15 +204,15 @@ export function factsFigures(
 }
 
 /**
- * Returns the figure of a row of the statement table, or `null` for an "Other …"
- * row. The lines behind such a row differ from one period to the next.
+ * Returns the figure of a row of the statement table. The lines behind an
+ * "Other …" row differ from one period to the next.
  */
 export function rowFigure({
 	key,
 	label,
-	other,
-}: Pick<TreeNode, "key" | "label" | "other">): FactsFigure | null {
-	if (other) return null;
+	rest,
+}: Pick<TreeNode, "key" | "label" | "rest">): FactsFigure {
+	if (rest !== undefined) return { key, parts: rest, rest };
 	const [figure = lineFigure(key, label, key)] = factsFigures([{ key }]);
 	return figure;
 }
@@ -217,17 +226,14 @@ export function statementFigures(
 	nodes: readonly TreeNode[],
 	columns: readonly StatementColumn[],
 ) {
-	const rows = allNodes(nodes).flatMap((node) => {
-		const figure = rowFigure(node);
-		return figure === null ? [] : [{ node, figure }];
-	});
+	const rows = allNodes(nodes);
 	const values = columns.flatMap(({ key: end, label, read }) => {
-		const first = rows.find(({ node }) => node.value(read) !== null);
-		return first === undefined ? [] : [{ key: first.node.key, end, label }];
+		const first = rows.find((node) => node.value(read) !== null);
+		return first === undefined ? [] : [{ key: first.key, end, label }];
 	});
 	return {
-		figures: rows.map(({ figure }) => figure),
-		names: rows.map(({ node: { key, label } }) => ({ key, label })),
+		figures: rows.map(rowFigure),
+		names: rows.map(({ key, label }) => ({ key, label })),
 		periods: values.map(({ end, label }) => ({ key: end, label })),
 		newest: values.at(0),
 	};
@@ -272,6 +278,7 @@ export function valueFacts(
 	const value = figureValue(block, figure, index);
 	if (value === null) return null;
 	const amount = exactAmount(file.company.currency);
+	const read = lineReader(block, index);
 	const placed = placedParts(block, figure, index);
 	const hasDivisor = placed.some(({ operator }) => operator === "÷");
 	return {
@@ -285,7 +292,28 @@ export function valueFacts(
 			(hasDivisor
 				? { less: { name: "The year before", value: formatPercent(1) } }
 				: { notes: ["Our data has no value for the year before."] })),
+		...restNotes(figure, read),
 	};
+}
+
+/** Returns the reader of the period at `index` of `block`. */
+function lineReader(block: FinancialsBlock, index: number): LineReader {
+	return (line) => block.line(line)[index] ?? null;
+}
+
+/** Names the lines that an "Other …" row counts as zero because they have no value. */
+function restNotes(
+	{ rest = [] }: FactsFigure,
+	read: LineReader,
+): Pick<ValueFacts, "notes"> {
+	const missing = missingParts(rest, read);
+	return missing.length === 0
+		? {}
+		: {
+				notes: [
+					`Our data lacks a value for these lines, so the result can still hold them: ${missing.join(", ")}.`,
+				],
+			};
 }
 
 /**
@@ -293,7 +321,7 @@ export function valueFacts(
  * the TTM column of `statement`, or `null` when the figure has no value there.
  * Each line adds its latest four quarters. A line that states a moment takes the
  * latest quarter alone. A margin divides the sum of its line by the sum of the
- * revenue.
+ * revenue. An "Other …" row leaves out a line that lacks one of its quarters.
  */
 export function trailingFacts(
 	file: CompanyFile,
@@ -304,7 +332,11 @@ export function trailingFacts(
 	const block = file.financials.quarterly;
 	const last = block.periods.length - 1;
 	const amount = exactAmount(file.company.currency);
-	const sums = figure.parts.map((part) => {
+	const { rest, parts } = figure;
+	const read = trailingReader(block, statement);
+	if (rest !== undefined && restOf(rest, read) === null) return null;
+	const counted = rest === undefined ? parts : countedParts(rest, read);
+	const sums = counted.map((part) => {
 		const places = trailingQuarters(statement, part.concept, last);
 		const values = places.flatMap(
 			(index) => block.line(part.concept)[index] ?? [],
@@ -315,7 +347,8 @@ export function trailingFacts(
 		return null;
 	}
 	const lines = sums.map(({ part: { name, operator }, values }) => ({
-		name: `${name}, ${values.map(amount).join(" + ")}`,
+		name:
+			values.length === 1 ? name : `${name}, ${values.map(amount).join(" + ")}`,
 		operator,
 		sum: values.reduce((total, value) => total + value, 0),
 	}));
@@ -339,9 +372,10 @@ export function trailingFacts(
 		value:
 			divisor === undefined ? amount(total) : formatPercent(total / divisor),
 		...partRows(file, known, "quarterly", placed, amount),
-		...(divisor !== undefined && {
+		...((divisor !== undefined || rest !== undefined) && {
 			lines: lines.map(({ sum, ...line }) => ({ ...line, value: amount(sum) })),
 		}),
+		...restNotes(figure, read),
 	};
 }
 
@@ -398,7 +432,8 @@ function figureValue(
 	figure: FactsFigure,
 	index: number,
 ): number | null {
-	const { kind, metric, parts } = figure;
+	const { kind, metric, parts, rest } = figure;
+	if (rest !== undefined) return restOf(rest, lineReader(block, index));
 	const first = block.line(parts[0].concept)[index] ?? null;
 	if (kind === "return") {
 		const balance = balanceOf(block, figure);
@@ -471,10 +506,14 @@ function averageRows(
  */
 function placedParts(
 	block: FinancialsBlock,
-	{ parts, kind }: FactsFigure,
+	{ parts, kind, rest }: FactsFigure,
 	index: number,
 ): PlacedPart[] {
-	if (kind === undefined) return parts.map((part) => ({ ...part, index }));
+	if (kind === undefined) {
+		const counted =
+			rest === undefined ? parts : countedParts(rest, lineReader(block, index));
+		return counted.map((part) => ({ ...part, index }));
+	}
 	const [first, ...lines] = parts;
 	const at = (
 		part: FactsFigure["parts"][number],
@@ -617,18 +656,6 @@ function factRows(
 			url: edgarFilingIndexUrl(file.company.cik, fact.accessionNumber),
 		};
 	});
-}
-
-/**
- * Writes the name of an element as words, such as `Payments to develop
- * software` for `PaymentsToDevelopSoftware`.
- */
-export function elementWords(element: string): string {
-	const words = element
-		.replace(/([a-z0-9])(?=[A-Z])/g, "$1 ")
-		.toLowerCase()
-		.replace("provided by used in", "provided by (used in)");
-	return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
 /** Writes the period of a fact, or the date of a balance, which has no first day. */

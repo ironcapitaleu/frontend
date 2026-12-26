@@ -25,7 +25,6 @@ import {
 	TTM,
 } from "./statementTree";
 import {
-	elementWords,
 	factsFigures,
 	rowFigure,
 	statementFigures,
@@ -733,7 +732,7 @@ describe("factsFigures", () => {
 
 describe("rowFigure", () => {
 	it("should read the one line of the row when the row is a line of the file", () => {
-		const row = { key: "Assets", label: "Total assets", other: false };
+		const row = { key: "Assets", label: "Total assets" };
 
 		const expectedResult = {
 			key: "Assets",
@@ -746,14 +745,14 @@ describe("rowFigure", () => {
 	});
 
 	it("should divide the line by the revenue when the row is a margin", () => {
-		const row = { key: "netMargin", label: "Net margin", other: false };
+		const row = { key: "netMargin", label: "Net margin" };
 
 		const expectedResult = [
 			["+", "NetIncome"],
 			["÷", "Revenue"],
 		];
 
-		const result = rowFigure(row)?.parts.map(({ operator, concept }) => [
+		const result = rowFigure(row).parts.map(({ operator, concept }) => [
 			operator,
 			concept,
 		]);
@@ -761,21 +760,11 @@ describe("rowFigure", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should have no figure when the row holds the rest of its total", () => {
-		const row = { key: "otherAssets", label: "Other assets", other: true };
-
-		const expectedResult = null;
-
-		const result = rowFigure(row);
-
-		expect(result).toBe(expectedResult);
-	});
-
 	it.each([
-		["AAPL", goldCompanyFiles.AAPL, 297],
-		["MSFT", goldCompanyFiles.MSFT, 296],
-		["JPM", jpmorganCompanyFile, 314],
-		["TRV", travelersCompanyFile, 273],
+		["AAPL", goldCompanyFiles.AAPL, 381],
+		["MSFT", goldCompanyFiles.MSFT, 380],
+		["JPM", jpmorganCompanyFile, 368],
+		["TRV", travelersCompanyFile, 333],
 	])(
 		"should show the size of each value of the latest columns when the company is %s",
 		(_, json, compared) => {
@@ -799,7 +788,7 @@ describe("rowFigure", () => {
 							nodes.flatMap((node) => {
 								const figure = rowFigure(node);
 								const value = node.value(read);
-								if (figure === null || value === null) return [];
+								if (value === null) return [];
 								const facts =
 									end === TTM
 										? trailingFacts(file, [], statement, figure)
@@ -877,6 +866,158 @@ describe("statementFigures", () => {
 	});
 });
 
+describe('valueFacts of an "Other …" row', () => {
+	const REST = [
+		["Total assets", "Assets", "+", true, []],
+		["Current assets", "CurrentAssets", "−", false, []],
+		["Inventory", "Inventory", "−", false, ["CurrentAssets"]],
+		["Goodwill", "Goodwill", "−", false, []],
+	] as const;
+
+	/** The view of the row "Other assets" in the newest period, with made-up amounts of four quarters. */
+	function otherFacts(
+		lines: Readonly<Record<string, readonly (number | null)[]>>,
+		column: "quarter" | "ttm" | "latest" = "quarter",
+	) {
+		const file = provenanceCompanyFile();
+		const ends = ["2025-10-31", "2026-01-31", "2026-04-30", "2026-07-31"];
+		const quarterly = {
+			period_ends: ends,
+			lines,
+			derived: {},
+			metrics: minimalMetrics(ends.length),
+		};
+		const parsed = parseCompanyFile({
+			...file,
+			financials: { ...file.financials, quarterly },
+		});
+		const figure = rowFigure({
+			key: "otherAssets",
+			label: "Other assets",
+			rest: REST.map(([name, concept, operator, needed, insteadOf]) => ({
+				name,
+				concept,
+				operator,
+				needed,
+				insteadOf,
+			})),
+		});
+		// The cash flow has no such lines, so its TTM column adds four quarters of each.
+		const facts =
+			column === "quarter"
+				? valueFacts(parsed, [], "quarterly", figure, "2026-07-31")
+				: trailingFacts(
+						parsed,
+						[],
+						column === "ttm" ? "cashFlow" : "balance",
+						figure,
+					);
+		return (
+			facts && {
+				value: facts.value,
+				lines: (facts.lines ?? facts.parts).map(({ name, value }) => [
+					name,
+					value,
+				]),
+				notes: facts.notes,
+			}
+		);
+	}
+
+	const four = (value: number | null) => [value, value, value, value];
+
+	it("should subtract each part when every part has a value", () => {
+		const lines = {
+			Assets: four(100),
+			CurrentAssets: four(60),
+			Inventory: four(20),
+			Goodwill: four(10),
+		};
+
+		const expectedResult = {
+			value: "$30",
+			lines: [
+				["Total assets", "$100"],
+				["Current assets", "$60"],
+				["Goodwill", "$10"],
+			],
+			notes: undefined,
+		};
+
+		const result = otherFacts(lines);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should subtract the part below a line and name each gap when lines have no value", () => {
+		const lines = { Assets: four(100), Inventory: four(20) };
+
+		const expectedResult = {
+			value: "$80",
+			lines: [
+				["Total assets", "$100"],
+				["Inventory", "$20"],
+			],
+			notes: [
+				"Our data lacks a value for these lines, so the result can still hold them: Goodwill.",
+			],
+		};
+
+		const result = otherFacts(lines);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave a line out of TTM when one of its quarters has no value", () => {
+		const lines = {
+			Assets: four(100),
+			CurrentAssets: four(60),
+			Goodwill: [null, 10, 10, 10],
+		};
+
+		const expectedResult = {
+			value: "$160",
+			lines: [
+				["Total assets, $100 + $100 + $100 + $100", "$400"],
+				["Current assets, $60 + $60 + $60 + $60", "$240"],
+			],
+			notes: [
+				"Our data lacks a value for these lines, so the result can still hold them: Goodwill.",
+			],
+		};
+
+		const result = otherFacts(lines, "ttm");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should write each line without a formula when the balance sheet reads the latest quarter", () => {
+		const lines = { Assets: four(100), CurrentAssets: four(60) };
+
+		const expectedResult = [
+			["Total assets", "$100"],
+			["Current assets", "$60"],
+		];
+
+		const result = otherFacts(lines, "latest")?.lines;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each(["quarter", "ttm"] as const)(
+		"should have no facts when the total has no value in the column %s",
+		(column) => {
+			const lines = { Assets: four(null), Goodwill: four(10) };
+
+			const expectedResult = null;
+
+			const result = otherFacts(lines, column);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+});
+
 describe("trailingFacts", () => {
 	type Quarter = readonly [
 		end: string,
@@ -918,8 +1059,7 @@ describe("trailingFacts", () => {
 			derived: {},
 			metrics: minimalMetrics(quarters.length),
 		};
-		const figure = rowFigure({ key, label: key, other: false });
-		if (figure === null) throw new Error(`The row ${key} has no figure`);
+		const figure = rowFigure({ key, label: key });
 		return trailingFacts(
 			parseCompanyFile({
 				...file,
@@ -1050,21 +1190,4 @@ describe("trailingFacts", () => {
 
 		expect(result).toBe(expectedResult);
 	});
-});
-
-describe("elementWords", () => {
-	it.each([
-		["PaymentsToDevelopSoftware", "Payments to develop software"],
-		[
-			"NetCashProvidedByUsedInInvestingActivities",
-			"Net cash provided by (used in) investing activities",
-		],
-	])(
-		"should write %s as words when it reads the element",
-		(element, expectedResult) => {
-			const result = elementWords(element);
-
-			expect(result).toBe(expectedResult);
-		},
-	);
 });

@@ -1722,8 +1722,9 @@ so it can differ from the filing. A value without known facts says so. The view
 of a TTM value shows the four quarters that it adds, each with its own facts. A
 TTM margin divides the sum of its line by the sum of the revenue. A line that
 states a moment, such as each line of the "Latest" column of the balance sheet,
-shows the latest quarter alone. The "other" rows open no view, and their cells
-take no pointer. On a phone each row is at least
+shows the latest quarter alone. The view of an "other" row shows its total, less
+each line that the table takes out of it. It names the lines without a value,
+since the row can still hold their amounts. On a phone each row is at least
 44 px tall. A drag that selects a figure opens no view.
 
 "Download all periods (CSV)" saves the statement in the chosen period view,

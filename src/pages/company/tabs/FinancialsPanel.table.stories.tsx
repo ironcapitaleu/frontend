@@ -795,6 +795,14 @@ async function cashFlowTable(canvasElement: HTMLElement) {
 	return within(canvasElement).getByRole("table", { name: "2.1 Cash Flow" });
 }
 
+/** Returns the TTM cell of the row `name` in the income statement. */
+function ttmCellOf(canvasElement: HTMLElement, name: string) {
+	const row = incomeTable(canvasElement)
+		.getByRole("rowheader", { name })
+		.closest("tr") as HTMLElement;
+	return [...row.querySelectorAll("td")].slice(-2)[0];
+}
+
 /** The title and the value of the open view of the filed facts. */
 async function openFacts() {
 	const dialog = await screen.findByRole("dialog");
@@ -853,44 +861,42 @@ export const FactsByKeyboard: Story = {
 };
 
 /**
- * Play test: Microsoft's annual income statement at 1280 px. A click on the row
- * "Other income" or on a selected figure opens no view. A click on the TTM
- * revenue opens the sum of four quarters.
+ * Play test: Microsoft's annual income statement at 1280 px. A click on a
+ * selected figure opens no view. A click on the TTM revenue opens the sum of
+ * four quarters.
  */
 export const TtmCellOpensFacts: Story = {
 	args: { file: microsoft },
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const cellsOf = (name: string) => {
-			const row = incomeTable(canvasElement)
-				.getByRole("rowheader", { name })
-				.closest("tr") as HTMLElement;
-			return [...row.querySelectorAll("td")].slice(-3, -1);
-		};
-		const [, ttm] = cellsOf("Total revenue");
-		const [other] = cellsOf("Other income");
-		const opensAfter = async (cell: HTMLElement) => {
-			fireEvent.click(cell);
-			await nextFrames(2);
-			return screen.queryByRole("dialog") !== null;
-		};
+		const ttm = ttmCellOf(canvasElement, "Total revenue");
 
 		const expectedResult = {
-			other: false,
 			selected: false,
 			ttm: ["Total revenue, TTM", "$346,445,000,000"],
 		};
 
-		const afterOther = await opensAfter(other);
 		window.getSelection()?.selectAllChildren(ttm);
-		const afterSelection = await opensAfter(ttm);
+		fireEvent.click(ttm);
+		await nextFrames(2);
+		const opensWhenSelected = screen.queryByRole("dialog") !== null;
 		window.getSelection()?.removeAllRanges();
 		fireEvent.click(ttm);
-		const result = {
-			other: afterOther,
-			selected: afterSelection,
-			ttm: await openFacts(),
-		};
+		const result = { selected: opensWhenSelected, ttm: await openFacts() };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Microsoft's annual income statement at 1280 px. A click on "Other income" opens the lines behind the row. */
+export const OtherRowOpensFacts: Story = {
+	args: { file: microsoft },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["Other income, TTM", "$17,618,000,000"];
+
+		fireEvent.click(ttmCellOf(canvasElement, "Other income"));
+		const result = await openFacts();
 
 		await expect(result).toEqual(expectedResult);
 	},
