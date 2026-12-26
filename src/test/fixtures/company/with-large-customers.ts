@@ -19,7 +19,7 @@ const NAMED_AND_UNNAMED: readonly MadeUpCustomer[] = [
 	["2026-01-25", "Customer A", 0.104],
 ];
 
-/** A list of companies that holds the one listed customer of these files, with a made-up ticker. */
+/** A list of companies that holds one customer and one supplier of these files, with made-up tickers. */
 export const customerListSource: CompanyListSource = {
 	list: async () => [
 		{
@@ -27,6 +27,12 @@ export const customerListSource: CompanyListSource = {
 			name: "Example Stores Inc.",
 			filedName: "Example Stores Inc.",
 			tickers: ["EXST"],
+		},
+		{
+			cik: "0000000003",
+			name: "Example Supplier Corp",
+			filedName: "Example Supplier Corp",
+			tickers: ["EXSU"],
 		},
 	],
 };
@@ -44,6 +50,74 @@ export function largeCustomers(
 		customer_cik: cik,
 		accession_number: `0000000001-${endsOn.slice(2, 4)}-000001`,
 	}));
+}
+
+/** Two made-up companies that name the company of the file as a customer. */
+const TWO_SUPPLIERS: readonly MadeUpCustomer[] = [
+	["2025-12-31", "Example Supplier Corp", 0.41, "0000000003"],
+	["2026-01-31", "Example Foods Inc.", 0.17, "0000000004"],
+];
+
+/** The section `dependent_companies` of a company file with `suppliers`, of `count` in total. */
+export function dependentCompanies(
+	suppliers: readonly MadeUpCustomer[] = TWO_SUPPLIERS,
+	count = suppliers.length,
+) {
+	return {
+		count,
+		companies: suppliers.map(([endsOn, name, share, cik]) => ({
+			cik,
+			name,
+			fiscal_year: Number(endsOn.slice(0, 4)),
+			fiscal_year_end: endsOn,
+			share,
+			accession_number: `${cik}-26-000001`,
+		})),
+	};
+}
+
+/** The minimal company file with one segment, and two companies that name it as a customer. */
+export function withDependentCompanies(): CompanyFile {
+	return parseCompanyFile({
+		...minimalCompanyFile(),
+		dependent_companies: dependentCompanies(),
+	});
+}
+
+/** The minimal company file with two companies that name it as a customer, and no segment. */
+export function onlyDependentCompanies(): CompanyFile {
+	return parseCompanyFile({
+		...minimalCompanyFile(),
+		segments: { fiscal_year_ends: [], segments: [] },
+		dependent_companies: dependentCompanies(),
+	});
+}
+
+/** The minimal company file with the 10 largest of 21 made-up companies that name it, one with a long name. */
+export function manyDependentCompanies(): CompanyFile {
+	return parseCompanyFile({
+		...minimalCompanyFile(),
+		dependent_companies: dependentCompanies(
+			[
+				[
+					"2025-12-31",
+					"Example Pharmaceutical Distribution Holdings, Inc.",
+					0.41,
+					"0000000003",
+				],
+				...Array.from(
+					"BCDEFGHIJ",
+					(letter, index): MadeUpCustomer => [
+						"2025-12-31",
+						`Example Supplier ${letter} Inc.`,
+						0.4 - index / 50,
+						String(index + 11).padStart(10, "0"),
+					],
+				),
+			],
+			21,
+		),
+	});
 }
 
 /** The minimal company file with one segment and `customers`. */

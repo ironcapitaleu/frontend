@@ -90,7 +90,8 @@ function hasProfit(file: CompanyFile | null): boolean {
 /**
  * The title names the operating income if the business segments hold one. It then
  * leaves out the other splits, because most companies report no operating income
- * for them. A company that reports only large customers gets a title that names them.
+ * for them. A company without these figures gets a title that names its large customers, or the
+ * companies that name it as one.
  */
 function segmentTexts(company: string, file: CompanyFile | null): TabTexts {
 	const revenue = splitsWith(file, "revenue");
@@ -107,6 +108,16 @@ function segmentTexts(company: string, file: CompanyFile | null): TabTexts {
 				"Large customers and their share of the revenue",
 				company,
 			),
+		};
+	}
+	if (
+		parts.length === 0 &&
+		file !== null &&
+		file.dependentCompanies.companies.length > 0
+	) {
+		return {
+			title: "Companies That Name It as a Large Customer",
+			description: `The companies that name ${company} as a large customer in their filings with the SEC.`,
 		};
 	}
 	return {

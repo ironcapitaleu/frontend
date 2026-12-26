@@ -18,7 +18,9 @@ import {
 import {
 	customerListSource,
 	manyLargeCustomers,
+	onlyDependentCompanies,
 	onlyLargeCustomers,
+	withDependentCompanies,
 	withLargeCustomers,
 } from "../../../test/fixtures/company/with-large-customers";
 import { clippedLabels, overlappingLabels } from "../../../test/flowLabels";
@@ -78,7 +80,7 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Segments cards 3.1 to 3.5 on the gold company files, and card 3.6 on made-up
+ * Segments cards 3.1 to 3.5 on the gold company files, and cards 3.6 and 3.7 on made-up
  * customers. Apple reports five regions, Meta and Alphabet report segments that
  * lose money, and NVIDIA and Alphabet renamed their segments. Each company
  * shows in both themes at 1280 px and at 390 px.
@@ -188,6 +190,21 @@ export const LargeCustomers: Story = {
 	},
 };
 
+/** Play test: made-up companies that name a company without segments, at 1280 px. Card 3.7 shows. */
+export const DependentCompaniesWithoutSegments: Story = {
+	args: { file: onlyDependentCompanies() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["3.7 Companies That Name It as a Large Customer"];
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.map((heading) => heading.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: a company with made-up customers and no segments at 390 px, in the dark theme. */
 export const LargeCustomersWithoutSegmentsDark: Story = {
 	args: { file: onlyLargeCustomers() },
@@ -260,13 +277,14 @@ export const AppleProductsOnPhoneDark: Story = {
 /**
  * Play test: Alphabet with made-up parts of Google Services at 1280 px, in the
  * light theme. "4 business lines" in card 3.3 opens the cards of the parts of Google
- * Services without card 3.6, and the back button returns to the business segments.
+ * Services without cards 3.6 and 3.7, and the back button returns to the business segments.
  */
 export const AlphabetParts: Story = {
 	args: {
 		file: {
 			...alphabetWithParts(),
 			largeCustomers: withLargeCustomers().largeCustomers,
+			dependentCompanies: withDependentCompanies().dependentCompanies,
 		},
 	},
 	globals: { ...desktop, theme: "light" },
@@ -307,15 +325,21 @@ export const AlphabetParts: Story = {
 		});
 
 		await step("return to the business segments", async () => {
-			const expectedResult = "3.1 Revenue by Segment";
+			const expectedResult = [
+				"3.1 Revenue by Segment",
+				"3.6 Large Customers",
+				"3.7 Companies That Name It as a Large Customer",
+			];
 
 			await userEvent.click(
 				canvas.getByRole("button", { name: BACK_TO_SEGMENTS }),
 			);
-			const result = canvas.getAllByRole("heading", { level: 2 })[0]
-				.textContent;
+			const headings = canvas
+				.getAllByRole("heading", { level: 2 })
+				.map((heading) => heading.textContent);
+			const result = [headings[0], ...headings.slice(-2)];
 
-			await expect(result).toBe(expectedResult);
+			await expect(result).toEqual(expectedResult);
 		});
 
 		await step("focus the button of the segment that was left", async () => {

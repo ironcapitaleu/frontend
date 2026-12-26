@@ -6,10 +6,14 @@ import { appleWithProducts } from "@/test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "@/test/fixtures/company/minimal-company-file";
 import {
+	manyDependentCompanies,
+	onlyDependentCompanies,
 	onlyLargeCustomers,
+	withDependentCompanies,
 	withLargeCustomers,
 } from "@/test/fixtures/company/with-large-customers";
 import {
+	SAMPLE_COMPANIES,
 	SAMPLE_YEARS,
 	tabFiguresOf,
 	tabsWithFigures,
@@ -35,6 +39,16 @@ describe("tabsWithFigures", () => {
 		const expectedResult = true;
 
 		const result = tabsWithFigures(onlyLargeCustomers()).some(
+			({ key }) => key === "segments",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep Segments when the company file holds only dependent companies", () => {
+		const expectedResult = true;
+
+		const result = tabsWithFigures(onlyDependentCompanies()).some(
 			({ key }) => key === "segments",
 		);
 
@@ -83,7 +97,7 @@ describe("tabFiguresOf", () => {
 		(tab) => {
 			const expectedResult = ["FY2022", "FY2023", "FY2024", "FY2025", "FY2026"];
 
-			const result = tabFiguresOf(APPLE, tab)[0].years.map(
+			const result = tabFiguresOf(APPLE, tab)[0].columns.map(
 				({ label }) => label,
 			);
 
@@ -148,7 +162,8 @@ describe("tabFiguresOf", () => {
 		const expectedResult = {
 			title: "Large customers",
 			caption: "Share of the total revenue, as filed",
-			years: ["FY2026"],
+			head: "Fiscal year",
+			columns: ["FY2026"],
 			rows: [
 				["Example Stores Inc.", "29.0%"],
 				["Customer A", "10.4%"],
@@ -158,9 +173,41 @@ describe("tabFiguresOf", () => {
 		const customers = tabFiguresOf(withLargeCustomers(), "segments").at(-1);
 		const result = {
 			...customers,
-			years: customers?.years.map(({ label }) => label),
+			columns: customers?.columns.map(({ label }) => label),
 			rows: customers?.rows.map(({ name, values }) => [name, ...values]),
 		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list the companies that name this one when the company file holds them", () => {
+		const expectedResult = {
+			head: "Company",
+			columns: ["Share", "Fiscal year"],
+			rows: [
+				["Example Supplier Corp", "41.0%", "FY2025"],
+				["Example Foods Inc.", "17.0%", "FY2026"],
+			],
+		};
+
+		const table = tabFiguresOf(withDependentCompanies(), "segments").at(-1);
+		const result = {
+			head: table?.head,
+			columns: table?.columns.map(({ label }) => label),
+			rows: table?.rows.map(({ name, values }) => [name, ...values]),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list only the largest shares when many companies name this one", () => {
+		const expectedResult = {
+			rowCount: SAMPLE_COMPANIES,
+			caption: "Share of their total revenue · the 5 largest of 21 shares",
+		};
+
+		const table = tabFiguresOf(manyDependentCompanies(), "segments").at(-1);
+		const result = { rowCount: table?.rows.length, caption: table?.caption };
 
 		expect(result).toEqual(expectedResult);
 	});

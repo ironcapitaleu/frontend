@@ -4,6 +4,7 @@ import type {
 	CompanyFacts,
 	CompanyFile,
 	CompanyProfile,
+	DependentCompanies,
 	FiledFact,
 	FiledReport,
 	FiledShareCount,
@@ -141,14 +142,15 @@ type Labeler = (endsOn: IsoDate) => string;
 
 /**
  * Parses a company file, `companies/{cik}.json` of schema version 2, 3, or 4, into
- * its sections. It keeps every `null` as `null`. A file without
- * `shares.classes` holds no share class, and a file without `share_counts`
- * holds no filed share count and no split. A file of version 3 or 4 can
- * also hold the segment axes `product` and `subsegment`, and each of its
- * segments holds a `parent_member`. A file of version 4 also holds the industry
- * template of the company, which can be `null`. The parser ignores the template
- * of a segment. A file without `large_customers` holds no large customer. The filed facts are in `provenance`, or in the file that
- * `provenance_path` names. A file with neither key holds no facts.
+ * its sections. It keeps every `null` as `null`. A file without `shares.classes`
+ * holds no share class, and a file without `share_counts` holds no filed share
+ * count and no split. A file of version 3 or 4 can also hold the segment axes
+ * `product` and `subsegment`, and each of its segments holds a `parent_member`. A
+ * file of version 4 also holds the industry template of the company, which can be
+ * `null`. The parser ignores the template of a segment. A file without
+ * `large_customers` holds no large customer. A file without `dependent_companies`
+ * names no dependent company. The filed facts are in `provenance`, or in the file
+ * that `provenance_path` names. A file with neither key holds no facts.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
  * @throws UnequalColumnLengths when two columns of one table differ in length.
@@ -188,6 +190,7 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 		...readShareCounts(file.share_counts),
 		segments: readSegments(file.segments, version),
 		largeCustomers: readLargeCustomers(file.large_customers),
+		dependentCompanies: readDependentCompanies(file.dependent_companies),
 		filings,
 		facts: readFactsPlace(file),
 	};
@@ -558,25 +561,52 @@ function readLargeCustomers(value: unknown): readonly LargeCustomer[] {
 	if (value === undefined) return [];
 	return readArray(value, "large_customers", (entry, path) => {
 		const customer = readObject(entry, path);
-		const endsOn = readDate(
-			customer.fiscal_year_end,
-			`${path}.fiscal_year_end`,
-		);
 		return {
-			fiscalYear: { endsOn, label: fiscalYearLabel(endsOn) },
 			member: readString(customer.member, `${path}.member`),
 			name: readString(customer.name, `${path}.name`),
-			share: readNumber(customer.share, `${path}.share`),
 			customerCik: nullable(readCik)(
 				customer.customer_cik,
 				`${path}.customer_cik`,
 			),
-			accessionNumber: readString(
-				customer.accession_number,
-				`${path}.accession_number`,
-			),
+			...readYearShare(customer, path),
 		};
 	});
+}
+
+/** Reads the companies that name this one. The key is optional, so a missing value gives an empty list. */
+function readDependentCompanies(value: unknown): DependentCompanies {
+	if (value === undefined) return { count: 0, companies: [] };
+	const section = readObject(value, "dependent_companies");
+	return {
+		count: readNumber(section.count, "dependent_companies.count"),
+		companies: readArray(
+			section.companies,
+			"dependent_companies.companies",
+			(entry, path) => {
+				const company = readObject(entry, path);
+				const name = readString(company.name, `${path}.name`);
+				return {
+					cik: readCik(company.cik, `${path}.cik`),
+					name: readableName(name),
+					filedName: untaggedName(name),
+					...readYearShare(company, path),
+				};
+			},
+		),
+	};
+}
+
+/** Reads the share of a customer in one fiscal year, and the annual report that holds it. */
+function readYearShare(entry: Record<string, unknown>, path: string) {
+	const endsOn = readDate(entry.fiscal_year_end, `${path}.fiscal_year_end`);
+	return {
+		fiscalYear: { endsOn, label: fiscalYearLabel(endsOn) },
+		share: readNumber(entry.share, `${path}.share`),
+		accessionNumber: readString(
+			entry.accession_number,
+			`${path}.accession_number`,
+		),
+	};
 }
 
 function readFilings(value: unknown): readonly FiledReport[] {

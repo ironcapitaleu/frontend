@@ -4,6 +4,7 @@ import type { CompanyFile, FiscalPeriod } from "@/lib/company/companyFile";
 import { COMPANY_TABS, type CompanyTab } from "@/lib/company/tabs";
 import type { Nullable, TabKey } from "@/lib/company/types";
 import { TOTAL_DEBT } from "@/pages/company/tabs/debtLine";
+import { dependentCompaniesCard } from "@/pages/company/tabs/dependentCompanies";
 import { largeCustomersCard } from "@/pages/company/tabs/largeCustomers";
 import {
 	type SwitchAxis,
@@ -18,17 +19,28 @@ import {
  */
 export const SAMPLE_YEARS = 5;
 
-/** One table of the main figures of a tab over the last fiscal years, ready to print. */
+/** The maximum number of dependent companies in the HTML. The app shows every company of the file. */
+export const SAMPLE_COMPANIES = 5;
+
+/** One table of the main figures of a tab, ready to print. */
 export interface TabFigures {
 	readonly title: string;
 	/** The muted line under the title. It names the unit. For the large customers, it also says if the last fiscal year has none. */
 	readonly caption: string;
-	/** The fiscal years, oldest first, {@link SAMPLE_YEARS} at most. */
-	readonly years: readonly FiscalPeriod[];
+	/** The head of the column of the names, such as `Fiscal year`. */
+	readonly head: string;
+	/** The other columns: the fiscal years, oldest first, {@link SAMPLE_YEARS} at most, or the facts of a company. */
+	readonly columns: readonly TableColumn[];
 	readonly rows: readonly FigureRow[];
 }
 
-/** One line of the table, with one rounded value per fiscal year, such as `$478.8B`. */
+/** One column of the table, such as the fiscal year `FY2026`. */
+export interface TableColumn {
+	readonly key: string;
+	readonly label: string;
+}
+
+/** One line of the table, with one rounded value per column, such as `$478.8B`. */
 export interface FigureRow {
 	readonly key: string;
 	readonly name: string;
@@ -64,6 +76,7 @@ export function tabFiguresOf(
 					segmentFigures(file, axis),
 				),
 				...customerFigures(file),
+				...dependentFigures(file),
 			];
 		case "shareholderReturns":
 			return annualFigures(file, "Dividends and buybacks", returnRows(file));
@@ -154,7 +167,8 @@ function customerFigures(file: CompanyFile): readonly TabFigures[] {
 					caption: ["Share of the total revenue, as filed", card.ended]
 						.filter((part) => part !== null)
 						.join(". "),
-					years: [card.year],
+					head: "Fiscal year",
+					columns: [yearColumn(card.year)],
 					rows: card.rows.map(({ key, name, share }) => ({
 						key,
 						name,
@@ -162,6 +176,33 @@ function customerFigures(file: CompanyFile): readonly TabFigures[] {
 					})),
 				},
 			];
+}
+
+/** The {@link SAMPLE_COMPANIES} largest shares of card 3.7. */
+function dependentFigures(file: CompanyFile): readonly TabFigures[] {
+	const card = dependentCompaniesCard(file, SAMPLE_COMPANIES);
+	return card === null
+		? []
+		: [
+				{
+					title: "Companies that name it as a large customer",
+					caption: card.caption,
+					head: "Company",
+					columns: [
+						{ key: "share", label: "Share" },
+						{ key: "year", label: "Fiscal year" },
+					],
+					rows: card.rows.map(({ key, filedName, share, report }) => ({
+						key,
+						name: filedName,
+						values: [share, report],
+					})),
+				},
+			];
+}
+
+function yearColumn({ endsOn, label }: FiscalPeriod): TableColumn {
+	return { key: endsOn, label };
 }
 
 function annualFigures(
@@ -192,7 +233,8 @@ function figures(
 				{
 					title,
 					caption: `By fiscal year, in ${company.currency}`,
-					years: years.slice(-SAMPLE_YEARS),
+					head: "Fiscal year",
+					columns: years.slice(-SAMPLE_YEARS).map(yearColumn),
 					rows: filled.map((filed) => ({
 						...filed,
 						values: filed.values.map((value) =>

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { minimalCompanyFile } from "../../test/fixtures/company/minimal-company-file";
 import {
+	onlyDependentCompanies,
 	onlyLargeCustomers,
 	withLargeCustomers,
 } from "../../test/fixtures/company/with-large-customers";
@@ -77,6 +78,18 @@ describe("tabTexts", () => {
 		};
 
 		const result = tabTexts("segments", COMPANY, onlyLargeCustomers());
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the companies that name it when the company reports no segment and no customer", () => {
+		const expectedResult = {
+			title: "Companies That Name It as a Large Customer",
+			description:
+				"The companies that name EXAMPLE CORP (EXMP) as a large customer in their filings with the SEC.",
+		};
+
+		const result = tabTexts("segments", COMPANY, onlyDependentCompanies());
 
 		expect(result).toEqual(expectedResult);
 	});
