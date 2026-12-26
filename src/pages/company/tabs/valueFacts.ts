@@ -18,7 +18,7 @@ import type {
 import { formatDate } from "../../../lib/company/dates";
 import { daysBetween } from "../../../lib/company/periodLabels";
 import type { PeriodView } from "../../../lib/company/tabs";
-import { formatPercent } from "./chartSeries";
+import { balanceAtStart, formatPercent, overAverage } from "./chartSeries";
 import { LONG_TERM_PART, TOTAL_DEBT } from "./debtLine";
 import { edgarFilingIndexUrl } from "./filingsTable";
 
@@ -37,10 +37,11 @@ export interface FactsFigure {
 		readonly operator: Operator;
 	}[];
 	/**
-	 * `true` for a growth: the one line of the figure over the same line a year
-	 * before, less 100%.
+	 * `growth` is the one line of the figure over the same line a year before,
+	 * less 100%. `return` is its first line over the average of its second line
+	 * at the start and at the end of the year.
 	 */
-	readonly isGrowth?: boolean;
+	readonly kind?: "growth" | "return";
 }
 
 /** One line of a figure in one period of a block. */
@@ -64,6 +65,23 @@ function shareOfRevenue(
 		parts: [
 			{ ...line, operator: "+" },
 			{ name: "Revenue", concept: "Revenue", operator: "÷" },
+		],
+	};
+}
+
+/** A figure that is the net income over the average of `balance` in a year. */
+function returnOn(
+	key: string,
+	name: string,
+	balance: { readonly name: string; readonly concept: string },
+): FactsFigure {
+	return {
+		key,
+		name,
+		kind: "return",
+		parts: [
+			{ name: "Net income", concept: "NetIncome", operator: "+" },
+			{ ...balance, operator: "÷" },
 		],
 	};
 }
@@ -140,8 +158,16 @@ const FIGURES: readonly FactsFigure[] = [
 		name: "Revenue growth",
 		metric: "revenueGrowth",
 		parts: [{ name: "Revenue", concept: "Revenue", operator: "+" }],
-		isGrowth: true,
+		kind: "growth",
 	},
+	returnOn("returnOnEquity", "Return on equity", {
+		name: "Equity",
+		concept: "Equity",
+	}),
+	returnOn("returnOnAssets", "Return on assets", {
+		name: "Assets",
+		concept: "Assets",
+	}),
 	...[LONG_TERM_PART, TOTAL_DEBT].map(({ key, name, line }) =>
 		lineFigure(key, name, line),
 	),
@@ -192,11 +218,7 @@ export function valueFacts(
 ): ValueFacts | null {
 	const block = file.financials[view];
 	const index = block.periods.findIndex((period) => period.endsOn === endsOn);
-	const values =
-		figure.metric === undefined
-			? block.line(figure.parts[0].concept)
-			: block.metrics[figure.metric];
-	const value = values[index] ?? null;
+	const value = figureValue(block, figure, index);
 	if (value === null) return null;
 	const amount = exactAmount(file.company.currency);
 	const origins: ValueOrigin[] = [];
@@ -237,30 +259,67 @@ export function valueFacts(
 		value: isRatio ? formatPercent(value) : amount(value),
 		facts: factRows(file, origins, amount),
 		parts,
-		...(figure.isGrowth && {
+		...(figure.kind === "return" && {
+			average: averageRow(block, figure.parts[1], index, amount),
+		}),
+		...(figure.kind === "growth" && {
 			less: { name: "The year before", value: formatPercent(1) },
 		}),
 	};
 }
 
+/** Returns the value of `figure` in the period at `index`, as its chart draws it. */
+function figureValue(
+	block: FinancialsBlock,
+	{ kind, metric, parts }: FactsFigure,
+	index: number,
+): number | null {
+	const first = block.line(parts[0].concept)[index] ?? null;
+	if (kind === "return") {
+		const balance = block.line(parts[1].concept);
+		const start = balanceAtStart(block.periods, balance, index);
+		return overAverage(first, start, balance[index] ?? null);
+	}
+	return metric === undefined ? first : (block.metrics[metric][index] ?? null);
+}
+
+/** Writes the average of a balance over the year at `index`, with its formula. */
+function averageRow(
+	block: FinancialsBlock,
+	{ name, concept }: FactsFigure["parts"][number],
+	index: number,
+	amount: (value: number) => string,
+): NonNullable<ValueFacts["average"]> {
+	const balance = block.line(concept);
+	const [start, end] = [balance[index - 1] ?? 0, balance[index] ?? 0];
+	return {
+		name: `Average ${name.toLowerCase()}, (${amount(start)} + ${amount(end)}) ÷ 2`,
+		value: amount((start + end) / 2),
+	};
+}
+
 /**
  * Returns the lines of `figure` with their periods in `block`. A growth reads
- * its line at `index` and a year before, and names both periods.
+ * its line at `index` and a year before, and names both periods. A return reads
+ * its balance at the end of the year and of the year before.
  */
 function placedParts(
 	block: FinancialsBlock,
-	{ parts, isGrowth }: FactsFigure,
+	{ parts, kind }: FactsFigure,
 	index: number,
 ): PlacedPart[] {
-	if (!isGrowth) return parts.map((part) => ({ ...part, index }));
-	const [part] = parts;
-	const before = yearBefore(block, part.concept, index);
+	if (kind === undefined) return parts.map((part) => ({ ...part, index }));
+	const [first, part = first] = parts;
 	const at = (place: number, operator: Operator): PlacedPart => ({
 		...part,
 		name: `${part.name}, ${block.periods[place].label}`,
 		operator,
 		index: place,
 	});
+	if (kind === "return") {
+		return [{ ...first, index }, at(index, "÷"), at(index - 1, "÷")];
+	}
+	const before = yearBefore(block, part.concept, index);
 	return [at(index, "+"), ...(before === null ? [] : [at(before, "÷")])];
 }
 

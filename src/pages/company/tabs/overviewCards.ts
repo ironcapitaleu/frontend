@@ -55,6 +55,8 @@ export interface OverviewCard {
 	readonly holdsZero?: boolean;
 	/** The values that a line chart draws to scale. A value past them draws on the bound. */
 	readonly bounds?: ValueBounds;
+	/** `true` when the card shows the fiscal years in the quarterly view too. */
+	readonly isAnnualOnly?: boolean;
 	/** The periods and the series that the chart draws. */
 	readonly data: ChartSeriesProps;
 	/** The rows that the "Data" table adds under the series of the chart, such as the lines of a ratio. */
@@ -247,6 +249,7 @@ export const FACTS_CARDS: readonly string[] = [
 	"1.4",
 	"1.5",
 	"1.7",
+	"1.8",
 ];
 
 /**
@@ -423,6 +426,7 @@ function returnsCard(file: CompanyFile): OverviewCard {
 		emphasizesLatest: false,
 		formatTick: formatPercentTick,
 		bounds: RETURN_BOUNDS,
+		isAnnualOnly: true,
 		data: {
 			periods: annual.periods.map(toChartPeriod),
 			series: [

@@ -411,6 +411,41 @@ export const GrowthOfCard13OnPhoneDark: Story = {
 	},
 };
 
+/** Play test: "Facts" of card 1.8 shows the average equity that divides the net income. */
+export const ReturnOnEquityOfCard18: Story = {
+	args: cardOf(
+		"annual",
+		withLines({
+			NetIncome: [-1289202000, -1331000000],
+			Equity: [3000000000, 2000000000],
+			Assets: [9000000000, 9200000000],
+		}),
+		"1.8",
+	),
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Return on equity, FY2026",
+			amount: "−53.2%",
+			average:
+				"Average equity, ($3,000,000,000 + $2,000,000,000) ÷ 2÷ divided by $2,500,000,000",
+		};
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Facts" }),
+		);
+		const dialog = await screen.findByRole("dialog");
+		const average = await within(dialog).findByText(/^Average equity/);
+		const result = {
+			title: within(dialog).getByRole("heading", { level: 2 }).textContent,
+			amount: dialog.querySelector('[aria-live="polite"]')?.textContent,
+			average: average.parentElement?.textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: a chart without a value has no "Facts" button. */
 export const WithoutValues: Story = {
 	args: cardOf("annual", withoutFreeCashFlow([null, null])),

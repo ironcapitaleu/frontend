@@ -25,8 +25,9 @@ const NO_ORIGINS: readonly ValueOrigin[] = [];
  * selects of the view reach each other value, so the keyboard opens every value
  * too. A bar chart of two or more series names the click in a hint under the chart. A
  * chart without a value has no "Facts" button. The card loads the facts when the
- * view opens for the first time. Each series of `card` needs a figure in
- * {@link factsFigures}.
+ * view opens for the first time. Each series of a bar chart needs a figure in
+ * {@link factsFigures}, because each bar opens its value. A line without a
+ * figure has no view.
  */
 export function FactsCard({
 	card,
@@ -48,8 +49,11 @@ export function FactsCard({
 	const figures = factsFigures(series);
 	// The other period view can draw another debt line, so a figure can be missing.
 	const figure = figures.find(({ key }) => key === figureKey) ?? figures[0];
+	const known = series.filter(({ key }) =>
+		figures.some((figure) => figure.key === key),
+	);
 	const hasValue = (index: number) =>
-		series.some(({ points }) => points[index].value !== null);
+		known.some(({ points }) => points[index].value !== null);
 	const choices = periods
 		.filter((_, index) => hasValue(index))
 		.map(({ end, label }) => ({ key: end, label }))
@@ -58,7 +62,7 @@ export function FactsCard({
 	const end =
 		choices.find(({ key }) => key === chosenEnd)?.key ?? choices[0]?.key;
 	// The first series can have no value, such as the free cash flow of a bank.
-	const latest = series
+	const latest = known
 		.map(({ key, points }) => ({
 			key,
 			end: periods.filter((_, index) => points[index].value !== null).at(-1)
@@ -80,6 +84,7 @@ export function FactsCard({
 				number={card.number}
 				title={card.title}
 				caption={card.caption}
+				note={card.note}
 				data={{ periods, series: [...series, ...card.tableSeries] }}
 				className={cn("min-w-0", className)}
 				actions={

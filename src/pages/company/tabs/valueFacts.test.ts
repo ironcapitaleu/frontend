@@ -434,6 +434,82 @@ describe("valueFacts of a ratio", () => {
 	});
 });
 
+describe("valueFacts of a return", () => {
+	const [RETURN_ON_EQUITY] = factsFigures([{ key: "returnOnEquity" }]);
+
+	/** The file with a net income of $30 and the given equity at each of `ends`. */
+	function equityFile(ends: readonly string[], equity: readonly number[]) {
+		const file = provenanceCompanyFile();
+		const annual = {
+			period_ends: [...ends],
+			lines: { NetIncome: ends.map(() => 30), Equity: [...equity] },
+			derived: {},
+			metrics: minimalMetrics(ends.length),
+		};
+		return parseCompanyFile({
+			...file,
+			financials: { ...file.financials, annual },
+		});
+	}
+
+	it("should divide by the average of the balance when the year before has one", () => {
+		const file = equityFile(["2025-01-31", "2026-01-31"], [100, 200]);
+
+		const expectedResult = {
+			value: "20.0%",
+			average: { name: "Average equity, ($100 + $200) ÷ 2", value: "$150" },
+			parts: [
+				["Net income", "$30"],
+				["Equity, FY2026", "$200"],
+				["Equity, FY2025", "$100"],
+			],
+		};
+
+		const facts = valueFacts(
+			file,
+			[],
+			"annual",
+			RETURN_ON_EQUITY,
+			"2026-01-31",
+		);
+		const result = {
+			value: facts?.value,
+			average: facts?.average,
+			parts: facts?.parts.map(({ name, value }) => [name, value]),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([
+		["the file starts with the year", ["2026-01-31"], [200]],
+		[
+			"the period before ends less than a year earlier",
+			["2025-10-31", "2026-01-31"],
+			[100, 200],
+		],
+		[
+			"the average is not above zero",
+			["2025-01-31", "2026-01-31"],
+			[-300, 200],
+		],
+	])("should be null when %s", (_, ends, equity) => {
+		const file = equityFile(ends, equity);
+
+		const expectedResult = null;
+
+		const result = valueFacts(
+			file,
+			[],
+			"annual",
+			RETURN_ON_EQUITY,
+			"2026-01-31",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
 describe("valueFacts of a figure without a metric", () => {
 	it("should take the value from the line when the figure names no metric", () => {
 		const file = provenanceCompanyFile();
@@ -455,7 +531,10 @@ describe("factsFigures", () => {
 				({ number }) => number === wanted,
 			)?.data.series;
 
-			const expectedResult = series?.map(({ key }) => key);
+			// The release names no facts for goodwill and intangible assets.
+			const expectedResult = series
+				?.map(({ key }) => key)
+				.filter((key) => key !== "returnOnTangibleEquity");
 
 			const result = factsFigures(series ?? []).map(({ key }) => key);
 

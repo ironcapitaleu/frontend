@@ -1503,7 +1503,8 @@ It keeps two parts apart, each under the 2 px rule of §4:
 - **Our calculation** adds the lines of the value up to its result. For each line
   it shows the formula, the reason of the formula, the facts that count, and the
   facts that do not count with the reason. A ratio divides by its last line. A
-  growth divides by the same line a year before and subtracts 100%. A derived
+  growth divides by the same line a year before and subtracts 100%. A return
+  divides by the average of a balance and shows how the average comes. A derived
   quarter shows each period that it adds or subtracts. A line that the filing does not report shows "None
   reported" and the reason, and no facts that count.
 
@@ -1535,15 +1536,16 @@ under the chart names each split that `split_factor` shows, such as
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
 
-**The filed facts.** Cards 1.1 to 1.5 and 1.7 open "The Filed Facts of a Value".
+**The filed facts.** Cards 1.1 to 1.5, 1.7, and 1.8 open "The Filed Facts of a Value".
 A click or a tap on a bar opens it for the value of the bar. A click on a line sets
-the line apart, so cards 1.2 and 1.7 open it only with the button. A hint under a bar
+the line apart, so cards 1.2, 1.7, and 1.8 open it only with the button. A hint under a bar
 chart of two or more series names the click. Card 1.3 has no hint, because the hint
 would make its row taller in the quarterly view and move the page. The "Facts"
 button beside "Data" opens it for the latest value of the first series. If the first
 series has no value, the button takes the second series. An example is a bank, which
 has no free cash flow. The selects of the view reach every other value. The total
-long-term debt has no known facts, so its view says so.
+long-term debt has no known facts, so its view says so. The return on tangible equity
+has no view, because the release names no facts of goodwill and intangible assets.
 
 **The debt line.** Card 1.5, "Free Cash Flow vs Debt", and "Change in a Year" draw
 `lines.LongTermDebt`, the long-term debt without the part due within a year.
