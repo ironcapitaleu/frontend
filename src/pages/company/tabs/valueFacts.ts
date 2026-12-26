@@ -422,7 +422,8 @@ function balanceOf(
 /**
  * Writes the first line of the return at `index`, and the average that divides
  * it, with its formula. If the balance has more than one line, a note for each
- * end of the year shows how the lines give it.
+ * end of the year shows how the lines give it. The caller makes sure that the
+ * balance has a value at both ends.
  */
 function averageRows(
 	block: FinancialsBlock,

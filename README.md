@@ -271,9 +271,10 @@ search lists the companies of `companies.json` through it. `fileCompanySource` a
 `/data/layouts.json` behind the `StatementLayoutSource` port, in schema version 1.
 The Financials tab of the company page reads that port. `fileCompanySource` also
 implements the `ValueOriginSource` port. It returns the filed facts of a company
-from its company file, or from the facts file that `provenance_path` names. Cards 1.1
-to 1.5, 1.7, and 1.8 of the Overview tab, the statement table of the Financials tab, and
-card 4.4 of the Shareholder returns tab read that port when a reader opens the facts.
+from its company file, or from the facts file that `provenance_path` names. Three
+tabs read that port when a reader opens the facts. They read it from cards 1.1 to 1.5,
+1.7, and 1.8 of Overview, the statement table of Financials, and card 4.4 of
+Shareholder returns.
 
 ### Project Structure
 
