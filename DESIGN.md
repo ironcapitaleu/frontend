@@ -1543,10 +1543,11 @@ only with the button, because a click on one of several lines sets that line apa
 hint under a bar chart of two or more series names the click. Card 1.3 has no hint.
 With the hint, its row grows in the quarterly view and the page moves. The "Facts"
 button beside "Data" opens it for the latest value of the first series. If the first
-series has no value, the button takes the second series. An example is a bank, which
-has no free cash flow. The selects of the view reach every other value. The total
-long-term debt has no known facts, so its view says so. The return on tangible equity
-has no view, because the release names no facts of goodwill and intangible assets.
+series has no value, the button takes the next series that has one. An example is a
+bank, which has no free cash flow. The selects of the view reach every other value.
+The total long-term debt has no known facts, so its view says so. The return on
+tangible equity has no view, because the release names no facts of goodwill and
+intangible assets.
 
 **The debt line.** Card 1.5, "Free Cash Flow vs Debt", and "Change in a Year" draw
 `lines.LongTermDebt`, the long-term debt without the part due within a year.
