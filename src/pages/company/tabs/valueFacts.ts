@@ -306,7 +306,7 @@ function lineReader(block: FinancialsBlock, index: number): LineReader {
 	return (line) => block.line(line)[index] ?? null;
 }
 
-/** Names the lines that an "Other …" row counts as zero because they have no value. */
+/** Names the lines without a value. An "Other …" row can still hold their amounts, or a part of them. */
 function restNotes(
 	{ rest = [] }: FactsFigure,
 	read: LineReader,
