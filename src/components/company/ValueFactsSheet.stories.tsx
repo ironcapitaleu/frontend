@@ -499,13 +499,22 @@ export const OneSubtractedFact: Story = {
 	},
 };
 
-/** Play test: a growth without the year before names the gap under its result. */
+/** Play test: a growth without the year before names the gap under its result. The amounts are made up. */
 export const GrowthWithoutYearBefore: Story = {
 	args: {
+		figures: [{ key: "revenueGrowth", label: "Revenue growth" }],
+		figure: "revenueGrowth",
 		facts: {
-			...fiscalYear,
 			value: "25.0%",
-			parts: [fiscalYear.parts[0]],
+			facts: [],
+			parts: [
+				{
+					name: "Revenue, FY2026",
+					operator: "+",
+					value: "$4,683,946,000",
+					origin: null,
+				},
+			],
 			gap: "Our data has no value for the year before.",
 		},
 	},
