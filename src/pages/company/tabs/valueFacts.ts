@@ -232,14 +232,15 @@ export function valueFacts(
 			];
 		},
 	);
-	const isRatio = placed.some(({ operator }) => operator === "÷");
+	const hasDivisor = placed.some(({ operator }) => operator === "÷");
 	return {
-		value: isRatio ? formatPercent(value) : amount(value),
+		value: figure.isGrowth || hasDivisor ? formatPercent(value) : amount(value),
 		facts: factRows(file, origins, amount),
 		parts,
-		...(figure.isGrowth && {
-			less: { name: "The year before", value: formatPercent(1) },
-		}),
+		...(figure.isGrowth &&
+			hasDivisor && {
+				less: { name: "The year before", value: formatPercent(1) },
+			}),
 	};
 }
 

@@ -414,7 +414,25 @@ describe("valueFacts of a ratio", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should take the period nearest to a year before when a short period lies between", () => {
+	it("should take the period nearest to 365 days when two periods end about a year before", () => {
+		const file = growingFile(
+			["2025-01-25", "2025-01-31", "2026-01-31"],
+			[90, 100, 125],
+		);
+
+		const expectedResult = ["$125", "$100"];
+
+		const result = valueFacts(
+			file,
+			[],
+			"annual",
+			GROWTH,
+			"2026-01-31",
+		)?.parts.map(({ value }) => value);
+
+		expect(result).toEqual(expectedResult);
+	});
+	it("should skip a period when it ends less than 355 days before", () => {
 		const file = growingFile(
 			["2025-01-31", "2025-10-31", "2026-01-31"],
 			[100, 90, 125],
@@ -429,6 +447,16 @@ describe("valueFacts of a ratio", () => {
 			GROWTH,
 			"2026-01-31",
 		)?.parts.map(({ value }) => value);
+
+		expect(result).toEqual(expectedResult);
+	});
+	it("should print a percentage without a divisor when no period ends a year before", () => {
+		const file = growingFile(["2026-01-31"], [125]);
+
+		const expectedResult = { value: "25.0%", less: undefined };
+
+		const facts = valueFacts(file, [], "annual", GROWTH, "2026-01-31");
+		const result = { value: facts?.value, less: facts?.less };
 
 		expect(result).toEqual(expectedResult);
 	});
