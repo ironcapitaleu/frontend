@@ -25,7 +25,8 @@ const NO_ORIGINS: readonly ValueOrigin[] = [];
  * keyboard opens every value too. A bar chart of two or more series names the
  * click in a hint under the chart. A chart without a value has no "Facts"
  * button. The card loads the facts when the view opens for the first time. Each
- * series of `card` needs a figure in {@link factsFigures}.
+ * series of `card` needs a figure in {@link factsFigures}. The view names each
+ * figure as the chart names its series.
  */
 export function FactsCard({
 	card,
@@ -131,10 +132,7 @@ export function FactsCard({
 						figure,
 						end,
 					)}
-					figures={figures.map(({ key, name }) => ({
-						key,
-						label: series.find((one) => one.key === key)?.name ?? name,
-					}))}
+					figures={series.map(({ key, name }) => ({ key, label: name }))}
 					figure={figure.key}
 					onFigure={setFigureKey}
 					periods={choices}

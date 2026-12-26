@@ -31,8 +31,6 @@ import { edgarFilingIndexUrl } from "./filingsTable";
 export interface FactsFigure {
 	/** The key of its series in the chart. */
 	readonly key: string;
-	/** Such as `Free cash flow`. */
-	readonly name: string;
 	/** The metric that holds the value. A figure without one is its only line. */
 	readonly metric?: keyof FinancialMetrics;
 	/** The lines that the figure adds, subtracts, or divides by, in the order of its formula. */
@@ -59,18 +57,16 @@ type PlacedPart = FactsFigure["parts"][number] & { readonly index: number };
 
 /** A figure that is one line of the company file. */
 function lineFigure(key: string, name: string, concept: string): FactsFigure {
-	return { key, name, parts: [{ name, concept, operator: "+" }] };
+	return { key, parts: [{ name, concept, operator: "+" }] };
 }
 
 /** A figure that is one line over the revenue. */
 function shareOfRevenue(
 	metric: keyof FinancialMetrics,
-	name: string,
 	line: { readonly name: string; readonly concept: string },
 ): FactsFigure {
 	return {
 		key: metric,
-		name,
 		metric,
 		parts: [
 			{ ...line, operator: "+" },
@@ -90,7 +86,6 @@ function returnOn(
 ): FactsFigure {
 	return {
 		key,
-		name: `Return on ${balance}`,
 		kind: "return",
 		balance,
 		parts: [
@@ -107,7 +102,6 @@ const FIGURES: readonly FactsFigure[] = [
 	lineFigure("netIncome", "Net income", "NetIncome"),
 	{
 		key: "freeCashFlow",
-		name: "Free cash flow",
 		metric: "freeCashFlow",
 		parts: [
 			{
@@ -124,7 +118,6 @@ const FIGURES: readonly FactsFigure[] = [
 	},
 	{
 		key: "shareholderReturns",
-		name: "Repurchases and dividends",
 		metric: "shareholderReturns",
 		parts: [
 			{ name: "Share repurchases", concept: "ShareRepurchases", operator: "+" },
@@ -133,7 +126,6 @@ const FIGURES: readonly FactsFigure[] = [
 	},
 	{
 		key: "cashAndInvestments",
-		name: "Cash and investments",
 		metric: "cashAndInvestments",
 		parts: [
 			{
@@ -148,29 +140,28 @@ const FIGURES: readonly FactsFigure[] = [
 			},
 		],
 	},
-	shareOfRevenue("grossMargin", "Gross margin", {
+	shareOfRevenue("grossMargin", {
 		name: "Gross profit",
 		concept: "GrossProfit",
 	}),
-	shareOfRevenue("operatingMargin", "Operating margin", {
+	shareOfRevenue("operatingMargin", {
 		name: "Operating income",
 		concept: "OperatingIncome",
 	}),
-	shareOfRevenue("pretaxMargin", "Pretax margin", {
+	shareOfRevenue("pretaxMargin", {
 		name: "Pretax income",
 		concept: "PretaxIncome",
 	}),
-	shareOfRevenue("netMargin", "Net margin", {
+	shareOfRevenue("netMargin", {
 		name: "Net income",
 		concept: "NetIncome",
 	}),
-	shareOfRevenue("researchDevelopmentShare", "R&D share of revenue", {
+	shareOfRevenue("researchDevelopmentShare", {
 		name: "Research and development",
 		concept: "ResearchDevelopment",
 	}),
 	{
 		key: "revenueGrowth",
-		name: "Revenue growth",
 		metric: "revenueGrowth",
 		parts: [{ name: "Revenue", concept: "Revenue", operator: "+" }],
 		kind: "growth",

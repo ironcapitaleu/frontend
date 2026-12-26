@@ -16,7 +16,6 @@ const [FREE_CASH_FLOW, SHAREHOLDER_RETURNS, OPERATING_LINE] = [
 	...factsFigures([{ key: "freeCashFlow" }, { key: "shareholderReturns" }]),
 	{
 		key: "operating",
-		name: "Operating cash flow",
 		parts: [
 			{
 				name: "Operating cash flow",
