@@ -21,7 +21,7 @@ export const SAMPLE_YEARS = 5;
 /** One table of the main figures of a tab over the last fiscal years, ready to print. */
 export interface TabFigures {
 	readonly title: string;
-	/** The muted line under the title. It names the unit, and says after which year the customers end. */
+	/** The muted line under the title. It names the unit. For the large customers, it also says if the last fiscal year has none. */
 	readonly caption: string;
 	/** The fiscal years, oldest first, {@link SAMPLE_YEARS} at most. */
 	readonly years: readonly FiscalPeriod[];

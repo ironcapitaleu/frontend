@@ -50,7 +50,7 @@ export function largeCustomersCard(
 	const year = years.find((one) => one.endsOn === endsOn) ?? years[0];
 	if (year === undefined) return null;
 	const lastYear = financials.annual.periods.at(-1);
-	// Both sections can end the same fiscal year on days a few days apart, so the label must differ too.
+	// The two sections can give one fiscal year end dates that differ by a few days, so the label must differ too.
 	const isOld =
 		lastYear !== undefined &&
 		lastYear.endsOn > years[0].endsOn &&
