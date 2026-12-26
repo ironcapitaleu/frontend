@@ -58,7 +58,7 @@ export function LargeCustomersCard({ file }: { file: CompanyFile }) {
 	return card && <CustomersCard card={card} onYearChange={setChosen} />;
 }
 
-/** The card with its data. It loads the list of companies, so a page without customers never does. */
+/** The card with its data. It finds each customer in the list of companies, which the page already holds. */
 function CustomersCard({
 	card: { years, year, rows, ended },
 	onYearChange,

@@ -115,6 +115,27 @@ export const Unnamed: Story = {
 	},
 };
 
+/** Play test: a customer whose CIK the list does not hold stays text next to a listed one, at 1280 px. */
+export const Unlisted: Story = {
+	args: {
+		file: withLargeCustomers([
+			["2026-01-25", "Example Stores Inc.", 0.29, "0000000002"],
+			["2026-01-25", "Example Foods Inc.", 0.15, "0000000009"],
+		]),
+	},
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await canvas.findByRole("link", { name: "Example Stores Inc." });
+
+		const expectedResult = null;
+
+		const result = canvas.queryByRole("link", { name: "Example Foods Inc." });
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: a company whose last fiscal year has no large customer, at 390 px. The note says so. */
 export const EndedOnPhone: Story = {
 	args: { file: withLargeCustomers([["2025-01-26", "Customer A", 0.12]]) },

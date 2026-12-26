@@ -72,12 +72,17 @@ describe("largeCustomersCard", () => {
 	it.each([
 		["2026-01-25", "the last fiscal year has a customer", null],
 		[
+			"2026-01-24",
+			"the last fiscal year ends a day later with the same label",
+			null,
+		],
+		[
 			"2025-01-26",
 			"the last fiscal year has no customer",
 			"The company file holds no large customer after FY2025.",
 		],
 	])(
-		"should end the customers at %s when %s",
+		"should return the right end note for customers of %s when %s",
 		(endsOn, _condition, expectedResult) => {
 			const file = withLargeCustomers([[endsOn, "Customer A", 0.12]]);
 

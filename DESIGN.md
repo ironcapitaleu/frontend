@@ -2126,9 +2126,9 @@ Card 3.6 lists the large customers that the annual report of one fiscal year nam
 with the largest share first. The share is a share of the total revenue of that year. The card
 opens with the newest fiscal year that has a customer. If there are more years, a picker lists
 them, newest first. The card prints the name as filed, such as `Customer A`, and never says who is
-behind it. If gold knows the listed company of a name, the name links to the page of that company
-by the rule of the home search. Each row links to the annual report on SEC EDGAR with the word "Report", so all three columns fit
-on a phone. A note says that a company does not
+behind it. If the list of companies holds the customer, the name links to its page by its first
+ticker, or by its CIK if it has no ticker. Any other name stays text. Each row links to the annual
+report on SEC EDGAR with the word "Report", so all three columns fit on a phone. A note says that a company does not
 have to name its customers, that `Customer A` can stand for another customer in another year, and
 that shares can overlap. The card gives no sum. If the last fiscal year has no
 large customer, the note also says after which year the file holds none. It spans both columns. It does not follow the
