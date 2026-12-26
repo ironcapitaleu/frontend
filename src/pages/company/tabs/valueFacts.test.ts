@@ -4,6 +4,8 @@ import {
 	parseCompanyFile,
 	parseValueOrigins,
 } from "../../../lib/company/parseCompanyFile";
+import type { ValueOrigin } from "../../../lib/company/companyFile";
+import type { IsoDate } from "../../../lib/company/types";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { minimalMetrics } from "../../../test/fixtures/company/minimal-company-file";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
@@ -471,13 +473,14 @@ describe("valueFacts of a ratio", () => {
 });
 
 describe("valueFacts of a return", () => {
-	const ENDS = ["2025-01-31", "2026-01-31"];
+	const ENDS = ["2025-01-31", "2026-01-31"] as IsoDate[];
 
 	/** The view of the return `key` for FY2026, with a net income of $30 and the given `lines`. */
 	function returnFacts(
 		key: string,
 		ends: readonly string[],
 		lines: Readonly<Record<string, readonly (number | null)[]>>,
+		known: readonly ValueOrigin[] = [],
 	) {
 		const file = provenanceCompanyFile();
 		const annual = {
@@ -492,7 +495,7 @@ describe("valueFacts of a return", () => {
 				...file,
 				financials: { ...file.financials, annual },
 			}),
-			[],
+			known,
 			"annual",
 			figure,
 			"2026-01-31",
@@ -503,7 +506,7 @@ describe("valueFacts of a return", () => {
 		["returnOnEquity", "Equity", "equity"],
 		["returnOnAssets", "Assets", "assets"],
 	])(
-		"should divide by the average of the balance for %s",
+		"should divide by the average of the balance when the figure is %s",
 		(key, concept, name) => {
 			const lines = { [concept]: [100, 200] };
 
@@ -529,6 +532,49 @@ describe("valueFacts of a return", () => {
 			expect(result).toEqual(expectedResult);
 		},
 	);
+
+	it("should give each balance the facts of its own date when the origins hold both dates", () => {
+		const equity = [100, 200];
+		const known = ENDS.map(
+			(endsOn, year): ValueOrigin => ({
+				concept: "Equity",
+				view: "annual",
+				endsOn,
+				rules: [],
+				add: [
+					{
+						element: "StockholdersEquity",
+						value: equity[year],
+						startsOn: null,
+						endsOn,
+						accessionNumber: "0001640147-26-000008",
+					},
+				],
+				subtract: [],
+				leftOut: [],
+			}),
+		);
+
+		const expectedResult = [
+			["Equity, FY2025", ["At 31 Jan 2025", "$100"]],
+			["Equity, FY2026", ["At 31 Jan 2026", "$200"]],
+		];
+
+		const facts = returnFacts(
+			"returnOnEquity",
+			ENDS,
+			{ Equity: equity },
+			known,
+		);
+		const result = facts?.parts
+			.slice(1)
+			.map(({ name, origin }) => [
+				name,
+				...(origin?.steps ?? []).map(({ period, value }) => [period, value]),
+			]);
+
+		expect(result).toEqual(expectedResult);
+	});
 
 	it("should show how the lines give the balance when the balance has more than one line", () => {
 		const lines = {
