@@ -314,7 +314,7 @@ function balanceOf(
 /**
  * Writes the average that divides the return at `index`, with its formula. If
  * the balance has more than one line, a note for each end of the year shows how
- * the lines give it.
+ * the lines give it. Without a balance at both ends there is no average.
  */
 function averageRows(
 	block: FinancialsBlock,
@@ -327,6 +327,7 @@ function averageRows(
 		const value = balance[place] ?? null;
 		return value === null ? [] : [{ place, value }];
 	});
+	if (ends.length < 2) return {};
 	const lines = figure.parts.slice(1);
 	const total = ends.reduce((sum, { value }) => sum + value, 0);
 	return {
