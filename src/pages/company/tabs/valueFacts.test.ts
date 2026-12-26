@@ -1026,17 +1026,20 @@ describe("trailingFacts", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should have no facts when the revenue of the four quarters is zero", () => {
-		const quarters = QUARTERS.map(
-			([end, , income, capex]): Quarter => [end, 0, income, capex],
-		);
+	it.each([0, -10])(
+		"should have no facts when the revenue of each quarter is %d",
+		(revenue) => {
+			const quarters = QUARTERS.map(
+				([end, , income, capex]): Quarter => [end, revenue, income, capex],
+			);
 
-		const expectedResult = null;
+			const expectedResult = null;
 
-		const result = trailingFactsOf("income", "netMargin", { quarters });
+			const result = trailingFactsOf("income", "netMargin", { quarters });
 
-		expect(result).toBe(expectedResult);
-	});
+			expect(result).toBe(expectedResult);
+		},
+	);
 
 	it("should have no facts when the file holds fewer than four quarters", () => {
 		const quarters = QUARTERS.slice(1);

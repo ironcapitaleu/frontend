@@ -379,9 +379,9 @@ function periodColumn(
 }
 
 /**
- * Returns the indexes of the quarters behind a TTM value of `line`, where `last`
- * is the latest: four quarters, or the latest alone for a line that states a
- * moment.
+ * Returns the indexes of the quarters behind a TTM value of `line`: the four
+ * quarters that end with the index `last`. A line that states a moment takes
+ * `last` alone.
  */
 export function trailingQuarters(
 	statement: StatementKey,
