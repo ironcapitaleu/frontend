@@ -16,6 +16,7 @@ import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { failingOnceValueOriginSource } from "../../../test/fixtures/company/failing-once";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
 import { FactsCard } from "./FactsCard";
+import { OverviewChart } from "./OverviewChart";
 import { overviewCards } from "./overviewCards";
 
 const snowflake = parseCompanyFile(provenanceCompanyFile());
@@ -25,7 +26,10 @@ function cardOf(view: PeriodView, file = snowflake, wanted = "1.4") {
 		({ number }) => number === wanted,
 	);
 	if (card === undefined) throw new Error(`Overview has no card ${wanted}`);
-	return { file, view, card };
+	const chart: React.ComponentProps<typeof FactsCard>["chart"] = (
+		onBarClick,
+	) => <OverviewChart card={card} onBarClick={onBarClick} />;
+	return { file, view, card, chart };
 }
 
 /** The file of Snowflake without a free cash flow, and with `returns` as its shareholder returns. */
@@ -66,8 +70,8 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * A card of Overview whose values open their filed facts. Most stories show card
- * 1.4 on the cash flow of Snowflake. FY2026 and its fourth
+ * A card of a chart whose values open their filed facts. The stories use cards of
+ * Overview. Most of them show card 1.4 on the cash flow of Snowflake. FY2026 and its fourth
  * quarter name their filed facts. FY2025 and the third quarter do not.
  */
 const meta: Meta<typeof FactsCard> = {

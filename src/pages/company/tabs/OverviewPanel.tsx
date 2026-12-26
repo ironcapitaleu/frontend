@@ -27,6 +27,9 @@ export function OverviewPanel({ file, period }: TabPanelProps) {
 					<FactsCard
 						key={card.number}
 						card={card}
+						chart={(onBarClick) => (
+							<OverviewChart card={card} onBarClick={onBarClick} />
+						)}
 						file={file}
 						view={card.isAnnualOnly ? "annual" : period}
 						className={cn(card.span === 2 && "lg:col-span-2")}

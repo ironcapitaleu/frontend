@@ -1,6 +1,7 @@
 import * as React from "react";
 
 import { CardNote, ChartCard } from "../../../components/company/ChartCard";
+import type { PeriodBarChartProps } from "../../../components/company/PeriodBarChart";
 import { ValueFactsSheet } from "../../../components/company/ValueFactsSheet";
 import { Button } from "../../../components/ui/button";
 import { useValueOrigins } from "../../../hooks/useValueOrigins";
@@ -10,14 +11,13 @@ import type {
 } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { cn } from "../../../lib/utils";
-import { OverviewChart } from "./OverviewChart";
 import type { OverviewCard } from "./overviewCards";
 import { factsFigures, valueFacts } from "./valueFacts";
 
 const NO_ORIGINS: readonly ValueOrigin[] = [];
 
 /**
- * A card of Overview, whose values open their filed facts in a
+ * A card of a chart whose values open their filed facts in a
  * {@link ValueFactsSheet}. A click or a tap on a bar opens the view of its
  * value. A line chart has only the "Facts" button. The button opens the view of
  * the latest value of the first series, or of the next series when the first
@@ -25,15 +25,22 @@ const NO_ORIGINS: readonly ValueOrigin[] = [];
  * keyboard opens every value too. A bar chart of two or more series names the
  * click in a hint under the chart. A chart without a value has no "Facts"
  * button. The card loads the facts when the view opens for the first time. Each
- * series of `card` needs a figure in {@link factsFigures}.
+ * series of `card` needs a figure in {@link factsFigures}. The view names each
+ * figure as the chart names its series.
  */
 export function FactsCard({
 	card,
+	chart,
 	file,
 	view,
 	className,
 }: {
-	card: OverviewCard;
+	card: Pick<OverviewCard, "number" | "title" | "caption" | "form" | "data"> &
+		Partial<Pick<OverviewCard, "note" | "tableSeries">>;
+	/** Draws the chart. A bar chart calls `onBarClick` with the bar that opens. */
+	chart: (
+		onBarClick: NonNullable<PeriodBarChartProps["onBarClick"]>,
+	) => React.ReactNode;
 	file: CompanyFile;
 	view: PeriodView;
 	className?: string;
@@ -80,7 +87,7 @@ export function FactsCard({
 				title={card.title}
 				caption={card.caption}
 				note={card.note}
-				data={{ periods, series: [...series, ...card.tableSeries] }}
+				data={{ periods, series: [...series, ...(card.tableSeries ?? [])] }}
 				className={cn("min-w-0", className)}
 				actions={
 					latest !== undefined && (
@@ -97,12 +104,9 @@ export function FactsCard({
 				}
 				chart={
 					<div className="grid gap-3">
-						<OverviewChart
-							card={card}
-							onBarClick={(bar) =>
-								show(series[bar.series].key, periods[bar.period].end)
-							}
-						/>
+						{chart((bar) =>
+							show(series[bar.series].key, periods[bar.period].end),
+						)}
 						{end !== undefined && showsHint && (
 							<CardNote
 								note={
@@ -128,7 +132,7 @@ export function FactsCard({
 						figure,
 						end,
 					)}
-					figures={figures.map(({ key, name }) => ({ key, label: name }))}
+					figures={series.map(({ key, name }) => ({ key, label: name }))}
 					figure={figure.key}
 					onFigure={setFigureKey}
 					periods={choices}
