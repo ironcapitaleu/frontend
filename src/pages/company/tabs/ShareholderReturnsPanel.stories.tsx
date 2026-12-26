@@ -266,7 +266,7 @@ export const AmazonOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
-/** Play test: "Facts" of card 4.4 opens the latest free cash flow, and its select reaches the cash returned. */
+/** Play test: "Facts" of card 4.4 opens the latest free cash flow, and its select opens the cash returned. */
 export const FactsOfCard44: Story = {
 	args: { file: snowflake },
 	globals: { ...phone, theme: "dark" },
@@ -276,24 +276,29 @@ export const FactsOfCard44: Story = {
 		});
 
 		const expectedResult = {
-			title: "Free cash flow, FY2026",
-			amount: "$1,120,314,000",
-			figures: ["Free cash flow", "Cash returned"],
+			latest: ["Free cash flow, FY2026", "$1,120,314,000"],
+			returned: ["Cash returned, FY2026", "$873,537,000"],
 		};
 
 		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
 		const dialog = await screen.findByRole("dialog");
-		const title = within(dialog).getByRole("heading", { level: 2 }).textContent;
-		const amount = dialog.querySelector('[aria-live="polite"]')?.textContent;
+		const shown = () => [
+			within(dialog).getByRole("heading", { level: 2 }).textContent,
+			dialog.querySelector('[aria-live="polite"]')?.textContent,
+		];
+		const latest = shown();
 		await userEvent.click(
 			within(dialog).getByRole("combobox", { name: "Figure" }),
 		);
-		const options = await screen.findAllByRole("option");
-		const result = {
-			title,
-			amount,
-			figures: options.map((option) => option.textContent),
-		};
+		await userEvent.click(
+			await screen.findByRole("option", { name: "Cash returned" }),
+		);
+		const returned = await waitFor(() => {
+			const now = shown();
+			if (now[0] === latest[0]) throw new Error("Not yet");
+			return now;
+		});
+		const result = { latest, returned };
 
 		await expect(result).toEqual(expectedResult);
 	},
