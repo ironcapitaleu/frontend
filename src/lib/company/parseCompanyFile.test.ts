@@ -11,7 +11,10 @@ import {
 	exampleShareCounts,
 	shareCountsCompanyFile,
 } from "../../test/fixtures/company/share-counts-company-file";
-import { largeCustomers } from "../../test/fixtures/company/with-large-customers";
+import {
+	dependentCompanies,
+	largeCustomers,
+} from "../../test/fixtures/company/with-large-customers";
 import type {
 	FiledShareCount,
 	LargeCustomer,
@@ -377,6 +380,41 @@ describe("parseCompanyFile on a made-up file", () => {
 		const expectedResult: FiledShareCount[] = [];
 
 		const result = parseCompanyFile(file).filedShareCounts;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return no dependent company when the file has no dependent_companies", () => {
+		const expectedResult = { count: 0, companies: [] };
+
+		const result = parseCompanyFile(minimalCompanyFile()).dependentCompanies;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read the count and each company when the file holds dependent_companies", () => {
+		const file = {
+			...minimalCompanyFile(),
+			dependent_companies: dependentCompanies(
+				[["2025-12-31", "Example Supplier Corp", 0.41, "0000000003"]],
+				21,
+			),
+		};
+
+		const expectedResult = {
+			count: 21,
+			companies: [
+				{
+					cik: "0000000003",
+					name: "Example Supplier Corp",
+					fiscalYear: { endsOn: "2025-12-31", label: "FY2025" },
+					share: 0.41,
+					accessionNumber: "0000000003-26-000001",
+				},
+			],
+		};
+
+		const result = parseCompanyFile(file).dependentCompanies;
 
 		expect(result).toEqual(expectedResult);
 	});

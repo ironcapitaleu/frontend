@@ -1234,7 +1234,7 @@ These parts stay off the page until their data exists.
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.8.
 > Financials draws up to four cards, 2.1 to 2.4, for each statement. Segments
-> draws cards 3.1 to 3.6. Capital structure draws cards 5.1 to 5.6. Filings draws card
+> draws cards 3.1 to 3.7. Capital structure draws cards 5.1 to 5.6. Filings draws card
 > 6.1. Each other tab shows an empty panel until the build ticket of the tab
 > in the "Company page" milestone of the MVP Integration epic draws its cards.
 
@@ -1272,6 +1272,11 @@ customer, its share of the total revenue of one fiscal year, and the accession n
 annual report. `customer_cik` names the listed company behind the name, or is `null`. A file
 without the list holds no large customer.
 
+The object `dependent_companies` of a file of version 4 holds the other direction: the companies
+that name this company as a large customer in their latest annual report. `companies` holds the 10
+with the largest shares, and `count` is the number of all that gold finds. A file without the key
+has no such company.
+
 A file of version 3 or 4 can hold the section `share_counts`. Its list `counts`
 has one entry per concept, place, and member. An entry covers common,
 preferred, redeemable, or treasury shares, or the shares bought back over a
@@ -1304,6 +1309,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Filed share counts | `share_counts` | Overview, Shareholder returns, Capital structure |
 | Segments | `segments` | Segments |
 | Large customers | `large_customers` | Segments |
+| Dependent companies | `dependent_companies` | Segments |
 | Filings | `filings` | Filings |
 | Facts | `provenance` or `provenance_path` | Overview |
 
@@ -1370,9 +1376,9 @@ unknown company or tab answers with the status 404.
 fiscal year (revenue, net income, net margin, and free cash flow), and the five newest
 filings. Each other tab shows the masthead and its main figures over five fiscal
 years at most, a sample of the data
-([ADR 0080](docs/adr/0080-the-html-shows-a-sample-of-the-data.md)). Segments shows six tables at
+([ADR 0080](docs/adr/0080-the-html-shows-a-sample-of-the-data.md)). Segments shows seven tables at
 most: the revenue by segment, by region, and by product, the operating income by segment and by
-region, and the large customers of the newest fiscal year that has one. Financials, Shareholder returns, and Capital structure show one table each. A tab without
+region, the large customers of the newest fiscal year that has one, and the companies of card 3.7. Financials, Shareholder returns, and Capital structure show one table each. A tab without
 figures shows the same as Overview. Each section opens with the 2 px rule of §4. A key figure
 or a line without any value is left out. A single missing year reads a dimmed `—`. The summary
 serves crawlers and AI agents. Under the masthead, links lead to the six tabs. A visitor with
@@ -1965,7 +1971,7 @@ header.
 
 ### Segments
 
-Segments reads `segments` and `large_customers` and is annual only.
+Segments reads `segments`, `large_customers`, and `dependent_companies`, and is annual only.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
@@ -1975,6 +1981,7 @@ Segments reads `segments` and `large_customers` and is annual only.
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
 | 3.5 Revenue Flow by Segment | A Sankey chart of one fiscal year, from the segments to the net income. A switch shows "Operating Income Flow by Segment" in its place, and for a bank or an insurer "Revenue Flow by Source" | `segments[].revenue`, `segments[].operating_income`, `financials.annual` |
 | 3.6 Large Customers | A table of one fiscal year: customer, share of revenue, annual report | `large_customers` |
+| 3.7 Companies That Name It as a Large Customer | A table: company, share of its revenue, annual report | `dependent_companies` |
 
 A segment shows its `full_name`, or its `name` if the file holds no `full_name`.
 A segment that a company renamed or stopped
@@ -2134,6 +2141,14 @@ that shares can overlap. The card gives no sum. If the last fiscal year has no
 large customer, the note also says after which year the file holds none. It spans both columns. It does not follow the
 switch, and the view of the parts of one segment does not show it. A company with customers and no
 segments shows it under the line that says so. A file without customers shows no card.
+
+Card 3.7 lists the companies that name this company as a large customer, with the largest share
+first. The share is a share of the revenue of the company in the row. The text of the link to the
+annual report is its fiscal year, because the years of the rows can differ. The file holds 10
+companies at most. If there are more, the caption gives the count, such as "the 10 largest of 21
+shares". The note says that the real number can be higher. As in card 3.6, a name links to its page
+only if the list of companies holds it. The card also shows for a company without segments, and it
+does not show without data.
 
 ### Shareholder Returns
 

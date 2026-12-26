@@ -54,6 +54,7 @@ import type {
 } from "../../../lib/company/companyFile";
 import type { TabPanelProps } from "./index";
 import { revenueSourcesCard } from "./industryFlow";
+import { DependentCompaniesCard } from "./DependentCompaniesCard";
 import { LargeCustomersCard } from "./LargeCustomersCard";
 import { operatingIncomeFlowCard } from "./operatingIncomeFlow";
 import {
@@ -87,7 +88,8 @@ export const BACK_TO_SEGMENTS = "Business segments";
  * below 1024 px they stack in the order of their numbers. A company with no
  * segments shows one line that says so. A bank or an insurer shows card 3.5
  * under that line, because its flow starts at the revenue sources. Card 3.6 lists
- * the large customers. The view of the parts of one segment does not show it.
+ * the large customers. Card 3.7 lists the companies that name this one as a customer. The view of
+ * the parts of one segment shows neither.
  */
 export function SegmentsPanel({ file }: TabPanelProps) {
 	const axes = React.useMemo(() => segmentAxes(file.segments), [file]);
@@ -129,6 +131,7 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 				</Text>
 				<SegmentFlow file={file} axis={null} parent={null} />
 				<LargeCustomersCard file={file} />
+				<DependentCompaniesCard file={file} />
 			</div>
 		);
 	}
@@ -163,7 +166,12 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 					axis={parent === null ? axis : "subsegment"}
 					parent={parent}
 				/>
-				{parent === null && <LargeCustomersCard file={file} />}
+				{parent === null && (
+					<>
+						<LargeCustomersCard file={file} />
+						<DependentCompaniesCard file={file} />
+					</>
+				)}
 			</div>
 		</div>
 	);

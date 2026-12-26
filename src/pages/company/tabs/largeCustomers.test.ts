@@ -63,7 +63,7 @@ describe("largeCustomersCard", () => {
 		const expectedResult = ["0000000002", null];
 
 		const result = largeCustomersCard(withLargeCustomers(), null)?.rows.map(
-			({ customerCik }) => customerCik,
+			({ cik }) => cik,
 		);
 
 		expect(result).toEqual(expectedResult);

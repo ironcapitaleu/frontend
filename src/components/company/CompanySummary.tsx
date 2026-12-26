@@ -101,9 +101,9 @@ function Overview({ file }: { file: CompanyFile }) {
 	);
 }
 
-/** One table of the main figures, one row per line and one column per fiscal year. */
+/** One table of the main figures, one row per line, such as a line over the fiscal years. */
 function FiguresTable({
-	figures: { title, caption, years, rows },
+	figures: { title, caption, head, columns, rows },
 }: {
 	figures: TabFigures;
 }) {
@@ -115,10 +115,10 @@ function FiguresTable({
 				<table className={TABLE}>
 					<thead>
 						<tr>
-							<th scope="col">Fiscal year</th>
-							{years.map(({ endsOn, label }) => (
-								<th key={endsOn} scope="col">
-									{label}
+							<th scope="col">{head}</th>
+							{columns.map((column) => (
+								<th key={column.key} scope="col">
+									{column.label}
 								</th>
 							))}
 						</tr>
@@ -127,14 +127,14 @@ function FiguresTable({
 						{rows.map(({ key, name, values }) => (
 							<tr key={key}>
 								<th scope="row">{name}</th>
-								{years.map(({ endsOn }, year) => (
+								{columns.map((column, index) => (
 									<td
-										key={endsOn}
+										key={column.key}
 										className={
-											values[year] === MISSING ? MISSING_INK : undefined
+											values[index] === MISSING ? MISSING_INK : undefined
 										}
 									>
-										{values[year]}
+										{values[index]}
 									</td>
 								))}
 							</tr>

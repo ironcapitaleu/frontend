@@ -6,15 +6,17 @@ import type {
 import type { Nullable } from "../../../lib/company/types";
 import { edgarFilingIndexUrl } from "./filingsTable";
 
-/** One row of card 3.6: a customer as the table prints it. */
-export interface LargeCustomerRow {
-	/** The member as filed. No other row of the year holds it. */
+/** One row of card 3.6 or 3.7: a company and a share of revenue, as the table prints them. */
+export interface CustomerShareRow {
+	/** No other row of the table holds it. */
 	readonly key: string;
 	readonly name: string;
-	/** The CIK of the customer, or `null` when the name stands for no known listed company. */
-	readonly customerCik: Nullable<string>;
+	/** The CIK behind the name, or `null` when the name stands for no known listed company. */
+	readonly cik: Nullable<string>;
 	/** The share of the total revenue, such as `29.0%`. */
 	readonly share: string;
+	/** The text of the link to the report, such as `Report`. */
+	readonly report: string;
 	readonly accessionNumber: string;
 	/** The annual report on SEC EDGAR, or `null` when its number is malformed. */
 	readonly edgarUrl: Nullable<string>;
@@ -26,7 +28,7 @@ export interface LargeCustomersCardData {
 	readonly years: readonly FiscalPeriod[];
 	readonly year: FiscalPeriod;
 	/** The customers of `year`, the largest share first. */
-	readonly rows: readonly LargeCustomerRow[];
+	readonly rows: readonly CustomerShareRow[];
 	/** Says that the file holds no customer after the newest year of `years`, or `null` when that year is the last fiscal year. */
 	readonly ended: Nullable<string>;
 }
@@ -67,8 +69,9 @@ export function largeCustomersCard(
 			.map(({ member, name, share, customerCik, accessionNumber }) => ({
 				key: member,
 				name,
-				customerCik,
+				cik: customerCik,
 				share: formatPercent(share * 100),
+				report: "Report",
 				accessionNumber,
 				edgarUrl: edgarFilingIndexUrl(company.cik, accessionNumber),
 			})),
