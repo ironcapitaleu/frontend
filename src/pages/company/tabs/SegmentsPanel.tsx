@@ -83,12 +83,13 @@ export const BACK_TO_SEGMENTS = "Business segments";
 /**
  * The panel of Segments (DESIGN.md §8 "Segments"): cards 3.1 to 3.5 on the
  * segments of the company file, card 3.6 on its large customers, and card 3.7 on
- * the companies that name it as one. It shows the business segments first. When the file also holds geographic segments or products, a
- * switch above the cards shows them. On a desktop the cards fill two columns, and
- * below 1024 px they stack in the order of their numbers. A company with no
- * segments shows one line that says so. A bank or an insurer shows card 3.5
- * under that line, because its flow starts at the revenue sources. The view
- * of the parts of one segment does not show cards 3.6 and 3.7.
+ * the companies that name it as one. It shows the business segments first. When
+ * the file also holds geographic segments or products, a switch above the cards
+ * shows them. On a desktop the cards fill two columns, and below 1024 px they
+ * stack in the order of their numbers. A company with no segments shows one line
+ * that says so. A bank or an insurer shows card 3.5 under that line, because its
+ * flow starts at the revenue sources. The view of the parts of one segment does
+ * not show cards 3.6 and 3.7.
  */
 export function SegmentsPanel({ file }: TabPanelProps) {
 	const axes = React.useMemo(() => segmentAxes(file.segments), [file]);

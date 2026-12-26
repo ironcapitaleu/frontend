@@ -142,15 +142,15 @@ type Labeler = (endsOn: IsoDate) => string;
 
 /**
  * Parses a company file, `companies/{cik}.json` of schema version 2, 3, or 4, into
- * its sections. It keeps every `null` as `null`. A file without
- * `shares.classes` holds no share class, and a file without `share_counts`
- * holds no filed share count and no split. A file of version 3 or 4 can
- * also hold the segment axes `product` and `subsegment`, and each of its
- * segments holds a `parent_member`. A file of version 4 also holds the industry
- * template of the company, which can be `null`. The parser ignores the template
- * of a segment. A file without `large_customers` holds no large customer. A
- * file without `dependent_companies` names no dependent company. The filed facts are in `provenance`, or in the file that
- * `provenance_path` names. A file with neither key holds no facts.
+ * its sections. It keeps every `null` as `null`. A file without `shares.classes`
+ * holds no share class, and a file without `share_counts` holds no filed share
+ * count and no split. A file of version 3 or 4 can also hold the segment axes
+ * `product` and `subsegment`, and each of its segments holds a `parent_member`. A
+ * file of version 4 also holds the industry template of the company, which can be
+ * `null`. The parser ignores the template of a segment. A file without
+ * `large_customers` holds no large customer. A file without `dependent_companies`
+ * names no dependent company. The filed facts are in `provenance`, or in the file
+ * that `provenance_path` names. A file with neither key holds no facts.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
  * @throws UnequalColumnLengths when two columns of one table differ in length.

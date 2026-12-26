@@ -19,7 +19,7 @@ import {
  */
 export const SAMPLE_YEARS = 5;
 
-/** The maximum number of dependent companies in the HTML. The app shows the others. */
+/** The maximum number of dependent companies in the HTML. The app shows every company of the file. */
 export const SAMPLE_COMPANIES = 5;
 
 /** One table of the main figures of a tab, ready to print. */

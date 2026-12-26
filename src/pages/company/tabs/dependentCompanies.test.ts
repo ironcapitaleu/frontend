@@ -55,6 +55,30 @@ describe("dependentCompaniesCard", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should keep the largest shares and give the count when the limit is below the number of companies", () => {
+		const file = parseCompanyFile({
+			...minimalCompanyFile(),
+			dependent_companies: dependentCompanies([
+				["2025-12-31", "Example Foods Inc.", 0.12, "0000000004"],
+				["2025-12-31", "Example Tools Inc.", 0.25, "0000000005"],
+				["2025-12-31", "Example Supplier Corp", 0.41, "0000000003"],
+			]),
+		});
+
+		const expectedResult = {
+			caption: "Share of their total revenue · the 2 largest of 3 shares",
+			shares: ["41.0%", "25.0%"],
+		};
+
+		const card = dependentCompaniesCard(file, 2);
+		const result = {
+			caption: card?.caption,
+			shares: card?.rows.map(({ share }) => share),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should link to the report of the dependent company when a row names one", () => {
 		const expectedResult = {
 			key: "0000000003",
