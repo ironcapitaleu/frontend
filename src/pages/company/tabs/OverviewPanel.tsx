@@ -1,12 +1,11 @@
 import * as React from "react";
 
 import { ChartCard } from "../../../components/company/ChartCard";
-import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
-import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { cn } from "../../../lib/utils";
 import { FactsCard } from "./FactsCard";
 import type { TabPanelProps } from "./index";
-import { type OverviewCard, overviewCards, FACTS_CARDS } from "./overviewCards";
+import { OverviewChart } from "./OverviewChart";
+import { FACTS_CARDS, overviewCards } from "./overviewCards";
 
 /**
  * The panel of Overview (DESIGN.md §8 "Overview"): cards 1.1 to 1.8 on the
@@ -49,27 +48,5 @@ export function OverviewPanel({ file, period }: TabPanelProps) {
 				),
 			)}
 		</div>
-	);
-}
-
-function OverviewChart({ card }: { card: OverviewCard }) {
-	const { periods, series } = card.data;
-	return card.form === "lines" ? (
-		<PeriodLineChart
-			periods={periods}
-			series={series}
-			label={card.label}
-			holdsZero={card.holdsZero}
-			formatTick={card.formatTick}
-			bounds={card.bounds}
-		/>
-	) : (
-		<PeriodBarChart
-			periods={periods}
-			series={series}
-			label={card.label}
-			emphasizeLatest={card.emphasizesLatest}
-			formatTick={card.formatTick}
-		/>
 	);
 }

@@ -5,6 +5,7 @@ import {
 	parseValueOrigins,
 } from "../../../lib/company/parseCompanyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
+import { minimalMetrics } from "../../../test/fixtures/company/minimal-company-file";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
 import { FACTS_CARDS, overviewCards } from "./overviewCards";
 import { elementWords, factsFigures, valueFacts } from "./valueFacts";
@@ -335,6 +336,140 @@ describe("valueFacts", () => {
 	});
 });
 
+describe("valueFacts of a ratio", () => {
+	/** The file with a revenue at each of `ends`, which grows by 25% in the last period. */
+	function growingFile(ends: readonly string[], revenue: readonly number[]) {
+		const file = provenanceCompanyFile();
+		const nulls = ends.map(() => null);
+		const annual = {
+			period_ends: [...ends],
+			lines: { Revenue: [...revenue], NetIncome: ends.map(() => 20) },
+			derived: {},
+			metrics: {
+				...minimalMetrics(ends.length),
+				free_cash_flow: nulls,
+				net_margin: [...nulls.slice(1), 0.16],
+				revenue_growth: [...nulls.slice(1), 0.25],
+			},
+		};
+		return parseCompanyFile({
+			...file,
+			financials: { ...file.financials, annual },
+		});
+	}
+	const [NET_MARGIN, GROWTH] = factsFigures([
+		{ key: "netMargin" },
+		{ key: "revenueGrowth" },
+	]);
+
+	it("should divide by the revenue when the figure is a margin", () => {
+		const file = growingFile(["2025-01-31", "2026-01-31"], [100, 125]);
+
+		const expectedResult = {
+			value: "16.0%",
+			parts: [
+				["+", "Net income", "$20"],
+				["÷", "Revenue", "$125"],
+			],
+			less: undefined,
+		};
+
+		const facts = valueFacts(file, [], "annual", NET_MARGIN, "2026-01-31");
+		const result = {
+			value: facts?.value,
+			parts: facts?.parts.map(({ operator, name, value }) => [
+				operator,
+				name,
+				value,
+			]),
+			less: facts?.less,
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should divide by the revenue a year before and subtract 100% when the figure is a growth", () => {
+		const file = growingFile(["2025-01-31", "2026-01-31"], [100, 125]);
+
+		const expectedResult = {
+			value: "25.0%",
+			parts: [
+				["+", "Revenue, FY2026", "$125"],
+				["÷", "Revenue, FY2025", "$100"],
+			],
+			less: { name: "The year before", value: "100.0%" },
+		};
+
+		const facts = valueFacts(file, [], "annual", GROWTH, "2026-01-31");
+		const result = {
+			value: facts?.value,
+			parts: facts?.parts.map(({ operator, name, value }) => [
+				operator,
+				name,
+				value,
+			]),
+			less: facts?.less,
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should take the period nearest to 365 days when three periods end about a year before", () => {
+		const file = growingFile(
+			["2025-01-25", "2025-01-31", "2025-02-08", "2026-01-31"],
+			[90, 100, 110, 125],
+		);
+
+		const expectedResult = ["$125", "$100"];
+
+		const result = valueFacts(
+			file,
+			[],
+			"annual",
+			GROWTH,
+			"2026-01-31",
+		)?.parts.map(({ value }) => value);
+
+		expect(result).toEqual(expectedResult);
+	});
+	it("should skip a period when it ends less than 355 days before", () => {
+		const file = growingFile(
+			["2025-01-31", "2025-10-31", "2026-01-31"],
+			[100, 90, 125],
+		);
+
+		const expectedResult = ["$125", "$100"];
+
+		const result = valueFacts(
+			file,
+			[],
+			"annual",
+			GROWTH,
+			"2026-01-31",
+		)?.parts.map(({ value }) => value);
+
+		expect(result).toEqual(expectedResult);
+	});
+	it("should name the gap when no period ends a year before", () => {
+		const file = growingFile(["2026-01-31"], [125]);
+
+		const expectedResult = {
+			value: "25.0%",
+			less: undefined,
+			gap: "Our data has no value for the year before.",
+		};
+
+		const facts = valueFacts(file, [], "annual", GROWTH, "2026-01-31");
+		const result = {
+			value: facts?.value,
+			less: facts?.less,
+			gap: facts?.gap,
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
 describe("valueFacts of a figure without a metric", () => {
 	it("should take the value from the line when the figure names no metric", () => {
 		const file = provenanceCompanyFile();
@@ -389,7 +524,7 @@ describe("factsFigures", () => {
 	});
 
 	it("should leave a series out when it has no figure", () => {
-		const series = [{ key: "grossMargin" }];
+		const series = [{ key: "sharesOutstanding" }];
 
 		const expectedResult: string[] = [];
 

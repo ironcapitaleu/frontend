@@ -499,6 +499,40 @@ export const OneSubtractedFact: Story = {
 	},
 };
 
+/** Play test: a growth without the year before names the gap under its result. The amounts are made up. */
+export const GrowthWithoutYearBefore: Story = {
+	args: {
+		figures: [{ key: "revenueGrowth", label: "Revenue growth" }],
+		figure: "revenueGrowth",
+		facts: {
+			value: "25.0%",
+			facts: [],
+			parts: [
+				{
+					name: "Revenue, FY2026",
+					operator: "+",
+					value: "$4,683,946,000",
+					origin: null,
+				},
+			],
+			gap: "Our data has no value for the year before.",
+		},
+	},
+	globals: { ...phone, theme: "dark" },
+	play: async () => {
+		const expectedResult = "Our data has no value for the year before.";
+
+		const calculation = await screen.findByRole("region", {
+			name: "Our calculation",
+		});
+		const result = within(calculation).getByText(
+			/no value for the year/,
+		).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** A figure without a value in the chosen period. */
 export const NoValue: Story = {
 	args: { facts: null, figure: "shareholderReturns" },
