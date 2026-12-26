@@ -6,10 +6,7 @@ import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { cn } from "../../../lib/utils";
 import { FactsCard } from "./FactsCard";
 import type { TabPanelProps } from "./index";
-import { type OverviewCard, overviewCards } from "./overviewCards";
-
-/** The cards whose values open their filed facts. */
-const FACTS_CARDS: readonly string[] = ["1.1", "1.4", "1.5"];
+import { type OverviewCard, overviewCards, FACTS_CARDS } from "./overviewCards";
 
 /**
  * The panel of Overview (DESIGN.md §8 "Overview"): cards 1.1 to 1.8 on the
