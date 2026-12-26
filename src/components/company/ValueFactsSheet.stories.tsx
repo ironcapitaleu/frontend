@@ -216,7 +216,7 @@ const VIEWPORTS = {
 const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
-/** The view behind one value of a chart, on the free cash flow of Snowflake. */
+/** The view behind one value of a chart or a table, on the free cash flow of Snowflake. */
 const meta: Meta<typeof ValueFactsSheet> = {
 	title: "Company/ValueFactsSheet",
 	component: ValueFactsSheet,

@@ -110,7 +110,7 @@ export interface ValueFactsSheetProps {
 	onRetry: () => void;
 	/** The facts of the chosen value, or `null` when the figure has no value in the period. */
 	facts: ValueFacts | null;
-	/** The figures that the reader can choose, in the order of the legend. */
+	/** The figures that the reader can choose, in the order of the card. */
 	figures: readonly FactsChoice[];
 	figure: string;
 	onFigure: (key: string) => void;
@@ -121,16 +121,16 @@ export interface ValueFactsSheetProps {
 }
 
 /**
- * The view behind one value of a chart (DESIGN.md §8 "The filed facts of a
+ * The view behind one value of a chart or a table (DESIGN.md §8 "The filed facts of a
  * value"). It keeps two parts apart. "Filed facts" lists what the company
  * filed, each with a link to its filing on SEC EDGAR. "Our calculation" says
  * how the value comes from these facts, and names each fact that does not
  * count with the reason. While the facts load, placeholders stand in for both
  * parts. A failed load says so and offers "Try again", which moves the focus to
  * the part that loads. A value without known facts says so. The selects change
- * the value in place, so the keyboard reaches each value of the chart.
+ * the value in place, so the keyboard reaches each value of the card.
  * The view is a sheet at the right, and at the bottom on a phone. Use it for a
- * value of a chart. For the source of one claim, use `SourceCard`, which lists
+ * value of a chart or a table. For the source of one claim, use `SourceCard`, which lists
  * at most ten inputs.
  */
 export function ValueFactsSheet({
