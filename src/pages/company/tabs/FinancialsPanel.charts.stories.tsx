@@ -95,6 +95,42 @@ export const BridgeOfChosenPeriod: Story = {
 };
 
 /**
+ * Play test: Apple's cash flow at 1280 px. A click on a row of card 2.3 opens
+ * the filed facts of that row in the period of the bridge. The "Facts" button
+ * opens the first row.
+ */
+export const BridgeRowOpensFacts: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		await userEvent.click(canvas.getByRole("button", { name: /^FY2025/ }));
+		const card = within(canvas.getByRole("region", { name: /^2\.3 / }));
+		const titleOfView = async () =>
+			within(await page.findByRole("dialog")).getByRole("heading", {
+				level: 2,
+			}).textContent;
+
+		const expectedResult = {
+			row: "All other financing, FY2025",
+			button: "Net income, FY2025",
+		};
+
+		await userEvent.click(
+			card.getByRole("rowheader", { name: "All other financing" }),
+		);
+		const row = await titleOfView();
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+		await userEvent.click(card.getByRole("button", { name: "Facts" }));
+		const result = { row, button: await titleOfView() };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
  * Play test: Apple's income statement at 1280 px. Choosing FY2025 in the
  * select of card 2.3 draws the bridge of that year, which ends on its net
  * income, and card 2.4 draws one line per cost.

@@ -1861,6 +1861,14 @@ largest bar from zero on each side of zero. A step past that bound draws to the
 bound and ends in a break mark in the page color, and its amount keeps the full
 value ([ADR 0020](./docs/adr/0020-bound-the-axis-of-the-cash-bridge.md)).
 
+A click or a tap on a row opens "The Filed Facts of a Value" for that row in the
+period of the bridge. The "Facts" button in the header opens the first row, and
+the selects of the view reach every other row and period. The view keeps the
+sign of the row, so a capital expenditure reads below zero. An "other" row shows
+its total and each line that the bridge takes out of it. The net change in cash
+names the exchange rate effect when the file lacks it, because the sum leaves it
+out. On a phone each row is at least 44 px tall.
+
 **Free cash flow against another measure.** Card 2.4 sets free cash flow
 against one measure, which a switch picks: net income, capital expenditures,
 long-term debt, the margin, or free cash flow minus share-based compensation.

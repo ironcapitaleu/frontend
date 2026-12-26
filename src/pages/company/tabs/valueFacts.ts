@@ -53,8 +53,16 @@ export interface FactsFigure {
 		readonly concept: string;
 		readonly operator: Operator;
 	}[];
-	/** The lines of an "Other …" row. `parts` holds the same lines. A line counts only in some periods. */
+	/**
+	 * The lines of an "Other …" row, or of a row of the cash bridge. `parts` holds
+	 * the same lines. A line counts only in some periods.
+	 */
 	readonly rest?: readonly RestPart[];
+	/**
+	 * `true` when the value leaves out a line of `rest` that has no value, as a sum
+	 * does. Without it, the value can still hold the amount of the line.
+	 */
+	readonly leavesOut?: boolean;
 	/**
 	 * `growth` is the one line of the figure over the same line a year before,
 	 * less 100%. `return` is its first line over the average of its balance at
@@ -306,17 +314,23 @@ function lineReader(block: FinancialsBlock, index: number): LineReader {
 	return (line) => block.line(line)[index] ?? null;
 }
 
-/** Names the lines without a value. An "Other …" row can still hold their amounts, or a part of them. */
+/**
+ * Names the lines without a value. An "Other …" row can still hold their amounts,
+ * or a part of them. A sum leaves them out.
+ */
 function restNotes(
-	{ rest = [] }: FactsFigure,
+	{ rest = [], leavesOut = false }: FactsFigure,
 	read: LineReader,
 ): Pick<ValueFacts, "notes"> {
 	const missing = missingParts(rest, read);
+	const effect = leavesOut
+		? "so the result leaves them out"
+		: "so the result can still hold them or a part of them";
 	return missing.length === 0
 		? {}
 		: {
 				notes: [
-					`Our data lacks a value for these lines, so the result can still hold them or a part of them: ${missing.map((name) => `"${name}"`).join(", ")}.`,
+					`Our data lacks a value for these lines, ${effect}: ${missing.map((name) => `"${name}"`).join(", ")}.`,
 				],
 			};
 }
