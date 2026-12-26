@@ -857,7 +857,7 @@ export const FactsByKeyboard: Story = {
  * "Other income" or on a selected figure opens no view. A click on the TTM
  * revenue opens the sum of four quarters.
  */
-export const CellsWithoutFacts: Story = {
+export const TtmCellOpensFacts: Story = {
 	args: { file: microsoft },
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {

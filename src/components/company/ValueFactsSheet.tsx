@@ -33,7 +33,7 @@ export interface ValueFacts {
 	readonly facts: readonly FactRow[];
 	/** The lines that the value adds, subtracts, or divides by, in the order of its formula. */
 	readonly parts: readonly PartRow[];
-	/** The lines that stand in for `parts` at the top of the calculation, such as the sum of four quarters or the average of a balance, with its formula. */
+	/** The lines at the top of the calculation, in place of `parts`. Examples are the sum of four quarters and the average of a balance. The name of such a line holds its formula. */
 	readonly lines?: readonly Omit<PartRow, "origin">[];
 	/** What the calculation subtracts last, such as the 100% of the year before in a growth. */
 	readonly less?: { readonly name: string; readonly value: string };

@@ -73,3 +73,14 @@ Compared on 2026-12-25 on card 1.4 with the cash flow of Snowflake.
   [`case.json`](https://github.com/ironcapitaleu/arkad/blob/e63985fbd53191402aa78781a22c24d903681228/gold/tests/cases/files/provenance/case.json)
   and its folder `expected`, the contract test of `ironcapitaleu/arkad` at commit `e63985f`,
   accessed 2026-12-25.
+
+## Amendment 1: One List Also Holds the Facts of a TTM Value
+
+Date: 2026-12-26. Decided by: the agent of STA-1060.
+
+- **Reason:** a TTM value adds four quarters, and the count in "Assumptions" covers only a fiscal
+  year or a quarter. A script counted the facts of each TTM value and each "Latest" value of the
+  statement table in the release of 2026-12-26, over the 12,957 companies with filed facts. Of the
+  148,566 values with facts, 145 have more than 24, and none has more than 40. The script is not in
+  the repository.
+- **Decision:** the view keeps one list without groups for these values too.

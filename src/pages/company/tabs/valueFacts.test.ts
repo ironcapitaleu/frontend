@@ -773,6 +773,7 @@ describe("rowFigure", () => {
 
 	it.each([
 		["AAPL", goldCompanyFiles.AAPL, 297],
+		["MSFT", goldCompanyFiles.MSFT, 296],
 		["JPM", jpmorganCompanyFile, 314],
 		["TRV", travelersCompanyFile, 273],
 	])(
@@ -877,12 +878,19 @@ describe("statementFigures", () => {
 });
 
 describe("trailingFacts", () => {
+	type Quarter = readonly [
+		end: string,
+		revenue: number,
+		income: number,
+		capex: number,
+	];
+
 	const QUARTERS = [
 		["2025-10-31", 10, 4, 1],
 		["2026-01-31", 20, 5, 2],
 		["2026-04-30", 30, 6, 3],
 		["2026-07-31", 40, 10, 4],
-	] as const;
+	] as const satisfies readonly Quarter[];
 
 	/** The view of the row `key` over four quarters, with made-up amounts. */
 	function trailingFactsOf(
@@ -892,7 +900,7 @@ describe("trailingFacts", () => {
 			quarters = QUARTERS,
 			known = [],
 		}: {
-			quarters?: readonly (typeof QUARTERS)[number][];
+			quarters?: readonly Quarter[];
 			known?: readonly ValueOrigin[];
 		} = {},
 	) {
@@ -1016,6 +1024,18 @@ describe("trailingFacts", () => {
 		);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should have no facts when the revenue of the four quarters is zero", () => {
+		const quarters = QUARTERS.map(
+			([end, , income, capex]): Quarter => [end, 0, income, capex],
+		);
+
+		const expectedResult = null;
+
+		const result = trailingFactsOf("income", "netMargin", { quarters });
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should have no facts when the file holds fewer than four quarters", () => {

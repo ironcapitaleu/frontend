@@ -30,8 +30,8 @@ import type { StatementKey } from "./statementTable";
 import {
 	allNodes,
 	type StatementColumn,
-	statesMoment,
 	type TreeNode,
+	trailingQuarters,
 } from "./statementTree";
 
 /** A figure whose values open the view of the filed facts. */
@@ -305,9 +305,7 @@ export function trailingFacts(
 	const last = block.periods.length - 1;
 	const amount = exactAmount(file.company.currency);
 	const sums = figure.parts.map((part) => {
-		const places = statesMoment(statement, part.concept)
-			? [last]
-			: [last - 3, last - 2, last - 1, last];
+		const places = trailingQuarters(statement, part.concept, last);
 		const values = places.flatMap(
 			(index) => block.line(part.concept)[index] ?? [],
 		);
@@ -423,9 +421,9 @@ function balanceOf(
 
 /**
  * Writes the first line of the return at `index`, and the average that divides
- * it, with its formula. If
- * the balance has more than one line, a note for each end of the year shows how
- * the lines give it. Without a balance at both ends there is no average.
+ * it, with its formula. If the balance has more than one line, a note for each
+ * end of the year shows how the lines give it. Without a balance at both ends
+ * there is no average.
  */
 function averageRows(
 	block: FinancialsBlock,
