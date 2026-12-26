@@ -7,8 +7,7 @@ import type { OverviewCard } from "./overviewCards";
 
 /**
  * The chart of a card of Overview, as lines or as bars. A click on a bar calls
- * `onBarClick`. A line chart calls nothing, because a click on a line sets it
- * apart from the others.
+ * `onBarClick`. A line chart never calls it.
  */
 export function OverviewChart({
 	card,

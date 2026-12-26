@@ -19,15 +19,14 @@ const NO_ORIGINS: readonly ValueOrigin[] = [];
 /**
  * A card of Overview, whose values open their filed facts in a
  * {@link ValueFactsSheet}. A click or a tap on a bar opens the view of its
- * value. A click on a line sets the line apart, so a line chart has only the
- * "Facts" button. The "Facts" button opens the view of the latest value of the
- * first series, or of the next series when the first one has no value. The
- * selects of the view reach each other value, so the keyboard opens every value
- * too. A bar chart of two or more series names the click in a hint under the chart. A
- * chart without a value has no "Facts" button. The card loads the facts when the
- * view opens for the first time. Each series of a bar chart needs a figure in
- * {@link factsFigures}, because each bar opens its value. A line without a
- * figure has no view.
+ * value. A line chart has only the "Facts" button. The button opens the view of
+ * the latest value of the first series, or of the next series when the first
+ * one has no value. The selects of the view reach each other value, so the
+ * keyboard opens every value too. A bar chart of two or more series names the
+ * click in a hint under the chart. A chart without a value has no "Facts"
+ * button. The card loads the facts when the view opens for the first time. Each
+ * series of a bar chart needs a figure in {@link factsFigures}, because each bar
+ * opens its value. A line without a figure has no view.
  */
 export function FactsCard({
 	card,
@@ -69,8 +68,8 @@ export function FactsCard({
 				?.end,
 		}))
 		.find((value) => value.end !== undefined);
-	// A chart of one series gets a legend only in the quarterly view. With the hint it
-	// would then grow past its neighbor, and a press on the switch would move the page.
+	// A chart of one series gets a legend only in the quarterly view. With the hint, it
+	// then grows past its neighbor, and a press on the switch moves the page.
 	const showsHint = card.form === "bars" && series.length > 1;
 	const show = (key: string, periodEnd: string | null) => {
 		setFigureKey(key);

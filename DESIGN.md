@@ -1500,13 +1500,13 @@ It keeps two parts apart, each under the 2 px rule of §4:
 
 - **Filed facts** lists each fact as the company filed it: the element in words
   and as filed, the amount, the period, and a link to the filing.
-- **Our calculation** adds the lines of the value up to its result. For each line
+- **Our calculation** shows how the lines of the value give its result. For each line
   it shows the formula, the reason of the formula, the facts that count, and the
   facts that do not count with the reason. A ratio divides by its last line. A
   growth divides by the same line a year before and subtracts 100%. A return
   divides by the average of a balance and shows how the average comes. A derived
-  quarter shows each period that it adds or subtracts. A line that the filing does not report shows "None
-  reported" and the reason, and no facts that count.
+  quarter shows each period that it adds or subtracts. A line that the filing does
+  not report shows "None reported" and the reason, and no facts that count.
 
 Amounts print in full, such as `$1,221,942,000`, so that they match the filing. A
 value or a line whose facts are not known says so. The view opens with the title
@@ -1537,10 +1537,10 @@ under the chart names each split that `split_factor` shows, such as
 `lines.Revenue`.
 
 **The filed facts.** Cards 1.1 to 1.5, 1.7, and 1.8 open "The Filed Facts of a Value".
-A click or a tap on a bar opens it for the value of the bar. A click on a line sets
-the line apart, so cards 1.2, 1.7, and 1.8 open it only with the button. A hint under a bar
-chart of two or more series names the click. Card 1.3 has no hint, because the hint
-would make its row taller in the quarterly view and move the page. The "Facts"
+A click or a tap on a bar opens it for the value of the bar. A line chart opens it
+only with the button, because a click on one of several lines sets that line apart. A
+hint under a bar chart of two or more series names the click. Card 1.3 has no hint.
+With the hint, its row grows in the quarterly view and the page moves. The "Facts"
 button beside "Data" opens it for the latest value of the first series. If the first
 series has no value, the button takes the second series. An example is a bank, which
 has no free cash flow. The selects of the view reach every other value. The total

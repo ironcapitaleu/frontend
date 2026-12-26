@@ -254,17 +254,21 @@ export function valueFacts(
 			];
 		},
 	);
-	const isRatio = placed.some(({ operator }) => operator === "÷");
+	const hasDivisor = placed.some(({ operator }) => operator === "÷");
 	return {
-		value: isRatio ? formatPercent(value) : amount(value),
+		value:
+			figure.kind === "growth" || hasDivisor
+				? formatPercent(value)
+				: amount(value),
 		facts: factRows(file, origins, amount),
 		parts,
 		...(figure.kind === "return" && {
 			average: averageRow(block, figure.parts[1], index, amount),
 		}),
-		...(figure.kind === "growth" && {
-			less: { name: "The year before", value: formatPercent(1) },
-		}),
+		...(figure.kind === "growth" &&
+			hasDivisor && {
+				less: { name: "The year before", value: formatPercent(1) },
+			}),
 	};
 }
 

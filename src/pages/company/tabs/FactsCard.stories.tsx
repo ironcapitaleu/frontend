@@ -66,7 +66,7 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * A card of Overview whose bars open their filed facts. Most stories show card
+ * A card of Overview whose values open their filed facts. Most stories show card
  * 1.4 on the cash flow of Snowflake. FY2026 and its fourth
  * quarter name their filed facts. FY2025 and the third quarter do not.
  */
@@ -401,13 +401,19 @@ export const GrowthOfCard13OnPhoneDark: Story = {
 	args: cardOf("annual", withRatios, "1.3"),
 	globals: { ...phone, theme: "dark" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "− minus 100.0%";
+		const expectedResult = {
+			title: "Revenue growth, FY2026",
+			divisor: "÷ divided by $3,626,396,000",
+		};
 
 		const dialog = await clickBar(canvasElement, 0, 1);
-		const minus = await within(dialog).findByText("minus");
-		const result = minus.parentElement?.textContent;
+		const divisor = await within(dialog).findByText("divided by");
+		const result = {
+			title: within(dialog).getByRole("heading", { level: 2 }).textContent,
+			divisor: divisor.parentElement?.textContent,
+		};
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
