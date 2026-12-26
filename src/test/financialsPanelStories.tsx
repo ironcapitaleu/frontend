@@ -6,6 +6,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import { CompanySourceProvider } from "../contexts/CompanySourceContext";
 import type { CompanyFile, FinancialsBlock } from "../lib/company/companyFile";
 import { parseCompanyFile } from "../lib/company/parseCompanyFile";
 import { COMPANY_TABS, type PeriodView } from "../lib/company/tabs";
@@ -20,6 +21,7 @@ import {
 import { allNodes, statementTree } from "../pages/company/tabs/statementTree";
 import { goldCompanyFiles } from "./fixtures/company/gold-company-files";
 import { statementLayouts } from "./fixtures/company/gold-statement-layouts";
+import { provenanceCompanyFile } from "./fixtures/company/provenance-company-file";
 import {
 	jpmorganCompanyFile,
 	travelersCompanyFile,
@@ -37,6 +39,9 @@ export const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 
 /** The gold company file of NVIDIA. */
 export const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
+
+/** The cash flow of Snowflake, whose FY2026 and fourth quarter name their filed facts. */
+export const snowflake = parseCompanyFile(provenanceCompanyFile());
 
 /** The gold company file of JPMorgan Chase, with the template `bank`. */
 export const jpmorgan = parseCompanyFile(jpmorganCompanyFile);
@@ -62,9 +67,11 @@ export const FINANCIALS_PANEL_META: Meta<typeof FinancialsPanel> = {
 	render: (args) => <FinancialsCards {...args} layouts={statementLayouts} />,
 	decorators: [
 		(Story) => (
-			<div className="p-4">
-				<Story />
-			</div>
+			<CompanySourceProvider>
+				<div className="p-4">
+					<Story />
+				</div>
+			</CompanySourceProvider>
 		),
 	],
 };

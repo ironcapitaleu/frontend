@@ -26,6 +26,7 @@ import {
 } from "./chartSeries";
 import { LONG_TERM_PART, TOTAL_DEBT } from "./debtLine";
 import { edgarFilingIndexUrl } from "./filingsTable";
+import type { TreeNode } from "./statementTree";
 
 /** A figure of a chart whose values open the view of the filed facts. */
 export interface FactsFigure {
@@ -185,6 +186,20 @@ export function factsFigures(
 	return series.flatMap(({ key }) =>
 		FIGURES.filter((figure) => figure.key === key),
 	);
+}
+
+/**
+ * Returns the figure of a row of the statement table, or `null` for an "Other …"
+ * row. The lines behind such a row differ from one period to the next.
+ */
+export function rowFigure({
+	key,
+	label,
+	other,
+}: Pick<TreeNode, "key" | "label" | "other">): FactsFigure | null {
+	if (other) return null;
+	const [figure = lineFigure(key, label, key)] = factsFigures([{ key }]);
+	return figure;
 }
 
 const LEFT_OUT_TEXT: Readonly<Record<LeftOutReason, string>> = {
