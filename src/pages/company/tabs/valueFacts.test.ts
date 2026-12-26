@@ -7,10 +7,29 @@ import {
 } from "../../../lib/company/parseCompanyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { IsoDate } from "../../../lib/company/types";
+import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { statementLayouts } from "../../../test/fixtures/company/gold-statement-layouts";
 import { minimalMetrics } from "../../../test/fixtures/company/minimal-company-file";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
+import {
+	jpmorganCompanyFile,
+	travelersCompanyFile,
+} from "../../../test/fixtures/company/template-company-files";
 import { FACTS_CARDS, overviewCards } from "./overviewCards";
-import { elementWords, factsFigures, valueFacts } from "./valueFacts";
+import { STATEMENTS } from "./statementTable";
+import {
+	allNodes,
+	layoutOf,
+	statementColumns,
+	statementTree,
+} from "./statementTree";
+import {
+	elementWords,
+	factsFigures,
+	rowFigure,
+	statementFigures,
+	valueFacts,
+} from "./valueFacts";
 
 const [FREE_CASH_FLOW, SHAREHOLDER_RETURNS, OPERATING_LINE] = [
 	...factsFigures([{ key: "freeCashFlow" }, { key: "shareholderReturns" }]),
@@ -698,6 +717,148 @@ describe("factsFigures", () => {
 		const expectedResult: string[] = [];
 
 		const result = factsFigures(series).map(({ key }) => key);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("rowFigure", () => {
+	it("should read the one line of the row when the row is a line of the file", () => {
+		const row = { key: "Assets", label: "Total assets", other: false };
+
+		const expectedResult = {
+			key: "Assets",
+			parts: [{ name: "Total assets", concept: "Assets", operator: "+" }],
+		};
+
+		const result = rowFigure(row);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should divide the line by the revenue when the row is a margin", () => {
+		const row = { key: "netMargin", label: "Net margin", other: false };
+
+		const expectedResult = [
+			["+", "NetIncome"],
+			["÷", "Revenue"],
+		];
+
+		const result = rowFigure(row)?.parts.map(({ operator, concept }) => [
+			operator,
+			concept,
+		]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should have no figure when the row holds the rest of its total", () => {
+		const row = { key: "otherAssets", label: "Other assets", other: true };
+
+		const expectedResult = null;
+
+		const result = rowFigure(row);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each([
+		["AAPL", goldCompanyFiles.AAPL, 297],
+		["JPM", jpmorganCompanyFile, 318],
+		["TRV", travelersCompanyFile, 277],
+	])(
+		"should show the size of each value of the latest columns when the company is %s",
+		(_, json, compared) => {
+			const file = parseCompanyFile(json);
+			const layout = layoutOf(statementLayouts, file.company.template);
+			const views: readonly PeriodView[] = ["annual", "quarterly"];
+			// The view rounds a margin to 0.1% and an amount per share to cents.
+			const matches = (shown: string, cell: number, kind: string) =>
+				kind === "margin"
+					? Math.abs(Number(shown) - Math.abs(cell) * 100) < 0.051
+					: Math.abs(Number(shown) - Math.abs(cell)) < 0.0051;
+
+			const expectedResult = { compared, mismatches: [] };
+
+			const cells = views.flatMap((view) =>
+				STATEMENTS.flatMap(({ key: statement }) => {
+					const nodes = allNodes(statementTree(statement, layout));
+					return statementColumns(file, statement, view)
+						.filter(({ ttm }) => !ttm)
+						.slice(0, 3)
+						.flatMap(({ key: end, label, read }) =>
+							nodes.flatMap((node) => {
+								const figure = rowFigure(node);
+								const value = node.value(read);
+								if (figure === null || value === null) return [];
+								const shown = valueFacts(file, [], view, figure, end)?.value;
+								return [
+									{
+										name: `${node.label}, ${label}`,
+										matches: matches(
+											shown?.replace(/[^\d.]/g, "") ?? "none",
+											value,
+											node.kind,
+										),
+									},
+								];
+							}),
+						);
+				}),
+			);
+			const result = {
+				compared: cells.length,
+				mismatches: cells
+					.filter((cell) => !cell.matches)
+					.map(({ name }) => name),
+			};
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+});
+
+describe("statementFigures", () => {
+	const file = parseCompanyFile(provenanceCompanyFile());
+	const nodes = statementTree(
+		"cashFlow",
+		layoutOf(statementLayouts, file.company.template),
+	);
+
+	it("should open the first row with a value when the first row has none in the newest period", () => {
+		const columns = statementColumns(file, "cashFlow", "annual");
+
+		const expectedResult = {
+			key: "OperatingCashFlow",
+			end: "2026-01-31",
+			label: "FY2026",
+		};
+
+		const result = statementFigures(nodes, columns).newest;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave the TTM column out when the statement has one", () => {
+		const [latest, ...older] = statementColumns(file, "cashFlow", "annual");
+		const ttm = { ...latest, key: "ttm", label: "TTM", ttm: true };
+
+		const expectedResult = ["2026-01-31", "2025-01-31"];
+
+		const result = statementFigures(nodes, [ttm, latest, ...older]).periods.map(
+			({ key }) => key,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave a period out when no row has a value in it", () => {
+		const [newest, ...older] = statementColumns(file, "cashFlow", "annual");
+		const columns = [{ ...newest, read: () => null }, ...older];
+
+		const expectedResult = [{ key: "2025-01-31", label: "FY2025" }];
+
+		const result = statementFigures(nodes, columns).periods;
 
 		expect(result).toEqual(expectedResult);
 	});

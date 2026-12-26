@@ -399,8 +399,8 @@ export const TrailingTwelveMonths: Story = {
 
 /**
  * Play test: a file without the balance sheet lines of card 2.1 at 1280 px.
- * Card 2.1 says that the file holds none of its lines, and draws no table
- * and no span chips.
+ * Card 2.1 says that the file holds none of its lines, and draws no table,
+ * no span chips, and no "Facts" button.
  */
 export const EmptyStatement: Story = {
 	args: { file: appleWithoutBalance },
@@ -414,7 +414,12 @@ export const EmptyStatement: Story = {
 			canvas.getByRole("region", { name: "2.1 Balance Sheet" }),
 		);
 
-		const expectedResult = { message: true, table: false, chips: false };
+		const expectedResult = {
+			message: true,
+			table: false,
+			chips: false,
+			facts: false,
+		};
 
 		const result = {
 			message:
@@ -423,6 +428,7 @@ export const EmptyStatement: Story = {
 				) !== null,
 			table: card.queryByRole("table") !== null,
 			chips: card.queryByRole("group", { name: "Periods shown" }) !== null,
+			facts: card.queryByRole("button", { name: "Facts" }) !== null,
 		};
 
 		await expect(result).toEqual(expectedResult);
