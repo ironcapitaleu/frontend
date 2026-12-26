@@ -41,6 +41,7 @@ import {
 	shownRow,
 	spokenCell,
 	type StatementColumn,
+	TTM,
 	type TableUnit,
 	type TreeNode,
 	tableCaption,
@@ -48,7 +49,7 @@ import {
 	visibleRows,
 } from "./statementTree";
 import { useFactsSheet } from "./useFactsSheet";
-import { statementFigures } from "./valueFacts";
+import { statementFigures, trailingFacts, valueFacts } from "./valueFacts";
 
 /**
  * The first column stays fixed while the periods scroll sideways. On a phone,
@@ -104,10 +105,9 @@ function phoneColumns(shows: PhoneShows) {
  * pins its period for the cards below, and a pinned column carries a
  * `primary` rule. The period that another card lights fills its column, and
  * the row that the cash bridge lights fills its row. A click or a tap on a
- * value of a fiscal year or a quarter opens its filed facts. The "Facts" button
- * opens the newest value, and the selects of the view reach the others, so the
- * keyboard opens every one. The TTM column, which reads "Latest" on a balance
- * sheet, and the "Other …" rows open no facts. When the file holds none
+ * value opens its filed facts. The "Facts" button opens the newest value, and
+ * the selects of the view reach the others, so the keyboard opens every one. An
+ * "Other …" row opens no facts. When the file holds none
  * of the lines, the card shows one line that says so, with no caption and no
  * span chips.
  */
@@ -235,7 +235,14 @@ export function StatementTreeCard({
 		() => statementFigures(nodes, columns),
 		[nodes, columns],
 	);
-	const facts = useFactsSheet({ file, view, ...choices });
+	const facts = useFactsSheet({
+		file,
+		factsOf: (known, figure, end) =>
+			end === TTM
+				? trailingFacts(file, known, statement, figure)
+				: valueFacts(file, known, view, figure, end),
+		...choices,
+	});
 	const rowsWithFacts = new Set(choices.names.map(({ key }) => key));
 	const hasDerived = rows.some((node) =>
 		shown.some((column) => isDerived(node, column)),
@@ -351,12 +358,11 @@ export function StatementTreeCard({
 						<span className="max-md:hidden">
 							Tick up to three rows to chart them in 2.2. Pin a period by its
 							header or by its bars. ⌘ or Ctrl adds a period, and Escape clears
-							the pin. Click a value of a year or a quarter to see its filed
-							facts.
+							the pin. Click a value to see its filed facts.
 						</span>
 						<span className="md:hidden">
 							{shows === "figures"
-								? "Tick a row to chart it. Tap a period to pin it for the cards below, and tap it again to drop it. Tap a value of a year or a quarter to see its filed facts."
+								? "Tick a row to chart it. Tap a period to pin it for the cards below, and tap it again to drop it. Tap a value to see its filed facts."
 								: "Tick a row to chart it. Tap a bar to pin its period, and tap it again to drop it. Figures has larger period headers to tap."}
 						</span>
 					</p>
@@ -690,7 +696,7 @@ function StatementTreeRow({
 	phone: ReturnType<typeof phoneColumns>;
 	unit: TableUnit;
 	link: TableLink;
-	/** Opens the filed facts of the row `key` in the period that ends on `end`. An "Other …" row has none. */
+	/** Opens the filed facts of the row `key` in the column with the key `end`. An "Other …" row has none. */
 	onFacts?: (key: string, end: string) => void;
 }) {
 	const strong = STRONG_KINDS.has(node.kind);
@@ -757,7 +763,7 @@ function StatementTreeRow({
 			{columns.map((column) => {
 				const value = node.value(column.read);
 				const text = value === null ? null : cellText(node.kind, value, unit);
-				const opens = value !== null && !column.ttm && onFacts !== undefined;
+				const opens = value !== null && onFacts !== undefined;
 				const openFacts = () => {
 					// A drag that selects a figure to copy it also ends in a click.
 					if (window.getSelection()?.isCollapsed === false) return;

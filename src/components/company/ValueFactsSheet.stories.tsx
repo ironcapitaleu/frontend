@@ -550,10 +550,14 @@ export const ReturnOverAnAverage: Story = {
 					value: "$30",
 				},
 			],
-			average: {
-				name: "Average tangible equity, ($100 + $200) ÷ 2",
-				value: "$150",
-			},
+			lines: [
+				{ name: "Net income", operator: "+", value: "$30" },
+				{
+					name: "Average tangible equity, ($100 + $200) ÷ 2",
+					operator: "÷",
+					value: "$150",
+				},
+			],
 			notes: [
 				"FY2025: equity $120 − goodwill $20 = $100.",
 				"FY2026: equity $220 − goodwill $20 = $200.",

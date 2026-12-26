@@ -26,7 +26,13 @@ import {
 } from "./chartSeries";
 import { LONG_TERM_PART, TOTAL_DEBT } from "./debtLine";
 import { edgarFilingIndexUrl } from "./filingsTable";
-import { allNodes, type StatementColumn, type TreeNode } from "./statementTree";
+import type { StatementKey } from "./statementTable";
+import {
+	allNodes,
+	type StatementColumn,
+	type TreeNode,
+	trailingQuarters,
+} from "./statementTree";
 
 /** A figure whose values open the view of the filed facts. */
 export interface FactsFigure {
@@ -205,8 +211,7 @@ export function rowFigure({
 /**
  * Returns the figures of the rows of `nodes`, with the name of each row, and the
  * periods of `columns` in which a row has a value. `newest` is the first row with
- * a value in the newest period. The TTM column is no period of its view, so it is
- * left out.
+ * a value in the newest period, or in TTM when the table has that column.
  */
 export function statementFigures(
 	nodes: readonly TreeNode[],
@@ -216,12 +221,10 @@ export function statementFigures(
 		const figure = rowFigure(node);
 		return figure === null ? [] : [{ node, figure }];
 	});
-	const values = columns
-		.filter(({ ttm }) => !ttm)
-		.flatMap(({ key: end, label, read }) => {
-			const first = rows.find(({ node }) => node.value(read) !== null);
-			return first === undefined ? [] : [{ key: first.node.key, end, label }];
-		});
+	const values = columns.flatMap(({ key: end, label, read }) => {
+		const first = rows.find(({ node }) => node.value(read) !== null);
+		return first === undefined ? [] : [{ key: first.node.key, end, label }];
+	});
 	return {
 		figures: rows.map(({ figure }) => figure),
 		names: rows.map(({ node: { key, label } }) => ({ key, label })),
@@ -269,8 +272,92 @@ export function valueFacts(
 	const value = figureValue(block, figure, index);
 	if (value === null) return null;
 	const amount = exactAmount(file.company.currency);
-	const origins: ValueOrigin[] = [];
 	const placed = placedParts(block, figure, index);
+	const hasDivisor = placed.some(({ operator }) => operator === "÷");
+	return {
+		value:
+			figure.kind === "growth" || hasDivisor
+				? formatPercent(value)
+				: amount(value),
+		...partRows(file, known, view, placed, amount),
+		...(figure.kind === "return" && averageRows(block, figure, index, amount)),
+		...(figure.kind === "growth" &&
+			(hasDivisor
+				? { less: { name: "The year before", value: formatPercent(1) } }
+				: { notes: ["Our data has no value for the year before."] })),
+	};
+}
+
+/**
+ * Returns the filed facts and the calculation behind the value of `figure` in
+ * the TTM column of `statement`, or `null` when the figure has no value there.
+ * Each line adds its latest four quarters. A line that states a moment takes the
+ * latest quarter alone. A margin divides the sum of its line by the sum of the
+ * revenue.
+ */
+export function trailingFacts(
+	file: CompanyFile,
+	known: readonly ValueOrigin[],
+	statement: StatementKey,
+	figure: FactsFigure,
+): ValueFacts | null {
+	const block = file.financials.quarterly;
+	const last = block.periods.length - 1;
+	const amount = exactAmount(file.company.currency);
+	const sums = figure.parts.map((part) => {
+		const places = trailingQuarters(statement, part.concept, last);
+		const values = places.flatMap(
+			(index) => block.line(part.concept)[index] ?? [],
+		);
+		return { part, places, values };
+	});
+	if (sums.some(({ places, values }) => values.length < places.length)) {
+		return null;
+	}
+	const lines = sums.map(({ part: { name, operator }, values }) => ({
+		name: `${name}, ${values.map(amount).join(" + ")}`,
+		operator,
+		sum: values.reduce((total, value) => total + value, 0),
+	}));
+	const divisor = lines.find(({ operator }) => operator === "÷")?.sum;
+	if (divisor !== undefined && divisor <= 0) return null;
+	const total = lines
+		.filter(({ operator }) => operator !== "÷")
+		.reduce(
+			(result, { operator, sum }) =>
+				operator === "−" ? result - sum : result + sum,
+			0,
+		);
+	const placed = sums.flatMap(({ part, places }) =>
+		places.map((index) => ({
+			...part,
+			name: `${part.name}, ${block.periods[index].label}`,
+			index,
+		})),
+	);
+	return {
+		value:
+			divisor === undefined ? amount(total) : formatPercent(total / divisor),
+		...partRows(file, known, "quarterly", placed, amount),
+		...(divisor !== undefined && {
+			lines: lines.map(({ sum, ...line }) => ({ ...line, value: amount(sum) })),
+		}),
+	};
+}
+
+/**
+ * Writes each line of `placed` with its origin, and lists the filed facts of all
+ * lines. A line without a value is left out.
+ */
+function partRows(
+	file: CompanyFile,
+	known: readonly ValueOrigin[],
+	view: PeriodView,
+	placed: readonly PlacedPart[],
+	amount: (value: number) => string,
+): Pick<ValueFacts, "facts" | "parts"> {
+	const block = file.financials[view];
+	const origins: ValueOrigin[] = [];
 	const parts = placed.flatMap(
 		({ name, concept, operator, index }): PartRow[] => {
 			const partValue = block.line(concept)[index] ?? null;
@@ -302,20 +389,7 @@ export function valueFacts(
 			];
 		},
 	);
-	const hasDivisor = placed.some(({ operator }) => operator === "÷");
-	return {
-		value:
-			figure.kind === "growth" || hasDivisor
-				? formatPercent(value)
-				: amount(value),
-		facts: factRows(file, origins, amount),
-		parts,
-		...(figure.kind === "return" && averageRows(block, figure, index, amount)),
-		...(figure.kind === "growth" &&
-			(hasDivisor
-				? { less: { name: "The year before", value: formatPercent(1) } }
-				: { notes: ["Our data has no value for the year before."] })),
-	};
+	return { facts: factRows(file, origins, amount), parts };
 }
 
 /** Returns the value of `figure` in the period at `index`, as its card shows it. */
@@ -346,29 +420,38 @@ function balanceOf(
 }
 
 /**
- * Writes the average that divides the return at `index`, with its formula. If
- * the balance has more than one line, a note for each end of the year shows how
- * the lines give it. Without a balance at both ends there is no average.
+ * Writes the first line of the return at `index`, and the average that divides
+ * it, with its formula. If the balance has more than one line, a note for each
+ * end of the year shows how the lines give it. Without a balance at both ends
+ * there is no average.
  */
 function averageRows(
 	block: FinancialsBlock,
 	figure: FactsFigure,
 	index: number,
 	amount: (value: number) => string,
-): Pick<ValueFacts, "average" | "notes"> {
+): Pick<ValueFacts, "lines" | "notes"> {
 	const balance = balanceOf(block, figure);
 	const ends = [index - 1, index].flatMap((place) => {
 		const value = balance[place] ?? null;
 		return value === null ? [] : [{ place, value }];
 	});
 	if (ends.length < 2) return {};
-	const lines = figure.parts.slice(1);
+	const [first, ...lines] = figure.parts;
 	const total = ends.reduce((sum, { value }) => sum + value, 0);
 	return {
-		average: {
-			name: `Average ${figure.balance}, (${ends.map(({ value }) => amount(value)).join(" + ")}) ÷ 2`,
-			value: amount(total / 2),
-		},
+		lines: [
+			{
+				name: first.name,
+				operator: first.operator,
+				value: amount(block.line(first.concept)[index] ?? 0),
+			},
+			{
+				name: `Average ${figure.balance}, (${ends.map(({ value }) => amount(value)).join(" + ")}) ÷ 2`,
+				operator: "÷",
+				value: amount(total / 2),
+			},
+		],
 		...(lines.length > 1 && {
 			notes: ends.map(({ place, value }) => {
 				const terms = lines.map(({ name, concept }) => {

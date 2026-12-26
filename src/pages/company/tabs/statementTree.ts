@@ -40,6 +40,9 @@ export interface TreeNode {
 	readonly children: readonly TreeNode[];
 }
 
+/** The key of the TTM column, and of the "Latest" column of a balance sheet. */
+export const TTM = "ttm";
+
 /** One column of the table: TTM, a fiscal year, or a quarter. */
 export interface StatementColumn {
 	readonly key: string;
@@ -375,6 +378,21 @@ function periodColumn(
 	};
 }
 
+/**
+ * Returns the indexes of the quarters behind a TTM value of `line`: the four
+ * quarters that end with the index `last`. A line that states a moment takes
+ * `last` alone.
+ */
+export function trailingQuarters(
+	statement: StatementKey,
+	line: string,
+	last: number,
+): readonly number[] {
+	return statesMoment(statement, line)
+		? [last]
+		: [last - 3, last - 2, last - 1, last];
+}
+
 function trailingColumn(
 	quarters: FinancialsBlock,
 	statement: StatementKey,
@@ -390,25 +408,25 @@ function trailingColumn(
 		return null;
 	}
 	const last = quarters.periods.length - 1;
-	const window = [last - 3, last - 2, last - 1, last];
 	return {
-		key: "ttm",
+		key: TTM,
 		label: balance ? "Latest" : "TTM",
 		note: `${balance ? "" : "to "}${monthOf(latest)}`,
 		ttm: true,
 		read: (concept) => {
-			const values = quarters.line(concept);
-			if (statesMoment(statement, concept)) return values[last] ?? null;
-			const four = window.map((index) => values[index] ?? null);
-			return four.includes(null)
+			const line = quarters.line(concept);
+			const values = trailingQuarters(statement, concept, last).map(
+				(index) => line[index] ?? null,
+			);
+			return values.includes(null)
 				? null
-				: four.reduce<number>((total, value) => total + (value ?? 0), 0);
+				: values.reduce<number>((total, value) => total + (value ?? 0), 0);
 		},
 		derived: (concept) => {
 			const flags = quarters.derived(concept);
-			return statesMoment(statement, concept)
-				? flags[last] === true
-				: window.some((index) => flags[index] === true);
+			return trailingQuarters(statement, concept, last).some(
+				(index) => flags[index] === true,
+			);
 		},
 	};
 }

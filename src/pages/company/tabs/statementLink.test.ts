@@ -21,6 +21,7 @@ import {
 	presentNodes,
 	statementColumns,
 	statementTree,
+	TTM,
 } from "./statementTree";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
@@ -231,7 +232,7 @@ describe("tickedChart", () => {
 			tickedRows(nodes, DEFAULT_TICKS.income),
 			columns,
 			identity,
-		).periods.some(({ end }) => end === "ttm");
+		).periods.some(({ end }) => end === TTM);
 
 		expect(result).toBe(expectedResult);
 	});

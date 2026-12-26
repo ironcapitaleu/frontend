@@ -2,6 +2,7 @@ import * as React from "react";
 
 import {
 	type FactsChoice,
+	type ValueFacts,
 	ValueFactsSheet,
 } from "../../../components/company/ValueFactsSheet";
 import { useValueOrigins } from "../../../hooks/useValueOrigins";
@@ -9,31 +10,34 @@ import type {
 	CompanyFile,
 	ValueOrigin,
 } from "../../../lib/company/companyFile";
-import type { PeriodView } from "../../../lib/company/tabs";
-import { type FactsFigure, valueFacts } from "./valueFacts";
+import type { FactsFigure } from "./valueFacts";
 
 const NO_ORIGINS: readonly ValueOrigin[] = [];
 
 /**
  * Holds the {@link ValueFactsSheet} of a card. `show` opens the view of one
- * figure in the period that ends on `end`. `sheet` is the element to draw, or
+ * figure in one period. `sheet` is the element to draw, or
  * `null` without a figure or a period. The first `show` loads the facts of the
  * company.
  */
 export function useFactsSheet({
 	file,
-	view,
+	factsOf,
 	figures,
 	names,
 	periods,
 }: {
 	file: CompanyFile;
-	/** The block of `financials` that holds the values. */
-	view: PeriodView;
+	/** Returns the facts of `figure` in the period with the key `end`, from the origins that are `known`. */
+	factsOf: (
+		known: readonly ValueOrigin[],
+		figure: FactsFigure,
+		end: string,
+	) => ValueFacts | null;
 	figures: readonly FactsFigure[];
 	/** The key and the name of each figure, as the card names it. */
 	names: readonly FactsChoice[];
-	/** The end date and the label of each period with a value, newest first. */
+	/** The key and the label of each period with a value, newest first. The key is the end date, or `TTM`. */
 	periods: readonly FactsChoice[];
 }) {
 	const [open, setOpen] = React.useState(false);
@@ -58,10 +62,8 @@ export function useFactsSheet({
 				onOpenChange={setOpen}
 				status={state.status}
 				onRetry={retry}
-				facts={valueFacts(
-					file,
+				facts={factsOf(
 					state.status === "loaded" ? state.origins : NO_ORIGINS,
-					view,
 					figure,
 					end,
 				)}
