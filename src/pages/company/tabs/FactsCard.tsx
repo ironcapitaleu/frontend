@@ -10,37 +10,42 @@ import type {
 	ValueOrigin,
 } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
+import { cn } from "../../../lib/utils";
 import type { OverviewCard } from "./overviewCards";
-import { CASH_FIGURES, valueFacts } from "./valueFacts";
+import { factsFigures, valueFacts } from "./valueFacts";
 
 const NO_ORIGINS: readonly ValueOrigin[] = [];
 
 /**
- * Card 1.4 of Overview: free cash flow against shareholder returns, whose
- * values open their filed facts in a {@link ValueFactsSheet}. A click or a tap
- * on a bar opens the view of its value. The "Facts" button opens the view of
- * the latest free cash flow, or of the latest repurchases and dividends when
- * the company has no free cash flow. The selects of the view reach each other
- * value, so the keyboard opens every value too. A chart without a value has no
- * "Facts" button. The card loads the facts when the view opens for the first time.
+ * A card of Overview with bars, whose values open their filed facts in a
+ * {@link ValueFactsSheet}. A click or a tap on a bar opens the view of its
+ * value. The "Facts" button opens the view of the latest value of the first
+ * series, or of the next series when the first one has no value. The selects of
+ * the view reach each other value, so the keyboard opens every value too. A
+ * chart without a value has no "Facts" button. The card loads the facts when the
+ * view opens for the first time. Each series of `card` needs a figure in
+ * {@link factsFigures}.
  */
-export function CashFactsCard({
+export function FactsCard({
 	card,
 	file,
 	view,
+	className,
 }: {
 	card: OverviewCard;
 	file: CompanyFile;
 	view: PeriodView;
+	className?: string;
 }) {
 	const [open, setOpen] = React.useState(false);
 	const [wanted, setWanted] = React.useState(false);
 	const { state, retry } = useValueOrigins(file, wanted);
-	const [figureKey, setFigureKey] = React.useState(CASH_FIGURES[0].key);
+	const [figureKey, setFigureKey] = React.useState<string | null>(null);
 	const [chosenEnd, setChosenEnd] = React.useState<string | null>(null);
 	const { periods, series } = card.data;
-	const figure =
-		CASH_FIGURES.find(({ key }) => key === figureKey) ?? CASH_FIGURES[0];
+	const figures = factsFigures(series);
+	// The other period view can draw another debt line, so a figure can be missing.
+	const figure = figures.find(({ key }) => key === figureKey) ?? figures[0];
 	const hasValue = (index: number) =>
 		series.some(({ points }) => points[index].value !== null);
 	const choices = periods
@@ -50,7 +55,7 @@ export function CashFactsCard({
 	// The other period view has other periods, so a choice can be missing.
 	const end =
 		choices.find(({ key }) => key === chosenEnd)?.key ?? choices[0]?.key;
-	// A bank has no free cash flow, so the first figure with a value opens.
+	// The first series can have no value, such as the free cash flow of a bank.
 	const latest = series
 		.map(({ key, points }) => ({
 			key,
@@ -71,7 +76,7 @@ export function CashFactsCard({
 				title={card.title}
 				caption={card.caption}
 				data={card.data}
-				className="min-w-0"
+				className={cn("min-w-0", className)}
 				actions={
 					latest !== undefined && (
 						<Button
@@ -120,7 +125,7 @@ export function CashFactsCard({
 						figure,
 						end,
 					)}
-					figures={CASH_FIGURES.map(({ key, name }) => ({ key, label: name }))}
+					figures={figures.map(({ key, name }) => ({ key, label: name }))}
 					figure={figure.key}
 					onFigure={setFigureKey}
 					periods={choices}

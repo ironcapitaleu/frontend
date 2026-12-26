@@ -1,3 +1,4 @@
+import type { ChartSeries } from "../../../components/company/ChartCard";
 import type {
 	FactRow,
 	LeftOutRow,
@@ -15,6 +16,7 @@ import type {
 } from "../../../lib/company/companyFile";
 import { formatDate } from "../../../lib/company/dates";
 import type { PeriodView } from "../../../lib/company/tabs";
+import { LONG_TERM_PART, TOTAL_DEBT } from "./debtLine";
 import { edgarFilingIndexUrl } from "./filingsTable";
 
 /** A figure of a chart whose values open the view of the filed facts. */
@@ -23,7 +25,8 @@ export interface FactsFigure {
 	readonly key: string;
 	/** Such as `Free cash flow`. */
 	readonly name: string;
-	readonly metric: keyof FinancialMetrics;
+	/** The metric that holds the value. A figure without one is its only line. */
+	readonly metric?: keyof FinancialMetrics;
 	/** The lines that the figure adds or subtracts, in the order of its formula. */
 	readonly parts: readonly {
 		readonly name: string;
@@ -32,8 +35,15 @@ export interface FactsFigure {
 	}[];
 }
 
-/** The figures of card 1.4. */
-export const CASH_FIGURES: readonly FactsFigure[] = [
+/** A figure that is one line of the company file. */
+function lineFigure(key: string, name: string, concept: string): FactsFigure {
+	return { key, name, parts: [{ name, concept, operator: "+" }] };
+}
+
+/** The figures whose filed facts a chart can open. */
+const FIGURES: readonly FactsFigure[] = [
+	lineFigure("revenue", "Revenue", "Revenue"),
+	lineFigure("netIncome", "Net income", "NetIncome"),
 	{
 		key: "freeCashFlow",
 		name: "Free cash flow",
@@ -60,7 +70,36 @@ export const CASH_FIGURES: readonly FactsFigure[] = [
 			{ name: "Dividends paid", concept: "DividendsPaid", operator: "+" },
 		],
 	},
+	{
+		key: "cashAndInvestments",
+		name: "Cash and investments",
+		metric: "cashAndInvestments",
+		parts: [
+			{
+				name: "Cash and cash equivalents",
+				concept: "CashAndEquivalents",
+				operator: "+",
+			},
+			{
+				name: "Short-term investments",
+				concept: "ShortTermInvestments",
+				operator: "+",
+			},
+		],
+	},
+	...[LONG_TERM_PART, TOTAL_DEBT].map(({ key, name, line }) =>
+		lineFigure(key, name, line),
+	),
 ];
+
+/** Returns the figures of `series`, in its order, without a series that has none. */
+export function factsFigures(
+	series: readonly Pick<ChartSeries, "key">[],
+): readonly FactsFigure[] {
+	return series.flatMap(({ key }) =>
+		FIGURES.filter((figure) => figure.key === key),
+	);
+}
 
 const LEFT_OUT_TEXT: Readonly<Record<LeftOutReason, string>> = {
 	zero: "Its amount is zero.",
@@ -98,7 +137,11 @@ export function valueFacts(
 ): ValueFacts | null {
 	const block = file.financials[view];
 	const index = block.periods.findIndex((period) => period.endsOn === endsOn);
-	const value = block.metrics[figure.metric][index] ?? null;
+	const values =
+		figure.metric === undefined
+			? block.line(figure.parts[0].concept)
+			: block.metrics[figure.metric];
+	const value = values[index] ?? null;
 	if (value === null) return null;
 	const amount = exactAmount(file.company.currency);
 	const origins: ValueOrigin[] = [];
@@ -241,9 +284,10 @@ export function elementWords(element: string): string {
 	return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
+/** Writes the period of a fact, or the date of a balance, which has no first day. */
 function periodText({ startsOn, endsOn }: FiledFact): string {
 	return startsOn === null
-		? `Period to ${formatDate(endsOn)}`
+		? `At ${formatDate(endsOn)}`
 		: `${formatDate(startsOn)} to ${formatDate(endsOn)}`;
 }
 
