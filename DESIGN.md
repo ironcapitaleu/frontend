@@ -2181,8 +2181,7 @@ latest year that has one, in large mono figures, such as `75.1%` of free cash
 flow returned. A year whose free cash flow is missing or not above zero has no
 share. The tooltip of cash returned adds the share of that year. The "Facts" button
 opens "The Filed Facts of a Value" for the latest free cash flow, and its selects
-reach the cash returned and every other year. The stated share has no view of its own,
-because it divides the two values that the view shows.
+reach the cash returned and every other year. The stated share has no view of its own.
 
 ### Capital Structure
 

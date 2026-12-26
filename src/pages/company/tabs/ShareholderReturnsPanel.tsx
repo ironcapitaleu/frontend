@@ -355,7 +355,7 @@ function CashReturned({
 }) {
 	return (
 		<FactsCard
-			card={card}
+			card={{ ...card, form: "lines" }}
 			file={file}
 			view="annual"
 			chart={() => (

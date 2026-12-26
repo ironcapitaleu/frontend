@@ -34,8 +34,8 @@ export function FactsCard({
 	view,
 	className,
 }: {
-	card: Pick<OverviewCard, "number" | "title" | "caption" | "data"> &
-		Partial<Pick<OverviewCard, "note" | "form" | "tableSeries">>;
+	card: Pick<OverviewCard, "number" | "title" | "caption" | "form" | "data"> &
+		Partial<Pick<OverviewCard, "note" | "tableSeries">>;
 	/** Draws the chart. A bar chart calls `onBarClick` with the bar that opens. */
 	chart: (
 		onBarClick: NonNullable<PeriodBarChartProps["onBarClick"]>,
@@ -131,7 +131,10 @@ export function FactsCard({
 						figure,
 						end,
 					)}
-					figures={figures.map(({ key, name }) => ({ key, label: name }))}
+					figures={figures.map(({ key, name }) => ({
+						key,
+						label: series.find((one) => one.key === key)?.name ?? name,
+					}))}
 					figure={figure.key}
 					onFigure={setFigureKey}
 					periods={choices}

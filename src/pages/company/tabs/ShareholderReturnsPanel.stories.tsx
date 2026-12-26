@@ -58,7 +58,7 @@ const phone = { viewport: { value: "phone", isRotated: false } };
 /**
  * Shareholder returns cards 4.1 to 4.4 on the gold company files of Apple,
  * Meta, and Amazon. Each company shows in both themes at 1280 px and at
- * 390 px.
+ * 390 px. Snowflake shows the filed facts of card 4.4.
  */
 const meta: Meta<typeof ShareholderReturnsPanel> = {
 	title: "Pages/CompanyPage/ShareholderReturnsPanel",
@@ -277,18 +277,21 @@ export const FactsOfCard44: Story = {
 
 		const expectedResult = {
 			title: "Free cash flow, FY2026",
-			figures: ["Free cash flow", "Repurchases and dividends"],
+			amount: "$1,120,314,000",
+			figures: ["Free cash flow", "Cash returned"],
 		};
 
 		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
 		const dialog = await screen.findByRole("dialog");
 		const title = within(dialog).getByRole("heading", { level: 2 }).textContent;
+		const amount = dialog.querySelector('[aria-live="polite"]')?.textContent;
 		await userEvent.click(
 			within(dialog).getByRole("combobox", { name: "Figure" }),
 		);
 		const options = await screen.findAllByRole("option");
 		const result = {
 			title,
+			amount,
 			figures: options.map((option) => option.textContent),
 		};
 
