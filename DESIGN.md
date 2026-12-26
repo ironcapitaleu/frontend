@@ -1851,7 +1851,7 @@ has no legend: each row names its line and its signed amount. A missing line
 takes no row, and the "other" row of its section holds its amount. Without net
 income or a roll-up, the card says that the file lacks a line of the bridge.
 The bridge is derived when a line that it reads is a derived quarter. It then
-draws hatched bars, and a line under the bridge says why.
+draws hatched bars on the color of the row, and a line under the bridge says why.
 
 The zero line sits where zero falls on the axis. When the running total falls
 below zero, a faint `stripe` tint covers the part of each row below zero. Each
