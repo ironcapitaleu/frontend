@@ -656,6 +656,8 @@ describe("valueFacts of a return", () => {
 			[100, 200],
 		],
 		["the average is not above zero", ENDS, [-300, 200]],
+		["the balance at the start is missing", ENDS, [null, 200]],
+		["the balance at the end is missing", ENDS, [100, null]],
 	])("should be null when %s", (_, ends, equity) => {
 		const lines = { Equity: equity };
 
