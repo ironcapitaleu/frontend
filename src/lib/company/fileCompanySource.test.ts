@@ -108,7 +108,7 @@ describe("fileCompanySource on the origins of values", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should request the facts file once when two cards ask for the same company", async () => {
+	it("should request the facts file once when two cards ask with the same company file", async () => {
 		const requested: string[] = [];
 		const source = fileCompanySource({ fetchFile: servingFacts(requested) });
 
