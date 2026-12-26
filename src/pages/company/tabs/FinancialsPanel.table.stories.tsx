@@ -853,9 +853,9 @@ export const FactsByKeyboard: Story = {
 };
 
 /**
- * Play test: Microsoft's annual income statement at 1280 px. A click on the TTM
- * revenue, on the row "Other income", or on a selected figure opens no view. A
- * click on the revenue of FY2026 opens one.
+ * Play test: Microsoft's annual income statement at 1280 px. A click on the row
+ * "Other income" or on a selected figure opens no view. A click on the TTM
+ * revenue opens the sum of four quarters.
  */
 export const CellsWithoutFacts: Story = {
 	args: { file: microsoft },
@@ -867,7 +867,7 @@ export const CellsWithoutFacts: Story = {
 				.closest("tr") as HTMLElement;
 			return [...row.querySelectorAll("td")].slice(-3, -1);
 		};
-		const [year, ttm] = cellsOf("Total revenue");
+		const [, ttm] = cellsOf("Total revenue");
 		const [other] = cellsOf("Other income");
 		const opensAfter = async (cell: HTMLElement) => {
 			fireEvent.click(cell);
@@ -876,23 +876,20 @@ export const CellsWithoutFacts: Story = {
 		};
 
 		const expectedResult = {
-			ttm: false,
 			other: false,
 			selected: false,
-			year: "Total revenue, FY2026",
+			ttm: ["Total revenue, TTM", "$346,445,000,000"],
 		};
 
-		const afterTtm = await opensAfter(ttm);
 		const afterOther = await opensAfter(other);
-		window.getSelection()?.selectAllChildren(year);
-		const afterSelection = await opensAfter(year);
+		window.getSelection()?.selectAllChildren(ttm);
+		const afterSelection = await opensAfter(ttm);
 		window.getSelection()?.removeAllRanges();
-		fireEvent.click(year);
+		fireEvent.click(ttm);
 		const result = {
-			ttm: afterTtm,
 			other: afterOther,
 			selected: afterSelection,
-			year: (await openFacts())[0],
+			ttm: await openFacts(),
 		};
 
 		await expect(result).toEqual(expectedResult);

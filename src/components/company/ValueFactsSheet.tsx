@@ -33,8 +33,8 @@ export interface ValueFacts {
 	readonly facts: readonly FactRow[];
 	/** The lines that the value adds, subtracts, or divides by, in the order of its formula. */
 	readonly parts: readonly PartRow[];
-	/** The average that divides the first line, with its formula. It stands in for the other lines at the top of the calculation. */
-	readonly average?: { readonly name: string; readonly value: string };
+	/** The lines that stand in for `parts` at the top of the calculation, such as the sum of four quarters or the average of a balance, with its formula. */
+	readonly lines?: readonly Omit<PartRow, "origin">[];
 	/** What the calculation subtracts last, such as the 100% of the year before in a growth. */
 	readonly less?: { readonly name: string; readonly value: string };
 	/** Sentences under the result, such as one that names a line that the calculation misses. */
@@ -356,20 +356,19 @@ function FiledFacts({ facts }: { facts: readonly FactRow[] }) {
 
 function Calculation({
 	parts,
-	average,
+	lines = parts,
 	less,
 	notes = [],
 	value,
-}: Pick<ValueFacts, "parts" | "average" | "less" | "notes" | "value">) {
+}: Pick<ValueFacts, "parts" | "lines" | "less" | "notes" | "value">) {
 	// If no line has known facts, "Filed facts" already says so.
 	const explained = parts.some(({ origin }) => origin !== null) ? parts : [];
 	return (
 		<Part title="Our calculation">
 			<div className="flex flex-col gap-1 text-sm">
-				{(average ? parts.slice(0, 1) : parts).map((part) => (
-					<AmountLine key={part.name} {...part} />
+				{lines.map((line) => (
+					<AmountLine key={line.name} {...line} />
 				))}
-				{average && <AmountLine {...average} operator="÷" />}
 				{less && <AmountLine {...less} operator="−" />}
 				<div className="border-t border-border pt-1 font-semibold">
 					<AmountLine name="Result" value={value} />

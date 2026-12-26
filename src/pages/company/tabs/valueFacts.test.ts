@@ -16,18 +16,20 @@ import {
 	travelersCompanyFile,
 } from "../../../test/fixtures/company/template-company-files";
 import { FACTS_CARDS, overviewCards } from "./overviewCards";
-import { STATEMENTS } from "./statementTable";
+import { STATEMENTS, type StatementKey } from "./statementTable";
 import {
 	allNodes,
 	layoutOf,
 	statementColumns,
 	statementTree,
+	TTM,
 } from "./statementTree";
 import {
 	elementWords,
 	factsFigures,
 	rowFigure,
 	statementFigures,
+	trailingFacts,
 	valueFacts,
 } from "./valueFacts";
 
@@ -530,7 +532,14 @@ describe("valueFacts of a return", () => {
 
 			const expectedResult = {
 				value: "20.0%",
-				average: { name: `Average ${name}, ($100 + $200) ÷ 2`, value: "$150" },
+				lines: [
+					{ name: "Net income", operator: "+", value: "$30" },
+					{
+						name: `Average ${name}, ($100 + $200) ÷ 2`,
+						operator: "÷",
+						value: "$150",
+					},
+				],
 				notes: undefined,
 				parts: [
 					["Net income", "$30"],
@@ -542,7 +551,7 @@ describe("valueFacts of a return", () => {
 			const facts = returnFacts(key, ENDS, lines);
 			const result = {
 				value: facts?.value,
-				average: facts?.average,
+				lines: facts?.lines,
 				notes: facts?.notes,
 				parts: facts?.parts.map(({ name, value }) => [name, value]),
 			};
@@ -621,7 +630,7 @@ describe("valueFacts of a return", () => {
 		const facts = returnFacts("returnOnTangibleEquity", ENDS, lines);
 		const result = {
 			value: facts?.value,
-			average: facts?.average?.name,
+			average: facts?.lines?.[1].name,
 			notes: facts?.notes,
 			parts: facts?.parts.map(({ name }) => name),
 		};
@@ -634,7 +643,7 @@ describe("valueFacts of a return", () => {
 
 		const expectedResult = "$150.50";
 
-		const result = returnFacts("returnOnEquity", ENDS, lines)?.average?.value;
+		const result = returnFacts("returnOnEquity", ENDS, lines)?.lines?.[1].value;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -764,8 +773,8 @@ describe("rowFigure", () => {
 
 	it.each([
 		["AAPL", goldCompanyFiles.AAPL, 297],
-		["JPM", jpmorganCompanyFile, 318],
-		["TRV", travelersCompanyFile, 277],
+		["JPM", jpmorganCompanyFile, 314],
+		["TRV", travelersCompanyFile, 273],
 	])(
 		"should show the size of each value of the latest columns when the company is %s",
 		(_, json, compared) => {
@@ -784,14 +793,17 @@ describe("rowFigure", () => {
 				STATEMENTS.flatMap(({ key: statement }) => {
 					const nodes = allNodes(statementTree(statement, layout));
 					return statementColumns(file, statement, view)
-						.filter(({ ttm }) => !ttm)
 						.slice(0, 3)
 						.flatMap(({ key: end, label, read }) =>
 							nodes.flatMap((node) => {
 								const figure = rowFigure(node);
 								const value = node.value(read);
 								if (figure === null || value === null) return [];
-								const shown = valueFacts(file, [], view, figure, end)?.value;
+								const facts =
+									end === TTM
+										? trailingFacts(file, [], statement, figure)
+										: valueFacts(file, [], view, figure, end);
+								const shown = facts?.value;
 								return [
 									{
 										name: `${node.label}, ${label}`,
@@ -839,11 +851,11 @@ describe("statementFigures", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should leave the TTM column out when the statement has one", () => {
+	it("should offer the TTM column first when the statement has one", () => {
 		const [latest, ...older] = statementColumns(file, "cashFlow", "annual");
-		const ttm = { ...latest, key: "ttm", label: "TTM", ttm: true };
+		const ttm = { ...latest, key: TTM, label: "TTM", ttm: true };
 
-		const expectedResult = ["2026-01-31", "2025-01-31"];
+		const expectedResult = ["ttm", "2026-01-31", "2025-01-31"];
 
 		const result = statementFigures(nodes, [ttm, latest, ...older]).periods.map(
 			({ key }) => key,
@@ -861,6 +873,159 @@ describe("statementFigures", () => {
 		const result = statementFigures(nodes, columns).periods;
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("trailingFacts", () => {
+	const QUARTERS = [
+		["2025-10-31", 10, 4, 1],
+		["2026-01-31", 20, 5, 2],
+		["2026-04-30", 30, 6, 3],
+		["2026-07-31", 40, 10, 4],
+	] as const;
+
+	/** The view of the row `key` over four quarters, with made-up amounts. */
+	function trailingFactsOf(
+		statement: StatementKey,
+		key: string,
+		{
+			quarters = QUARTERS,
+			known = [],
+		}: {
+			quarters?: readonly (typeof QUARTERS)[number][];
+			known?: readonly ValueOrigin[];
+		} = {},
+	) {
+		const file = provenanceCompanyFile();
+		const lines = {
+			Revenue: quarters.map(([, revenue]) => revenue),
+			OperatingCashFlow: quarters.map(([, revenue]) => revenue),
+			NetIncome: quarters.map(([, , income]) => income),
+			CapitalExpenditures: quarters.map(([, , , capex]) => capex),
+			CashAndRestrictedCash: quarters.map(([, revenue]) => revenue),
+		};
+		const quarterly = {
+			period_ends: quarters.map(([end]) => end),
+			lines,
+			derived: {},
+			metrics: minimalMetrics(quarters.length),
+		};
+		const figure = rowFigure({ key, label: key, other: false });
+		if (figure === null) throw new Error(`The row ${key} has no figure`);
+		return trailingFacts(
+			parseCompanyFile({
+				...file,
+				financials: { ...file.financials, quarterly },
+			}),
+			known,
+			statement,
+			figure,
+		);
+	}
+
+	it("should add the latest four quarters when the row is one line", () => {
+		const expectedResult = {
+			value: "$100",
+			parts: [
+				["+", "Revenue, Q3 FY2026", "$10"],
+				["+", "Revenue, Q4 FY2026", "$20"],
+				["+", "Revenue, Q1 FY2027", "$30"],
+				["+", "Revenue, Q2 FY2027", "$40"],
+			],
+		};
+
+		const facts = trailingFactsOf("income", "Revenue");
+		const result = {
+			value: facts?.value,
+			parts: facts?.parts.map(({ operator, name, value }) => [
+				operator,
+				name,
+				value,
+			]),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should divide the sums of four quarters when the row is a margin", () => {
+		const expectedResult = {
+			value: "25.0%",
+			lines: [
+				{
+					name: "Net income, $4 + $5 + $6 + $10",
+					operator: "+",
+					value: "$25",
+				},
+				{
+					name: "Revenue, $10 + $20 + $30 + $40",
+					operator: "÷",
+					value: "$100",
+				},
+			],
+		};
+
+		const facts = trailingFactsOf("income", "netMargin");
+		const result = { value: facts?.value, lines: facts?.lines };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should subtract the capital expenditures when the row is the free cash flow", () => {
+		const expectedResult = "$90";
+
+		const result = trailingFactsOf("cashFlow", "freeCashFlow")?.value;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should take the latest quarter alone when the line states a moment", () => {
+		const expectedResult = [["CashAndRestrictedCash, Q2 FY2027", "$40"]];
+
+		const result = trailingFactsOf(
+			"cashFlow",
+			"CashAndRestrictedCash",
+		)?.parts.map(({ name, value }) => [name, value]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give each quarter its own facts when the origins hold two views", () => {
+		const origin = (view: PeriodView, value: number): ValueOrigin => ({
+			concept: "Revenue",
+			view,
+			endsOn: "2026-01-31" as IsoDate,
+			rules: [],
+			add: [
+				{
+					element: "Revenues",
+					value,
+					startsOn: "2025-11-01" as IsoDate,
+					endsOn: "2026-01-31" as IsoDate,
+					accessionNumber: "0001640147-26-000008",
+				},
+			],
+			subtract: [],
+			leftOut: [],
+		});
+		const known = [origin("annual", 80), origin("quarterly", 20)];
+
+		const expectedResult = ["$20"];
+
+		const result = trailingFactsOf("income", "Revenue", { known })?.facts.map(
+			({ value }) => value,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should have no facts when the file holds fewer than four quarters", () => {
+		const quarters = QUARTERS.slice(1);
+
+		const expectedResult = null;
+
+		const result = trailingFactsOf("income", "Revenue", { quarters });
+
+		expect(result).toBe(expectedResult);
 	});
 });
 

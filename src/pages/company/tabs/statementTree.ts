@@ -40,6 +40,9 @@ export interface TreeNode {
 	readonly children: readonly TreeNode[];
 }
 
+/** The key of the TTM column, and of the "Latest" column of a balance sheet. */
+export const TTM = "ttm";
+
 /** One column of the table: TTM, a fiscal year, or a quarter. */
 export interface StatementColumn {
 	readonly key: string;
@@ -392,7 +395,7 @@ function trailingColumn(
 	const last = quarters.periods.length - 1;
 	const window = [last - 3, last - 2, last - 1, last];
 	return {
-		key: "ttm",
+		key: TTM,
 		label: balance ? "Latest" : "TTM",
 		note: `${balance ? "" : "to "}${monthOf(latest)}`,
 		ttm: true,

@@ -1704,17 +1704,20 @@ On a phone the trend is 96 px wide, so that it fits beside the line names.
 In Trends a screen reader hears each shown period and its figure in the trend
 cell, since the period columns hide and the trend is a picture.
 
-**The filed facts of a cell.** A click or a tap on a value of a fiscal year or a
-quarter opens "The Filed Facts of a Value" for its row and its period. The hint
+**The filed facts of a cell.** A click or a tap on a value opens "The
+Filed Facts of a Value" for its row and its period. The hint
 under the table says so. The "Facts" button in the header of the card opens the
 newest period, at the first row that has a value there. The selects of the view
 reach every other row and period, also a row inside a closed total, so the
 keyboard opens every value. The view prints an amount with the sign of the
 company file. For example, a capital expenditure stands in parentheses in the
 table and reads above zero in the view. An amount per share stays split-adjusted,
-so it can differ from the filing. A value without known facts says so. The TTM
-column, which reads "Latest" on the balance sheet, and the "other" rows open no
-view, and their cells take no pointer. On a phone each row is at least
+so it can differ from the filing. A value without known facts says so. The view
+of a TTM value shows the four quarters that it adds, each with its own facts. A
+TTM margin divides the sum of its line by the sum of the revenue. A line that
+states a moment, such as each line of the "Latest" column of the balance sheet,
+shows the latest quarter alone. The "other" rows open no view, and their cells
+take no pointer. On a phone each row is at least
 44 px tall. A drag that selects a figure opens no view.
 
 "Download all periods (CSV)" saves the statement in the chosen period view,

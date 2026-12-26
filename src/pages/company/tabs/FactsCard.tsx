@@ -8,7 +8,7 @@ import type { PeriodView } from "../../../lib/company/tabs";
 import { cn } from "../../../lib/utils";
 import type { OverviewCard } from "./overviewCards";
 import { useFactsSheet } from "./useFactsSheet";
-import { factsFigures } from "./valueFacts";
+import { factsFigures, valueFacts } from "./valueFacts";
 
 /**
  * A card of a chart whose values open their filed facts in a
@@ -44,7 +44,7 @@ export function FactsCard({
 		series.some(({ points }) => points[index].value !== null);
 	const { show, sheet } = useFactsSheet({
 		file,
-		view,
+		factsOf: (known, figure, end) => valueFacts(file, known, view, figure, end),
 		figures: factsFigures(series),
 		names: series.map(({ key, name }) => ({ key, label: name })),
 		periods: periods
