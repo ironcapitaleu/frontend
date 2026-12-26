@@ -375,7 +375,7 @@ function Calculation({
 					<AmountLine name="Result" value={value} />
 				</div>
 			</div>
-			{gap && <p className="text-sm text-muted-foreground">{gap}</p>}
+			{gap && <p className="text-left text-sm text-muted-foreground">{gap}</p>}
 			{explained.map((part) => (
 				<PartOrigin key={part.name} part={part} />
 			))}

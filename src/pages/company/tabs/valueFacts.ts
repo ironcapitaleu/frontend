@@ -205,9 +205,9 @@ interface SignedFact {
 /**
  * Returns the filed facts and the calculation behind the value of `figure` in
  * the period of `view` that ends on `endsOn`, or `null` when the figure has no
- * value there. A line without a value is left out, because the figure counts
- * it as zero. A line without an entry in `known`, the origins of the company,
- * has the origin `null`.
+ * value there. A line without a value is left out. A sum counts it as zero. A
+ * growth without a period a year before names the gap. A line without an entry
+ * in `known`, the origins of the company, has the origin `null`.
  */
 export function valueFacts(
 	file: CompanyFile,
