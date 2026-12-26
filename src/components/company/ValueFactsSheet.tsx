@@ -20,16 +20,21 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { usePhone } from "@/hooks/usePhone";
 
 /** The sign of an amount in a calculation. */
-export type Operator = "+" | "−";
+export type Operator = "+" | "−" | "÷";
+
+/** How a screen reader says a sign that prints. */
+const SPOKEN = { "−": "minus", "÷": "divided by" } as const;
 
 /** The filed facts and the calculation behind one value, as text ready to print. */
 export interface ValueFacts {
-	/** The value in full, such as `$1,120,314,000`. */
+	/** The value in full, such as `$1,120,314,000`, or a ratio in percent. */
 	readonly value: string;
 	/** The filed facts behind the value. Empty when the company file names none. */
 	readonly facts: readonly FactRow[];
-	/** The lines that the value adds or subtracts, in the order of its formula. */
+	/** The lines that the value adds, subtracts, or divides by, in the order of its formula. */
 	readonly parts: readonly PartRow[];
+	/** What the calculation subtracts last, such as the 100% of the year before in a growth. */
+	readonly less?: { readonly name: string; readonly value: string };
 }
 
 /** One amount as the company filed it. */
@@ -197,7 +202,7 @@ export function ValueFactsSheet({
 							{status === "loaded" && (
 								<>
 									<FiledFacts facts={facts.facts} />
-									<Calculation parts={facts.parts} value={facts.value} />
+									<Calculation {...facts} />
 								</>
 							)}
 						</section>
@@ -290,10 +295,10 @@ function AmountLine({
 		<div className="flex items-baseline justify-between gap-4">
 			<span className="min-w-0 wrap-anywhere">{name}</span>
 			<span className="shrink-0 font-monospace">
-				{operator === "−" && (
+				{operator !== undefined && operator !== "+" && (
 					<>
-						<span aria-hidden="true">− </span>
-						<span className="sr-only">minus </span>
+						<span aria-hidden="true">{operator} </span>
+						<span className="sr-only">{SPOKEN[operator]} </span>
 					</>
 				)}
 				{value}
@@ -347,11 +352,9 @@ function FiledFacts({ facts }: { facts: readonly FactRow[] }) {
 
 function Calculation({
 	parts,
+	less,
 	value,
-}: {
-	parts: readonly PartRow[];
-	value: string;
-}) {
+}: Pick<ValueFacts, "parts" | "less" | "value">) {
 	// If no line has known facts, "Filed facts" already says so.
 	const explained = parts.some(({ origin }) => origin !== null) ? parts : [];
 	return (
@@ -360,6 +363,7 @@ function Calculation({
 				{parts.map((part) => (
 					<AmountLine key={part.name} {...part} />
 				))}
+				{less && <AmountLine {...less} operator="−" />}
 				<div className="border-t border-border pt-1 font-semibold">
 					<AmountLine name="Result" value={value} />
 				</div>

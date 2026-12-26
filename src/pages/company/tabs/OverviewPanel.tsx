@@ -1,15 +1,21 @@
 import * as React from "react";
 
 import { ChartCard } from "../../../components/company/ChartCard";
-import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
-import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { cn } from "../../../lib/utils";
 import { FactsCard } from "./FactsCard";
 import type { TabPanelProps } from "./index";
-import { type OverviewCard, overviewCards } from "./overviewCards";
+import { OverviewChart } from "./OverviewChart";
+import { overviewCards } from "./overviewCards";
 
 /** The cards whose values open their filed facts. */
-const FACTS_CARDS: readonly string[] = ["1.1", "1.4", "1.5"];
+const FACTS_CARDS: readonly string[] = [
+	"1.1",
+	"1.2",
+	"1.3",
+	"1.4",
+	"1.5",
+	"1.7",
+];
 
 /**
  * The panel of Overview (DESIGN.md §8 "Overview"): cards 1.1 to 1.8 on the
@@ -52,27 +58,5 @@ export function OverviewPanel({ file, period }: TabPanelProps) {
 				),
 			)}
 		</div>
-	);
-}
-
-function OverviewChart({ card }: { card: OverviewCard }) {
-	const { periods, series } = card.data;
-	return card.form === "lines" ? (
-		<PeriodLineChart
-			periods={periods}
-			series={series}
-			label={card.label}
-			holdsZero={card.holdsZero}
-			formatTick={card.formatTick}
-			bounds={card.bounds}
-		/>
-	) : (
-		<PeriodBarChart
-			periods={periods}
-			series={series}
-			label={card.label}
-			emphasizeLatest={card.emphasizesLatest}
-			formatTick={card.formatTick}
-		/>
 	);
 }

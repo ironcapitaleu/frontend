@@ -351,6 +351,65 @@ export const TotalDebtOfCard15OnPhoneDark: Story = {
 	},
 };
 
+/** The file of Snowflake with a net income, a revenue, and the two ratios of card 1.2 and card 1.3. */
+const withRatios = (() => {
+	const file = withLines({
+		Revenue: [3626396000, 4683946000],
+		NetIncome: [-1289202000, -1331000000],
+	});
+	const { annual } = file.financials;
+	const metrics = {
+		...annual.metrics,
+		netMargin: [-0.355505, -0.284162],
+		revenueGrowth: [null, 0.291625],
+	};
+	return {
+		...file,
+		financials: { ...file.financials, annual: { ...annual, metrics } },
+	};
+})();
+
+/** Play test: "Facts" of the lines of card 1.2 opens the latest margin, over its revenue. */
+export const NetMarginOfCard12: Story = {
+	args: cardOf("annual", withRatios, "1.2"),
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Net margin, FY2026",
+			amount: "−28.4%",
+			divisor: "÷ divided by $4,683,946,000",
+		};
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Facts" }),
+		);
+		const dialog = await screen.findByRole("dialog");
+		const divisor = await within(dialog).findByText("divided by");
+		const result = {
+			title: within(dialog).getByRole("heading", { level: 2 }).textContent,
+			amount: dialog.querySelector('[aria-live="polite"]')?.textContent,
+			divisor: divisor.parentElement?.textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a click on the bar of card 1.3 compares the revenue with the year before. */
+export const GrowthOfCard13OnPhoneDark: Story = {
+	args: cardOf("annual", withRatios, "1.3"),
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "− minus 100.0%";
+
+		const dialog = await clickBar(canvasElement, 0, 1);
+		const minus = await within(dialog).findByText("minus");
+		const result = minus.parentElement?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: a chart without a value has no "Facts" button. */
 export const WithoutValues: Story = {
 	args: cardOf("annual", withoutFreeCashFlow([null, null])),

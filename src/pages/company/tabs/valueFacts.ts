@@ -11,11 +11,14 @@ import type {
 	CompanyFile,
 	FiledFact,
 	FinancialMetrics,
+	FinancialsBlock,
 	LeftOutReason,
 	ValueOrigin,
 } from "../../../lib/company/companyFile";
 import { formatDate } from "../../../lib/company/dates";
+import { daysBetween } from "../../../lib/company/periodLabels";
 import type { PeriodView } from "../../../lib/company/tabs";
+import { formatPercent } from "./chartSeries";
 import { LONG_TERM_PART, TOTAL_DEBT } from "./debtLine";
 import { edgarFilingIndexUrl } from "./filingsTable";
 
@@ -27,17 +30,42 @@ export interface FactsFigure {
 	readonly name: string;
 	/** The metric that holds the value. A figure without one is its only line. */
 	readonly metric?: keyof FinancialMetrics;
-	/** The lines that the figure adds or subtracts, in the order of its formula. */
+	/** The lines that the figure adds, subtracts, or divides by, in the order of its formula. */
 	readonly parts: readonly {
 		readonly name: string;
 		readonly concept: string;
 		readonly operator: Operator;
 	}[];
+	/**
+	 * `true` for a growth: the one line of the figure over the same line a year
+	 * before, less 100%.
+	 */
+	readonly isGrowth?: boolean;
 }
+
+/** One line of a figure in one period of a block. */
+type PlacedPart = FactsFigure["parts"][number] & { readonly index: number };
 
 /** A figure that is one line of the company file. */
 function lineFigure(key: string, name: string, concept: string): FactsFigure {
 	return { key, name, parts: [{ name, concept, operator: "+" }] };
+}
+
+/** A figure that is one line over the revenue. */
+function shareOfRevenue(
+	metric: keyof FinancialMetrics,
+	name: string,
+	line: { readonly name: string; readonly concept: string },
+): FactsFigure {
+	return {
+		key: metric,
+		name,
+		metric,
+		parts: [
+			{ ...line, operator: "+" },
+			{ name: "Revenue", concept: "Revenue", operator: "÷" },
+		],
+	};
 }
 
 /** The figures whose filed facts a chart can open. */
@@ -86,6 +114,33 @@ const FIGURES: readonly FactsFigure[] = [
 				operator: "+",
 			},
 		],
+	},
+	shareOfRevenue("grossMargin", "Gross margin", {
+		name: "Gross profit",
+		concept: "GrossProfit",
+	}),
+	shareOfRevenue("operatingMargin", "Operating margin", {
+		name: "Operating income",
+		concept: "OperatingIncome",
+	}),
+	shareOfRevenue("pretaxMargin", "Pretax margin", {
+		name: "Pretax income",
+		concept: "PretaxIncome",
+	}),
+	shareOfRevenue("netMargin", "Net margin", {
+		name: "Net income",
+		concept: "NetIncome",
+	}),
+	shareOfRevenue("researchDevelopmentShare", "R&D share of revenue", {
+		name: "Research and development",
+		concept: "ResearchDevelopment",
+	}),
+	{
+		key: "revenueGrowth",
+		name: "Revenue growth",
+		metric: "revenueGrowth",
+		parts: [{ name: "Revenue", concept: "Revenue", operator: "+" }],
+		isGrowth: true,
 	},
 	...[LONG_TERM_PART, TOTAL_DEBT].map(({ key, name, line }) =>
 		lineFigure(key, name, line),
@@ -145,15 +200,16 @@ export function valueFacts(
 	if (value === null) return null;
 	const amount = exactAmount(file.company.currency);
 	const origins: ValueOrigin[] = [];
-	const parts = figure.parts.flatMap(
-		({ name, concept, operator }): PartRow[] => {
+	const placed = placedParts(block, figure, index);
+	const parts = placed.flatMap(
+		({ name, concept, operator, index }): PartRow[] => {
 			const partValue = block.line(concept)[index] ?? null;
 			if (partValue === null) return [];
 			const origin = known.find(
 				(entry) =>
 					entry.concept === concept &&
 					entry.view === view &&
-					entry.endsOn === endsOn,
+					entry.endsOn === block.periods[index].endsOn,
 			);
 			if (origin !== undefined) origins.push(origin);
 			return [
@@ -176,11 +232,65 @@ export function valueFacts(
 			];
 		},
 	);
+	const isRatio = placed.some(({ operator }) => operator === "÷");
 	return {
-		value: amount(value),
+		value: isRatio ? formatPercent(value) : amount(value),
 		facts: factRows(file, origins, amount),
 		parts,
+		...(figure.isGrowth && {
+			less: { name: "The year before", value: formatPercent(1) },
+		}),
 	};
+}
+
+/**
+ * Returns the lines of `figure` with their periods in `block`. A growth reads
+ * its line at `index` and a year before, and names both periods.
+ */
+function placedParts(
+	block: FinancialsBlock,
+	{ parts, isGrowth }: FactsFigure,
+	index: number,
+): PlacedPart[] {
+	if (!isGrowth) return parts.map((part) => ({ ...part, index }));
+	const [part] = parts;
+	const before = yearBefore(block, part.concept, index);
+	const at = (place: number, operator: Operator): PlacedPart => ({
+		...part,
+		name: `${part.name}, ${block.periods[place].label}`,
+		operator,
+		index: place,
+	});
+	return [at(index, "+"), ...(before === null ? [] : [at(before, "÷")])];
+}
+
+/**
+ * Returns the index of the period that the revenue growth of gold compares with
+ * the one at `index`: a period with a value of the line that ends 355 to 375
+ * days earlier, the nearest to 365 days first, then the later one. Returns
+ * `null` without such a period.
+ */
+function yearBefore(
+	block: FinancialsBlock,
+	concept: string,
+	index: number,
+): number | null {
+	const { endsOn } = block.periods[index];
+	const values = block.line(concept);
+	const found = block.periods
+		.map((period, place) => ({
+			place,
+			days: daysBetween(period.endsOn, endsOn),
+		}))
+		.filter(
+			({ place, days }) => days >= 355 && days <= 375 && values[place] !== null,
+		)
+		.sort(
+			(first, second) =>
+				Math.abs(first.days - 365) - Math.abs(second.days - 365) ||
+				first.days - second.days,
+		);
+	return found[0]?.place ?? null;
 }
 
 /**

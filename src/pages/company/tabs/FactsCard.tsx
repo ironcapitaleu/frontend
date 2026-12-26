@@ -1,7 +1,6 @@
 import * as React from "react";
 
 import { CardNote, ChartCard } from "../../../components/company/ChartCard";
-import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { ValueFactsSheet } from "../../../components/company/ValueFactsSheet";
 import { Button } from "../../../components/ui/button";
 import { useValueOrigins } from "../../../hooks/useValueOrigins";
@@ -11,15 +10,17 @@ import type {
 } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { cn } from "../../../lib/utils";
+import { OverviewChart } from "./OverviewChart";
 import type { OverviewCard } from "./overviewCards";
 import { factsFigures, valueFacts } from "./valueFacts";
 
 const NO_ORIGINS: readonly ValueOrigin[] = [];
 
 /**
- * A card of Overview with bars, whose values open their filed facts in a
+ * A card of Overview, whose values open their filed facts in a
  * {@link ValueFactsSheet}. A click or a tap on a bar opens the view of its
- * value. The "Facts" button opens the view of the latest value of the first
+ * value. A click on a line sets the line apart, so a line chart has only the
+ * "Facts" button. The "Facts" button opens the view of the latest value of the first
  * series, or of the next series when the first one has no value. The selects of
  * the view reach each other value, so the keyboard opens every value too. A
  * chart without a value has no "Facts" button. The card loads the facts when the
@@ -75,7 +76,7 @@ export function FactsCard({
 				number={card.number}
 				title={card.title}
 				caption={card.caption}
-				data={card.data}
+				data={{ periods, series: [...series, ...card.tableSeries] }}
 				className={cn("min-w-0", className)}
 				actions={
 					latest !== undefined && (
@@ -92,15 +93,13 @@ export function FactsCard({
 				}
 				chart={
 					<div className="grid gap-3">
-						<PeriodBarChart
-							periods={periods}
-							series={series}
-							label={card.label}
+						<OverviewChart
+							card={card}
 							onBarClick={(bar) =>
 								show(series[bar.series].key, periods[bar.period].end)
 							}
 						/>
-						{end !== undefined && (
+						{end !== undefined && card.form === "bars" && (
 							<CardNote
 								note={
 									<span className="print:hidden">
