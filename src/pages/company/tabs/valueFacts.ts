@@ -298,11 +298,16 @@ const LEFT_OUT_TEXT: Readonly<Record<LeftOutReason, string>> = {
 /** The text for a reason that the app does not know. */
 const UNKNOWN_REASON = "The page does not know the reason.";
 
+/** A filed fact of the whole company, which has no axis and no member. */
+interface CompanyFact extends FiledFact {
+	readonly dimensions?: never;
+}
+
 /** The rules and the filed facts that give one amount. */
 export interface Calculation {
 	readonly rules: ValueOrigin["rules"];
 	/** Facts of the whole company, or the one fact of a part of the company. */
-	readonly add: readonly FiledFact[] | readonly [DimensionalFact];
+	readonly add: readonly CompanyFact[] | readonly [DimensionalFact];
 	readonly subtract: ValueOrigin["subtract"];
 	readonly leftOut: ValueOrigin["leftOut"];
 }
@@ -769,8 +774,8 @@ export function factRows(
 
 /**
  * Writes the axes and the members of a fact, such as `Business segments: Cloud`.
- * A member has the name of the segment in `file`, or reads as filed when the
- * file names none, because a member can be a code, such as `EMEA`.
+ * A member has the name of the segment in `file`. When the file names none, the
+ * member reads as filed, because it can be a code, such as `EMEA`.
  */
 function coversText(
 	file: CompanyFile,
