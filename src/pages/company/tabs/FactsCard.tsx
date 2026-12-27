@@ -19,7 +19,7 @@ import { factsFigures, valueFacts } from "./valueFacts";
 type FactsChart = Pick<OverviewCard, "number" | "title" | "caption" | "data"> &
 	Partial<Pick<OverviewCard, "note" | "tableSeries">>;
 
-/** Draws the chart. A bar chart calls `onBarClick` with the bar that opens. */
+/** Draws the chart. A bar chart whose bars open the view calls `onBarClick` with the clicked bar. */
 type DrawChart = (
 	onBarClick: NonNullable<PeriodBarChartProps["onBarClick"]>,
 ) => React.ReactNode;
