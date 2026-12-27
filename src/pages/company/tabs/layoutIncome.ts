@@ -23,7 +23,7 @@ export interface CostRow {
 interface LayoutAmounts {
 	readonly revenue: number;
 	/** Whether the revenue of a bank holds the interest income. The interest expense is then a cost, if the file has it. */
-	readonly beforeInterest: boolean;
+	readonly holdsInterest: boolean;
 	/** The costs with a value, below zero when they reduce the income. */
 	readonly costs: readonly SignedCost[];
 	/** What the costs leave open before tax. */
@@ -86,7 +86,7 @@ export function layoutBridge(
 	const bars = [
 		total(
 			"Revenue",
-			amounts.beforeInterest ? "Total revenue" : labelOf(rows, "Revenue"),
+			amounts.holdsInterest ? "Total revenue" : labelOf(rows, "Revenue"),
 			revenue,
 		),
 		...costs.map(({ concept, label, value }) => step(concept, label, value)),
@@ -145,7 +145,7 @@ export function layoutAmounts(
 	const beforeTax = pretax ?? afterCosts;
 	return {
 		revenue,
-		beforeInterest: interest !== undefined && holdsInterestIncome(read),
+		holdsInterest: interest !== undefined && holdsInterestIncome(read),
 		costs,
 		openBeforeTax: beforeTax - afterCosts,
 		pretax,
