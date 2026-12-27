@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { ValueOrigin } from "../../../lib/company/companyFile";
 import {
 	parseCompanyFile,
-	parseValueOrigins,
+	parseCompanyOrigins,
 } from "../../../lib/company/parseCompanyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { IsoDate } from "../../../lib/company/types";
@@ -59,7 +59,7 @@ function factsOf(
 	figure = FREE_CASH_FLOW,
 	endsOn = "2026-01-31",
 ) {
-	const origins = parseValueOrigins(file.provenance);
+	const origins = parseCompanyOrigins(file.provenance).values;
 	return valueFacts(parseCompanyFile(file), origins, view, figure, endsOn);
 }
 
@@ -348,7 +348,7 @@ describe("valueFacts", () => {
 
 		const result = valueFacts(
 			parseCompanyFile(withCash),
-			parseValueOrigins(file.provenance),
+			parseCompanyOrigins(file.provenance).values,
 			"annual",
 			CASH_AND_INVESTMENTS,
 			"2026-01-31",

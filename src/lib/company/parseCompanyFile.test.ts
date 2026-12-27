@@ -27,11 +27,7 @@ import {
 	UnequalColumnLengths,
 	UnexpectedSchemaVersion,
 } from "./errors";
-import {
-	parseCompanyFile,
-	parseCompanyOrigins,
-	parseValueOrigins,
-} from "./parseCompanyFile";
+import { parseCompanyFile, parseCompanyOrigins } from "./parseCompanyFile";
 
 /** The company files that the build serves under `/data/companies/`, as text, by path. */
 const servedCompanyFiles = import.meta.glob<string>(
@@ -1402,7 +1398,7 @@ describe("parseCompanyFile on the place of the facts", () => {
 	});
 });
 
-describe("parseValueOrigins", () => {
+describe("the values of parseCompanyOrigins", () => {
 	it("should join the rules and the facts of a value when the file names them", () => {
 		const file = provenanceCompanyFile();
 
@@ -1439,7 +1435,7 @@ describe("parseValueOrigins", () => {
 			],
 		} as unknown as ValueOrigin;
 
-		const result = parseValueOrigins(file.provenance)[0];
+		const result = parseCompanyOrigins(file.provenance).values[0];
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -1449,7 +1445,7 @@ describe("parseValueOrigins", () => {
 
 		const expectedResult = [440788000];
 
-		const result = parseValueOrigins(file.provenance)[3]?.subtract.map(
+		const result = parseCompanyOrigins(file.provenance).values[3]?.subtract.map(
 			({ value }) => value,
 		);
 
@@ -1462,7 +1458,8 @@ describe("parseValueOrigins", () => {
 
 		const expectedResult = null;
 
-		const result = parseValueOrigins(file.provenance)[2]?.add[0]?.startsOn;
+		const result = parseCompanyOrigins(file.provenance).values[2]?.add[0]
+			?.startsOn;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -1481,7 +1478,8 @@ describe("parseValueOrigins", () => {
 			const file = provenanceCompanyFile();
 			file.provenance.values[0].left_out[0].reason = reason;
 
-			const result = parseValueOrigins(file.provenance)[0]?.leftOut[0]?.reason;
+			const result = parseCompanyOrigins(file.provenance).values[0]?.leftOut[0]
+				?.reason;
 
 			expect(result).toBe(expectedResult);
 		},
@@ -1499,7 +1497,7 @@ describe("parseValueOrigins", () => {
 
 			const expectedResult = InvalidCompanyFile;
 
-			const result = () => parseValueOrigins(file.provenance);
+			const result = () => parseCompanyOrigins(file.provenance).values;
 
 			expect(result).toThrow(expectedResult);
 		},
@@ -1511,7 +1509,7 @@ describe("parseValueOrigins", () => {
 
 		const expectedResult = InvalidCompanyFile;
 
-		const result = () => parseValueOrigins(file.provenance);
+		const result = () => parseCompanyOrigins(file.provenance).values;
 
 		expect(result).toThrow(expectedResult);
 	});
@@ -1522,7 +1520,7 @@ describe("parseValueOrigins", () => {
 
 		const expectedResult = UnequalColumnLengths;
 
-		const result = () => parseValueOrigins(file.provenance);
+		const result = () => parseCompanyOrigins(file.provenance).values;
 
 		expect(result).toThrow(expectedResult);
 	});
@@ -1564,6 +1562,36 @@ describe("parseCompanyOrigins", () => {
 		},
 	});
 
+	it("should keep the parent, the measure, and the fact of each row when the section names two", () => {
+		const { segments, ...rest } = section();
+		const twoRows = Object.fromEntries(
+			Object.entries(segments).map(([key, column]) => [
+				key,
+				[...column, ...column],
+			]),
+		);
+		const json = {
+			...rest,
+			segments: {
+				...twoRows,
+				parent_member: [null, "GoogleServices"],
+				measure: ["revenue", "operating_income"],
+				value: [100, 40],
+			},
+		};
+
+		const expectedResult = [
+			[null, "revenue", 100],
+			["GoogleServices", "operatingIncome", 40],
+		];
+
+		const result = parseCompanyOrigins(json).segments.map(
+			({ parentMember, measure, fact }) => [parentMember, measure, fact.value],
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should join the rule and the fact of a segment when the section names them", () => {
 		const json = section();
 
@@ -1591,15 +1619,12 @@ describe("parseCompanyOrigins", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should hold only the origins of the lines when the section has no other list", () => {
+	it("should list no segment when the section holds none", () => {
 		const { provenance } = provenanceCompanyFile();
 
-		const expectedResult = {
-			values: parseValueOrigins(provenance),
-			segments: [],
-		};
+		const expectedResult: readonly unknown[] = [];
 
-		const result = parseCompanyOrigins(provenance);
+		const result = parseCompanyOrigins(provenance).segments;
 
 		expect(result).toEqual(expectedResult);
 	});
