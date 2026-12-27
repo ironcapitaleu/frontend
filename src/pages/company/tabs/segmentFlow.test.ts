@@ -899,6 +899,30 @@ describe("segmentFlowCard", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should not name the products when the company files one product twice", () => {
+		const withProducts = files["AAPL with products"];
+		const { segments } = withProducts.segments;
+		const [business] = segments.filter(({ axis }) => axis === "business");
+		const [product] = segments.filter(({ axis }) => axis === "product");
+		const inBusiness = { ...product, parentMember: business.member };
+		const file = {
+			...withProducts,
+			segments: {
+				...withProducts.segments,
+				segments: [business, product, inBusiness],
+			},
+		};
+		const expectedResult = {
+			kind: "empty",
+			reason:
+				"The company file holds revenue of one segment in FY2026. This chart needs two or more.",
+		};
+
+		const result = segmentFlowCard(file, "business", null, null)?.content;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should give the reason when the file holds no total revenue", () => {
 		const file: CompanyFile = {
 			...files.AAPL,
