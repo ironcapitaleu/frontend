@@ -1557,7 +1557,7 @@ under the chart names each split that `split_factor` shows, such as
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
 
-**The filed facts.** Cards 1.1 to 1.5, 1.7, and 1.8 open "The Filed Facts of a Value".
+**The filed facts.** Each card opens "The Filed Facts of a Value".
 A click or a tap on a bar opens it for the value of the bar. A line chart opens it
 only with the button, because a click on one of several lines sets that line apart. A
 hint under a bar chart of two or more series names the click. Card 1.3 has no hint.
@@ -1567,7 +1567,9 @@ series has no value, the button takes the next series that has one. An example i
 bank, which has no free cash flow. The selects of the view reach every other value.
 The view of the
 return on tangible equity shows the goodwill and the intangible assets that it
-subtracts, and says that their filed facts are not known.
+subtracts, and says that their filed facts are not known. The view of card 1.6 shows the
+number of shares as filed, times the stock splits after the filing. If the result is not a
+whole number, the view says that the card rounds it.
 
 **The debt line.** Card 1.5, "Free Cash Flow vs Debt", and "Change in a Year" draw
 `lines.LongTermDebt`, the long-term debt without the part due within a year.
