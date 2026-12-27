@@ -1,5 +1,5 @@
 import type { Ticker } from "../domain/ticker";
-import type { CompanyFile, ValueOrigin } from "./companyFile";
+import type { CompanyFile, CompanyOrigins } from "./companyFile";
 import type { StatementLayouts } from "./statementLayouts";
 
 /**
@@ -70,7 +70,7 @@ export interface CompanyListSource {
  */
 export interface ValueOriginSource {
 	/**
-	 * Resolves the origins of the company of `file`. The list is empty for a
+	 * Resolves the origins of the company of `file`. Each list is empty for a
 	 * company whose facts are not known.
 	 *
 	 * @throws FailedCompanyRequest when the facts file did not load.
@@ -78,7 +78,7 @@ export interface ValueOriginSource {
 	 * not hold the company.
 	 * @throws UnequalColumnLengths when two columns of the facts file differ in length.
 	 */
-	origins(file: CompanyFile): Promise<readonly ValueOrigin[]>;
+	origins(file: CompanyFile): Promise<CompanyOrigins>;
 }
 
 /**

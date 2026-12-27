@@ -434,7 +434,8 @@ function CashFlowPair({
 	);
 	const facts = useFactsSheet({
 		file,
-		factsOf: (known, figure, end) => valueFacts(file, known, view, figure, end),
+		factsOf: ({ values }, figure, end) =>
+			valueFacts(file, values, view, figure, end),
 		...choices,
 	});
 	if (chosen === undefined) return null;
@@ -516,9 +517,9 @@ function IncomePair({
 	);
 	const facts = useFactsSheet({
 		file,
-		factsOf: (known, { key }, end) => {
+		factsOf: ({ values }, { key }, end) => {
 			const figure = figureAt(key, end);
-			const shown = figure && valueFacts(file, known, view, figure, end);
+			const shown = figure && valueFacts(file, values, view, figure, end);
 			return shown && { ...shown, name: figure.label };
 		},
 		...choices,

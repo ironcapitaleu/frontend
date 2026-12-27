@@ -238,10 +238,10 @@ export function StatementTreeCard({
 	);
 	const facts = useFactsSheet({
 		file,
-		factsOf: (known, figure, end) =>
+		factsOf: ({ values }, figure, end) =>
 			end === TTM
-				? trailingFacts(file, known, statement, figure)
-				: valueFacts(file, known, view, figure, end),
+				? trailingFacts(file, values, statement, figure)
+				: valueFacts(file, values, view, figure, end),
 		...choices,
 	});
 	const hasDerived = rows.some((node) =>

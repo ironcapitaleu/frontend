@@ -3,7 +3,7 @@ import { MissingCompany } from "../../../lib/company/errors";
 import { parseCompanyListings } from "../../../lib/company/fileCompanySource";
 import {
 	parseCompanyFile,
-	parseValueOrigins,
+	parseCompanyOrigins,
 } from "../../../lib/company/parseCompanyFile";
 import type {
 	CompanyListSource,
@@ -65,6 +65,6 @@ export function alwaysLoadedStatementLayoutSource(): StatementLayoutSource {
  * known facts.
  */
 export function alwaysLoadedValueOriginSource(): ValueOriginSource {
-	const origins = parseValueOrigins(provenanceCompanyFile().provenance);
+	const origins = parseCompanyOrigins(provenanceCompanyFile().provenance);
 	return { origins: async () => origins };
 }

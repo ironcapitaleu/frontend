@@ -38,7 +38,8 @@ try {
 	});
 	const facts = await withAppModules(
 		["/src/lib/company/parseCompanyFile.ts"],
-		({ parseValueOrigins }) => writeFactsFiles(TARGET_DIR, parseValueOrigins),
+		({ parseCompanyOrigins }) =>
+			writeFactsFiles(TARGET_DIR, parseCompanyOrigins),
 	);
 	log("info", "facts_files_written", "Moved the filed facts to their files", {
 		target: TARGET_DIR,

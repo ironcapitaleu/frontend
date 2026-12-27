@@ -8,11 +8,10 @@ import {
 import { useValueOrigins } from "../../../hooks/useValueOrigins";
 import type {
 	CompanyFile,
-	ValueOrigin,
+	CompanyOrigins,
 } from "../../../lib/company/companyFile";
+import { NO_ORIGINS } from "../../../lib/company/parseCompanyFile";
 import type { FactsFigure } from "./valueFacts";
-
-const NO_ORIGINS: readonly ValueOrigin[] = [];
 
 /**
  * Holds the {@link ValueFactsSheet} of a card. `show` opens the view of one
@@ -30,7 +29,7 @@ export function useFactsSheet({
 	file: CompanyFile;
 	/** Returns the facts of `figure` in the period with the key `end`, from the origins that are `known`. */
 	factsOf: (
-		known: readonly ValueOrigin[],
+		known: CompanyOrigins,
 		figure: FactsFigure,
 		end: string,
 	) => ValueFacts | null;

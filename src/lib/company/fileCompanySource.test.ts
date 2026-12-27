@@ -21,7 +21,7 @@ import {
 	parseCompanyList,
 	parseCompanyListings,
 } from "./fileCompanySource";
-import { parseCompanyFile, parseValueOrigins } from "./parseCompanyFile";
+import { parseCompanyFile, parseCompanyOrigins } from "./parseCompanyFile";
 
 /** The fixture files by the URL under {@link GOLD_FILES_URL} where the site serves each. */
 const servedFiles: ReadonlyMap<string, unknown> = new Map([
@@ -89,7 +89,7 @@ describe("fileCompanySource on the origins of values", () => {
 	it("should resolve the origins of the company when the facts file holds two companies", async () => {
 		const source = fileCompanySource({ fetchFile: servingFacts() });
 
-		const expectedResult = parseValueOrigins(provenance);
+		const expectedResult = parseCompanyOrigins(provenance);
 
 		const result = await source.origins(separate);
 
