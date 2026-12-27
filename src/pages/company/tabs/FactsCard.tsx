@@ -81,7 +81,7 @@ export function FactsCard({
 						<Button
 							variant="outline"
 							size="sm"
-							className="btn-tactile print:hidden"
+							className="btn-tactile max-md:h-11 pointer-coarse:h-11 print:hidden"
 							aria-haspopup="dialog"
 							onClick={() => show(first.key, first.end)}
 						>

@@ -215,7 +215,7 @@ export function ChartCard({
 						<Button
 							variant={showsTable ? "inverted" : "outline"}
 							size="sm"
-							className="btn-tactile print:hidden"
+							className="btn-tactile max-md:h-11 pointer-coarse:h-11 print:hidden"
 							aria-pressed={showsTable}
 							aria-controls={contentId}
 							onClick={toggle}

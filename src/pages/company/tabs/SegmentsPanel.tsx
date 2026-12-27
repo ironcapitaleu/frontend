@@ -211,7 +211,7 @@ function PartsHeader({ name, onBack }: { name: string; onBack: () => void }) {
 			<Button
 				variant="outline"
 				size="sm"
-				className="btn-tactile"
+				className="btn-tactile max-md:h-11 pointer-coarse:h-11"
 				onClick={onBack}
 			>
 				<ChevronLeft aria-hidden="true" />

@@ -470,3 +470,19 @@ export const WithoutValues: Story = {
 		await expect(result).toBe(expectedResult);
 	},
 };
+
+/** Play test: on a phone, each button in the header of a card is at least 44 px tall. */
+export const HeaderButtonsOnPhone: Story = {
+	args: cardOf("annual"),
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["Data", "Facts"];
+
+		const result = within(canvasElement)
+			.getAllByRole("button")
+			.filter(({ offsetHeight }) => offsetHeight >= 44)
+			.map(({ textContent }) => textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};

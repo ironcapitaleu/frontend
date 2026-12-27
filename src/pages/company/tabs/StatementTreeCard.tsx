@@ -260,7 +260,7 @@ export function StatementTreeCard({
 						<Button
 							variant="outline"
 							size="sm"
-							className="btn-tactile print:hidden"
+							className="btn-tactile max-md:h-11 pointer-coarse:h-11 print:hidden"
 							aria-haspopup="dialog"
 							onClick={() => facts.show(newest.key, newest.end)}
 						>

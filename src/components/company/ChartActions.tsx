@@ -23,7 +23,7 @@ function ChartActions({ data, onData, claims }: ChartActionsProps) {
 			<Button
 				variant="outline"
 				size="sm"
-				className="print:hidden"
+				className="max-md:h-11 pointer-coarse:h-11 print:hidden"
 				aria-pressed={data}
 				onClick={() => onData(!data)}
 			>

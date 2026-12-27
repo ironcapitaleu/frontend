@@ -575,6 +575,8 @@ reasons.
   underline. A row label wraps at 208 px, and at 320 px from 1024 px up.
 - **The button is a toggle.** It carries `aria-pressed`. The choice holds for
   that card until the page reloads.
+- **Each button in a card header is at least 44 px tall** on a phone and on
+  each touch screen, such as "Data" and "Facts".
 
 **Focus.** [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md)
 records why the legend focuses a series by fading the others.
