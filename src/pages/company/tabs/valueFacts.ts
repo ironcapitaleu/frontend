@@ -775,12 +775,12 @@ export function factRows(
 /** Writes the axes and the members of a fact, such as `Business segments: Cloud`. */
 function coversText(
 	file: CompanyFile,
-	{ dimensions }: DimensionalFact,
+	{ dimensions, endsOn }: DimensionalFact,
 ): string {
 	return dimensions
 		.map(
 			({ axis, member }) =>
-				`${elementWords(axis)}: ${memberName(file, member)}`,
+				`${elementWords(axis)}: ${memberName(file, member, endsOn)}`,
 		)
 		.join(", ");
 }
@@ -788,17 +788,24 @@ function coversText(
 /**
  * Returns the name of the segment `member` in `file`. The member reads as filed
  * when the file does not name it, because it can be a code, such as `EMEA`. It
- * also reads as filed when another member of its axis has the same name.
+ * also reads as filed when another member of its axis has the same name and a
+ * value in the fiscal year that ends on `yearEnd`.
  */
-export function memberName(file: CompanyFile, member: string): string {
-	const { segments } = file.segments;
+export function memberName(
+	file: CompanyFile,
+	member: string,
+	yearEnd: string,
+): string {
+	const { fiscalYears, segments } = file.segments;
 	const segment = segments.find((entry) => entry.member === member);
 	if (segment === undefined) return member;
+	const year = fiscalYears.findIndex(({ endsOn }) => endsOn === yearEnd);
 	const isShared = segments.some(
-		(entry) =>
-			entry.axis === segment.axis &&
-			entry.name === segment.name &&
-			entry.member !== member,
+		({ axis, name, member: other, revenue, operatingIncome }) =>
+			axis === segment.axis &&
+			name === segment.name &&
+			other !== member &&
+			(revenue[year] ?? operatingIncome[year] ?? null) !== null,
 	);
 	return isShared ? member : segment.name;
 }

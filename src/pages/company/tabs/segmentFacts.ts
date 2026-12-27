@@ -110,8 +110,8 @@ function operatorOf(filed: FiledMeasure, shown: SegmentSortField) {
 }
 
 /**
- * Returns the amounts that give `measure` of `part` in one year: one per segment
- * that it folds, and one per business segment of a product that adds several.
+ * Returns the amounts that give `measure` of `part` in one year: its own, one per
+ * segment that it folds, or one per business segment that reports the product.
  */
 function amountsOf(
 	file: CompanyFile,
@@ -134,10 +134,10 @@ function amountsOf(
 			);
 			const names = [
 				MEASURE_NAMES[measure],
-				part.folded && memberName(file, entry.member),
+				part.folded && memberName(file, entry.member, yearEnd),
 				entries.length > 1 &&
 					entry.parentMember !== null &&
-					memberName(file, entry.parentMember),
+					memberName(file, entry.parentMember, yearEnd),
 			];
 			return {
 				name: names.filter(Boolean).join(", "),
