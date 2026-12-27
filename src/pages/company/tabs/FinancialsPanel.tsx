@@ -455,6 +455,8 @@ function CashFlowPair({
 			/>
 			<FcfComparisonCard
 				number="2.4"
+				file={file}
+				view={view}
 				comparisons={comparisons}
 				chosen={comparison}
 				onChoose={setComparison}

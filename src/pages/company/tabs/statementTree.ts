@@ -470,12 +470,16 @@ export function trailingQuarters(
 		: [last - 3, last - 2, last - 1, last];
 }
 
-/** Returns the reader of the TTM column of `statement`. A line has no value when one of its quarters has none. */
+/**
+ * Returns the reader of the four quarters up to `last`, which are the TTM column of
+ * `statement` for the latest quarter. A line has no value when one of its quarters
+ * has none.
+ */
 export function trailingReader(
 	quarters: FinancialsBlock,
 	statement: StatementKey,
+	last: number = quarters.periods.length - 1,
 ): LineReader {
-	const last = quarters.periods.length - 1;
 	return (concept) => {
 		const line = quarters.line(concept);
 		const values = trailingQuarters(statement, concept, last).map(

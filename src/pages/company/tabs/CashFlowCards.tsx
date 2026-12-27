@@ -1,10 +1,6 @@
 import * as React from "react";
 
-import {
-	CardHeading,
-	CardNote,
-	ChartCard,
-} from "../../../components/company/ChartCard";
+import { CardHeading, CardNote } from "../../../components/company/ChartCard";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { Button } from "../../../components/ui/button";
 import {
@@ -25,7 +21,11 @@ import {
 	ToggleGroup,
 	ToggleGroupItem,
 } from "../../../components/ui/toggle-group";
-import type { FiscalPeriod } from "../../../lib/company/companyFile";
+import type {
+	CompanyFile,
+	FiscalPeriod,
+} from "../../../lib/company/companyFile";
+import type { PeriodView } from "../../../lib/company/tabs";
 import { selectsText } from "../../../lib/selectsText";
 import { cn } from "../../../lib/utils";
 import {
@@ -41,6 +41,7 @@ import {
 	cutEnds,
 	placeOnAxis,
 } from "./cashBridge";
+import { FactsCard } from "./FactsCard";
 import type { ComparisonKey, FcfComparison } from "./fcfComparison";
 
 /** Props for {@link BridgeCard}. */
@@ -376,6 +377,8 @@ function BarBreak({ side }: { side: "left" | "right" }) {
 /** Props for {@link FcfComparisonCard}. */
 export interface FcfComparisonCardProps {
 	readonly number: string;
+	readonly file: CompanyFile;
+	readonly view: PeriodView;
 	/** The comparisons that the file has data for, in the order of the switch. */
 	readonly comparisons: readonly FcfComparison[];
 	readonly chosen: ComparisonKey;
@@ -389,10 +392,13 @@ export interface FcfComparisonCardProps {
  * Card 2.4 of the cash flow (DESIGN.md §8 "Financials"): free cash flow set
  * against one other measure, picked in a switch. The card states the ratio of
  * the chosen period in large mono figures, then draws both measures as lines
- * on one axis.
+ * on one axis. The "Facts" button opens the filed facts of the first line in
+ * that period, and the selects of the view reach each other value of the lines.
  */
 export function FcfComparisonCard({
 	number,
+	file,
+	view,
 	comparisons,
 	chosen,
 	onChoose,
@@ -406,13 +412,18 @@ export function FcfComparisonCard({
 	const ratio = comparison.ratios[index] ?? null;
 	const periodLabel = comparison.data.periods[index]?.label ?? "";
 	return (
-		<ChartCard
-			number={number}
-			title={`Free Cash Flow vs ${comparison.title}`}
-			caption={`${comparison.question} · ${comparison.unit ?? caption}`}
-			data={comparison.data}
-			className="min-w-0"
-			chart={
+		<FactsCard
+			card={{
+				number,
+				title: `Free Cash Flow vs ${comparison.title}`,
+				caption: `${comparison.question} · ${comparison.unit ?? caption}`,
+				form: "lines",
+				data: comparison.data,
+			}}
+			file={file}
+			view={view}
+			period={period}
+			chart={() => (
 				<div className="flex flex-col gap-4">
 					<ToggleGroup
 						aria-label="Compare free cash flow with"
@@ -446,7 +457,7 @@ export function FcfComparisonCard({
 						formatTick={comparison.formatTick}
 					/>
 				</div>
-			}
+			)}
 		/>
 	);
 }

@@ -132,7 +132,7 @@ export function fcfComparisons(
 				fourQuarters === null
 					? freeCashFlow
 					: series.of(
-							"freeCashFlow",
+							"freeCashFlowLatestFour",
 							"Free cash flow, latest four quarters",
 							fourQuarters.values,
 							FREE_CASH_FLOW_READS,

@@ -15,7 +15,8 @@ import { factsFigures, valueFacts } from "./valueFacts";
  * `ValueFactsSheet`. A click or a tap on a bar opens the view of its
  * value. A line chart has only the "Facts" button. The button opens the view of
  * the latest value of the first series, or of the next series when the first
- * one has no value. The selects of the view reach each other value, so the
+ * one has no value. With `period`, the button opens that period when the series
+ * has a value in it. The selects of the view reach each other value, so the
  * keyboard opens every value too. A bar chart of two or more series names the
  * click in a hint under the chart. A chart without a value has no "Facts"
  * button. The card loads the facts when the view opens for the first time. Each
@@ -27,6 +28,7 @@ export function FactsCard({
 	chart,
 	file,
 	view,
+	period,
 	className,
 }: {
 	card: Pick<OverviewCard, "number" | "title" | "caption" | "form" | "data"> &
@@ -37,6 +39,8 @@ export function FactsCard({
 	) => React.ReactNode;
 	file: CompanyFile;
 	view: PeriodView;
+	/** The end date of the period that the card states, such as a pinned one. */
+	period?: string;
 	className?: string;
 }) {
 	const { periods, series } = card.data;
@@ -53,12 +57,13 @@ export function FactsCard({
 			.reverse(),
 	});
 	// The first series can have no value, such as the free cash flow of a bank.
-	const [latest] = series.flatMap(({ key, points }) =>
-		periods
+	const [first] = series.flatMap(({ key, points }) => {
+		const ends = periods
 			.filter((_, index) => points[index].value !== null)
-			.slice(-1)
-			.map(({ end }) => ({ key, end })),
-	);
+			.map(({ end }) => end);
+		const end = ends.find((one) => one === period) ?? ends.at(-1);
+		return end === undefined ? [] : [{ key, end }];
+	});
 	// A chart of one series gets a legend only in the quarterly view. With the hint, it
 	// then grows past its neighbor, and a press on the switch moves the page.
 	const showsHint = card.form === "bars" && series.length > 1;
@@ -72,13 +77,13 @@ export function FactsCard({
 				data={{ periods, series: [...series, ...(card.tableSeries ?? [])] }}
 				className={cn("min-w-0", className)}
 				actions={
-					latest !== undefined && (
+					first !== undefined && (
 						<Button
 							variant="outline"
 							size="sm"
 							className="btn-tactile print:hidden"
 							aria-haspopup="dialog"
-							onClick={() => show(latest.key, latest.end)}
+							onClick={() => show(first.key, first.end)}
 						>
 							Facts
 						</Button>
@@ -89,7 +94,7 @@ export function FactsCard({
 						{chart((bar) =>
 							show(series[bar.series].key, periods[bar.period].end),
 						)}
-						{latest !== undefined && showsHint && (
+						{first !== undefined && showsHint && (
 							<CardNote
 								note={
 									<span className="print:hidden">

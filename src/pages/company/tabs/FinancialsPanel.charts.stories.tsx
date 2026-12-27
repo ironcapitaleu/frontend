@@ -249,6 +249,43 @@ export const FreeCashFlowAgainstDebt: Story = {
 };
 
 /**
+ * Play test: the "Facts" button of card 2.4 opens the free cash flow of the
+ * pinned period. After a press on "Net of SBC", the select of the view offers
+ * the lines of that comparison.
+ */
+export const FreeCashFlowOpensFacts: Story = {
+	globals: { ...WIDTHS.desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		await userEvent.click(canvas.getByRole("button", { name: /^FY2025/ }));
+		await userEvent.click(canvas.getByRole("button", { name: "Net of SBC" }));
+		const card = within(canvas.getByRole("region", { name: /^2\.4 / }));
+
+		const expectedResult = {
+			title: "Free cash flow, FY2025",
+			lines: [
+				"Free cash flow",
+				"Free cash flow minus share-based compensation",
+			],
+		};
+
+		await userEvent.click(card.getByRole("button", { name: "Facts" }));
+		const view = within(await page.findByRole("dialog"));
+		const title = view.getByRole("heading", { level: 2 }).textContent;
+		await userEvent.click(view.getAllByRole("combobox")[0]);
+		const options = await page.findAllByRole("option");
+		const result = {
+			title,
+			lines: options.map(({ textContent }) => textContent),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
  * Play test: Apple's quarterly cash flow at 390 px. Q4 FY2026 is a derived
  * quarter, so the bridge says why its bars are hatched.
  */
