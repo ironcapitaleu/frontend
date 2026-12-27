@@ -2159,23 +2159,22 @@ with no segments shows this card under the line that says so.
 - **A revenue before the interest expense,** as some banks report it, starts at
   the interest income, and the interest expense is a cost.
 
-Card 3.6 lists the large customers that the annual report of one fiscal year names, with the
-largest share first. The share is a share of the total revenue of that year. The card opens with
-the newest fiscal year that has a customer. If there are more years, a picker lists them, newest
-first. The card prints the name as filed, such as `Customer A`, and never says who is behind it.
-If the list of companies holds the customer, the name links to its page by its first ticker, or by
-its CIK if it has no ticker. Any other name stays text. Each row links to the annual report on SEC
-EDGAR with the word "Report", so all three columns fit on a phone. A group of customers, such as
-`Ten Largest Customers`, is no single customer. So the groups follow the single customers, under a
-row "Groups of customers". A "?" after the title opens what the card shows, and that a company does
+Card 3.6 lists the large customers that the annual report of one fiscal year names, with the largest
+share first. The share is a share of the total revenue of that year. The card opens with the newest
+fiscal year that has a customer. If there are more years, a picker lists them, newest first. The
+card prints the name as filed, such as `Customer A`, and never says who is behind it. If the list of
+companies holds the customer, the name links to its page by its first ticker, or by its CIK if it
+has no ticker. Any other name stays text. Each row links to the annual report on SEC EDGAR with the
+word "Report", so all three columns fit on a phone. A group of customers, such as `Ten Largest
+Customers`, is no single customer. So the groups follow the single customers, under a row "Groups of
+customers". A "?" after the title opens a text. It says what the card shows, and that a company does
 not have to name its customers. A note says that `Customer A` can stand for another customer in
 another year, and that shares can overlap. The card gives no sum. If the last fiscal year has no
 large customer, the caption of the newest year says "none in our data after" that year. It does not
 say that the company has none, because a report can state a share that the file does not hold. The
-card spans both columns. It does not
-follow the switch, and the view of the parts of one segment does not show it. A company with
-customers and no segments shows it under the line that says so. A file without customers shows no
-card.
+card spans both columns. It does not follow the switch, and the view of the parts of one segment
+does not show it. A company with customers and no segments shows it under the line that says so. A
+file without customers shows no card.
 
 Card 3.7 lists the companies that name this company as a large customer, with the largest share
 first. Its title names the company, such as "Companies That Rely on WALMART INC.". A "?" after the

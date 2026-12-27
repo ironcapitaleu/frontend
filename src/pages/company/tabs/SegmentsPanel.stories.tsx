@@ -209,6 +209,55 @@ export const DependentCompaniesWithoutCustomers: Story = {
 	},
 };
 
+/** Play test: a bank with made-up customers and no segments, at 1280 px. The customers follow the flow. */
+export const BankWithCustomers: Story = {
+	args: {
+		file: { ...bank, largeCustomers: withLargeCustomers().largeCustomers },
+	},
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"3.1 Revenue Flow by Source",
+			"3.2 Large Customers",
+		];
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.map((heading) => heading.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a segment with an operating income alone and made-up customers, at 1280 px. It has no flow, so the customers are card 3.5. */
+export const CustomersWithoutFlow: Story = {
+	args: {
+		file: {
+			...withLargeCustomers(),
+			segments: {
+				...apple.segments,
+				segments: apple.segments.segments
+					.filter(({ axis }) => axis === "business")
+					.slice(0, 1)
+					.map((segment) => ({
+						...segment,
+						revenue: segment.revenue.map(() => null),
+					})),
+			},
+		},
+	},
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "3.5 Large Customers";
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.at(-1)?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: made-up companies that name a company without segments, at 1280 px. Their card is the first one. */
 export const DependentCompaniesWithoutSegments: Story = {
 	args: { file: onlyDependentCompanies() },
@@ -707,7 +756,7 @@ function flowCard(canvasElement: HTMLElement): Promise<HTMLElement> {
 			name: /^3\.\d .*Flow /,
 		});
 		if (card.querySelector("[data-flow-item]") === null) {
-			throw new Error("Card 3.5 has not drawn its flow");
+			throw new Error("The card of the flow has not drawn it");
 		}
 		return card;
 	});

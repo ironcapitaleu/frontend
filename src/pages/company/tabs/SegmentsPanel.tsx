@@ -113,16 +113,9 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 			? segmentCards(file, axis)
 			: segmentCards(file, "subsegment", parent);
 	}, [file, axis, parent]);
-	const hasFlow = React.useMemo(
-		() =>
-			flowsOf(
-				file,
-				parent === null ? (axis ?? null) : "subsegment",
-				parent,
-				null,
-				false,
-			).length > 0,
-		[file, axis, parent],
+	const flowShows = React.useMemo(
+		() => hasFlow(file, axis ?? null),
+		[file, axis],
 	);
 	// The back button unmounts on the click, so the focus moves to the button of
 	// the segment that the reader left.
@@ -142,7 +135,7 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 					{NO_SEGMENTS}
 				</Text>
 				<SegmentFlow file={file} axis={null} parent={null} position={1} />
-				<CustomerCards file={file} position={hasFlow ? 2 : 1} />
+				<CustomerCards file={file} position={flowShows ? 2 : 1} />
 			</div>
 		);
 	}
@@ -179,7 +172,7 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 					position={5}
 				/>
 				{parent === null && (
-					<CustomerCards file={file} position={hasFlow ? 6 : 5} />
+					<CustomerCards file={file} position={flowShows ? 6 : 5} />
 				)}
 			</div>
 		</div>
@@ -468,6 +461,11 @@ function flowsOf(
 				]
 			: []),
 	];
+}
+
+/** Whether card 3.5 shows for all parts of `axis`. The year and the width change the flow, but not whether it exists. */
+function hasFlow(file: CompanyFile, axis: SegmentAxis | null): boolean {
+	return flowsOf(file, axis, null, null, false).length > 0;
 }
 
 /** Returns the flow that card 3.5 opens with: that of the parts when the latest fiscal year draws one, or else the revenue sources. */

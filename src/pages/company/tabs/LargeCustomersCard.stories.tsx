@@ -204,13 +204,14 @@ export const ExplainedOnPhoneDark: Story = {
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 
-		const expectedResult = "true";
+		const expectedResult = null;
 
-		const toggle = canvas.getByRole("button", {
-			name: "What Large Customers shows",
-		});
-		await userEvent.click(toggle);
-		const result = toggle.getAttribute("aria-expanded");
+		await userEvent.click(
+			canvas.getByRole("button", { name: "What Large Customers shows" }),
+		);
+		const result = canvas
+			.getByText(/Companies must report any customer with 10% or more/)
+			.closest("[inert]");
 
 		await expect(result).toBe(expectedResult);
 	},

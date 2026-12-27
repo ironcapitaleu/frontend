@@ -180,6 +180,21 @@ describe("tabFiguresOf", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should list the groups after the single customers when a year holds both", () => {
+		const file = withLargeCustomers([
+			["2026-01-25", "Ten Largest Customers", 0.73, null, true],
+			["2026-01-25", "Largest Customer", 0.24],
+		]);
+
+		const expectedResult = ["Largest Customer", "Ten Largest Customers"];
+
+		const result = tabFiguresOf(file, "segments")
+			.at(-1)
+			?.rows.map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should list the companies that name this one when the company file holds them", () => {
 		const expectedResult = {
 			title: "Companies that rely on EXAMPLE CORP",

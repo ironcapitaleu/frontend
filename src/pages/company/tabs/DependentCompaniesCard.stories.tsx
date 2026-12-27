@@ -69,13 +69,18 @@ export const TwoCompanies: Story = {
 export const Explained: Story = {
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "true";
+		const canvas = within(canvasElement);
 
-		const toggle = within(canvasElement).getByRole("button", {
-			name: /^What Companies That Rely on .* shows$/,
-		});
-		await userEvent.click(toggle);
-		const result = toggle.getAttribute("aria-expanded");
+		const expectedResult = null;
+
+		await userEvent.click(
+			canvas.getByRole("button", {
+				name: /^What Companies That Rely on .* shows$/,
+			}),
+		);
+		const result = canvas
+			.getByText(/^Other companies that name this company/)
+			.closest("[inert]");
 
 		await expect(result).toBe(expectedResult);
 	},

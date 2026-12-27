@@ -58,10 +58,12 @@ describe("CompanyCard", () => {
 			name: "What Diluted Earnings per Share shows",
 		});
 
-		const expectedResult = "true";
+		const expectedResult = null;
 
 		await userEvent.click(toggle);
-		const result = toggle.getAttribute("aria-expanded");
+		const result = screen
+			.getByText("The net income per share.")
+			.closest("[inert]");
 
 		expect(result).toBe(expectedResult);
 	});

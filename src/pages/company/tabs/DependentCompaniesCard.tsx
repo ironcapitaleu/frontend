@@ -8,7 +8,7 @@ import { dependentCompaniesCard } from "./dependentCompanies";
 
 /** What the "?" of card 3.7 opens. */
 const EXPLAINER =
-	"Other listed companies that name this company as a large customer. The share is the part of their revenue that comes from it.";
+	"Other companies that name this company as a large customer in their annual report. The share is the part of their revenue that comes from it.";
 
 /** The note under card 3.7. */
 const DEPENDENT_COMPANIES_NOTE =
