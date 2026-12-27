@@ -20,7 +20,6 @@ import {
 	type Calculation,
 	exactAmount,
 	factRows,
-	memberName,
 	originRows,
 } from "./valueFacts";
 
@@ -74,7 +73,7 @@ export function segmentFacts(
 	const measures: readonly FiledMeasure[] =
 		measure === "margin" ? ["operatingIncome", "revenue"] : [measure];
 	const amounts = measures.flatMap((filed) =>
-		amountsOf(file, part, filed, known, chart.axis, years[index], index),
+		amountsOf(part, filed, known, chart.axis, years[index], index),
 	);
 	return {
 		value: measure === "margin" ? formatPercent(value) : amount(value),
@@ -110,7 +109,6 @@ function operatorOf(filed: FiledMeasure, shown: SegmentSortField) {
 
 /** Returns the amounts that give `measure` of `part` in one year: its own, or one per segment that it folds. */
 function amountsOf(
-	file: CompanyFile,
 	part: SegmentPart,
 	measure: FiledMeasure,
 	known: readonly SegmentOrigin[],
@@ -133,10 +131,7 @@ function amountsOf(
 		const name = MEASURE_NAMES[measure];
 		return [
 			{
-				name:
-					folded === undefined
-						? name
-						: `${name}, ${memberName(file, segment.key)}`,
+				name: folded === undefined ? name : `${name}, ${segment.name}`,
 				measure,
 				value,
 				calculation:
