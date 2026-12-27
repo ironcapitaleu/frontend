@@ -24,6 +24,7 @@ import {
 	shareClassesCompanyFile,
 	sixShareClasses,
 } from "../../../test/fixtures/company/share-classes-company-file";
+import { classShareOrigins } from "../../../test/fixtures/company/share-origins";
 import { CapitalStructurePanel } from "./CapitalStructurePanel";
 import { capitalRatios } from "./capitalRatios";
 import { COST_OF_DEBT_TEXT, noLadderLine } from "./capitalStructureCards";
@@ -1169,14 +1170,29 @@ export const FiledSharesOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
+const classBFacts = {
+	origins: async () => classShareOrigins("Class B", "2023-12-31"),
+};
+
 /** Play test: at 390 px in the dark theme, "Facts" of card 5.6 opens the first row at the chosen fiscal year. */
 export const FactsOfTheFiledSharesOnPhoneDark: Story = {
 	args: { file: berkshire },
 	globals: { ...phone, theme: "dark" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={classBFacts}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
 	play: async ({ canvasElement }) => {
 		const card = filedSharesRegion(canvasElement);
 
-		const expectedResult = ["Common shares: Class B, FY2023", "1,310,561,508"];
+		const expectedResult = [
+			"Common shares: Class B, FY2023",
+			"1,310,561,508",
+			"Statement class of stock: Class B",
+		];
 
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "FY2023" }),
@@ -1186,6 +1202,7 @@ export const FactsOfTheFiledSharesOnPhoneDark: Story = {
 		const result = [
 			within(dialog).getByRole("heading", { level: 2 }).textContent,
 			dialog.querySelector('[aria-live="polite"]')?.textContent,
+			(await within(dialog).findByText(/^Statement class/)).textContent,
 		];
 
 		await expect(result).toEqual(expectedResult);

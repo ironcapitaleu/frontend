@@ -41,21 +41,24 @@ export function appleShareOrigins(): CompanyOrigins {
 	});
 }
 
-/** The origin of the latest count of "Class A" in the file of `classesOnlyCompanyFile`. */
-export function classAShareOrigins(): CompanyOrigins {
+/** The origin of the count of the class `member` on `endsOn`, for a made-up company file that names the class `member`. */
+export function classShareOrigins(
+	member: string,
+	endsOn: string,
+): CompanyOrigins {
 	return {
 		...NO_ORIGINS,
 		shareCounts: [
 			{
 				concept: "SharesOutstanding",
 				place: "class",
-				member: "Class A",
+				member,
 				fact: {
 					element: "CommonStockSharesOutstanding",
 					startsOn: null,
-					endsOn: "2025-09-30" as IsoDate,
+					endsOn: endsOn as IsoDate,
 					accessionNumber: "0000000000-25-000001",
-					dimensions: [{ axis: "StatementClassOfStock", member: "Class A" }],
+					dimensions: [{ axis: "StatementClassOfStock", member }],
 				},
 			},
 		],

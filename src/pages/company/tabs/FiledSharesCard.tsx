@@ -87,12 +87,10 @@ export function FiledSharesCard({
 			.reverse(),
 	});
 	const openFacts = () => {
-		const chosen = figures.find(({ found }) => found[card.chosen] != null);
-		const row = chosen ?? figures[0];
-		const value =
-			chosen?.found[card.chosen] ??
-			[...row.found].reverse().find((one) => one !== null);
-		if (value) show(row.key, value.endsOn);
+		const { key, found } =
+			figures.find((row) => row.found[card.chosen] != null) ?? figures[0];
+		const value = found[card.chosen] ?? found.findLast((one) => one !== null);
+		if (value) show(key, value.endsOn);
 	};
 	return (
 		<>
