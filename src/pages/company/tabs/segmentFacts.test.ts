@@ -7,6 +7,7 @@ import type {
 	SegmentOrigin,
 } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import type { IsoDate } from "../../../lib/company/types";
 import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { appleSegmentOrigins } from "../../../test/fixtures/company/segment-origins";
@@ -248,6 +249,48 @@ describe("segmentFacts", () => {
 		];
 
 		const result = linesOf(businessFacts(file, "revenue", OTHER_KEY, known));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([YEAR_END, "2000-01-01"] as IsoDate[])(
+		"should name the members as filed in the facts when two segments share a name and the facts end on %s",
+		(endsOn) => {
+			const file = withSixSegments("Japan");
+			const origins = ["JapanSegment", "AfricaSegment"].map(
+				(member): SegmentOrigin => ({
+					...known[0],
+					member,
+					fact: {
+						...known[0].fact,
+						endsOn,
+						dimensions: [{ axis: "BusinessSegments", member }],
+					},
+				}),
+			);
+
+			const expectedResult = [
+				"Business segments: JapanSegment",
+				"Business segments: AfricaSegment",
+			];
+
+			const facts = businessFacts(file, "revenue", OTHER_KEY, origins);
+			const result = facts?.facts.map(({ covers }) => covers);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should keep the name of a segment in the facts when no other has it and the fact ends in no fiscal year", () => {
+		const endsOn = "2000-01-01" as IsoDate;
+		const origins = [{ ...known[0], fact: { ...known[0].fact, endsOn } }];
+
+		const expectedResult = [
+			"Business segments: Americas, Consolidation items: OperatingSegments",
+		];
+
+		const facts = businessFacts(apple, "revenue", "AmericasSegment", origins);
+		const result = facts?.facts.map(({ covers }) => covers);
 
 		expect(result).toEqual(expectedResult);
 	});
