@@ -451,10 +451,11 @@ function otherViews(
 	const at = file.segments.fiscalYears.findIndex(
 		(period) => period.endsOn === endsOn,
 	);
+	const { segments } = partsOf(file.segments, null);
 	const views = segmentAxes(file.segments).filter(
 		(other) =>
 			other !== axis &&
-			file.segments.segments.filter(
+			segments.filter(
 				(segment) => segment.axis === other && (segment.revenue[at] ?? 0) > 0,
 			).length > 1,
 	);
