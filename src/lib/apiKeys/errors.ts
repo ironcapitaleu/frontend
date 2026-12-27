@@ -2,8 +2,9 @@ import { AuthFailure } from "../auth/errors";
 
 /**
  * Base class for the errors that an `ApiKeyGateway` rejects with. Subclasses
- * supply their bracketed name, a description, and an optional reason. Without a
- * reason, the message names an {@link AuthFailure} that is the cause.
+ * supply their bracketed name, a description, and an optional reason. If there
+ * is no reason and the cause is an {@link AuthFailure}, the message ends with
+ * the message of the cause.
  */
 export abstract class ApiKeyFailure extends Error {
 	protected constructor(
@@ -32,7 +33,7 @@ export abstract class ApiKeyFailure extends Error {
 export class FailedApiKeyRequest extends ApiKeyFailure {
 	/**
 	 * @param reason The detail of the failure, such as `HTTP status 503`.
-	 * @param cause The error that the request threw, kept as `cause` for its stack.
+	 * @param cause The error that the request threw, kept as `cause`.
 	 */
 	constructor(reason: string | null = null, cause?: unknown) {
 		super(
