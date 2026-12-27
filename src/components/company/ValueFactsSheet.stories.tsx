@@ -439,6 +439,31 @@ export const NoneReported: Story = {
 	},
 };
 
+/** Play test: two facts that differ only in their segment each name it, at 390 px in the dark theme. The amounts are made up. */
+export const FactsOfSegments: Story = {
+	args: {
+		facts: {
+			...fiscalYear,
+			facts: ["Cloud", "Devices"].map((segment) => ({
+				...operatingOfYear,
+				covers: `Business segments: ${segment}`,
+			})),
+		},
+	},
+	globals: { ...phone, theme: "dark" },
+	play: async () => {
+		const expectedResult = [
+			"Business segments: Cloud",
+			"Business segments: Devices",
+		];
+
+		const lines = await screen.findAllByText(/^Business segments/);
+		const result = lines.map((line) => line.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: a filing without a known address shows its name and no link. */
 export const FilingWithoutLink: Story = {
 	args: {
