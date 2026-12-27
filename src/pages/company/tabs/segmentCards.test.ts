@@ -111,6 +111,11 @@ describe("partsOf", () => {
 			entries: [["Grants", null, [0, 5, 0]]],
 			expectedResult: [["Grants", null, [0, 5, 0]]],
 		},
+		{
+			what: "keep a zero of a segment when the whole company files no product",
+			entries: [["Merchant", "Americas", [12, 18, 0]]],
+			expectedResult: [["Merchant", null, [12, 18, 0]]],
+		},
 	] as const)("should $what", ({ entries, expectedResult }) => {
 		const history = productHistory(
 			entries.map(([member, parent, revenue]) => [

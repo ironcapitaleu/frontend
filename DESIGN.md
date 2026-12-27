@@ -1291,8 +1291,9 @@ filed count and no split.
 
 A file of version 4 can hold the section `provenance`: the filed facts and the
 rules behind the values of 17 lines of the statements, such as the revenue. It can
-also name the filed facts of the segments. A file without the section, or a value
-without an entry in it, has no known origin. In place of the section, the file can hold `provenance_path`,
+also name the filed facts of the segments and of the share counts. A file without
+the section, or a value without an entry in it, has no known origin. In place of
+the section, the file can hold `provenance_path`,
 the path of a facts file. That file holds the section of several companies, each
 under its CIK. The `ValueOriginSource` port serves the
 origins from either place, and the page asks it only after a reader opens the facts
@@ -2067,9 +2068,9 @@ Product", and the first column of card 3.3 reads "Product". Companies report
 revenue only per product, so cards 3.2 and 3.4 show no values. A muted note
 under cards 3.2, 3.3, and 3.4 says "Companies report no operating income per
 product." A company can file a product for the whole company, and again inside each
-business segment. In a year in which a product of the whole company holds a revenue, the cards
-show only those products. In another year, a product is the sum over the business
-segments.
+business segment. In a year in which a product of the whole company holds a revenue other than
+zero, the cards show only those products. In another year, a product is the sum over the business
+segments. If no segment holds a revenue in that year, a zero of the whole company stays.
 
 **The filed facts.** Cards 3.1, 3.2, and 3.4 open "The Filed Facts of a Value". A click
 or a tap on a bar of cards 3.1 and 3.2 opens it for the value of the bar, and a hint under the
