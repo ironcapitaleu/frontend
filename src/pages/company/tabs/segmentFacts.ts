@@ -42,9 +42,9 @@ interface SegmentAmount {
 }
 
 /**
- * Returns the filed facts and the calculation behind the value that a segment
- * chart draws for the part `key` in the fiscal year that ends on `endsOn`, or
- * `null` when the chart has no value there. A margin divides the operating
+ * Returns the filed facts and the calculation behind one value of a segment
+ * chart. The value is the one of the part `key` in the fiscal year that ends on
+ * `endsOn`. Returns `null` when the chart has no value there. A margin divides the operating
  * income by the revenue. The part "Other" adds the segments that it folds. An
  * amount without an entry in `known` has the origin `null`.
  */
