@@ -6,8 +6,8 @@ import type {
 	Segment,
 	SegmentOrigin,
 } from "../../../lib/company/companyFile";
-import type { IsoDate } from "../../../lib/company/types";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import type { IsoDate } from "../../../lib/company/types";
 import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { appleSegmentOrigins } from "../../../test/fixtures/company/segment-origins";
