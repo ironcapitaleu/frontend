@@ -1230,6 +1230,7 @@ describe("trailingFacts", () => {
 
 describe("factRows", () => {
 	it("should list a fact once per part of the company when two facts share an element and a period", () => {
+		const file = parseCompanyFile(provenanceCompanyFile());
 		const fact = {
 			element: "Revenues",
 			value: 1,
@@ -1253,7 +1254,7 @@ describe("factRows", () => {
 			"Business segments: Devices segment",
 		];
 
-		const result = factRows(provenanceCompanyFile(), [calculation], String).map(
+		const result = factRows(file, [calculation], String).map(
 			({ covers }) => covers,
 		);
 
