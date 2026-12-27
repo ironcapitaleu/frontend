@@ -24,6 +24,7 @@ import {
 	shareClassesCompanyFile,
 	sixShareClasses,
 } from "../../../test/fixtures/company/share-classes-company-file";
+import { classShareOrigins } from "../../../test/fixtures/company/share-origins";
 import { CapitalStructurePanel } from "./CapitalStructurePanel";
 import { capitalRatios } from "./capitalRatios";
 import { COST_OF_DEBT_TEXT, noLadderLine } from "./capitalStructureCards";
@@ -82,6 +83,19 @@ const smallCounts = parseCompanyFile(
 		],
 		[{ filed: "2025-08-01", ratio: 10 }],
 	),
+);
+/** A made-up company whose only class ends in FY2022, and which still files treasury shares. */
+const endedClass = parseCompanyFile(
+	filedSharesCompanyFile([
+		["SharesOutstanding", "Class A", [5, 5, 5, null, null, null]],
+		["TreasurySharesHeld", null, [1, 1, 1, 1, 1, 1]],
+	]),
+);
+/** A made-up company with no count after FY2022. */
+const endedCounts = parseCompanyFile(
+	filedSharesCompanyFile([
+		["SharesOutstanding", "Class A", [null, 5, 6, null, null, null]],
+	]),
 );
 
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
@@ -1169,6 +1183,103 @@ export const FiledSharesOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
+const classBFacts = {
+	origins: async () => classShareOrigins("Class B", "2023-12-31"),
+};
+
+/** Play test: at 390 px in the dark theme, "Facts" of card 5.6 opens the first row at the chosen fiscal year. */
+export const FactsOfTheFiledSharesOnPhoneDark: Story = {
+	args: { file: berkshire },
+	globals: { ...phone, theme: "dark" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={classBFacts}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const card = filedSharesRegion(canvasElement);
+
+		const expectedResult = [
+			"Common shares: Class B, FY2023",
+			"1,310,561,508",
+			"Statement class of stock: Class B",
+		];
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "FY2023" }),
+		);
+		await userEvent.click(card.getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const result = [
+			within(dialog).getByRole("heading", { level: 2 }).textContent,
+			dialog.querySelector('[aria-live="polite"]')?.textContent,
+			(await within(dialog).findByText(/^Statement class/)).textContent,
+		];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a click on a bar of the shares bought back opens the count of that row and year, at 1280 px. */
+export const FactsOfABuybackBar: Story = {
+	args: { file: berkshire },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const bought = within(
+			filedSharesRegion(canvasElement).getByRole("region", {
+				name: /Bought back/,
+			}),
+		);
+
+		const expectedResult = [
+			"Bought back in the year: Class A, FY2021",
+			"14,196",
+		];
+
+		await userEvent.click(bought.getByText("FY2021: 14,196"));
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the first row has no count at the chosen fiscal year, so "Facts" of card 5.6 opens the next row that has one, at 1280 px. */
+export const FactsOfALaterRow: Story = {
+	args: { file: endedClass },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"Held by the company: All treasury shares, FY2025",
+			"1",
+		];
+
+		await userEvent.click(
+			filedSharesRegion(canvasElement).getByRole("button", { name: "Facts" }),
+		);
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: no row has a count at the chosen fiscal year, so "Facts" of card 5.6 opens the latest count of the first row, at 1280 px. */
+export const FactsOfAnEarlierYear: Story = {
+	args: { file: endedCounts },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["Common shares: Class A, FY2022", "6"];
+
+		await userEvent.click(
+			filedSharesRegion(canvasElement).getByRole("button", { name: "Facts" }),
+		);
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: the counts of JPMorgan Chase at 1280 px. "Show 19 more" opens the other preferred series. */
 export const FiledSharesShowsMore: Story = {
 	args: { file: jpmorgan },
@@ -1280,6 +1391,7 @@ export const FiledSharesNotes: Story = {
 	globals: { ...desktop, theme: "dark" },
 	play: async ({ canvasElement }) => {
 		const expectedResult = [
+			"Click or tap a bar to see the filed facts behind its value.",
 			"Small parts draw taller than their value.",
 			"Counts filed before 1 Aug 2025 are on the basis before the 10-for-1 split.",
 		];
@@ -1334,7 +1446,7 @@ export const FiledSharesReplaceTheStack: Story = {
 	},
 };
 
-/** Play test: a tap on a bar of JPMorgan Chase at 390 px. The tooltip stays after the finger lifts, and inside the page. */
+/** Play test: a tap on a bar of JPMorgan Chase at 390 px. The tooltip stays after the finger lifts, and inside the page. The tap also opens the filed facts. */
 export const FiledSharesTapOnPhone: Story = {
 	args: { file: jpmorgan },
 	globals: { ...phone, theme: "light" },

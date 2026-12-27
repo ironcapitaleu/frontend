@@ -9,7 +9,7 @@ import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { classesOnlyCompanyFile } from "../../../test/fixtures/company/classes-only-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
-import { classAShareOrigins } from "../../../test/fixtures/company/share-origins";
+import { classShareOrigins } from "../../../test/fixtures/company/share-origins";
 import { ShareholderReturnsPanel } from "./ShareholderReturnsPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
@@ -268,7 +268,9 @@ export const AmazonOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
-const classAFacts = { origins: async () => classAShareOrigins() };
+const classAFacts = {
+	origins: async () => classShareOrigins("Class A", "2025-09-30"),
+};
 
 /** Play test: at 390 px in the dark theme, "Facts" of card 4.1 opens the count of the class that the reader picked. */
 export const FactsOfAClassOnPhoneDark: Story = {
