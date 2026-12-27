@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-import { CardHeading, ChartCard } from "../../../components/company/ChartCard";
+import { CardHeading } from "../../../components/company/ChartCard";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { formatInUnit } from "../../../components/company/format";
@@ -20,7 +20,7 @@ import {
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { BridgeTable } from "./CashFlowCards";
 import { formatPercentTick } from "./chartSeries";
-import { FactsCard } from "./FactsCard";
+import { ChartFactsCard, FactsCard } from "./FactsCard";
 import type { TabPanelProps } from "./index";
 import { latestYearStart, shareBridge, shareBridgeAxis } from "./shareBridge";
 import { type ShareChoice, shareChoices } from "./shareChoices";
@@ -31,6 +31,7 @@ import {
 	shareholderReturnsCards,
 	signed,
 } from "./shareholderReturnsCards";
+import { shareFacts } from "./shareFacts";
 import {
 	bridgeRowColor,
 	CHANGE_COLORS,
@@ -69,6 +70,8 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
 			<ShareCount
 				card={cards.shareCount}
+				file={file}
+				choice={choice}
 				range={range}
 				onRange={setRange}
 				keepRangeOn={keepers}
@@ -112,16 +115,22 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
  * `primary`, over the change against the quarter before. A hover on a change
  * lights its quarter and the quarter before it in the bars above. A drag
  * across the shares picks a range: a readout above the bars states its
- * change, and the changes outside it fade.
+ * change, and the changes outside it fade. Only the "Facts" button opens the
+ * filed facts.
  */
 function ShareCount({
 	card,
+	file,
+	choice,
 	range,
 	onRange,
 	keepRangeOn,
 	picker,
 }: {
 	card: ShareCountCard;
+	file: CompanyFile;
+	/** The count that the reader picked, or `undefined` when the company files a total for the latest quarter. */
+	choice: ShareChoice | undefined;
 	range: PeriodRange | null;
 	onRange: (range: PeriodRange | null) => void;
 	/** Card 4.2, where a click keeps the range. */
@@ -138,13 +147,17 @@ function ShareCount({
 	const slots = rangeSlots(card.levels.periods, range);
 	const change = slots && rangeChange(card, slots.first, slots.last);
 	return (
-		<ChartCard
-			number={card.number}
-			title={card.title}
-			caption={card.caption}
-			data={card.data}
-			className="min-w-0 lg:col-span-2"
-			chart={
+		<ChartFactsCard
+			card={{
+				...card,
+				data: card.levels,
+				tableSeries: card.changes.series,
+			}}
+			opensOnBarClick={false}
+			file={file}
+			factsOf={(known, _, end) => shareFacts(file, known, end, choice)}
+			className="lg:col-span-2"
+			chart={() => (
 				<div className="flex flex-col gap-2">
 					{picker}
 					<RangeReadout card={card} change={change} />
@@ -173,7 +186,7 @@ function ShareCount({
 						short
 					/>
 				</div>
-			}
+			)}
 		/>
 	);
 }
