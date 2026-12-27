@@ -77,13 +77,12 @@ export function NewKeyStep({
 			</div>
 			<Separator />
 			<div className="text-sm text-muted-foreground">
-				<strong className="text-foreground">Connect Claude Code.</strong> Paste
-				this command, which contains the key, into a terminal. If this computer
-				already has the connection, first run{" "}
+				<strong className="text-foreground">Connect Claude Code.</strong> If
+				this computer already has the connection, first run{" "}
 				<code className="font-monospace text-foreground wrap-anywhere">
 					{DISCONNECT_COMMAND}
 				</code>
-				.
+				. Paste the command below, which contains the key, into a terminal.
 			</div>
 			<CopyableText
 				subject="command"
