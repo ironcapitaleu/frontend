@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
-import type { ValueOrigin } from "../../../lib/company/companyFile";
+import type {
+	DimensionalFact,
+	ValueOrigin,
+} from "../../../lib/company/companyFile";
 import {
 	parseCompanyFile,
 	parseCompanyOrigins,
@@ -25,6 +28,8 @@ import {
 	TTM,
 } from "./statementTree";
 import {
+	type Calculation,
+	factRows,
 	factsFigures,
 	rowFigure,
 	statementFigures,
@@ -1224,5 +1229,53 @@ describe("trailingFacts", () => {
 		const result = trailingFactsOf("income", "Revenue", { quarters });
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("Calculation", () => {
+	it("should reject the facts when it adds two facts of parts of the company", () => {
+		type ExpectedResult = false;
+
+		type Result = readonly [
+			DimensionalFact,
+			DimensionalFact,
+		] extends Calculation["add"]
+			? true
+			: false;
+
+		expectTypeOf<Result>().toEqualTypeOf<ExpectedResult>();
+	});
+});
+
+describe("factRows", () => {
+	it("should name the segment of the file, or the member as filed, when two facts differ only in the member", () => {
+		const file = parseCompanyFile(goldCompanyFiles.GOOGL);
+		const calculationOf = (member: string): Calculation => ({
+			rules: [],
+			add: [
+				{
+					element: "Revenues",
+					value: 1,
+					startsOn: "2025-01-01" as IsoDate,
+					endsOn: "2025-12-31" as IsoDate,
+					accessionNumber: "0000000000-26-000001",
+					dimensions: [{ axis: "Geographical", member }],
+				},
+			],
+			subtract: [],
+			leftOut: [],
+		});
+		const calculations = [calculationOf("US"), calculationOf("LATAM")];
+
+		const expectedResult = [
+			"Geographical: United States",
+			"Geographical: LATAM",
+		];
+
+		const result = factRows(file, calculations, String).map(
+			({ covers }) => covers,
+		);
+
+		expect(result).toEqual(expectedResult);
 	});
 });

@@ -9,6 +9,7 @@ import type {
 } from "../../../components/company/ValueFactsSheet";
 import type {
 	CompanyFile,
+	DimensionalFact,
 	FiledFact,
 	FinancialMetrics,
 	FinancialsBlock,
@@ -297,6 +298,20 @@ const LEFT_OUT_TEXT: Readonly<Record<LeftOutReason, string>> = {
 /** The text for a reason that the app does not know. */
 const UNKNOWN_REASON = "The page does not know the reason.";
 
+/** A filed fact of the whole company, which has no axis and no member. */
+interface CompanyFact extends FiledFact {
+	readonly dimensions?: never;
+}
+
+/** The rules and the filed facts that give one amount. */
+export interface Calculation {
+	readonly rules: ValueOrigin["rules"];
+	/** Facts of the whole company, or the one fact of a part of the company. */
+	readonly add: readonly CompanyFact[] | readonly [DimensionalFact];
+	readonly subtract: ValueOrigin["subtract"];
+	readonly leftOut: ValueOrigin["leftOut"];
+}
+
 /** A fact with the sign that it has in a calculation. */
 interface SignedFact {
 	readonly fact: FiledFact;
@@ -496,22 +511,27 @@ function partRows(
 					name,
 					operator,
 					value: amount(partValue),
-					origin:
-						origin === undefined
-							? null
-							: {
-									rules: origin.rules.map(({ formula, reason }) => ({
-										formula: formula.replaceAll(" - ", " − "),
-										reason,
-									})),
-									steps: steps(origin, amount),
-									leftOut: leftOutRows(origin, amount),
-								},
+					origin: origin === undefined ? null : originRows(origin, amount),
 				},
 			];
 		},
 	);
 	return { facts: factRows(file, origins, amount), parts };
+}
+
+/** Writes the rules, the steps, and the facts that do not count of one line. */
+export function originRows(
+	calculation: Calculation,
+	amount: (value: number) => string,
+): NonNullable<PartRow["origin"]> {
+	return {
+		rules: calculation.rules.map(({ formula, reason }) => ({
+			formula: formula.replaceAll(" - ", " − "),
+			reason,
+		})),
+		steps: steps(calculation, amount),
+		leftOut: leftOutRows(calculation, amount),
+	};
 }
 
 /** Returns the value of `figure` in the period at `index`, as its card shows it. A sum of four quarters is in {@link trailingFacts}. */
@@ -667,7 +687,7 @@ function growthBaseIndex(
  * that subtracts a fact and adds another.
  */
 function steps(
-	{ add, subtract }: ValueOrigin,
+	{ add, subtract }: Calculation,
 	amount: (value: number) => string,
 ): StepRow[] {
 	const signed: SignedFact[] = [
@@ -702,7 +722,7 @@ function steps(
 }
 
 function leftOutRows(
-	{ leftOut }: ValueOrigin,
+	{ leftOut }: Calculation,
 	amount: (value: number) => string,
 ): LeftOutRow[] {
 	return [...leftOut]
@@ -717,13 +737,16 @@ function leftOutRows(
 		}));
 }
 
-/** Lists every fact of `origins` once, the facts that count first in each origin. */
-function factRows(
+/**
+ * Lists every fact of `origins` once, the facts that count first in each origin.
+ * A fact with dimensions names its axes and members in `covers`.
+ */
+export function factRows(
 	file: CompanyFile,
-	origins: readonly ValueOrigin[],
+	origins: readonly Calculation[],
 	amount: (value: number) => string,
 ): FactRow[] {
-	const facts = new Set(
+	const facts = new Set<FiledFact | DimensionalFact>(
 		origins.flatMap(({ add, subtract, leftOut }) => [
 			...add,
 			...subtract,
@@ -737,6 +760,7 @@ function factRows(
 		return {
 			name: elementWords(fact.element),
 			element: fact.element,
+			...("dimensions" in fact && { covers: coversText(file, fact) }),
 			period: periodText(fact),
 			value: amount(fact.value),
 			filing:
@@ -746,6 +770,25 @@ function factRows(
 			url: edgarFilingIndexUrl(file.company.cik, fact.accessionNumber),
 		};
 	});
+}
+
+/**
+ * Writes the axes and the members of a fact, such as `Business segments: Cloud`.
+ * A member has the name of the segment in `file`. When the file names none, the
+ * member reads as filed, because it can be a code, such as `EMEA`.
+ */
+function coversText(
+	file: CompanyFile,
+	{ dimensions }: DimensionalFact,
+): string {
+	return dimensions
+		.map(({ axis, member }) => {
+			const segment = file.segments.segments.find(
+				(entry) => entry.member === member,
+			);
+			return `${elementWords(axis)}: ${segment?.name ?? member}`;
+		})
+		.join(", ");
 }
 
 /** Writes the period of a fact, or the date of a balance, which has no first day. */
@@ -759,7 +802,7 @@ function periodText({ startsOn, endsOn }: FiledFact): string {
  * Writes an amount in full, such as `$1,120,314,000`, so that it matches the
  * filing. An amount with cents has two decimals, such as `$150.50`.
  */
-function exactAmount(currency: string): (value: number) => string {
+export function exactAmount(currency: string): (value: number) => string {
 	const withDecimals = (decimals: number) =>
 		new Intl.NumberFormat("en-US", {
 			style: "currency",
