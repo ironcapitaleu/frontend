@@ -568,6 +568,10 @@ function readLargeCustomers(value: unknown): readonly LargeCustomer[] {
 				customer.customer_cik,
 				`${path}.customer_cik`,
 			),
+			// An older file does not have the key.
+			isGroup:
+				customer.is_group !== undefined &&
+				readBoolean(customer.is_group, `${path}.is_group`),
 			...readYearShare(customer, path),
 		};
 	});

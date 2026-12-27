@@ -28,21 +28,31 @@ const LINK =
 /**
  * The table of cards 3.6 and 3.7: a company per row, a share of revenue, and the annual report that
  * holds the share. The name links to the page of the company if the list of companies holds its CIK.
- * Any other name stays text.
+ * Any other name stays text. `groups` follow under a row of their own that says so.
  */
 export function CustomerSharesTable({
 	label,
 	nameHead,
 	rows,
+	groups = [],
 }: {
 	/** The name of the table for a screen reader. */
 	label: string;
 	/** The head of the first column, such as `Customer`. */
 	nameHead: string;
 	rows: readonly CustomerShareRow[];
+	/** Rows that each stand for several customers, such as `Ten Largest Customers`. */
+	groups?: readonly CustomerShareRow[];
 }) {
 	const { state } = useCompanyList();
 	const listings = state.status === "loaded" ? state.listings : [];
+	const toRow = (row: CustomerShareRow) => (
+		<ShareRow
+			key={row.key}
+			row={row}
+			listing={listings.find(({ cik }) => cik === row.cik)}
+		/>
+	);
 	return (
 		<Table aria-label={label}>
 			<TableHeader>
@@ -58,45 +68,59 @@ export function CustomerSharesTable({
 					</TableHead>
 				</TableRow>
 			</TableHeader>
-			<TableBody>
-				{rows.map((row) => (
-					<TableRow key={row.key}>
-						<TableHead
-							scope="row"
-							className={cn(FIXED_ROW_FILL_COLUMN, "font-normal")}
-						>
-							<span className={cn(WRAPPED_ROW_LABEL, NAME_WIDTH)}>
-								<CompanyName
-									name={row.name}
-									listing={listings.find(({ cik }) => cik === row.cik)}
-								/>
-							</span>
+			{rows.length > 0 && <TableBody>{rows.map(toRow)}</TableBody>}
+			{groups.length > 0 && (
+				<TableBody>
+					<TableRow>
+						<TableHead scope="rowgroup" colSpan={3}>
+							Groups of customers
 						</TableHead>
-						<TableCell className="text-right font-monospace">
-							{row.share}
-						</TableCell>
-						<TableCell className="text-right font-monospace">
-							{row.edgarUrl === null ? (
-								row.accessionNumber
-							) : (
-								<a
-									href={row.edgarUrl}
-									target="_blank"
-									rel="noreferrer"
-									className={LINK}
-								>
-									{row.report}
-									<span aria-hidden="true">↗</span>
-									<span className="sr-only">
-										{` ${row.accessionNumber}, opens SEC EDGAR`}
-									</span>
-								</a>
-							)}
-						</TableCell>
 					</TableRow>
-				))}
-			</TableBody>
+					{groups.map(toRow)}
+				</TableBody>
+			)}
 		</Table>
+	);
+}
+
+/** One row of the table. The name links to the page of `listing`. */
+function ShareRow({
+	row,
+	listing,
+}: {
+	row: CustomerShareRow;
+	listing?: FiledListing;
+}) {
+	return (
+		<TableRow>
+			<TableHead
+				scope="row"
+				className={cn(FIXED_ROW_FILL_COLUMN, "font-normal")}
+			>
+				<span className={cn(WRAPPED_ROW_LABEL, NAME_WIDTH)}>
+					<CompanyName name={row.name} listing={listing} />
+				</span>
+			</TableHead>
+			<TableCell className="text-right font-monospace">{row.share}</TableCell>
+			<TableCell className="text-right font-monospace">
+				{row.edgarUrl === null ? (
+					row.accessionNumber
+				) : (
+					<a
+						href={row.edgarUrl}
+						target="_blank"
+						rel="noreferrer"
+						className={LINK}
+					>
+						{row.report}
+						<span aria-hidden="true">↗</span>
+						<span className="sr-only">
+							{` ${row.accessionNumber}, opens SEC EDGAR`}
+						</span>
+					</a>
+				)}
+			</TableCell>
+		</TableRow>
 	);
 }
 

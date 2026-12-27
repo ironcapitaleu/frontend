@@ -166,10 +166,10 @@ function customerFigures(file: CompanyFile): readonly TabFigures[] {
 					title: "Large customers",
 					caption: ["Share of the total revenue, as filed", card.ended]
 						.filter((part) => part !== null)
-						.join(". "),
+						.join(" · "),
 					head: "Fiscal year",
 					columns: [yearColumn(card.year)],
-					rows: card.rows.map(({ key, name, share }) => ({
+					rows: [...card.rows, ...card.groups].map(({ key, name, share }) => ({
 						key,
 						name,
 						values: [share],
@@ -185,7 +185,7 @@ function dependentFigures(file: CompanyFile): readonly TabFigures[] {
 		? []
 		: [
 				{
-					title: "Companies that name it as a large customer",
+					title: `Companies that rely on ${file.company.filedName}`,
 					caption: card.caption,
 					head: "Company",
 					columns: [

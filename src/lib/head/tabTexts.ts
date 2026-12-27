@@ -116,7 +116,7 @@ function segmentTexts(company: string, file: CompanyFile | null): TabTexts {
 		file.dependentCompanies.companies.length > 0
 	) {
 		return {
-			title: "Companies That Name It as a Large Customer",
+			title: "Companies That Rely on It",
 			description: `The companies that name ${company} as a large customer in their filings with the SEC.`,
 		};
 	}

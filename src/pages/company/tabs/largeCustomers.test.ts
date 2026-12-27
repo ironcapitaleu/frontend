@@ -79,7 +79,7 @@ describe("largeCustomersCard", () => {
 		[
 			"2025-01-26",
 			"the last fiscal year has no customer",
-			"The company file holds no large customer after FY2025.",
+			"none in our data after FY2025",
 		],
 	])(
 		"should return the right end note for customers of %s when %s",
@@ -91,6 +91,39 @@ describe("largeCustomersCard", () => {
 			expect(result).toBe(expectedResult);
 		},
 	);
+
+	it("should say nothing about later years when an older year is chosen", () => {
+		const file = withLargeCustomers([
+			["2024-01-28", "Customer A", 0.12],
+			["2025-01-26", "Customer A", 0.12],
+		]);
+
+		const expectedResult = null;
+
+		const result = largeCustomersCard(file, "2024-01-28")?.ended;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the groups apart from the single customers when a year holds both", () => {
+		const file = withLargeCustomers([
+			["2026-01-25", "Ten Largest Customers", 0.73, null, true],
+			["2026-01-25", "Largest Customer", 0.24],
+		]);
+
+		const expectedResult = {
+			rows: ["Largest Customer"],
+			groups: ["Ten Largest Customers"],
+		};
+
+		const card = largeCustomersCard(file, null);
+		const result = {
+			rows: card?.rows.map(({ name }) => name),
+			groups: card?.groups.map(({ name }) => name),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
 
 	it("should link to the annual report on EDGAR when the file names it", () => {
 		const expectedResult =

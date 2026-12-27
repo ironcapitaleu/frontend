@@ -190,12 +190,31 @@ export const LargeCustomers: Story = {
 	},
 };
 
-/** Play test: made-up companies that name a company without segments, at 1280 px. Card 3.7 shows. */
+/** Play test: a company with a flow and without large customers, at 1280 px. The numbers have no gap. */
+export const DependentCompaniesWithoutCustomers: Story = {
+	args: { file: withDependentCompanies() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"3.5 Revenue Flow by Segment",
+			"3.6 Companies That Rely on EXAMPLE CORP",
+		];
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.slice(-2)
+			.map((heading) => heading.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: made-up companies that name a company without segments, at 1280 px. Their card is the first one. */
 export const DependentCompaniesWithoutSegments: Story = {
 	args: { file: onlyDependentCompanies() },
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = ["3.7 Companies That Name It as a Large Customer"];
+		const expectedResult = ["3.1 Companies That Rely on EXAMPLE CORP"];
 
 		const result = within(canvasElement)
 			.getAllByRole("heading", { level: 2 })
@@ -210,7 +229,7 @@ export const LargeCustomersWithoutSegmentsDark: Story = {
 	args: { file: onlyLargeCustomers() },
 	globals: { ...phone, theme: "dark" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = ["3.6 Large Customers"];
+		const expectedResult = ["3.1 Large Customers"];
 
 		const result = within(canvasElement)
 			.getAllByRole("heading", { level: 2 })
@@ -328,7 +347,7 @@ export const AlphabetParts: Story = {
 			const expectedResult = [
 				"3.1 Revenue by Segment",
 				"3.6 Large Customers",
-				"3.7 Companies That Name It as a Large Customer",
+				"3.7 Companies That Rely on ALPHABET INC.",
 			];
 
 			await userEvent.click(
@@ -681,11 +700,11 @@ export const AlphabetOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
-/** Waits until card 3.5 draws its flow, and returns the card. */
+/** Waits until the card of the flow draws it, and returns the card. */
 function flowCard(canvasElement: HTMLElement): Promise<HTMLElement> {
 	return waitFor(() => {
 		const card = within(canvasElement).getByRole("region", {
-			name: /^3\.5 /,
+			name: /^3\.\d .*Flow /,
 		});
 		if (card.querySelector("[data-flow-item]") === null) {
 			throw new Error("Card 3.5 has not drawn its flow");
@@ -1203,7 +1222,7 @@ export const NoSegments: Story = {
 
 /**
  * Play test: JPMorgan Chase, a bank, at 1280 px. The file of this story holds
- * no segments, so the tab shows card 3.5 alone, from the interest income to
+ * no segments, so the tab shows the flow alone, as card 3.1, from the interest income to
  * the net income. No two labels overlap, and none runs past the plot.
  */
 export const Bank: Story = {
@@ -1213,7 +1232,7 @@ export const Bank: Story = {
 		const card = await flowCard(canvasElement);
 
 		const expectedResult = {
-			title: "3.5 Revenue Flow by Source",
+			title: "3.1 Revenue Flow by Source",
 			drawsProvision: true,
 			overlaps: [],
 			clipped: [],
@@ -1275,7 +1294,7 @@ export const Insurer: Story = {
 		const card = await flowCard(canvasElement);
 
 		const expectedResult = {
-			title: "3.5 Revenue Flow by Source",
+			title: "3.1 Revenue Flow by Source",
 			drawsPremiums: true,
 			overlaps: [],
 			clipped: [],
