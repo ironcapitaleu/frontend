@@ -55,7 +55,8 @@ Date: 2026-12-27. Decided by: the agent that built the filed facts of the segmen
 - **Decision:** in a year in which a product of the whole company holds a revenue, the page shows only
   those products. In another year, a product is the sum over the business segments. A zero is no
   revenue here, because a company can file one zero for the whole company and its real products inside
-  the segments. This replaces the "flat list" under "Consequences".
+  the segments. If no segment holds a revenue in that year, a zero of the whole company stays. This
+  replaces the "flat list" under "Consequences".
 - **Consequence:** a product that a company files only inside a segment does not show in a year with
   products of the whole company. The company file still holds it.
 - **Not covered:** in 1,957 years, the products add up to less than the revenue, against 1,048 with every
