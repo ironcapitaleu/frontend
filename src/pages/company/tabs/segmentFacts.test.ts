@@ -7,6 +7,7 @@ import type {
 	SegmentOrigin,
 } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import type { IsoDate } from "../../../lib/company/types";
 import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { appleSegmentOrigins } from "../../../test/fixtures/company/segment-origins";
@@ -17,13 +18,13 @@ const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const YEAR_END = "2026-09-26";
 const known = appleSegmentOrigins();
 
-/** The file of Apple with a sixth segment, so the two smallest fold into "Other". */
-function withSixSegments(): CompanyFile {
+/** The file of Apple with a sixth segment named `name`, so the two smallest fold into "Other". */
+function withSixSegments(name = "Africa"): CompanyFile {
 	const { segments } = apple.segments;
 	const africa: Segment = {
 		...segments[0],
 		member: "AfricaSegment",
-		name: "Africa",
+		name,
 		revenue: segments[0].revenue.map(() => 1_000_000_000),
 		operatingIncome: segments[0].operatingIncome.map(() => 100_000_000),
 	};
@@ -51,6 +52,25 @@ function linesOf(facts: ValueFacts | null) {
 		operator,
 		value,
 	]);
+}
+
+/** Apple with the made-up product Mac, which only two business segments report, each in every year. */
+function appleWithMacPerSegment(): CompanyFile {
+	const { segments } = apple.segments;
+	const macOf = (parentMember: string): Segment => ({
+		...segments[0],
+		axis: "product",
+		member: "Mac",
+		name: "Mac",
+		parentMember,
+		revenue: segments[0].revenue.map(() => 2_000_000_000),
+		operatingIncome: segments[0].operatingIncome.map(() => 500_000_000),
+	});
+	const products = [macOf("AmericasSegment"), macOf("EuropeSegment")];
+	return {
+		...apple,
+		segments: { ...apple.segments, segments: [...segments, ...products] },
+	};
 }
 
 describe("segmentFacts", () => {
@@ -216,6 +236,193 @@ describe("segmentFacts", () => {
 
 		const facts = segmentFacts(file, filed, chart, america.member, YEAR_END);
 		const result = facts?.parts.map(({ value, origin }) => [value, origin]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the members as filed when two folded segments share a name", () => {
+		const file = withSixSegments("Japan");
+
+		const expectedResult = [
+			["Revenue, JapanSegment", "+", "$30,908,000,000"],
+			["Revenue, AfricaSegment", "+", "$1,000,000,000"],
+		];
+
+		const result = linesOf(businessFacts(file, "revenue", OTHER_KEY, known));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([YEAR_END, "2000-01-01"] as IsoDate[])(
+		"should name the members as filed in the facts when two segments share a name and the facts end on %s",
+		(endsOn) => {
+			const file = withSixSegments("Japan");
+			const origins = ["JapanSegment", "AfricaSegment"].map(
+				(member): SegmentOrigin => ({
+					...known[0],
+					member,
+					fact: {
+						...known[0].fact,
+						endsOn,
+						dimensions: [{ axis: "BusinessSegments", member }],
+					},
+				}),
+			);
+
+			const expectedResult = [
+				"Business segments: JapanSegment",
+				"Business segments: AfricaSegment",
+			];
+
+			const facts = businessFacts(file, "revenue", OTHER_KEY, origins);
+			const result = facts?.facts.map(({ covers }) => covers);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should keep the name of a segment in the facts when no other has it and the fact ends in no fiscal year", () => {
+		const endsOn = "2000-01-01" as IsoDate;
+		const origins = [{ ...known[0], fact: { ...known[0].fact, endsOn } }];
+
+		const expectedResult = [
+			"Business segments: Americas, Consolidation items: OperatingSegments",
+		];
+
+		const facts = businessFacts(apple, "revenue", "AmericasSegment", origins);
+		const result = facts?.facts.map(({ covers }) => covers);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the name of a folded segment when the other one with it has no value in the year", () => {
+		const sixSegments = withSixSegments();
+		const { segments } = sixSegments.segments;
+		const earlier: Segment = {
+			...segments[segments.length - 1],
+			member: "AfricaAndOthersSegment",
+			revenue: segments[0].revenue.map((_, year) => (year === 0 ? 1 : null)),
+			operatingIncome: segments[0].operatingIncome.map(() => null),
+		};
+		const file: CompanyFile = {
+			...sixSegments,
+			segments: { ...sixSegments.segments, segments: [...segments, earlier] },
+		};
+
+		const expectedResult = ["Revenue, Japan", "Revenue, Africa"];
+
+		const facts = businessFacts(file, "revenue", OTHER_KEY, known);
+		const result = facts?.parts.map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should find the fact of each business segment when a product adds several", () => {
+		const file = appleWithMacPerSegment();
+		const originOf = (parentMember: string): SegmentOrigin => ({
+			...known[0],
+			axis: "product",
+			member: "Mac",
+			parentMember,
+			fact: {
+				...known[0].fact,
+				value: 2_000_000_000,
+				dimensions: [{ axis: "BusinessSegments", member: parentMember }],
+			},
+		});
+		const origins = [originOf("EuropeSegment"), originOf("AmericasSegment")];
+		const measure = "revenue";
+		const chart = { axis: "product", parent: null, measure } as const;
+
+		const expectedResult = [
+			"Business segments: Americas",
+			"Business segments: Europe",
+		];
+
+		const facts = segmentFacts(file, origins, chart, "Mac", YEAR_END);
+		const result = facts?.facts.map(({ covers }) => covers);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the product and its segment when a folded product adds several", () => {
+		const mac = appleWithMacPerSegment();
+		const [first] = mac.segments.segments;
+		const larger = [1, 2, 3, 4].map(
+			(place): Segment => ({
+				...first,
+				axis: "product",
+				parentMember: "AmericasSegment",
+				member: `Product${place}`,
+				name: `Product ${place}`,
+			}),
+		);
+		const small: Segment = {
+			...larger[0],
+			member: "Cable",
+			name: "Cable",
+			revenue: first.revenue.map(() => 1_000_000),
+		};
+		const file: CompanyFile = {
+			...mac,
+			segments: {
+				...mac.segments,
+				segments: [...mac.segments.segments, ...larger, small],
+			},
+		};
+		const measure = "revenue";
+		const chart = { axis: "product", parent: null, measure } as const;
+
+		const expectedResult = [
+			"Revenue, Mac, Americas",
+			"Revenue, Mac, Europe",
+			"Revenue, Cable",
+		];
+
+		const facts = segmentFacts(file, known, chart, OTHER_KEY, YEAR_END);
+		const result = facts?.parts.map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add one amount per business segment when no product covers the whole company", () => {
+		const file = appleWithMacPerSegment();
+		const chart = {
+			axis: "product",
+			parent: null,
+			measure: "revenue",
+		} as const;
+		const expectedResult = {
+			value: "$4,000,000,000",
+			parts: [
+				["Revenue, Americas", "+", "$2,000,000,000"],
+				["Revenue, Europe", "+", "$2,000,000,000"],
+			],
+		};
+
+		const facts = segmentFacts(file, known, chart, "Mac", YEAR_END);
+		const result = { value: facts?.value, parts: linesOf(facts) };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should divide the two sums when the chart shows the margin of a product of several segments", () => {
+		const file = appleWithMacPerSegment();
+		const chart = { axis: "product", parent: null, measure: "margin" } as const;
+		const expectedResult = [
+			{
+				name: 'Operating income of all segments in "Mac"',
+				operator: "+",
+				value: "$1,000,000,000",
+			},
+			{
+				name: 'Revenue of all segments in "Mac"',
+				operator: "÷",
+				value: "$4,000,000,000",
+			},
+		];
+
+		const result = segmentFacts(file, known, chart, "Mac", YEAR_END)?.lines;
 
 		expect(result).toEqual(expectedResult);
 	});
