@@ -51,6 +51,8 @@ export interface FactRow {
 	readonly name: string;
 	/** The element, of US GAAP or of the company, such as `PaymentsToDevelopSoftware`. */
 	readonly element: string;
+	/** The part of the company that the fact covers, such as `Business segments: Cloud`. Without it, or empty, the fact covers the whole company. */
+	readonly covers?: string;
 	readonly period: string;
 	readonly value: string;
 	/** Such as `10-K, filed 20 Mar 2026`. */
@@ -331,13 +333,18 @@ function FiledFacts({ facts }: { facts: readonly FactRow[] }) {
 				<ul className="flex flex-col divide-y divide-border text-sm">
 					{facts.map((fact) => (
 						<li
-							key={`${fact.element} ${fact.period} ${fact.filing}`}
+							key={`${fact.element} ${fact.covers} ${fact.period} ${fact.filing}`}
 							className="flex flex-col gap-1 py-3 first:pt-0"
 						>
 							<AmountLine name={fact.name} value={fact.value} />
 							<p className="text-left font-monospace text-xs text-muted-foreground wrap-anywhere">
 								{fact.element}
 							</p>
+							{fact.covers && (
+								<p className="text-left text-sm text-muted-foreground wrap-anywhere">
+									{fact.covers}
+								</p>
+							)}
 							<p className="flex flex-wrap items-center justify-between gap-x-4 text-left text-sm text-muted-foreground">
 								<span>{fact.period}</span>
 								{fact.url === null ? (
