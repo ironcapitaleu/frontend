@@ -1800,7 +1800,13 @@ R&D minus gross profit, so it has the sign of the bar. If the file lacks a line
 that the row can still hold, a note names the line. "Other items" of zero takes no
 row, but the view shows its zero. If the bridge computes the pretax income
 from the net income, the lines of that zero can cancel out. The view then has no
-value. The bridge of a bank or an insurer opens no facts.
+value.
+
+The bridge of a bank or an insurer opens its facts in the same way. "Other
+income" of zero also takes no row there. If the label of a row differs between
+periods, the select of the view has one name for it, such as "Other income and
+expenses". The title of the view has the label of the row
+in the chosen period.
 
 For a bank and an insurer, card 2.3 follows the income statement of the layout
 ([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md), Amendment

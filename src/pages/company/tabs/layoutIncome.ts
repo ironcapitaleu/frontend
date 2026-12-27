@@ -40,6 +40,8 @@ interface LayoutAmounts {
 interface SignedCost {
 	readonly concept: string;
 	readonly label: string;
+	/** `-1` when the cost takes its line off the income, else `1`. */
+	readonly sign: 1 | -1;
 	readonly value: number;
 }
 
@@ -122,7 +124,7 @@ export function layoutBridge(
 }
 
 /** Returns the amounts of one period along `rows`, or `null` when the file lacks revenue or net income. */
-function layoutAmounts(
+export function layoutAmounts(
 	rows: readonly LayoutRow[],
 	read: LineReader,
 ): LayoutAmounts | null {
@@ -176,11 +178,15 @@ export function costRows(rows: readonly LayoutRow[]): CostRow[] {
 
 /** Returns each cost with a value, below zero when it reduces the income. A cost without a value gives way to its parts. */
 function filedCosts(costs: readonly CostRow[], read: LineReader): SignedCost[] {
-	const signed = ({ concept, label, weight }: ConceptRow, sign: number) => {
+	const signed = (
+		{ concept, label, weight }: ConceptRow,
+		outer: number,
+	): SignedCost[] => {
 		const value = read(concept);
+		const sign = outer * weight < 0 ? -1 : 1;
 		return value === null
 			? []
-			: [{ concept, label, value: sign * weight * value }];
+			: [{ concept, label, sign, value: outer * weight * value }];
 	};
 	return costs.flatMap(({ row, parts }) =>
 		read(row.concept) === null

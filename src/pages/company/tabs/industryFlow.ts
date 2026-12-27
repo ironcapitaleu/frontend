@@ -386,16 +386,27 @@ type Statement = Pick<
  * income plus the noninterest income. The interest expense is then a cost.
  */
 export function isRevenueBeforeInterest(amount: LineReader): boolean {
+	const paid = amount("OperatingInterestExpense");
+	return paid !== null && paid > 0 && holdsInterestIncome(amount);
+}
+
+/** Whether a bank reports a revenue before the interest expense, but the file lacks that expense. */
+export function lacksInterestExpense(amount: LineReader): boolean {
+	return (
+		amount("OperatingInterestExpense") === null && holdsInterestIncome(amount)
+	);
+}
+
+function holdsInterestIncome(amount: LineReader): boolean {
 	const revenue = amount("Revenue");
 	const earned = amount("OperatingInterestIncome");
+	if (revenue === null || earned === null) return false;
 	const paid = amount("OperatingInterestExpense");
-	if (revenue === null || earned === null || paid === null || paid <= 0) {
-		return false;
-	}
-	const net = amount("NetInterestIncome") ?? earned - paid;
+	const net =
+		amount("NetInterestIncome") ?? (paid === null ? null : earned - paid);
 	const other = amount("NoninterestIncome") ?? 0;
 	return (
-		!isNear(revenue, net + other, revenue) &&
+		(net === null || !isNear(revenue, net + other, revenue)) &&
 		isNear(revenue, earned + other, revenue)
 	);
 }

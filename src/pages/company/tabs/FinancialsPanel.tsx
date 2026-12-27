@@ -508,8 +508,9 @@ function IncomePair({
 			incomeBridgeFigures({
 				block,
 				rows: layout.income,
+				followsLayout,
 				view,
-				periods: followsLayout ? [] : periods,
+				periods,
 			}),
 		[block, layout, followsLayout, view, periods],
 	);
@@ -517,7 +518,8 @@ function IncomePair({
 		file,
 		factsOf: (known, { key }, end) => {
 			const figure = figureAt(key, end);
-			return figure && valueFacts(file, known, view, figure, end);
+			const shown = figure && valueFacts(file, known, view, figure, end);
+			return shown && { ...shown, name: figure.label };
 		},
 		...choices,
 	});
@@ -542,7 +544,7 @@ function IncomePair({
 				chosen={chosen}
 				onChoose={onChoose}
 				onLightRow={onLightRow}
-				onFacts={followsLayout ? undefined : (row) => facts.show(row, chosen)}
+				onFacts={(row) => facts.show(row, chosen)}
 				format={amountFormat(currency)}
 				currency={currency}
 			/>

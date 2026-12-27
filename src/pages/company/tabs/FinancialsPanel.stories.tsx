@@ -364,6 +364,52 @@ export const BankBridge = bridgeRowsStory(jpmorgan, [
 	"Net income",
 ]);
 
+/** JPMorgan with an income before tax that leaves other expenses in one year and other income in the next. */
+function jpmorganWithOtherItems(): CompanyFile {
+	const { annual } = jpmorgan.financials;
+	return {
+		...jpmorgan,
+		financials: {
+			...jpmorgan.financials,
+			annual: {
+				...annual,
+				line: (concept) =>
+					concept === "PretaxIncome"
+						? annual
+								.line(concept)
+								.map((value, at) => value && value + (at % 2 ? 1e9 : -1e9))
+						: annual.line(concept),
+			},
+		},
+	};
+}
+
+/**
+ * Play test: a click on "Other expenses" of a bank's bridge opens its filed
+ * facts. The row is "Other income" in the year before, so the select has a name
+ * for both, and the title has the label of the year.
+ */
+export const BankBridgeRowOpensFacts: Story = {
+	args: { file: jpmorganWithOtherItems() },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const card = within(
+			within(canvasElement).getByRole("region", { name: /^2\.3 / }),
+		);
+
+		const expectedResult = "Other expenses, FY2025";
+
+		await userEvent.click(
+			card.getByRole("rowheader", { name: "Other expenses" }),
+		);
+		const view = within(await page.findByRole("dialog"));
+		const result = view.getByRole("heading", { level: 2 }).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: the bridge of Travelers runs from its revenue, minus its costs, to its income before tax. */
 export const InsurerBridge = bridgeRowsStory(travelers, [
 	"Total revenue",

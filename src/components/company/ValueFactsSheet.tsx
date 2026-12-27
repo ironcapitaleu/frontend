@@ -27,6 +27,8 @@ const SPOKEN = { "−": "minus", "÷": "divided by" } as const;
 
 /** The filed facts and the calculation behind one value, as text ready to print. */
 export interface ValueFacts {
+	/** The name of the value in this period, when the select can have another one. */
+	readonly name?: string;
 	/** The value in full, such as `$1,120,314,000`, or a ratio in percent. */
 	readonly value: string;
 	/** The filed facts behind the value. Empty when the company file names none. */
@@ -161,7 +163,8 @@ export function ValueFactsSheet({
 				<SheetBody className="flex flex-col gap-6">
 					<header className="flex flex-col gap-3">
 						<SheetTitle className="pr-12 font-serif text-xl font-normal">
-							{labelOf(figures, figure)}, {labelOf(periods, period)}
+							{facts?.name ?? labelOf(figures, figure)},{" "}
+							{labelOf(periods, period)}
 						</SheetTitle>
 						<p
 							aria-live="polite"

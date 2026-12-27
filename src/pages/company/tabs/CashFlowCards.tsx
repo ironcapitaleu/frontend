@@ -63,8 +63,8 @@ export interface BridgeCardProps {
 	readonly currency: string;
 	/** Gets the key of the row under the pointer, or `null` when the pointer leaves the bridge. */
 	readonly onLightRow?: (key: string | null) => void;
-	/** Opens the filed facts of the row `key`. Leave it out for a bridge whose rows open none. */
-	readonly onFacts?: (key: string) => void;
+	/** Opens the filed facts of the row `key`. */
+	readonly onFacts: (key: string) => void;
 }
 
 /**
@@ -77,9 +77,8 @@ export interface BridgeCardProps {
  * derived quarter draws hatched bars and a line under the bridge says why.
  * Another line says when the card computes a total that the file lacks.
  * The select in the header picks the period. The row under the pointer
- * goes to `onLightRow`, so the table can light it. With `onFacts`, a click or a
- * tap on a row opens its filed facts, and the "Facts" button opens the first
- * row.
+ * goes to `onLightRow`, so the table can light it. A click or a tap on a row
+ * opens its filed facts, and the "Facts" button opens the first row.
  */
 export function BridgeCard({
 	number,
@@ -106,7 +105,7 @@ export function BridgeCard({
 					{description} · {currency}
 				</CardDescription>
 				<CardAction className="flex flex-wrap justify-end gap-2">
-					{first !== undefined && onFacts !== undefined && (
+					{first !== undefined && (
 						<Button
 							variant="outline"
 							className="btn-tactile max-md:h-11 print:hidden"
@@ -150,7 +149,7 @@ export function BridgeCard({
 						onOpenRow={onFacts}
 					/>
 				)}
-				{first !== undefined && onFacts !== undefined && (
+				{first !== undefined && (
 					<CardNote
 						note={
 							<span className="print:hidden">
