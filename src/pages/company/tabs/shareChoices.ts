@@ -20,6 +20,8 @@ export interface ShareChoice {
 	readonly name: string;
 	/** The count at each quarter end, oldest first, adjusted for splits. */
 	readonly counts: readonly ShareCount[];
+	/** The filed counts of the class. The total has none, because `counts` is the one of the file. */
+	readonly filed?: FiledShareCount;
 }
 
 /**
@@ -40,6 +42,7 @@ export function shareChoices(file: CompanyFile): readonly ShareChoice[] | null {
 			key: `${count.concept}/${count.member}`,
 			name: count.name ?? "",
 			counts: quarterCounts(count, file),
+			filed: count,
 		}))
 		.filter(({ counts }) =>
 			counts.some(({ sharesOutstanding }) => sharesOutstanding > 0),

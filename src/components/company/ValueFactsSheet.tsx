@@ -22,10 +22,10 @@ import { cn } from "@/lib/utils";
 import { TALL_SELECT } from "./cardControls";
 
 /** The sign of an amount in a calculation. */
-export type Operator = "+" | "−" | "÷";
+export type Operator = "+" | "−" | "÷" | "×";
 
 /** How a screen reader says a sign that prints. */
-const SPOKEN = { "−": "minus", "÷": "divided by" } as const;
+const SPOKEN = { "−": "minus", "÷": "divided by", "×": "times" } as const;
 
 /** The filed facts and the calculation behind one value, as text ready to print. */
 export interface ValueFacts {
