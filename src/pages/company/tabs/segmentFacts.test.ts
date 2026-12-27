@@ -166,6 +166,42 @@ describe("segmentFacts", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should add one amount per business segment when no product covers the whole company", () => {
+		const { segments } = apple.segments;
+		const macOf = (parentMember: string): Segment => ({
+			...segments[0],
+			axis: "product",
+			member: "Mac",
+			name: "Mac",
+			parentMember,
+			revenue: segments[0].revenue.map(() => 2_000_000_000),
+			operatingIncome: segments[0].operatingIncome.map(() => null),
+		});
+		const products = [macOf("AmericasSegment"), macOf("EuropeSegment")];
+		const file: CompanyFile = {
+			...apple,
+			segments: { ...apple.segments, segments: [...segments, ...products] },
+		};
+		const chart = {
+			axis: "product",
+			parent: null,
+			measure: "revenue",
+		} as const;
+
+		const expectedResult = {
+			value: "$4,000,000,000",
+			parts: [
+				["Revenue, Americas", "+", "$2,000,000,000"],
+				["Revenue, Europe", "+", "$2,000,000,000"],
+			],
+		};
+
+		const facts = segmentFacts(file, known, chart, "Mac", YEAR_END);
+		const result = { value: facts?.value, parts: linesOf(facts) };
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should divide the two sums when the chart shows the margin of Other", () => {
 		const file = withSixSegments();
 
