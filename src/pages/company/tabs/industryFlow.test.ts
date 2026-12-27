@@ -252,6 +252,26 @@ describe("revenueSourcesCard", () => {
 			],
 		],
 		[
+			"the revenue of the bank is before an interest expense that the file lacks",
+			bank,
+			{
+				...BANK_LINES,
+				Revenue: 140,
+				OperatingInterestExpense: null,
+				NetInterestIncome: null,
+			},
+			[
+				"Interest income → Total revenue: 100",
+				"Noninterest income → Total revenue: 40",
+				"Total revenue → Income before tax: 40",
+				"Total revenue → Provision for credit losses: 10",
+				"Total revenue → Noninterest expense: 50",
+				"Total revenue → Other expenses: 40",
+				"Income before tax → Income tax: 10",
+				"Income before tax → Net income: 30",
+			],
+		],
+		[
 			"the interest expense exceeds the interest income",
 			bank,
 			{

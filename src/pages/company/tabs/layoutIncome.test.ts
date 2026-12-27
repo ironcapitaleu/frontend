@@ -134,6 +134,30 @@ describe("layoutBridge", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should name the total revenue when it holds the interest income and the file lacks the interest expense", () => {
+		const lines = {
+			Revenue: 100,
+			OperatingInterestIncome: 80,
+			NoninterestIncome: 20,
+			NoninterestExpense: 40,
+			PretaxIncome: 30,
+			IncomeTaxExpense: 6,
+			NetIncome: 24,
+		};
+		const expectedResult = [
+			["Total revenue", 100],
+			["Noninterest expense", -40],
+			["Other expenses", -30],
+			["Income before tax", 30],
+			["Income tax", -6],
+			["Net income", 24],
+		];
+
+		const result = rowsOf("bank", lines);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should show the interest expense when the revenue is below zero and holds the interest income", () => {
 		const lines = {
 			Revenue: -120,

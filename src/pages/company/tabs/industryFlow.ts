@@ -339,7 +339,8 @@ export function sourcesLeft(total: IndustryTotal, compact = false): LeftSide {
  * `null` when the revenue is missing or not above zero.
  *
  * - Some banks report a revenue before the interest expense. The interest
- *   income is then the source, and the interest expense is a cost.
+ *   income is then the source, and the interest expense is a cost. When the
+ *   file lacks that expense, "Other expenses" holds it.
  * - When the file lacks the net interest income, it is the interest income less
  *   the interest expense.
  * - When the file lacks the income before tax, it is the net income plus the
@@ -397,7 +398,8 @@ export function lacksInterestExpense(amount: LineReader): boolean {
 	);
 }
 
-function holdsInterestIncome(amount: LineReader): boolean {
+/** Whether the revenue of a bank holds the interest income, with or without an interest expense in the file. */
+export function holdsInterestIncome(amount: LineReader): boolean {
 	const revenue = amount("Revenue");
 	const earned = amount("OperatingInterestIncome");
 	if (revenue === null || earned === null) return false;
@@ -422,7 +424,7 @@ function bankLines(amount: LineReader, revenue: number): Statement {
 	const hasInterest = earned !== null && paid !== null && paid > 0;
 	const filedNet = amount("NetInterestIncome");
 	const net = filedNet ?? (hasInterest ? earned - paid : null);
-	const isBeforeInterest = isRevenueBeforeInterest(amount);
+	const isBeforeInterest = holdsInterestIncome(amount);
 	const splits =
 		hasInterest &&
 		net !== null &&
@@ -458,7 +460,7 @@ function bankLines(amount: LineReader, revenue: number): Statement {
 				INTEREST_EXPENSE,
 				"Interest expense",
 				"Negative interest expense",
-				isBeforeInterest ? paid : null,
+				isRevenueBeforeInterest(amount) ? paid : null,
 			],
 			[
 				"__provision",
