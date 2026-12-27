@@ -85,13 +85,17 @@ describe("httpApiKeyGateway", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should resolve the full key when the API creates a key", async () => {
+	it("should resolve the full key and the MCP address when the API creates a key", async () => {
 		const { send } = fakeFetch(
 			Response.json({ data: { name: "Laptop", key: "ak_test_SAMPLE" } }),
 		);
 		const gateway = httpApiKeyGateway(BASE_URL, signedIn, send);
 
-		const expectedResult = { name: "Laptop", secret: "ak_test_SAMPLE" };
+		const expectedResult = {
+			name: "Laptop",
+			secret: "ak_test_SAMPLE",
+			mcpUrl: "https://api.arkadic.test/mcp",
+		};
 
 		const result = await gateway.createKey(ItemName.parse("Laptop"));
 

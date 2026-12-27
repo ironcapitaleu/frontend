@@ -6,11 +6,14 @@ import { ExceededKeyLimit } from "../../lib/apiKeys/errors";
 import type { ApiKeyGateway } from "../../lib/apiKeys/gateway";
 import { alwaysFailingApiKeys } from "../../test/fixtures/apiKeys/always-failing";
 import {
+	FAKE_MCP_URL,
 	FAKE_SECRET,
 	inMemoryApiKeys,
 } from "../../test/fixtures/apiKeys/in-memory";
 import { render, screen, waitFor } from "../../test/render";
 import { CreateKeyDialog } from "./CreateKeyDialog";
+
+const FAKE_COMMAND = `claude mcp add --transport http --scope user arkadic "${FAKE_MCP_URL}" --header "Authorization: Bearer ${FAKE_SECRET}"`;
 
 async function submitName(
 	name: string,
@@ -110,46 +113,92 @@ describe("CreateKeyDialog", () => {
 		expect(result).toHaveAccessibleName(expectedResult);
 	});
 
-	it("should put the full key on the clipboard when the user copies it", async () => {
+	it.each([
+		["the key", "Copy key", FAKE_SECRET],
+		["the command", "Copy command", FAKE_COMMAND],
+	])(
+		"should put %s on the clipboard when the user copies it",
+		async (_, button, text) => {
+			const user = await submitName("Server");
+
+			const expectedResult = text;
+
+			await user.click(await screen.findByRole("button", { name: button }));
+			const result = await navigator.clipboard.readText();
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each([
+		["the key", "Copy key", ["The key is copied.", ""]],
+		["the command", "Copy command", ["", "The command is copied."]],
+	])(
+		"should tell a screen reader that %s is copied when the user copies it",
+		async (_, button, texts) => {
+			const user = await submitName("Server");
+			const copy = await screen.findByRole("button", { name: button });
+			// A screen reader hears a change only in a region that is already there.
+			const regions = [
+				...screen
+					.getByRole("alertdialog")
+					.querySelectorAll("[aria-live=polite]"),
+			];
+
+			const expectedResult = texts;
+
+			await user.click(copy);
+			const result = regions.map((region) => region.textContent);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should show only the command as copied when the user copies the key and then the command", async () => {
 		const user = await submitName("Server");
 
-		const expectedResult = FAKE_SECRET;
+		const expectedResult = ["Copy key", "Copied"];
 
 		await user.click(await screen.findByRole("button", { name: "Copy key" }));
-		const result = await navigator.clipboard.readText();
-
-		expect(result).toBe(expectedResult);
-	});
-
-	it("should tell a screen reader that the key is copied when the user copies it", async () => {
-		const user = await submitName("Server");
-		const copy = await screen.findByRole("button", { name: "Copy key" });
-		// A screen reader hears a change only in a region that is already there.
+		await user.click(screen.getByRole("button", { name: "Copy command" }));
 		const result = screen
-			.getByRole("alertdialog")
-			.querySelector("[aria-live=polite]");
+			.getAllByRole("button", { name: /^(Copy|Copied)/ })
+			.map((button) => button.textContent);
 
-		const expectedResult = "The key is copied.";
-
-		await user.click(copy);
-
-		expect(result).toHaveTextContent(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 
-	it("should ask the user to copy by hand when the clipboard refuses", async () => {
-		const user = await submitName("Server");
-		vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
-			new Error("denied"),
-		);
+	it("should show how to remove an older connection when a key is created", async () => {
+		await submitName("Server");
 
 		const expectedResult =
-			"The copy did not work. Select the key and copy it yourself.";
+			"If this computer already has the connection, first run claude mcp remove --scope user arkadic.";
 
-		await user.click(await screen.findByRole("button", { name: "Copy key" }));
-		const result = await screen.findByRole("alert");
+		await screen.findByText(FAKE_COMMAND);
+		const result = screen.getByRole("alertdialog");
 
 		expect(result).toHaveTextContent(expectedResult);
 	});
+
+	it.each([
+		["key", "Copy key"],
+		["command", "Copy command"],
+	])(
+		"should ask the user to copy the %s by hand when the clipboard refuses",
+		async (subject, button) => {
+			const user = await submitName("Server");
+			vi.spyOn(navigator.clipboard, "writeText").mockRejectedValue(
+				new Error("denied"),
+			);
+
+			const expectedResult = `The copy did not work. Select the ${subject} and copy it yourself.`;
+
+			await user.click(await screen.findByRole("button", { name: button }));
+			const result = await screen.findByRole("alert");
+
+			expect(result).toHaveTextContent(expectedResult);
+		},
+	);
 
 	it("should save the key as a variable in arkadic.env when the user downloads the file", async () => {
 		const files: Blob[] = [];
