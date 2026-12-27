@@ -936,7 +936,7 @@ export const AppleCoverageFactsOnPhoneDark: Story = {
 			if (!mark) throw new Error("The bar has not drawn yet");
 			return mark;
 		});
-		fireEvent.click(bar, pointerAtMiddle(bar));
+		pointerAtMiddle(bar, "click");
 		const result = await openFacts();
 
 		await expect(result).toEqual(expectedResult);
