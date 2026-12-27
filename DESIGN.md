@@ -1316,7 +1316,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Large customers | `large_customers` | Segments |
 | Dependent companies | `dependent_companies` | Segments |
 | Filings | `filings` | Filings |
-| Facts | `provenance` or `provenance_path` | Overview, Financials, Shareholder returns |
+| Facts | `provenance` or `provenance_path` | Overview, Financials, Segments, Shareholder returns |
 
 The `StatementLayoutSource` port serves the rows of the three statements for each
 industry template, from `layouts.json` of schema version 1. `fileCompanySource`
@@ -2067,6 +2067,12 @@ Product", and the first column of card 3.3 reads "Product". Companies report
 revenue only per product, so cards 3.2 and 3.4 show no values. A muted note
 under cards 3.2, 3.3, and 3.4 says "Companies report no operating income per
 product."
+
+**The filed facts.** Cards 3.1, 3.2, and 3.4 open "The Filed Facts of a Value". A click
+or a tap on a bar of cards 3.1 and 3.2 opens it for the value of the bar, and a hint under the
+chart says so. The "Facts" button opens it for the latest value of the first segment. A
+margin shows the operating income and the revenue that divides it. "Other" shows each
+segment that it adds.
 
 Card 3.3 shows a figure column only if one of its rows holds a value. So a
 company that reports no operating income per segment gets the column "Revenue"

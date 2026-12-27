@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import {
+	expect,
+	fireEvent,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from "storybook/test";
 
 import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import type { CompanyFile } from "../../../lib/company/companyFile";
@@ -11,6 +18,7 @@ import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import { appleSegmentOriginSource } from "../../../test/fixtures/company/segment-origins";
 import {
 	jpmorganCompanyFile,
 	jpmorganWithSegments,
@@ -174,6 +182,72 @@ export const AppleDark: Story = {
 		const result = tableRows(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+const withAppleFacts: Story["decorators"] = [
+	(Story) => (
+		<CompanySourceProvider
+			list={customerListSource}
+			origins={appleSegmentOriginSource()}
+		>
+			<Story />
+		</CompanySourceProvider>
+	),
+];
+
+/** Play test: a click on a bar of card 3.1 opens the filed fact of that segment and year, at 1280 px. */
+export const FactsOfABar: Story = {
+	globals: { ...desktop, theme: "light" },
+	decorators: withAppleFacts,
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "3.1 Revenue by Segment",
+		});
+		const lastYear = apple.segments.fiscalYears.length - 1;
+
+		const expectedResult =
+			"Business segments: Americas segment, Consolidation items: Operating segments";
+
+		const bar = await waitFor(() => {
+			const mark = card.querySelector(
+				`[data-mark][data-series="0"][data-period="${lastYear}"]`,
+			);
+			if (!mark) throw new Error("The bar has not drawn yet");
+			return mark;
+		});
+		const { left, top, width, height } = bar.getBoundingClientRect();
+		fireEvent.click(bar, {
+			clientX: left + width / 2,
+			clientY: top + height / 2,
+		});
+		const sheet = await screen.findByRole("dialog");
+		const result = (await within(sheet).findByText(/^Business segments/))
+			.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the "Facts" button of card 3.4 opens the latest margin of the first segment, at 390 px in the dark theme. */
+export const FactsOfAMarginOnPhoneDark: Story = {
+	globals: { ...phone, theme: "dark" },
+	decorators: withAppleFacts,
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "3.4 Operating Margin by Segment",
+		});
+
+		const expectedResult = "Americas, FY2026";
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const sheet = await screen.findByRole("dialog");
+		await within(sheet).findAllByText("Facts that count");
+		const result = within(sheet).getByRole("heading", {
+			level: 2,
+		}).textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
