@@ -1,0 +1,215 @@
+import { describe, expect, it } from "vitest";
+
+import type { ValueFacts } from "../../../components/company/ValueFactsSheet";
+import type {
+	CompanyFile,
+	Segment,
+	SegmentOrigin,
+} from "../../../lib/company/companyFile";
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { appleSegmentOrigins } from "../../../test/fixtures/company/segment-origins";
+import { OTHER_KEY, type SegmentSortField } from "./segmentCards";
+import { segmentFacts } from "./segmentFacts";
+
+const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+const YEAR_END = "2026-09-26";
+const known = appleSegmentOrigins();
+
+/** The file of Apple with a sixth segment, so the two smallest fold into "Other". */
+function withSixSegments(): CompanyFile {
+	const { segments } = apple.segments;
+	const africa: Segment = {
+		...segments[0],
+		member: "AfricaSegment",
+		name: "Africa",
+		revenue: segments[0].revenue.map(() => 1_000_000_000),
+		operatingIncome: segments[0].operatingIncome.map(() => 100_000_000),
+	};
+	return {
+		...apple,
+		segments: { ...apple.segments, segments: [...segments, africa] },
+	};
+}
+
+/** Returns the facts of the business segment `key` of `file` in FY2026. */
+function businessFacts(
+	file: CompanyFile,
+	measure: SegmentSortField,
+	key: string,
+	origins: readonly SegmentOrigin[],
+) {
+	const chart = { axis: "business", parent: null, measure } as const;
+	return segmentFacts(file, origins, chart, key, YEAR_END);
+}
+
+/** Returns the lines of the calculation, each as its name, its sign, and its amount. */
+function linesOf(facts: ValueFacts | null) {
+	return facts?.parts.map(({ name, operator, value }) => [
+		name,
+		operator,
+		value,
+	]);
+}
+
+describe("segmentFacts", () => {
+	it("should show the filed fact and its rule when the value copies one", () => {
+		const file = apple;
+
+		const expectedResult = {
+			value: "$198,083,000,000",
+			facts: [
+				{
+					name: "Revenue from contract with customer excluding assessed tax",
+					element: "RevenueFromContractWithCustomerExcludingAssessedTax",
+					covers:
+						"Business segments: Americas segment, Consolidation items: Operating segments",
+					period: "28 Sept 2025 to 26 Sept 2026",
+					value: "$198,083,000,000",
+					filing: "10-K, filed 3 Nov 2026",
+					url: "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+				},
+			],
+			parts: [
+				{
+					name: "Revenue",
+					operator: "+",
+					value: "$198,083,000,000",
+					origin: {
+						rules: [
+							{
+								formula: "Revenue as filed",
+								reason: "The filing reports the amount of each segment.",
+							},
+						],
+						steps: [
+							{
+								period: "28 Sept 2025 to 26 Sept 2026",
+								operator: "+",
+								value: "$198,083,000,000",
+								facts: [
+									{
+										name: "Revenue from contract with customer excluding assessed tax",
+										operator: "+",
+										value: "$198,083,000,000",
+									},
+								],
+							},
+						],
+						leftOut: [],
+					},
+				},
+			],
+		};
+
+		const result = businessFacts(file, "revenue", "AmericasSegment", known);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should divide the operating income by the revenue when the chart shows a margin", () => {
+		const file = apple;
+
+		const expectedResult = {
+			value: "43.4%",
+			parts: [
+				["Operating income", "+", "$86,008,000,000"],
+				["Revenue", "÷", "$198,083,000,000"],
+			],
+			facts: 2,
+			lines: undefined,
+		};
+
+		const facts = businessFacts(file, "margin", "AmericasSegment", known);
+		const result = {
+			value: facts?.value,
+			parts: linesOf(facts),
+			facts: facts?.facts.length,
+			lines: facts?.lines,
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add the folded segments when the part is Other", () => {
+		const file = withSixSegments();
+
+		const expectedResult = {
+			value: "$31,908,000,000",
+			parts: [
+				["Revenue, Japan", "+", "$30,908,000,000"],
+				["Revenue, Africa", "+", "$1,000,000,000"],
+			],
+			lines: undefined,
+		};
+
+		const facts = businessFacts(file, "revenue", OTHER_KEY, known);
+		const result = {
+			value: facts?.value,
+			parts: linesOf(facts),
+			lines: facts?.lines,
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should divide the two sums when the chart shows the margin of Other", () => {
+		const file = withSixSegments();
+
+		const expectedResult = [
+			{
+				name: 'Operating income of all segments in "Other"',
+				operator: "+",
+				value: "$14,750,000,000",
+			},
+			{
+				name: 'Revenue of all segments in "Other"',
+				operator: "÷",
+				value: "$31,908,000,000",
+			},
+		];
+
+		const result = businessFacts(file, "margin", OTHER_KEY, known)?.lines;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each<{ what: string; change: Partial<SegmentOrigin> }>([
+		{ what: "another axis", change: { axis: "geographic" } },
+		{ what: "another parent", change: { parentMember: "EuropeSegment" } },
+		{ what: "another segment", change: { member: "EuropeSegment" } },
+		{ what: "another measure", change: { measure: "operatingIncome" } },
+		{ what: "another year", change: { yearEnd: "2025-09-27" as never } },
+	])("should know no origin when the fact is of $what", ({ change }) => {
+		const file = apple;
+		const others = [{ ...known[0], ...change }];
+
+		const expectedResult = { facts: [], origins: [null] };
+
+		const facts = businessFacts(file, "revenue", "AmericasSegment", others);
+		const result = {
+			facts: facts?.facts,
+			origins: facts?.parts.map(({ origin }) => origin),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([
+		{ what: "has no value", key: "CN", endsOn: YEAR_END },
+		{ what: "is not in the chart", key: "Unknown", endsOn: YEAR_END },
+		{ what: "has no such year", key: "US", endsOn: "1999-12-31" },
+	])("should return null when the part $what", ({ key, endsOn }) => {
+		const chart = {
+			axis: "geographic",
+			parent: null,
+			measure: "operatingIncome",
+		} as const;
+
+		const expectedResult = null;
+
+		const result = segmentFacts(apple, known, chart, key, endsOn);
+
+		expect(result).toBe(expectedResult);
+	});
+});
