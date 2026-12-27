@@ -2076,7 +2076,7 @@ segments. If no segment holds a revenue in that year, a zero of the whole compan
 or a tap on a bar of cards 3.1 and 3.2 opens it for the value of the bar, and a hint under the
 chart says so. The "Facts" button opens it for the latest value of the first segment. A
 margin shows the operating income and the revenue that divides it. "Other" shows each
-segment that it adds.
+segment that it adds. A product that only business segments file shows each of them.
 
 Card 3.3 shows a figure column only if one of its rows holds a value. So a
 company that reports no operating income per segment gets the column "Revenue"
