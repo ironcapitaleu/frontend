@@ -21,24 +21,15 @@ interface RowTerms {
 	readonly missing?: readonly string[];
 }
 
-/** Adds `more`, times `sign`, to `terms`. */
-function plus(terms: Terms, more: Terms, sign: 1 | -1 = 1): Terms {
-	const sum: Record<string, number> = { ...terms };
-	for (const [line, weight] of Object.entries(more)) {
-		sum[line] = (sum[line] ?? 0) + sign * weight;
-	}
-	return sum;
-}
-
-function minus(terms: Terms, less: Terms): Terms {
-	return plus(terms, less, -1);
-}
-
-/** The pretax income: the line, or the net income plus the tax when the file lacks it. */
-function pretaxTerms(read: LineReader): Terms {
-	return read("PretaxIncome") === null
-		? { NetIncome: 1, IncomeTaxExpense: 1 }
-		: { PretaxIncome: 1 };
+/** Takes `less` off `terms`, and adds `added`. */
+function minus(terms: Terms, less: Terms, added: Terms = {}): Terms {
+	const lines = Object.keys({ ...terms, ...added, ...less });
+	return Object.fromEntries(
+		lines.map((line) => [
+			line,
+			(terms[line] ?? 0) + (added[line] ?? 0) - (less[line] ?? 0),
+		]),
+	);
 }
 
 /** The lines behind each row of `incomeBridge`, by the key of the row, in the order of the bridge. */
@@ -46,29 +37,28 @@ function incomeTerms(read: LineReader): Readonly<Record<string, RowTerms>> {
 	const has = (line: string) => read(line) !== null;
 	const line = (name: string): Terms => (has(name) ? { [name]: 1 } : {});
 	const lacks = (...lines: string[]) => lines.filter((one) => !has(one));
-	const hasGross = has("GrossProfit") || has("CostOfRevenue");
 	const gross: Terms = has("GrossProfit")
 		? { GrossProfit: 1 }
 		: { Revenue: 1, ...(has("CostOfRevenue") && { CostOfRevenue: -1 }) };
-	const cost: Terms = has("CostOfRevenue")
-		? { CostOfRevenue: 1 }
-		: { Revenue: 1, GrossProfit: -1 };
 	const operating = line("OperatingIncome");
 	const beforeOperating = minus(gross, line("ResearchDevelopment"));
 	const costsMissing = [
-		...(hasGross ? [] : ["CostOfRevenue"]),
+		...(has("GrossProfit") ? [] : lacks("CostOfRevenue")),
 		...lacks("ResearchDevelopment"),
 	];
-	const hasPretax = has("PretaxIncome") || has("IncomeTaxExpense");
-	const beforeTax =
-		has("OperatingIncome") && hasPretax
-			? pretaxTerms(read)
-			: has("OperatingIncome")
-				? operating
-				: beforeOperating;
+	// Without the pretax income, the bridge adds the tax to the net income.
+	const computed = has("IncomeTaxExpense")
+		? { NetIncome: 1, IncomeTaxExpense: 1 }
+		: operating;
+	const pretax = has("PretaxIncome") ? { PretaxIncome: 1 } : computed;
+	const beforeTax = has("OperatingIncome") ? pretax : beforeOperating;
 	return {
 		Revenue: { terms: { Revenue: 1 } },
-		CostOfRevenue: { terms: minus({}, cost) },
+		CostOfRevenue: {
+			terms: has("CostOfRevenue")
+				? { CostOfRevenue: -1 }
+				: { GrossProfit: 1, Revenue: -1 },
+		},
 		GrossProfit: { terms: gross },
 		ResearchDevelopment: { terms: { ResearchDevelopment: -1 } },
 		SellingGeneralAdmin: {
@@ -76,12 +66,14 @@ function incomeTerms(read: LineReader): Readonly<Record<string, RowTerms>> {
 			missing: costsMissing,
 		},
 		OperatingIncome: { terms: { OperatingIncome: 1 } },
-		otherPretaxIncome: { terms: minus(pretaxTerms(read), operating) },
+		otherPretaxIncome: { terms: minus(pretax, operating) },
 		IncomeTaxExpense: { terms: { IncomeTaxExpense: -1 } },
 		otherNetIncome: {
-			terms: plus(minus({ NetIncome: 1 }, beforeTax), line("IncomeTaxExpense")),
+			terms: minus({ NetIncome: 1 }, beforeTax, line("IncomeTaxExpense")),
 			missing: [
-				...(has("OperatingIncome") ? [] : costsMissing),
+				...(has("OperatingIncome")
+					? []
+					: [...costsMissing, ...lacks("OperatingExpenses")]),
 				...lacks("IncomeTaxExpense"),
 			],
 		},
@@ -113,9 +105,10 @@ function rowParts(
 /**
  * Returns the rows that the income bridge draws in one of `periods`, in the order
  * of the bridge, and the figure behind each. `rows` is the income statement of the
- * layout of the company, which names the lines. A row can read other lines in another
- * period, so `figureAt` returns the figure of the row `key` in the period that
- * ends on `end`, or `null` when the bridge does not draw it there.
+ * layout of the company, which names the lines. A row can read other lines in
+ * another period. So `figureAt` returns the figure of the row `key` in the period
+ * that ends on `end`. It returns `null` when the bridge does not draw the row
+ * there, but other items of zero have a figure without a row.
  */
 export function incomeBridgeFigures({
 	block,
@@ -139,27 +132,31 @@ export function incomeBridgeFigures({
 		const index = block.periods.indexOf(period);
 		const bridge = incomeBridge(block, view, index);
 		if (bridge === null) return [];
-		const terms = incomeTerms((line) => block.line(line)[index] ?? null);
-		const figures = bridgeRows(bridge).map(({ key, label }) => {
-			const rest = rowParts(terms[key], nameOf);
-			return { label, figure: { key, parts: rest, rest } };
-		});
-		return [{ period, order: Object.keys(terms), figures }];
+		const read: LineReader = (line) => block.line(line)[index] ?? null;
+		const figures = new Map(
+			Object.entries(incomeTerms(read)).map(([key, row]) => {
+				const rest = rowParts(row, nameOf);
+				return [key, { key, parts: rest, rest }] as const;
+			}),
+		);
+		const drawnRows = bridgeRows(bridge);
+		const labels = new Map(drawnRows.map(({ key, label }) => [key, label]));
+		return [{ period, figures, labels }];
 	});
-	const all = drawn.flatMap(({ figures }) => figures);
-	const shown = (drawn[0]?.order ?? []).flatMap(
-		(key) => all.find(({ figure }) => figure.key === key) ?? [],
+	const labels = new Map(drawn.flatMap(({ labels }) => [...labels]));
+	const shown = [...(drawn[0]?.figures ?? [])].filter(([key]) =>
+		labels.has(key),
 	);
 	return {
-		figures: shown.map(({ figure }) => figure),
-		names: shown.map(({ label, figure: { key } }) => ({ key, label })),
-		periods: drawn.map(({ period: { endsOn, label } }) => ({
-			key: endsOn,
-			label,
-		})),
-		figureAt: (key, end) =>
-			drawn
-				.find(({ period }) => period.endsOn === end)
-				?.figures.find(({ figure }) => figure.key === key)?.figure ?? null,
+		figures: shown.map(([, figure]) => figure),
+		names: shown.map(([key]) => ({ key, label: labels.get(key) ?? key })),
+		periods: drawn.map(({ period }) => {
+			return { key: period.endsOn, label: period.label };
+		}),
+		figureAt: (key, end) => {
+			const at = drawn.find(({ period }) => period.endsOn === end);
+			const hasValue = at?.labels.has(key) || key === "otherNetIncome";
+			return (hasValue && at?.figures.get(key)) || null;
+		},
 	};
 }

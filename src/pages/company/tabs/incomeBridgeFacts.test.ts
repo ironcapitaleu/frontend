@@ -59,56 +59,43 @@ function rowFacts(lines: Lines, key: string) {
 	);
 }
 
-/** Compares each row of each bridge of `file` with its view. */
+/** Counts the rows of each bridge of `file`, and names the rows whose view has another value. */
 function compared(file: CompanyFile) {
 	const views: readonly PeriodView[] = ["annual", "quarterly"];
 	const rows = views.flatMap((view) => {
 		const block = file.financials[view];
-		const { figureAt } = incomeBridgeFigures({
-			block,
-			rows: ROWS,
-			view,
-			periods: block.periods,
-		});
-		return block.periods.flatMap(({ endsOn }, index) => {
+		const { periods } = block;
+		const choices = { block, rows: ROWS, view, periods };
+		const { figureAt } = incomeBridgeFigures(choices);
+		return periods.flatMap(({ endsOn }, index) => {
 			const bridge = incomeBridge(block, view, index);
-			return (bridge === null ? [] : bridgeRows(bridge)).map(
-				({ key, value }) => {
-					const figure = figureAt(key, endsOn);
-					const facts = figure && valueFacts(file, [], view, figure, endsOn);
-					const shown = Number(
-						facts?.value.replace("−", "-").replace(/[$,]/g, "") ?? Number.NaN,
-					);
-					return {
-						name: `${key}, ${view} ${endsOn}`,
-						matches: Math.abs(shown - value) < 0.01,
-					};
-				},
-			);
+			return (bridge === null ? [] : bridgeRows(bridge)).map((row) => {
+				const figure = figureAt(row.key, endsOn);
+				const facts = figure && valueFacts(file, [], view, figure, endsOn);
+				const shown = facts?.value.replace("−", "-").replace(/[$,]/g, "");
+				const isSame = Math.abs(Number(shown) - row.value) < 0.01;
+				return isSame ? null : `${row.key}, ${view} ${endsOn}`;
+			});
 		});
 	});
 	return {
 		hasRows: rows.length > 0,
-		mismatches: rows.filter(({ matches }) => !matches).map(({ name }) => name),
+		mismatches: rows.filter((row) => row !== null),
 	};
 }
 
-/** Each file that lacks some of the lines of `lines`, but has the revenue and the net income. */
-function withGaps(lines: Lines): CompanyFile[] {
-	const optional = Object.keys(lines).filter(
-		(line) => line !== "Revenue" && line !== "NetIncome",
-	);
-	return Array.from({ length: 2 ** optional.length }, (_, mask) =>
-		quarterOf(
-			Object.fromEntries(
-				Object.entries(lines).filter(
-					([line]) =>
-						!optional.includes(line) ||
-						Math.floor(mask / 2 ** optional.indexOf(line)) % 2 === 1,
-				),
-			),
-		),
-	);
+/** Each file that lacks some of the `optional` lines of `lines`, and the file that lacks none. */
+function withGaps(lines: Lines, optional: readonly string[]): CompanyFile[] {
+	return optional
+		.reduce<Lines[]>(
+			(all, line) =>
+				all.flatMap((one) => {
+					const { [line]: _, ...others } = one;
+					return [one, others];
+				}),
+			[lines],
+		)
+		.map(quarterOf);
 }
 
 const INCOME = {
@@ -123,7 +110,7 @@ const INCOME = {
 };
 
 describe("incomeBridgeFigures", () => {
-	it("should subtract the lines from the gross profit when a row holds the other operating expenses", () => {
+	it("should subtract the gross profit from the operating income and the R&D when a row holds the other operating expenses", () => {
 		const expectedResult = {
 			value: "−$200",
 			lines: [
@@ -139,28 +126,45 @@ describe("incomeBridgeFigures", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should name the R&D as a gap when the other operating expenses can hold it", () => {
-		const { ResearchDevelopment: _, ...lines } = INCOME;
+	it.each([
+		[
+			"SellingGeneralAdmin",
+			{ GrossProfit: 600, OperatingIncome: 300 },
+			'"Research and development"',
+		],
+		[
+			"otherNetIncome",
+			{},
+			'"Cost of revenue", "Research and development", "Operating expenses", "Income tax"',
+		],
+	])(
+		"should name each line without a value when the row %s can hold it",
+		(key, lines, names) => {
+			const expectedResult = [
+				`Our data lacks a value for these lines, so the result can still hold them or a part of them: ${names}.`,
+			];
 
-		const expectedResult = [
-			'Our data lacks a value for these lines, so the result can still hold them or a part of them: "Research and development".',
-		];
+			const result = rowFacts({ Revenue: 1000, ...lines, NetIncome: 245 }, key);
 
-		const result = rowFacts(lines, "SellingGeneralAdmin")?.notes;
+			expect(result?.notes).toEqual(expectedResult);
+		},
+	);
 
-		expect(result).toEqual(expectedResult);
+	it("should show other items of zero when the bridge leaves out their row", () => {
+		const expectedResult = "$0";
+
+		const result = rowFacts(
+			{ ...INCOME, NetIncome: 250 },
+			"otherNetIncome",
+		)?.value;
+
+		expect(result).toBe(expectedResult);
 	});
 
-	it.each([
-		["AAPL", goldCompanyFiles.AAPL],
-		["MSFT", goldCompanyFiles.MSFT],
-		["META", goldCompanyFiles.META],
-		["NVDA", goldCompanyFiles.NVDA],
-		["AMZN", goldCompanyFiles.AMZN],
-	])(
+	it.each(["AAPL", "MSFT", "META", "NVDA", "AMZN"] as const)(
 		"should show the value of each row of each bridge when the company is %s",
-		(_, json) => {
-			const file = parseCompanyFile(json);
+		(ticker) => {
+			const file = parseCompanyFile(goldCompanyFiles[ticker]);
 
 			const expectedResult = { hasRows: true, mismatches: [] };
 
@@ -171,7 +175,7 @@ describe("incomeBridgeFigures", () => {
 	);
 
 	it("should show the value of each row when a company lacks any of its lines", () => {
-		const files = withGaps(INCOME);
+		const files = withGaps(INCOME, Object.keys(INCOME).slice(1, -1));
 
 		const expectedResult: readonly string[] = [];
 
