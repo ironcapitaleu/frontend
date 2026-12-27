@@ -16,13 +16,13 @@ const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const YEAR_END = "2026-09-26";
 const known = appleSegmentOrigins();
 
-/** The file of Apple with a sixth segment, so the two smallest fold into "Other". */
-function withSixSegments(): CompanyFile {
+/** The file of Apple with a sixth segment named `name`, so the two smallest fold into "Other". */
+function withSixSegments(name = "Africa"): CompanyFile {
 	const { segments } = apple.segments;
 	const africa: Segment = {
 		...segments[0],
 		member: "AfricaSegment",
-		name: "Africa",
+		name,
 		revenue: segments[0].revenue.map(() => 1_000_000_000),
 		operatingIncome: segments[0].operatingIncome.map(() => 100_000_000),
 	};
@@ -149,6 +149,19 @@ describe("segmentFacts", () => {
 			parts: linesOf(facts),
 			lines: facts?.lines,
 		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the members as filed when two folded segments share a name", () => {
+		const file = withSixSegments("Japan");
+
+		const expectedResult = [
+			["Revenue, JapanSegment", "+", "$30,908,000,000"],
+			["Revenue, AfricaSegment", "+", "$1,000,000,000"],
+		];
+
+		const result = linesOf(businessFacts(file, "revenue", OTHER_KEY, known));
 
 		expect(result).toEqual(expectedResult);
 	});
