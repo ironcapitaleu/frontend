@@ -518,7 +518,8 @@ function IncomePair({
 		file,
 		factsOf: (known, { key }, end) => {
 			const figure = figureAt(key, end);
-			return figure && valueFacts(file, known, view, figure, end);
+			const shown = figure && valueFacts(file, known, view, figure, end);
+			return shown && { ...shown, name: figure.label };
 		},
 		...choices,
 	});

@@ -8,6 +8,7 @@ import type { PeriodView } from "../../../lib/company/tabs";
 import { bridgeRows } from "./cashBridge";
 import { elementWords } from "./elementWords";
 import { incomeBridge, type LineReader } from "./incomeCards";
+import { lacksInterestExpense } from "./industryFlow";
 import {
 	conceptRow,
 	costRows,
@@ -26,7 +27,7 @@ interface RowTerms {
 	readonly missing?: readonly string[];
 }
 
-/** The names of the rows whose label can differ from one period to the next. */
+/** The names in the select of the rows whose label can differ from one period to the next. */
 const COMMON_NAMES: Readonly<Record<string, string>> = {
 	Revenue: "Revenue",
 	otherPretaxIncome: "Other income and expenses",
@@ -104,19 +105,23 @@ function layoutTerms(
 		const sign = signs.get(concept);
 		return sign === undefined ? {} : { [concept]: sign };
 	};
+	const interest = "OperatingInterestExpense";
 	const candidates = [
-		"OperatingInterestExpense",
+		interest,
 		...costRows(rows).flatMap(({ row, parts }) =>
 			[row, ...parts].map(({ concept }) => concept),
 		),
 	];
-	const costsMissing = costRows(rows).flatMap(({ row, parts }) => {
+	const lacksInterest =
+		conceptRow(rows, interest) !== undefined && lacksInterestExpense(read);
+	const filedMissing = costRows(rows).flatMap(({ row, parts }) => {
 		if (signs.has(row.concept)) return [];
 		const lacking = parts.filter(({ concept }) => !signs.has(concept));
 		return (lacking.length < parts.length ? lacking : [row]).map(
 			({ concept }) => concept,
 		);
 	});
+	const costsMissing = [...(lacksInterest ? [interest] : []), ...filedMissing];
 	const afterCosts: Terms = { Revenue: 1, ...Object.fromEntries(signs) };
 	const computed = { NetIncome: 1, IncomeTaxExpense: 1 };
 	const filed = read("PretaxIncome") === null ? computed : { PretaxIncome: 1 };
@@ -171,9 +176,10 @@ function rowParts(
  * is the one of {@link layoutBridge}. A row can read other lines in
  * another period. So `figureAt` returns the figure of the row `key` in the period
  * that ends on `end`. It returns `null` when the bridge does not draw the row
- * there, but other items of zero have a figure without a row. Without the pretax
- * income, their lines can cancel out. No fact shows the zero then, so they have no
- * figure.
+ * there. Other items of zero have a figure without a row, and with
+ * `followsLayout` so does other income of zero. Without the pretax income, the
+ * lines of such a row can cancel out. No fact shows the zero then, so the row has
+ * no figure. The `label` is the one of the row in that period.
  */
 export function incomeBridgeFigures({
 	block,
@@ -191,7 +197,10 @@ export function incomeBridgeFigures({
 	readonly figures: readonly FactsFigure[];
 	readonly names: readonly FactsChoice[];
 	readonly periods: readonly FactsChoice[];
-	readonly figureAt: (key: string, end: string) => FactsFigure | null;
+	readonly figureAt: (
+		key: string,
+		end: string,
+	) => (FactsFigure & { readonly label?: string }) | null;
 } {
 	// The bridge of a bank or an insurer also leaves out other income of zero.
 	const rests = followsLayout
@@ -240,7 +249,9 @@ export function incomeBridgeFigures({
 			const at = drawn.find(({ period }) => period.endsOn === end);
 			const isShown = at?.labels.has(key) || rests.includes(key);
 			const figure = isShown ? at?.figures.get(key) : undefined;
-			return figure?.parts.some(({ needed }) => needed) ? figure : null;
+			return figure?.parts.some(({ needed }) => needed)
+				? { ...figure, label: at?.labels.get(key) }
+				: null;
 		},
 	};
 }

@@ -142,6 +142,17 @@ const BANK = {
 	NetIncome: 225,
 };
 
+const INSURER = {
+	Revenue: 1000,
+	BenefitsLossesAndExpenses: 800,
+	PolicyholderBenefitsAndClaims: 600,
+	PolicyAcquisitionCostAmortization: 150,
+	InterestCreditedToPolicyholders: 20,
+	PretaxIncome: 210,
+	IncomeTaxExpense: 40,
+	NetIncome: 165,
+};
+
 describe("incomeBridgeFigures", () => {
 	it("should subtract the gross profit from the operating income and the R&D when a row holds the other operating expenses", () => {
 		const expectedResult = {
@@ -233,11 +244,50 @@ describe("incomeBridgeFigures", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it.each([
-		["show the zero", { ...BANK, PretaxIncome: 300 }, "$0"],
-		["have no value", { Revenue: 1000, NetIncome: 225 }, undefined],
+	it.each<[string, Lines, Template, string]>([
+		[
+			"a bank files no interest expense",
+			{
+				Revenue: 1000,
+				OperatingInterestIncome: 900,
+				NoninterestIncome: 100,
+				ProvisionForCreditLosses: 50,
+				NoninterestExpense: 300,
+				PretaxIncome: 290,
+				NetIncome: 225,
+			},
+			"bank",
+			'"Interest expense"',
+		],
+		[
+			"an insurer files only some parts of its costs",
+			{
+				Revenue: 1000,
+				PolicyholderBenefitsAndClaims: 600,
+				PretaxIncome: 210,
+				NetIncome: 165,
+			},
+			"insurer",
+			'"Amortization of policy acquisition costs", "Interest credited to policyholders"',
+		],
 	])(
-		"should %s of other income of a bank when the bridge leaves out its row",
+		"should name the missing costs of other income when %s",
+		(_, lines, template, names) => {
+			const expectedResult = [
+				`Our data lacks a value for these lines, so the result can still hold them or a part of them: ${names}.`,
+			];
+
+			const result = rowFacts(lines, "otherPretaxIncome", template)?.notes;
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each([
+		["a zero", { ...BANK, PretaxIncome: 300 }, "$0"],
+		["no value", { Revenue: 1000, NetIncome: 225 }, undefined],
+	])(
+		"should give other income of a bank %s when the bridge leaves out its row",
 		(_, lines, expectedResult) => {
 			const result = rowFacts(lines, "otherPretaxIncome", "bank")?.value;
 
@@ -266,6 +316,27 @@ describe("incomeBridgeFigures", () => {
 		expect(result).toContainEqual(expectedResult);
 	});
 
+	it("should give the figure of a row the label that the row has in its period", () => {
+		const { quarterly } = quartersOf(BANK, {
+			...BANK,
+			PretaxIncome: 310,
+		}).financials;
+		const { figureAt } = incomeBridgeFigures({
+			block: quarterly,
+			...layoutOf("bank"),
+			view: "quarterly",
+			periods: quarterly.periods,
+		});
+
+		const expectedResult = ["Other expenses", "Other income"];
+
+		const result = quarterly.periods.map(
+			({ endsOn }) => figureAt("otherPretaxIncome", endsOn)?.label,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it.each<[string, unknown, Template]>([
 		["AAPL", goldCompanyFiles.AAPL, "industrial"],
 		["MSFT", goldCompanyFiles.MSFT, "industrial"],
@@ -290,6 +361,7 @@ describe("incomeBridgeFigures", () => {
 	it.each<[string, Lines, Template]>([
 		["a company", INCOME, "industrial"],
 		["a bank", BANK, "bank"],
+		["an insurer", INSURER, "insurer"],
 	])(
 		"should show the value of each row when %s lacks any of its lines",
 		(_, lines, template) => {
