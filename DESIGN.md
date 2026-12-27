@@ -1287,8 +1287,9 @@ and "Class A and Class B", so a sum of counts can be wrong. A file without the s
 filed count and no split.
 
 A file of version 4 can hold the section `provenance`: the filed facts and the
-rules behind the values of 17 lines of the statements, such as the revenue. A file without the section, or a value without an entry in it,
-has no known origin. In place of the section, the file can hold `provenance_path`,
+rules behind the values of 17 lines of the statements, such as the revenue. It can
+also name the filed facts of the segments. A file without the section, or a value
+without an entry in it, has no known origin. In place of the section, the file can hold `provenance_path`,
 the path of a facts file. That file holds the section of several companies, each
 under its CIK. The `ValueOriginSource` port serves the
 origins from either place, and the page asks it only after a reader opens the facts

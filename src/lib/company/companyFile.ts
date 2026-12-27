@@ -31,12 +31,12 @@ export interface CompanyFile {
 }
 
 /**
- * Where the filed facts behind the values of `financials` are. A value without an
+ * Where the filed facts behind the values of the company file are. A value without an
  * origin has no known facts.
  */
 export type CompanyFacts =
-	/** The company file holds the origins. The list is empty when it names no facts. */
-	| { readonly kind: "included"; readonly origins: readonly ValueOrigin[] }
+	/** The company file holds the origins. Each list is empty when it names no facts. */
+	| { readonly kind: "included"; readonly origins: CompanyOrigins }
 	/** A facts file holds the origins of several companies, at `path` under the folder of the gold files. */
 	| { readonly kind: "separate"; readonly path: string };
 
@@ -312,6 +312,40 @@ export interface FiledReport {
 	readonly periodOfReport: Nullable<IsoDate>;
 	readonly fiscalYear: Nullable<number>;
 	readonly fiscalPeriod: Nullable<ReportPeriod>;
+}
+
+/**
+ * The filed facts behind the values of one company, one list per section of the
+ * company file. A list is empty when the facts of its section are not known.
+ */
+export interface CompanyOrigins {
+	readonly values: readonly ValueOrigin[];
+	readonly segments: readonly SegmentOrigin[];
+}
+
+/** The filed fact that a value of a segment copies. */
+export interface SegmentOrigin {
+	readonly axis: SegmentAxis;
+	/** The business segment that holds the part, on the axis `subsegment` only. */
+	readonly parentMember: Nullable<string>;
+	readonly member: string;
+	readonly measure: "revenue" | "operatingIncome";
+	/** The end of the fiscal year of the value. */
+	readonly yearEnd: IsoDate;
+	readonly rule: ValueRule;
+	readonly fact: DimensionalFact;
+}
+
+/** A filed fact that can cover a part of the company. */
+export interface DimensionalFact extends FiledFact {
+	/** Each axis and member of the fact. Empty for a fact of the whole company. */
+	readonly dimensions: readonly FactDimension[];
+}
+
+/** One axis of a fact and its member, such as `BusinessSegments` and `Cloud`. */
+export interface FactDimension {
+	readonly axis: string;
+	readonly member: string;
 }
 
 /**

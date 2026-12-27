@@ -12,7 +12,10 @@ import {
 import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import type { ValueOriginSource } from "../../../lib/company/source";
 import type { PeriodView } from "../../../lib/company/tabs";
-import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import {
+	NO_ORIGINS,
+	parseCompanyFile,
+} from "../../../lib/company/parseCompanyFile";
 import { failingOnceValueOriginSource } from "../../../test/fixtures/company/failing-once";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
 import { FactsCard } from "./FactsCard";
@@ -208,7 +211,7 @@ const requested: string[] = [];
 const recordingOrigins: ValueOriginSource = {
 	origins: async ({ company }) => {
 		requested.push(company.cik);
-		return [];
+		return NO_ORIGINS;
 	},
 };
 

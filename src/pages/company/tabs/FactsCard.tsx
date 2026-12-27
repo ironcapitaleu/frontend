@@ -48,7 +48,8 @@ export function FactsCard({
 		series.some(({ points }) => points[index].value !== null);
 	const { show, sheet } = useFactsSheet({
 		file,
-		factsOf: (known, figure, end) => valueFacts(file, known, view, figure, end),
+		factsOf: ({ values }, figure, end) =>
+			valueFacts(file, values, view, figure, end),
 		figures: factsFigures(series),
 		names: series.map(({ key, name }) => ({ key, label: name })),
 		periods: periods

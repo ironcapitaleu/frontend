@@ -27,7 +27,11 @@ import {
 	UnequalColumnLengths,
 	UnexpectedSchemaVersion,
 } from "./errors";
-import { parseCompanyFile, parseValueOrigins } from "./parseCompanyFile";
+import {
+	parseCompanyFile,
+	parseCompanyOrigins,
+	parseValueOrigins,
+} from "./parseCompanyFile";
 
 /** The company files that the build serves under `/data/companies/`, as text, by path. */
 const servedCompanyFiles = import.meta.glob<string>(
@@ -1363,7 +1367,10 @@ describe("parseCompanyFile on the place of the facts", () => {
 	it("should hold no origin when the file names no facts", () => {
 		const file = minimalCompanyFile();
 
-		const expectedResult = { kind: "included", origins: [] };
+		const expectedResult = {
+			kind: "included",
+			origins: { values: [], segments: [] },
+		};
 
 		const result = parseCompanyFile(file).facts;
 
@@ -1375,7 +1382,7 @@ describe("parseCompanyFile on the place of the facts", () => {
 
 		const expectedResult = {
 			kind: "included",
-			origins: parseValueOrigins(file.provenance),
+			origins: parseCompanyOrigins(file.provenance),
 		};
 
 		const result = parseCompanyFile(file).facts;
@@ -1516,6 +1523,102 @@ describe("parseValueOrigins", () => {
 		const expectedResult = UnequalColumnLengths;
 
 		const result = () => parseValueOrigins(file.provenance);
+
+		expect(result).toThrow(expectedResult);
+	});
+});
+
+describe("parseCompanyOrigins", () => {
+	const filing = "0001652044-26-000018";
+	const rule = {
+		rule: "us-gaap/alias/revenue@1",
+		formula: "Revenue as filed",
+		reason: "The filing reports the total.",
+	};
+	const { rule: _, ...ruleText } = rule;
+
+	/** A section that names one fact of a segment. */
+	const section = () => ({
+		rules: [rule],
+		facts: {
+			element: [],
+			value: [],
+			period_start: [],
+			period_end: [],
+			accession_number: [],
+		},
+		values: [],
+		segments: {
+			axis: ["subsegment"],
+			parent_member: ["GoogleServices"],
+			member: ["YouTubeAds"],
+			measure: ["operating_income"],
+			fiscal_year_end: ["2025-12-31"],
+			rule: [rule.rule],
+			element: ["OperatingIncomeLoss"],
+			value: [40],
+			period_start: ["2025-01-01"],
+			period_end: ["2025-12-31"],
+			accession_number: [filing],
+			dimensions: [[{ axis: "ProductOrService", member: "YouTubeAds" }]],
+		},
+	});
+
+	it("should join the rule and the fact of a segment when the section names them", () => {
+		const json = section();
+
+		const expectedResult = [
+			{
+				axis: "subsegment",
+				parentMember: "GoogleServices",
+				member: "YouTubeAds",
+				measure: "operatingIncome",
+				yearEnd: "2025-12-31",
+				rule: ruleText,
+				fact: {
+					element: "OperatingIncomeLoss",
+					value: 40,
+					startsOn: "2025-01-01",
+					endsOn: "2025-12-31",
+					accessionNumber: filing,
+					dimensions: [{ axis: "ProductOrService", member: "YouTubeAds" }],
+				},
+			},
+		];
+
+		const result = parseCompanyOrigins(json).segments;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should hold only the origins of the lines when the section has no other list", () => {
+		const { provenance } = provenanceCompanyFile();
+
+		const expectedResult = {
+			values: parseValueOrigins(provenance),
+			segments: [],
+		};
+
+		const result = parseCompanyOrigins(provenance);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([
+		{
+			what: "a fact of a segment names a rule that the section does not hold",
+			change: { segments: { ...section().segments, rule: ["unknown@1"] } },
+			expectedResult: InvalidCompanyFile,
+		},
+		{
+			what: "a column of the segments is short",
+			change: { segments: { ...section().segments, value: [] } },
+			expectedResult: UnequalColumnLengths,
+		},
+	])("should throw when $what", ({ change, expectedResult }) => {
+		const json = { ...section(), ...change };
+
+		const result = () => parseCompanyOrigins(json);
 
 		expect(result).toThrow(expectedResult);
 	});

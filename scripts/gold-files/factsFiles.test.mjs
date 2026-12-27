@@ -13,13 +13,16 @@ const WITHOUT_VALUES = "0000320193";
 const WITHOUT_SECTION = "0000789019";
 const MALFORMED = "0001018724";
 
-/** Returns the values of a section, and throws if `facts` is not a list. It stands in for the parser of the page. */
-function parseOrigins({ values, facts }) {
+/** A company whose section names only the facts of segments. */
+const ONLY_SEGMENTS = "0000000200";
+
+/** Returns the lists of a section, and throws if `facts` is not a list. It stands in for the parser of the page. */
+function parseOrigins({ values, segments = [], facts }) {
 	if (!Array.isArray(facts)) throw new TypeError("facts is no list");
-	return values;
+	return { values, segments };
 }
 
-/** Runs the step on five small company files in a new folder, and returns the folder and the counts. */
+/** Runs the step on six small company files in a new folder, and returns the folder and the counts. */
 async function run() {
 	const dir = await mkdtemp(join(tmpdir(), "facts-files-test-"));
 	await mkdir(join(dir, "companies"));
@@ -29,6 +32,10 @@ async function run() {
 		[WITHOUT_VALUES]: {
 			schema_version: 4,
 			provenance: { values: [], facts: [] },
+		},
+		[ONLY_SEGMENTS]: {
+			schema_version: 4,
+			provenance: { values: [], segments: [4], facts: [] },
 		},
 		[WITHOUT_SECTION]: { schema_version: 4 },
 		[MALFORMED]: { schema_version: 4, provenance: { values: [3] } },
@@ -61,6 +68,12 @@ describe("writeFactsFiles", () => {
 
 	it.each([
 		["name the facts file", "has facts", SNOWFLAKE, "facts/147.json"],
+		[
+			"name the facts file",
+			"has only facts of segments",
+			ONLY_SEGMENTS,
+			"facts/200.json",
+		],
 		["name no facts file", "names no value", WITHOUT_VALUES, undefined],
 		["name no facts file", "has no section", WITHOUT_SECTION, undefined],
 	])(
@@ -92,9 +105,9 @@ describe("writeFactsFiles", () => {
 	it("should write no file when none of its companies has facts", async () => {
 		const { dir } = await run();
 
-		const expectedResult = ["147.json"];
+		const expectedResult = ["147.json", "200.json"];
 
-		const result = await readdir(join(dir, "facts"));
+		const result = (await readdir(join(dir, "facts"))).sort();
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -108,7 +121,7 @@ describe("writeFactsFiles", () => {
 	});
 
 	it("should count the files and the companies in them when it ends", async () => {
-		const expectedResult = { files: 1, companies: 2 };
+		const expectedResult = { files: 2, companies: 3 };
 
 		const result = (await run()).counts;
 

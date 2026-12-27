@@ -21,8 +21,8 @@ const PARALLEL_FILES = 16;
  * readable.
  *
  * @param {string} dataDir The folder of the gold files, such as `public/data`.
- * @param {(section: unknown) => readonly unknown[]} parseOrigins The parser of the page. It returns one
- *   entry per value, and throws if the section is malformed.
+ * @param {(section: unknown) => Record<string, readonly unknown[]>} parseOrigins The parser of the page. It
+ *   returns lists with one entry per value, and throws if the section is malformed.
  * @returns {Promise<{ files: number, companies: number }>} The number of facts files, and the
  *   number of companies in them.
  * @throws {TypeError} If `parseOrigins` is not a function.
@@ -81,7 +81,7 @@ async function takeSections(dataDir, factsFile, ciks, parseOrigins) {
 /** Returns the number of values that the section names, or `undefined` if the parser rejects it. */
 function countValues(section, parseOrigins) {
 	try {
-		return parseOrigins(section).length;
+		return Object.values(parseOrigins(section)).flat().length;
 	} catch {
 		return undefined;
 	}

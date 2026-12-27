@@ -1,13 +1,13 @@
 import { useCallback } from "react";
 
 import { useValueOriginSource } from "../contexts/CompanySourceContext";
-import type { CompanyFile, ValueOrigin } from "../lib/company/companyFile";
+import type { CompanyFile, CompanyOrigins } from "../lib/company/companyFile";
 import { useLoad } from "./useLoad";
 
 /** The state of one load of the origins of a company's values. */
 export type ValueOriginsState =
 	| { readonly status: "loading" }
-	| { readonly status: "loaded"; readonly origins: readonly ValueOrigin[] }
+	| { readonly status: "loaded"; readonly origins: CompanyOrigins }
 	| { readonly status: "failed"; readonly error: unknown };
 
 const LOADING: ValueOriginsState = { status: "loading" };
