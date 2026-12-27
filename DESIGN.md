@@ -2458,6 +2458,10 @@ exact count.
   no count of its concept on the company or a class reaches the latest year.
   Its name ends in "from the equity statement". A component stays out when
   another component holds all its values.
+- **The filed facts.** The "Facts" button opens "The Filed Facts of a Value" for the first
+  row with a value at the chosen fiscal year. If no row has one, it opens the latest value of the
+  first row. The selects reach every row and year, also a row behind "Show N more". A bar opens
+  nothing, because a tap on it shows its tooltip.
 
 For a file with no filed share counts, card 5.6 stacks the shares outstanding
 of each class at each balance sheet date of `shares`. The counts are adjusted

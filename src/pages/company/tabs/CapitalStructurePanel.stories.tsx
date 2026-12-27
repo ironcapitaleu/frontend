@@ -1169,6 +1169,29 @@ export const FiledSharesOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
+/** Play test: at 390 px in the dark theme, "Facts" of card 5.6 opens the first row at the chosen fiscal year. */
+export const FactsOfTheFiledSharesOnPhoneDark: Story = {
+	args: { file: berkshire },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = filedSharesRegion(canvasElement);
+
+		const expectedResult = ["Common shares: Class B, FY2023", "1,310,561,508"];
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "FY2023" }),
+		);
+		await userEvent.click(card.getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const result = [
+			within(dialog).getByRole("heading", { level: 2 }).textContent,
+			dialog.querySelector('[aria-live="polite"]')?.textContent,
+		];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: the counts of JPMorgan Chase at 1280 px. "Show 19 more" opens the other preferred series. */
 export const FiledSharesShowsMore: Story = {
 	args: { file: jpmorgan },

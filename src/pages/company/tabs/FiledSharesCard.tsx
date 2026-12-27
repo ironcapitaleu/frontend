@@ -3,6 +3,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { markName } from "@/lib/feedback/marks";
 import { cn } from "@/lib/utils";
+import { TALL_BUTTON } from "../../../components/company/cardControls";
 import { CardNote, ChartCard } from "../../../components/company/ChartCard";
 import { barBoxes } from "../../../components/company/MiniBarChart";
 import { PeriodTooltip } from "../../../components/company/PeriodTooltip";
@@ -10,7 +11,6 @@ import {
 	axisLabelText,
 	RAISED_NOTE,
 } from "../../../components/company/periodChart";
-import { TALL_BUTTON } from "../../../components/company/cardControls";
 import { MISSING, MISSING_INK } from "../../../components/screener/format";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { FULL_COUNT, toChartPeriod } from "./chartSeries";
