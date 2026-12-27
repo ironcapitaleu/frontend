@@ -400,12 +400,15 @@ export interface ValueRule {
 	readonly reason: string;
 }
 
-/** One amount as the company filed it, in the currency of the company. */
+/**
+ * One amount as the company filed it: money in the currency of the company, or
+ * a number of shares.
+ */
 export interface FiledFact {
 	/** The element, of US GAAP or of the company, such as `NetCashProvidedByUsedInOperatingActivities`. */
 	readonly element: string;
 	readonly value: number;
-	/** The first day of the period, or `null` for a balance at `endsOn`. */
+	/** The first day of the period. `null` for a balance at `endsOn`, and where the filing gives none. */
 	readonly startsOn: Nullable<IsoDate>;
 	readonly endsOn: IsoDate;
 	/** The filing that holds the fact. */
