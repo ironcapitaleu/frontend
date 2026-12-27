@@ -9,7 +9,7 @@ import type { PeriodView } from "../../../lib/company/tabs";
 import type { Nullable } from "../../../lib/company/types";
 import { type Bridge, Running } from "./cashBridge";
 import { type LineReader, roundsToZero } from "./incomeCards";
-import { isRevenueBeforeInterest } from "./industryFlow";
+import { holdsInterestIncome, isRevenueBeforeInterest } from "./industryFlow";
 
 /** A cost between the revenue and the income before tax, and the rows that it adds up. */
 export interface CostRow {
@@ -22,8 +22,8 @@ export interface CostRow {
 /** The amounts of one period that the bridge draws. */
 interface LayoutAmounts {
 	readonly revenue: number;
-	/** Whether the revenue of a bank holds the interest income, so the interest expense is a cost. */
-	readonly beforeInterest: boolean;
+	/** Whether the revenue of a bank holds the interest income. The interest expense is then a cost, if the file has it. */
+	readonly holdsInterest: boolean;
 	/** The costs with a value, below zero when they reduce the income. */
 	readonly costs: readonly SignedCost[];
 	/** What the costs leave open before tax. */
@@ -86,7 +86,7 @@ export function layoutBridge(
 	const bars = [
 		total(
 			"Revenue",
-			amounts.beforeInterest ? "Total revenue" : labelOf(rows, "Revenue"),
+			amounts.holdsInterest ? "Total revenue" : labelOf(rows, "Revenue"),
 			revenue,
 		),
 		...costs.map(({ concept, label, value }) => step(concept, label, value)),
@@ -145,7 +145,7 @@ export function layoutAmounts(
 	const beforeTax = pretax ?? afterCosts;
 	return {
 		revenue,
-		beforeInterest: paid.length > 0,
+		holdsInterest: interest !== undefined && holdsInterestIncome(read),
 		costs,
 		openBeforeTax: beforeTax - afterCosts,
 		pretax,

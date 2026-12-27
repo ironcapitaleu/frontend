@@ -2180,7 +2180,9 @@ with no segments shows this card under the line that says so.
   net interest income is the interest income less the interest expense, and a
   note in the view of the sources says so.
 - **A revenue before the interest expense,** as some banks report it, starts at
-  the interest income, and the interest expense is a cost.
+  the interest income, and the interest expense is a cost. If the file lacks that
+  expense, the node for the rest of the costs holds it, and the revenue still reads
+  "Total revenue".
 
 Card 3.6 lists the large customers that the annual report of one fiscal year names, with the largest
 share first. The share is a share of the total revenue of that year. The card opens with the newest

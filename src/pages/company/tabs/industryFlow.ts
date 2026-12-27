@@ -339,7 +339,8 @@ export function sourcesLeft(total: IndustryTotal, compact = false): LeftSide {
  * `null` when the revenue is missing or not above zero.
  *
  * - Some banks report a revenue before the interest expense. The interest
- *   income is then the source, and the interest expense is a cost.
+ *   income is then the source, and the interest expense is a cost. When the
+ *   file lacks that expense, the rest of the costs holds it.
  * - When the file lacks the net interest income, it is the interest income less
  *   the interest expense.
  * - When the file lacks the income before tax, it is the net income plus the
@@ -381,9 +382,9 @@ type Statement = Pick<
 >;
 
 /**
- * Whether a bank reports a revenue before the interest expense: its revenue is
- * the interest income plus the noninterest income, and not the net interest
- * income plus the noninterest income. The interest expense is then a cost.
+ * Whether the interest expense of a bank is a cost: the revenue holds the
+ * interest income, and the file has an interest expense above zero. For the
+ * name of the revenue, use {@link holdsInterestIncome}.
  */
 export function isRevenueBeforeInterest(amount: LineReader): boolean {
 	const paid = amount("OperatingInterestExpense");
@@ -397,7 +398,12 @@ export function lacksInterestExpense(amount: LineReader): boolean {
 	);
 }
 
-function holdsInterestIncome(amount: LineReader): boolean {
+/**
+ * Whether the revenue of a bank holds the interest income: it is the interest
+ * income plus the noninterest income, and not the net interest income plus the
+ * noninterest income. The file can lack the interest expense.
+ */
+export function holdsInterestIncome(amount: LineReader): boolean {
 	const revenue = amount("Revenue");
 	const earned = amount("OperatingInterestIncome");
 	if (revenue === null || earned === null) return false;
@@ -422,16 +428,16 @@ function bankLines(amount: LineReader, revenue: number): Statement {
 	const hasInterest = earned !== null && paid !== null && paid > 0;
 	const filedNet = amount("NetInterestIncome");
 	const net = filedNet ?? (hasInterest ? earned - paid : null);
-	const isBeforeInterest = isRevenueBeforeInterest(amount);
+	const holdsInterest = holdsInterestIncome(amount);
 	const splits =
 		hasInterest &&
 		net !== null &&
 		net > 0 &&
 		isNear(earned - paid, net, revenue);
 	return {
-		name: isBeforeInterest ? "Total revenue" : "Net revenue",
+		name: holdsInterest ? "Total revenue" : "Net revenue",
 		sources: held([
-			isBeforeInterest
+			holdsInterest
 				? [
 						INTEREST_INCOME,
 						"Interest income",
@@ -451,14 +457,14 @@ function bankLines(amount: LineReader, revenue: number): Statement {
 				amount("NoninterestIncome"),
 			],
 		]),
-		interestExpense: splits && !isBeforeInterest ? paid : null,
-		computesNetInterest: filedNet === null && net !== null && !isBeforeInterest,
+		interestExpense: splits && !holdsInterest ? paid : null,
+		computesNetInterest: filedNet === null && net !== null && !holdsInterest,
 		costs: held([
 			[
 				INTEREST_EXPENSE,
 				"Interest expense",
 				"Negative interest expense",
-				isBeforeInterest ? paid : null,
+				isRevenueBeforeInterest(amount) ? paid : null,
 			],
 			[
 				"__provision",
