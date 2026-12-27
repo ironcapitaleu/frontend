@@ -1317,7 +1317,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Large customers | `large_customers` | Segments |
 | Dependent companies | `dependent_companies` | Segments |
 | Filings | `filings` | Filings |
-| Facts | `provenance` or `provenance_path` | Overview, Financials, Shareholder returns |
+| Facts | `provenance` or `provenance_path` | Overview, Financials, Segments, Shareholder returns, Capital structure |
 
 The `StatementLayoutSource` port serves the rows of the three statements for each
 industry template, from `layouts.json` of schema version 1. `fileCompanySource`
@@ -2074,6 +2074,14 @@ business segment. In a year in which a product of the whole company holds a reve
 zero, the cards show only those products. In another year, a product is the sum over the business
 segments. If no segment holds a revenue in that year, a zero of the whole company stays.
 
+**The filed facts.** Cards 3.1, 3.2, and 3.4 open "The Filed Facts of a Value". A click
+or a tap on a bar of cards 3.1 and 3.2 opens it for the value of the bar. With two or more
+segments, a hint under the chart says so. The "Facts" button opens it for the latest value of
+the first segment that has one. A
+margin shows the operating income and the revenue that divides it. "Other" shows each
+segment that it adds. If only business segments
+file a product, the view shows the amount of each segment.
+
 Card 3.3 shows a figure column only if one of its rows holds a value. So a
 company that reports no operating income per segment gets the column "Revenue"
 alone. A row without a value in a shown column has a dimmed `—`. Each segment
@@ -2269,6 +2277,11 @@ for splits, and the card calculates no sum of the classes
 the picked class too. Card 1.6 then reads "The company files no
 total for the latest quarter, only its classes." under its chart.
 
+The "Facts" button of card 4.1 opens "The Filed Facts of a Value" for the latest quarter, and
+its select reaches the others. The view shows the total, or the class that the reader picked.
+It calculates the count as the view of card 1.6 does. A bar opens nothing, because a drag on
+the bars picks the range. Card 4.2 steps between the same counts, so it has no button of its own.
+
 **Card 4.2.** The bridge covers the range of card 4.1, or the latest four
 quarters without one. It starts at the first count, steps by each change, and
 ends at the last count. A range of up to eight quarters takes a step per
@@ -2454,6 +2467,10 @@ exact count.
   no count of its concept on the company or a class reaches the latest year.
   Its name ends in "from the equity statement". A component stays out when
   another component holds all its values.
+- **The filed facts.** A click or a tap on a bar opens "The Filed Facts of a Value" for the
+  value of the bar, and a hint under the rows says so. The "Facts" button opens the first row
+  with a value at the chosen fiscal year. If no row has one, it opens the latest value of the
+  first row. The selects reach every row and year, including a row behind "Show N more".
 
 For a file with no filed share counts, card 5.6 stacks the shares outstanding
 of each class at each balance sheet date of `shares`. The counts are adjusted

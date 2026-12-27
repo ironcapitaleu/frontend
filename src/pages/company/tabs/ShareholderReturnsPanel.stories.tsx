@@ -9,6 +9,7 @@ import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { classesOnlyCompanyFile } from "../../../test/fixtures/company/classes-only-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
+import { classShareOrigins } from "../../../test/fixtures/company/share-origins";
 import { ShareholderReturnsPanel } from "./ShareholderReturnsPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
@@ -58,7 +59,8 @@ const phone = { viewport: { value: "phone", isRotated: false } };
 /**
  * Shareholder returns cards 4.1 to 4.4 on the gold company files of Apple,
  * Meta, and Amazon. Each company shows in both themes at 1280 px and at
- * 390 px. Snowflake shows the filed facts of cards 4.3 and 4.4.
+ * 390 px. Snowflake shows the filed facts of cards 4.3 and 4.4. A
+ * made-up company with two classes shows those of card 4.1.
  */
 const meta: Meta<typeof ShareholderReturnsPanel> = {
 	title: "Pages/CompanyPage/ShareholderReturnsPanel",
@@ -264,6 +266,47 @@ export const AmazonOnPhone: Story = {
 export const AmazonOnPhoneDark: Story = {
 	args: { file: amazon },
 	globals: { ...phone, theme: "dark" },
+};
+
+const classAFacts = {
+	origins: async () => classShareOrigins("Class A", "2025-09-30"),
+};
+
+/** Play test: at 390 px in the dark theme, "Facts" of card 4.1 opens the count of the class that the reader picked. */
+export const FactsOfAClassOnPhoneDark: Story = {
+	args: { file: classesOnly },
+	globals: { ...phone, theme: "dark" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={classAFacts}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: SHARE_COUNT,
+		});
+
+		const expectedResult = [
+			"Shares outstanding of Class A, Q3 FY2025",
+			"520",
+			"Statement class of stock: Class A",
+		];
+
+		await userEvent.click(
+			within(card).getByRole("button", { name: "Class A" }),
+		);
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const result = [
+			within(dialog).getByRole("heading", { level: 2 }).textContent,
+			dialog.querySelector('[aria-live="polite"]')?.textContent,
+			(await within(dialog).findByText(/^Statement class/)).textContent,
+		];
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /** Play test: at 390 px, "Facts" of card 4.3 opens the latest repurchases. */

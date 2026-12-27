@@ -117,6 +117,10 @@ const GROUPS: readonly GroupKind[] = [
 export interface FiledShareRow {
 	readonly key: string;
 	readonly name: string;
+	/** The count that the row draws. */
+	readonly count: FiledShareCount;
+	/** The filed value behind each of `values`. */
+	readonly found: readonly Nullable<FiledShareValue>[];
 	/** One value per year of the card, as filed. */
 	readonly values: readonly Nullable<number>[];
 	/** The value at the chosen fiscal year. */
@@ -358,6 +362,8 @@ function toRow(
 	return {
 		key: [count.concept, count.place, count.member ?? ""].join("/"),
 		name,
+		count,
+		found,
 		ofCompany: count.place === "company",
 		values,
 		value: values[chosen] ?? null,

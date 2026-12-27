@@ -114,7 +114,7 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 				pinned={pins}
 			/>
 			<InterestChart card={coverage} file={file} pinned={pins} />
-			{filedShares && <FiledSharesCard card={filedShares} />}
+			{filedShares && <FiledSharesCard card={filedShares} file={file} />}
 			{filedShares === null && classes && (
 				<CapitalChart
 					card={classes}

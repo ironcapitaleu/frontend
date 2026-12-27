@@ -95,6 +95,8 @@ export interface SegmentChartCard {
 	/** The number of the card, such as `3.1`. */
 	readonly number: string;
 	readonly title: string;
+	/** What the chart shows of each part. */
+	readonly measure: SegmentSortField;
 	/** Names the fiscal years and the unit, such as `FY2015 to FY2026 · USD`. */
 	readonly caption: string;
 	/** Names the chart for a screen reader, such as `Revenue by segment, FY2015 to FY2026`. */
@@ -341,6 +343,7 @@ export function segmentCards(
 			card(
 				{
 					number: "3.1",
+					measure: "revenue",
 					title: `Revenue by ${noun}`,
 					form: parts.some(({ revenue }) =>
 						revenue.some((value) => value !== null && value < 0),
@@ -356,6 +359,7 @@ export function segmentCards(
 			card(
 				{
 					number: "3.2",
+					measure: "operatingIncome",
 					title: `Operating Income by ${noun}`,
 					form: "grouped",
 					...incomeNote,
@@ -370,6 +374,7 @@ export function segmentCards(
 		margins: card(
 			{
 				number: "3.4",
+				measure: "margin",
 				title: `Operating Margin by ${noun}`,
 				form: "lines",
 				formatTick: formatPercentTick,

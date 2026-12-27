@@ -36,7 +36,6 @@ function card(values: (number | null)[]): ShareCountCard {
 		levels,
 		changes: levels,
 		changeLabel: "",
-		data: levels,
 	};
 }
 

@@ -8,11 +8,13 @@ import {
 	NO_ORIGINS,
 	parseCompanyFile,
 } from "../../../lib/company/parseCompanyFile";
+import type { IsoDate } from "../../../lib/company/types";
 import { classesOnlyCompanyFile } from "../../../test/fixtures/company/classes-only-company-file";
+import { filedSharesCompanyFile } from "../../../test/fixtures/company/filed-shares-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { appleShareOrigins } from "../../../test/fixtures/company/share-origins";
 import { shareChoices } from "./shareChoices";
-import { shareFacts } from "./shareFacts";
+import { filedShareFacts, shareFacts } from "./shareFacts";
 
 const BEFORE_THE_SPLIT = "2020-06-27";
 const LATEST = "2026-09-26";
@@ -132,7 +134,7 @@ describe("shareFacts", () => {
 			facts: [],
 			parts: [
 				{
-					name: "Shares outstanding",
+					name: "Number of shares",
 					operator: "+",
 					value: "17,135,756,000",
 					origin: null,
@@ -172,5 +174,50 @@ describe("shareFacts", () => {
 		};
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("filedShareFacts", () => {
+	/** A made-up company that files its buybacks over a year and over its last quarter. */
+	function buybacks() {
+		const file = parseCompanyFile(
+			filedSharesCompanyFile([["SharesBoughtBack", null, [600]]]),
+		);
+		const [count] = file.filedShareCounts;
+		const [year] = count.values;
+		const quarter = { ...year, startsOn: "2020-10-01" as IsoDate, value: 90 };
+		const originOf = ({ startsOn, endsOn }: typeof year, element: string) => ({
+			concept: count.concept,
+			place: count.place,
+			member: count.member,
+			fact: { ...known.shares[0].fact, element, startsOn, endsOn },
+		});
+		const shareCounts = [
+			originOf(quarter, "SharesOfTheQuarter"),
+			originOf(year, "SharesOfTheYear"),
+		];
+		return { file, count, year, origins: { ...known, shareCounts } };
+	}
+
+	it("should take the fact of the same period when two facts end on one day", () => {
+		const { file, count, year, origins } = buybacks();
+
+		const expectedResult = ["SharesOfTheYear", "600", undefined];
+
+		const { facts, lines } = filedShareFacts(file, origins, count, year);
+		const result = [facts[0].element, facts[0].value, lines];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give no origin when the fact of the period is not known", () => {
+		const { file, count, year } = buybacks();
+
+		const expectedResult = null;
+
+		const { parts } = filedShareFacts(file, NO_ORIGINS, count, year);
+		const result = parts[0].origin;
+
+		expect(result).toBe(expectedResult);
 	});
 });
