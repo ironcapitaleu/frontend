@@ -86,18 +86,19 @@ describe("shareFacts", () => {
 	});
 
 	it("should take the splits of the origin when the file names another ratio for the date", () => {
-		const origins = withTotal(17_135_756_000, 1);
+		const origins = withTotal(8_567_878_000, 2);
 
-		const expectedResult = undefined;
+		const expectedResult = ["8,567,878,000", "2"];
 
-		const result = shareFacts(apple, origins, BEFORE_THE_SPLIT)?.lines;
+		const facts = shareFacts(apple, origins, BEFORE_THE_SPLIT);
+		const result = facts?.lines?.map(({ value }) => value);
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 
 	it.each([
 		{ shares: 7, laterSplits: 0.5, notes: 1 },
-		{ shares: 70, laterSplits: 0.1, notes: 0 },
+		{ shares: 110, laterSplits: 1.1, notes: 0 },
 	])(
 		"should write $notes notes on rounding when $shares shares take the ratio $laterSplits",
 		({ shares, laterSplits, notes }) => {

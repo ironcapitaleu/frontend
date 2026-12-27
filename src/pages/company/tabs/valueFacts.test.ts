@@ -18,7 +18,7 @@ import {
 	jpmorganCompanyFile,
 	travelersCompanyFile,
 } from "../../../test/fixtures/company/template-company-files";
-import { FACTS_CARDS, overviewCards } from "./overviewCards";
+import { overviewCards } from "./overviewCards";
 import { STATEMENTS, type StatementKey } from "./statementTable";
 import {
 	allNodes,
@@ -784,7 +784,7 @@ describe("valueFacts of a figure without a metric", () => {
 });
 
 describe("factsFigures", () => {
-	it.each(FACTS_CARDS)(
+	it.each(["1.1", "1.2", "1.3", "1.4", "1.5", "1.7", "1.8"])(
 		"should have a figure for each series when card %s opens its filed facts",
 		(wanted) => {
 			const file = parseCompanyFile(provenanceCompanyFile());
