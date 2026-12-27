@@ -160,7 +160,7 @@ describe("incomeBridgeFigures", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should give no other items when the bridge computes the pretax income from the net income", () => {
+	it("should give no other items when their lines cancel out", () => {
 		const { PretaxIncome: _, ...lines } = INCOME;
 
 		const expectedResult = null;
