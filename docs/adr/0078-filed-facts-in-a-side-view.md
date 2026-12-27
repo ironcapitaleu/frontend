@@ -80,6 +80,18 @@ Date: 2026-12-26. Decided by: the agent of STA-1060.
 - **Decision:** the view keeps one list without groups for these rows too.
 - **Consequences:** in the counted columns, a value lists up to 45 facts, not 40.
 
+## Amendment 3: A Bar With Another Use Opens No View
+
+Date: 2026-12-27. Decided by: the agent of STA-1060.
+
+- **Reason:** a drag on the bars of card 4.1 picks a range
+  ([ADR 0026](0026-pick-a-range-on-charts-of-levels.md)), and a click on the plot clears it. One
+  click cannot also open the view.
+- **Decision:** if a drag, a click, or a tap on a bar already has a use, only the "Facts" button
+  opens the view. Decision 5 holds for the other bars.
+- **Consequences:** the select of the view reaches each period, so the reader can still open every
+  value.
+
 ## Consequences
 
 - A chart needs a map from its series to the lines that each value adds or subtracts.
