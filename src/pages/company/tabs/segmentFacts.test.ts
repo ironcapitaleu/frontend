@@ -6,6 +6,7 @@ import type {
 	Segment,
 	SegmentOrigin,
 } from "../../../lib/company/companyFile";
+import type { IsoDate } from "../../../lib/company/types";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
@@ -252,7 +253,7 @@ describe("segmentFacts", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it.each([YEAR_END, "2000-01-01"])(
+	it.each([YEAR_END, "2000-01-01"] as IsoDate[])(
 		"should name the members as filed in the facts when two segments share a name and the facts end on %s",
 		(endsOn) => {
 			const file = withSixSegments("Japan");
