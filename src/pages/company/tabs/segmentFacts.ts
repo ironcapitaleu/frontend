@@ -45,7 +45,7 @@ interface SegmentAmount {
  * chart. The value is the one of the part `key` in the fiscal year that ends on
  * `endsOn`. Returns `null` when the chart has no value there. A margin divides the operating
  * income by the revenue. The part "Other" adds the segments that it folds. An
- * amount without an entry in `known` has the origin `null`.
+ * amount has the origin `null` when no entry in `known` holds the same value for it.
  */
 export function segmentFacts(
 	file: CompanyFile,
