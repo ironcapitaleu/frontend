@@ -47,9 +47,10 @@ const FILED_SHARES_TEXT =
  * per fiscal year. A row gives the value at the chosen year and its change on
  * the year before. The bar of the chosen year is full and the others fade. A
  * line says when a small count draws taller than its value. A group with many
- * rows folds the smaller ones behind "Show N more". The "Facts" button opens the
- * filed fact of the first row with a value at the chosen year, or of its latest
- * value when no row has one. The selects of the view reach every row and year.
+ * rows folds the smaller ones behind "Show N more". A click or a tap on a bar opens
+ * the filed fact of its value. The "Facts" button opens the first row with a
+ * value at the chosen year, or the latest value of the first row when no row has
+ * one. The selects of the view reach every row and year.
  */
 export function FiledSharesCard({
 	card,
@@ -142,9 +143,17 @@ export function FiledSharesCard({
 								rows={rows}
 								isOpen={isOpen}
 								onToggle={() => toggle(group.key)}
+								onBarClick={(row, end) => show(`${group.key}-${row.key}`, end)}
 								card={card}
 							/>
 						))}
+						<CardNote
+							note={
+								<span className="print:hidden">
+									Click or tap a bar to see the filed facts behind its value.
+								</span>
+							}
+						/>
 						<CardNote
 							note={
 								groups.some(({ rows }) => rows.some(hasRaisedBar)) &&
@@ -164,6 +173,7 @@ function ShareGroup({
 	rows,
 	isOpen,
 	onToggle,
+	onBarClick,
 	card,
 }: {
 	group: FiledShareGroup;
@@ -171,6 +181,8 @@ function ShareGroup({
 	rows: readonly FiledShareRow[];
 	isOpen: boolean;
 	onToggle: () => void;
+	/** Runs on a click on the bar of `row` at the fiscal year that ends on `end`. */
+	onBarClick: (row: FiledShareRow, end: string) => void;
 	card: FiledSharesCardData;
 }) {
 	const titleId = React.useId();
@@ -193,7 +205,13 @@ function ShareGroup({
 			</h3>
 			<ul id={listId}>
 				{rows.map((row) => (
-					<ShareRow key={row.key} row={row} color={group.color} card={card} />
+					<ShareRow
+						key={row.key}
+						row={row}
+						color={group.color}
+						card={card}
+						onBarClick={(end) => onBarClick(row, end)}
+					/>
 				))}
 			</ul>
 			{group.rest.length > 0 && (
@@ -215,10 +233,13 @@ function ShareRow({
 	row,
 	color,
 	card,
+	onBarClick,
 }: {
 	row: FiledShareRow;
 	color: string;
 	card: FiledSharesCardData;
+	/** Runs on a click on the bar of the fiscal year that ends on `end`. */
+	onBarClick: (end: string) => void;
 }) {
 	const [hovered, setHovered] = React.useState<number | null>(null);
 	const plot = React.useRef<HTMLOListElement>(null);
@@ -254,9 +275,14 @@ function ShareRow({
 					const { label, endsOn } = card.periods[index];
 					const text = value === null ? "no value" : FULL_COUNT.format(value);
 					return (
+						// biome-ignore lint/a11y/useKeyWithClickEvents: The "Facts" button and the selects of its view reach each value from the keyboard.
 						<li
 							key={endsOn}
-							className="relative h-full flex-1"
+							className={cn(
+								"relative h-full flex-1",
+								value !== null && "cursor-pointer",
+							)}
+							onClick={() => value !== null && onBarClick(endsOn)}
 							onPointerEnter={() => setHovered(index)}
 							onPointerLeave={(event) => {
 								// A finger that lifts also leaves, and the tooltip then stays.

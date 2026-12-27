@@ -1209,6 +1209,33 @@ export const FactsOfTheFiledSharesOnPhoneDark: Story = {
 	},
 };
 
+/** Play test: a click on a bar of the shares bought back opens the count of that row and year, at 1280 px. */
+export const FactsOfABuybackBar: Story = {
+	args: { file: berkshire },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const bought = within(
+			filedSharesRegion(canvasElement).getByRole("region", {
+				name: /Bought back/,
+			}),
+		);
+
+		const expectedResult = [
+			"Bought back in the year: Class A, FY2021",
+			"14,196",
+		];
+
+		await userEvent.click(bought.getByText("FY2021: 14,196"));
+		const dialog = await screen.findByRole("dialog");
+		const result = [
+			within(dialog).getByRole("heading", { level: 2 }).textContent,
+			dialog.querySelector('[aria-live="polite"]')?.textContent,
+		];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: the counts of JPMorgan Chase at 1280 px. "Show 19 more" opens the other preferred series. */
 export const FiledSharesShowsMore: Story = {
 	args: { file: jpmorgan },
