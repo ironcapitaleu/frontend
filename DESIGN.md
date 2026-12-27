@@ -1269,8 +1269,9 @@ file without `classes` holds no class.
 
 A file of version 4 can hold the list `large_customers`. Each entry has the filed member and name of a
 customer, its share of the total revenue of one fiscal year, and the accession number of the
-annual report. `customer_cik` names the listed company behind the name, or is `null`. A file
-without the list holds no large customer.
+annual report. `customer_cik` names the listed company behind the name, or is `null`. `is_group` is
+true for several customers together, such as `Ten Largest Customers`. An entry without the key is one
+customer. A file without the list holds no large customer.
 
 The object `dependent_companies` of a file of version 4 holds the other direction: the companies
 that name this company as a large customer in their latest annual report. `companies` holds the 10
@@ -2006,7 +2007,11 @@ Segments reads `segments`, `large_customers`, and `dependent_companies`, and is 
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
 | 3.5 Revenue Flow by Segment | A Sankey chart of one fiscal year, from the segments to the net income. A switch shows "Operating Income Flow by Segment" in its place, and for a bank or an insurer "Revenue Flow by Source" | `segments[].revenue`, `segments[].operating_income`, `financials.annual` |
 | 3.6 Large Customers | A table of one fiscal year: customer, share of revenue, annual report | `large_customers` |
-| 3.7 Companies That Name It as a Large Customer | A table: company, share of its revenue, annual report | `dependent_companies` |
+| 3.7 Companies That Rely on [the company] | A table: company, share of its revenue, annual report | `dependent_companies` |
+
+The numbers follow the cards that the tab shows, so a card that does not show leaves no gap. For
+example, card 3.7 is 3.6 for a company without large customers in its file. For a company without
+segments, the first card is 3.1. The text below names the cards by the numbers of the table.
 
 A segment shows its `full_name`, or its `name` if the file holds no `full_name`.
 A segment that a company renamed or stopped
@@ -2154,29 +2159,33 @@ with no segments shows this card under the line that says so.
 - **A revenue before the interest expense,** as some banks report it, starts at
   the interest income, and the interest expense is a cost.
 
-Card 3.6 lists the large customers that the annual report of one fiscal year names, with the
-largest share first. The share is a share of the total revenue of that year. The card opens with
-the newest fiscal year that has a customer. If there are more years, a picker lists them, newest
-first. The card prints the name as filed, such as `Customer A`, and never says who is behind it.
-If the list of companies holds the customer, the name links to its page by its first ticker, or by
-its CIK if it has no ticker. Any other name stays text. Each row links to the annual report on SEC
-EDGAR with the word "Report", so all three columns fit on a phone. A note says that a company does
-not have to name its customers, that `Customer A` can stand for another customer in another year,
-and that shares can overlap. The card gives no sum. If the last fiscal year has no large customer,
-the note also says after which year the file holds none. The card spans both columns. It does not
-follow the switch, and the view of the parts of one segment does not show it. A company with
-customers and no segments shows it under the line that says so. A file without customers shows no
-card.
+Card 3.6 lists the large customers that the annual report of one fiscal year names, with the largest
+share first. The share is a share of the total revenue of that year. The card opens with the newest
+fiscal year that has a customer. If there are more years, a picker lists them, newest first. The
+card prints the name as filed, such as `Customer A`, and never says who is behind it. If the list of
+companies holds the customer, the name links to its page by its first ticker, or by its CIK if it
+has no ticker. Any other name stays text. Each row links to the annual report on SEC EDGAR with the
+word "Report", so all three columns fit on a phone. A group of customers, such as `Ten Largest
+Customers`, is no single customer. So the groups follow the single customers, under a row "Groups of
+customers". A "?" after the title opens a text. It says what the card shows, and that a company does
+not have to name its customers. A note says that `Customer A` can stand for another customer in
+another year, and that shares can overlap. The card gives no sum. If the last fiscal year has no
+large customer, the caption of the newest year says "none in our data after" that year. It does not
+say that the company has none, because a report can state a share that the file does not hold. The
+card spans both columns. It does not follow the switch, and the view of the parts of one segment
+does not show it. A company with customers and no segments shows it under the line that says so. A
+file without customers shows no card.
 
 Card 3.7 lists the companies that name this company as a large customer, with the largest share
-first. The share is a share of the revenue of the company in the row. The text of the link to the
-annual report is its fiscal year, because the years of the rows can differ. The file holds 10
-companies at most. If there are more, the caption gives the count, such as "the 10 largest of 21
-shares". The note says that the real number can be higher. As in card 3.6, a name links to its
-page only if the list of companies holds it. The name is in capitals, as on every other page. The
-card spans both columns and does not follow the switch. The view of the parts of one segment does
-not show it. A company without segments shows it under the line that says so. A file without such
-companies shows no card.
+first. Its title names the company, such as "Companies That Rely on WALMART INC.". A "?" after the
+title opens a text that says what the card shows. The share is a share of the revenue of the company
+in the row. The text of the link to the annual report is its fiscal year, because the years of the
+rows can differ. The file holds 10 companies at most. If there are more, the caption gives the
+count, such as "the 10 largest of 21 shares". The note says that the real number can be higher. As
+in card 3.6, a name links to its page only if the list of companies holds it. The name is in
+capitals, as on every other page. The card spans both columns and does not follow the switch. The
+view of the parts of one segment does not show it. A company without segments shows it under the
+line that says so. A file without such companies shows no card.
 
 ### Shareholder Returns
 

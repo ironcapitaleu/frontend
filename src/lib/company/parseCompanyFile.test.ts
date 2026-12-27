@@ -443,6 +443,7 @@ describe("parseCompanyFile on a made-up file", () => {
 				name: "Example Stores Inc.",
 				share: 0.29,
 				customerCik: "0000000002",
+				isGroup: false,
 				accessionNumber: "0000000001-26-000001",
 			},
 		];
@@ -450,6 +451,21 @@ describe("parseCompanyFile on a made-up file", () => {
 		const result = parseCompanyFile(file).largeCustomers;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark a group when the file says that the member is one", () => {
+		const file = {
+			...minimalCompanyFile(),
+			large_customers: largeCustomers([
+				["2026-01-25", "Ten Largest Customers", 0.73, null, true],
+			]),
+		};
+
+		const expectedResult = true;
+
+		const result = parseCompanyFile(file).largeCustomers[0].isGroup;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should keep a customer without a CIK when no listed company is known", () => {

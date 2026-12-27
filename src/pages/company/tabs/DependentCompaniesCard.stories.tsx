@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, within } from "storybook/test";
 
 import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import {
@@ -32,7 +32,7 @@ const meta: Meta<typeof DependentCompaniesCard> = {
 	title: "Pages/CompanyPage/DependentCompaniesCard",
 	component: DependentCompaniesCard,
 	tags: ["autodocs"],
-	args: { file: withDependentCompanies() },
+	args: { file: withDependentCompanies(), position: 7 },
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
@@ -60,6 +60,27 @@ export const TwoCompanies: Story = {
 			name: "EXAMPLE SUPPLIER CORP",
 		});
 		const result = link.getAttribute("href");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the "?" opens what the card shows, at 1280 px. */
+export const Explained: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = null;
+
+		await userEvent.click(
+			canvas.getByRole("button", {
+				name: /^What Companies That Rely on .* shows$/,
+			}),
+		);
+		const result = canvas
+			.getByText(/^Other companies that name this company/)
+			.closest("[inert]");
 
 		await expect(result).toBe(expectedResult);
 	},

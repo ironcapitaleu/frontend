@@ -34,7 +34,7 @@ const meta: Meta<typeof LargeCustomersCard> = {
 	title: "Pages/CompanyPage/LargeCustomersCard",
 	component: LargeCustomersCard,
 	tags: ["autodocs"],
-	args: { file: withLargeCustomers() },
+	args: { file: withLargeCustomers(), position: 6 },
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
@@ -152,17 +152,68 @@ export const Unlisted: Story = {
 	},
 };
 
-/** Play test: a company whose last fiscal year has no large customer, at 390 px. The note says so. */
+/** Play test: a company whose last fiscal year has no large customer, at 390 px. The caption says so. */
 export const EndedOnPhone: Story = {
 	args: { file: withLargeCustomers([["2025-01-26", "Customer A", 0.12]]) },
 	globals: { ...phone, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const expectedResult =
-			/^The company file holds no large customer after FY2025\./;
+			"FY2025 · share of the total revenue, as filed · none in our data after FY2025";
 
 		const result = within(canvasElement).getByText(expectedResult);
 
 		await expect(result).toBeVisible();
+	},
+};
+
+/** Play test: the group of the ten largest customers follows the single customers under its own row, at 1280 px. */
+export const Groups: Story = {
+	args: {
+		file: withLargeCustomers([
+			["2026-01-25", "Ten Largest Customers", 0.73, null, true],
+			["2026-01-25", "Largest Customer", 0.24],
+			["2026-01-25", "Second Largest Customer", 0.11],
+		]),
+	},
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"Largest Customer",
+			"Second Largest Customer",
+			"Groups of customers",
+			"Ten Largest Customers",
+		];
+
+		const result = [...canvasElement.querySelectorAll("tbody th")].map(
+			(cell) => cell.textContent,
+		);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the "?" opens what the card shows, at 390 px in the dark theme. */
+export const ExplainedOnPhoneDark: Story = {
+	args: {
+		file: withLargeCustomers([
+			["2026-01-25", "Ten Largest Customers", 0.73, null, true],
+			["2026-01-25", "Largest Customer", 0.24],
+		]),
+	},
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = null;
+
+		await userEvent.click(
+			canvas.getByRole("button", { name: "What Large Customers shows" }),
+		);
+		const result = canvas
+			.getByText(/Companies must report any customer with 10% or more/)
+			.closest("[inert]");
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

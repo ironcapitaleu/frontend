@@ -4,12 +4,13 @@ import type { CompanyListSource } from "@/lib/company/source";
 import { goldCompanyFiles } from "./gold-company-files";
 import { minimalCompanyFile } from "./minimal-company-file";
 
-/** One made-up customer of a company file: the end of its fiscal year, its name, its share, and its CIK. */
+/** One made-up customer of a company file: the end of its fiscal year, its name, its share, its CIK, and whether it is a group. */
 type MadeUpCustomer = readonly [
 	endsOn: string,
 	name: string,
 	share: number,
-	cik?: string,
+	cik?: string | null,
+	isGroup?: boolean,
 ];
 
 /** A listed customer, a customer without a name, and an older fiscal year. The names and shares are made up. */
@@ -41,13 +42,14 @@ export const customerListSource: CompanyListSource = {
 export function largeCustomers(
 	customers: readonly MadeUpCustomer[] = NAMED_AND_UNNAMED,
 ) {
-	return customers.map(([endsOn, name, share, cik = null]) => ({
+	return customers.map(([endsOn, name, share, cik = null, isGroup]) => ({
 		fiscal_year: Number(endsOn.slice(0, 4)),
 		fiscal_year_end: endsOn,
 		member: name.replaceAll(/[^A-Za-z0-9]/g, ""),
 		name,
 		share,
 		customer_cik: cik,
+		is_group: isGroup,
 		accession_number: `0000000001-${endsOn.slice(2, 4)}-000001`,
 	}));
 }

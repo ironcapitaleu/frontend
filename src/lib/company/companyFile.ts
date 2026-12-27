@@ -256,6 +256,8 @@ export interface LargeCustomer {
 	readonly share: number;
 	/** The CIK of the listed company that the name stands for, or `null` when gold does not know one. */
 	readonly customerCik: Nullable<string>;
+	/** Whether the member is several customers together, such as `Ten Largest Customers`. */
+	readonly isGroup: boolean;
 	/** The annual report that holds the share. */
 	readonly accessionNumber: string;
 }

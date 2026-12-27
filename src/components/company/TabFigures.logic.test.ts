@@ -180,8 +180,24 @@ describe("tabFiguresOf", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should list the groups after the single customers when a year holds both", () => {
+		const file = withLargeCustomers([
+			["2026-01-25", "Ten Largest Customers", 0.73, null, true],
+			["2026-01-25", "Largest Customer", 0.24],
+		]);
+
+		const expectedResult = ["Largest Customer", "Ten Largest Customers"];
+
+		const result = tabFiguresOf(file, "segments")
+			.at(-1)
+			?.rows.map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should list the companies that name this one when the company file holds them", () => {
 		const expectedResult = {
+			title: "Companies that rely on EXAMPLE CORP",
 			head: "Company",
 			columns: ["Share", "Fiscal year"],
 			rows: [
@@ -192,6 +208,7 @@ describe("tabFiguresOf", () => {
 
 		const table = tabFiguresOf(withDependentCompanies(), "segments").at(-1);
 		const result = {
+			title: table?.title,
 			head: table?.head,
 			columns: table?.columns.map(({ label }) => label),
 			rows: table?.rows.map(({ name, values }) => [name, ...values]),
@@ -216,7 +233,7 @@ describe("tabFiguresOf", () => {
 		const file = withLargeCustomers([["2025-01-26", "Customer A", 0.12]]);
 
 		const expectedResult =
-			"Share of the total revenue, as filed. The company file holds no large customer after FY2025.";
+			"Share of the total revenue, as filed · none in our data after FY2025";
 
 		const result = tabFiguresOf(file, "segments").at(-1)?.caption;
 

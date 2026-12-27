@@ -106,7 +106,6 @@ export function revenueSourcesCard(
 		...(total.note === undefined ? [] : [total.note]),
 	];
 	return {
-		number: "3.5",
 		title: "Revenue Flow by Source",
 		caption: `${period.label} · ${file.company.currency}`,
 		label: `Revenue flow by source, ${period.label}`,

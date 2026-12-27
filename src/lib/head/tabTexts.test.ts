@@ -84,7 +84,7 @@ describe("tabTexts", () => {
 
 	it("should name the companies that name it when the company reports no segment and no customer", () => {
 		const expectedResult = {
-			title: "Companies That Name It as a Large Customer",
+			title: "Companies That Rely on It",
 			description:
 				"The companies that name EXAMPLE CORP (EXMP) as a large customer in their filings with the SEC.",
 		};

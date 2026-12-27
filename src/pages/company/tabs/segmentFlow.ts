@@ -46,7 +46,6 @@ import {
 
 /** Card 3.5 of one axis, one measure, and one fiscal year. */
 export interface SegmentFlowCard {
-	readonly number: string;
 	readonly title: string;
 	/** Names the fiscal year and the unit, such as `FY2026 · USD`. */
 	readonly caption: string;
@@ -292,7 +291,6 @@ export function segmentFlowCard(
 	const noun = ENTRY_NOUN[axis];
 	const currency = file.company.currency;
 	return {
-		number: "3.5",
 		title: `Revenue Flow by ${noun}`,
 		caption: `${period.label} · ${currency}`,
 		label: `Revenue flow by ${noun.toLowerCase()}, ${period.label}`,

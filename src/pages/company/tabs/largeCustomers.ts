@@ -27,9 +27,11 @@ export interface LargeCustomersCardData {
 	/** The fiscal years with a large customer, newest first. */
 	readonly years: readonly FiscalPeriod[];
 	readonly year: FiscalPeriod;
-	/** The customers of `year`, the largest share first. */
+	/** The single customers of `year`, the largest share first. */
 	readonly rows: readonly CustomerShareRow[];
-	/** Says that the file holds no customer after the newest year of `years`, or `null` when that year is the last fiscal year. */
+	/** The groups of customers of `year`, such as `Ten Largest Customers`, the largest share first. */
+	readonly groups: readonly CustomerShareRow[];
+	/** Says that the file holds no customer after `year`, or `null` when `year` is not the newest of `years` or is the last fiscal year. */
 	readonly ended: Nullable<string>;
 }
 
@@ -57,14 +59,12 @@ export function largeCustomersCard(
 		lastYear !== undefined &&
 		lastYear.endsOn > years[0].endsOn &&
 		lastYear.label !== years[0].label;
-	return {
-		years,
-		year,
-		ended: isOld
-			? `The company file holds no large customer after ${years[0].label}.`
-			: null,
-		rows: largeCustomers
-			.filter(({ fiscalYear }) => fiscalYear.endsOn === year.endsOn)
+	const rowsOf = (group: boolean): readonly CustomerShareRow[] =>
+		largeCustomers
+			.filter(
+				({ fiscalYear, isGroup }) =>
+					fiscalYear.endsOn === year.endsOn && isGroup === group,
+			)
 			.sort((first, second) => second.share - first.share)
 			.map(({ member, name, share, customerCik, accessionNumber }) => ({
 				key: member,
@@ -74,6 +74,15 @@ export function largeCustomersCard(
 				report: "Report",
 				accessionNumber,
 				edgarUrl: edgarFilingIndexUrl(company.cik, accessionNumber),
-			})),
+			}));
+	return {
+		years,
+		year,
+		ended:
+			isOld && year === years[0]
+				? `none in our data after ${year.label}`
+				: null,
+		rows: rowsOf(false),
+		groups: rowsOf(true),
 	};
 }
