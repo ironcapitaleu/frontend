@@ -1805,7 +1805,8 @@ value.
 The bridge of a bank or an insurer opens its facts in the same way. "Other
 income" of zero also takes no row there. If the label of a row differs between
 periods, the select of the view has one name for it, such as "Other income and
-expenses". The title of the view has the label of the chosen period.
+expenses". The title of the view has the label of the row
+in the chosen period.
 
 For a bank and an insurer, card 2.3 follows the income statement of the layout
 ([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md), Amendment

@@ -27,7 +27,7 @@ interface RowTerms {
 	readonly missing?: readonly string[];
 }
 
-/** The names in the select of the rows whose label can differ from one period to the next. */
+/** The name that the select shows for a row whose label can differ from one period to the next. */
 const COMMON_NAMES: Readonly<Record<string, string>> = {
 	Revenue: "Revenue",
 	otherPretaxIncome: "Other income and expenses",
@@ -117,9 +117,9 @@ function layoutTerms(
 	const filedMissing = costRows(rows).flatMap(({ row, parts }) => {
 		if (signs.has(row.concept)) return [];
 		const lacking = parts.filter(({ concept }) => !signs.has(concept));
-		return (lacking.length < parts.length ? lacking : [row]).map(
-			({ concept }) => concept,
-		);
+		// With each part filed, the total still holds what the parts leave.
+		const isSplit = lacking.length > 0 && lacking.length < parts.length;
+		return (isSplit ? lacking : [row]).map(({ concept }) => concept);
 	});
 	const costsMissing = [...(lacksInterest ? [interest] : []), ...filedMissing];
 	const afterCosts: Terms = { Revenue: 1, ...Object.fromEntries(signs) };

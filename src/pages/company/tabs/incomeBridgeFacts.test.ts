@@ -270,6 +270,19 @@ describe("incomeBridgeFigures", () => {
 			"insurer",
 			'"Amortization of policy acquisition costs", "Interest credited to policyholders"',
 		],
+		[
+			"an insurer files each part of its costs, but no total",
+			{
+				Revenue: 1000,
+				PolicyholderBenefitsAndClaims: 600,
+				PolicyAcquisitionCostAmortization: 150,
+				InterestCreditedToPolicyholders: 20,
+				PretaxIncome: 210,
+				NetIncome: 165,
+			},
+			"insurer",
+			'"Benefits, losses and expenses"',
+		],
 	])(
 		"should name the missing costs of other income when %s",
 		(_, lines, template, names) => {
@@ -316,7 +329,7 @@ describe("incomeBridgeFigures", () => {
 		expect(result).toContainEqual(expectedResult);
 	});
 
-	it("should give the figure of a row the label that the row has in its period", () => {
+	it("should give a row the label of its period when the label differs between periods", () => {
 		const { quarterly } = quartersOf(BANK, {
 			...BANK,
 			PretaxIncome: 310,
