@@ -1,5 +1,9 @@
 import * as React from "react";
 
+import {
+	TALL_BUTTON,
+	TALL_SELECT,
+} from "../../../components/company/cardControls";
 import { CardHeading, CardNote } from "../../../components/company/ChartCard";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { Button } from "../../../components/ui/button";
@@ -108,7 +112,7 @@ export function BridgeCard({
 					{first !== undefined && (
 						<Button
 							variant="outline"
-							className="btn-tactile max-md:h-11 print:hidden"
+							className={cn("btn-tactile print:hidden", TALL_BUTTON)}
 							aria-haspopup="dialog"
 							onClick={() => onFacts(first.key)}
 						>
@@ -121,7 +125,7 @@ export function BridgeCard({
 					>
 						<SelectTrigger
 							aria-label="Period of the bridge"
-							className="btn-tactile font-monospace max-md:data-[size=default]:h-11"
+							className={cn("btn-tactile font-monospace", TALL_SELECT)}
 						>
 							<SelectValue>{() => label}</SelectValue>
 						</SelectTrigger>
