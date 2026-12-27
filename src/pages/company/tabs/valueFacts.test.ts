@@ -1,6 +1,9 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
-import type { ValueOrigin } from "../../../lib/company/companyFile";
+import type {
+	DimensionalFact,
+	ValueOrigin,
+} from "../../../lib/company/companyFile";
 import {
 	parseCompanyFile,
 	parseCompanyOrigins,
@@ -1226,6 +1229,21 @@ describe("trailingFacts", () => {
 		const result = trailingFactsOf("income", "Revenue", { quarters });
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("Calculation", () => {
+	it("should reject the facts when it adds two facts of parts of the company", () => {
+		type ExpectedResult = false;
+
+		type Result = readonly [
+			DimensionalFact,
+			DimensionalFact,
+		] extends Calculation["add"]
+			? true
+			: false;
+
+		expectTypeOf<Result>().toEqualTypeOf<ExpectedResult>();
 	});
 });
 
