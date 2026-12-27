@@ -8,7 +8,12 @@ import type { PeriodView } from "../../../lib/company/tabs";
 import { bridgeRows } from "./cashBridge";
 import { elementWords } from "./elementWords";
 import { incomeBridge, type LineReader } from "./incomeCards";
-import { conceptRow } from "./layoutIncome";
+import {
+	conceptRow,
+	costRows,
+	layoutAmounts,
+	layoutBridge,
+} from "./layoutIncome";
 import type { RestPart } from "./statementTree";
 import type { FactsFigure } from "./valueFacts";
 
@@ -20,6 +25,13 @@ interface RowTerms {
 	readonly terms: Terms;
 	readonly missing?: readonly string[];
 }
+
+/** The names of the rows whose label can differ from one period to the next. */
+const COMMON_NAMES: Readonly<Record<string, string>> = {
+	Revenue: "Revenue",
+	otherPretaxIncome: "Other income and expenses",
+	otherNetIncome: "Other items",
+};
 
 /** Takes `less` off `terms`. */
 function minus(terms: Terms, less: Terms): Terms {
@@ -79,6 +91,58 @@ function incomeTerms(read: LineReader): Readonly<Record<string, RowTerms>> {
 	};
 }
 
+/** The lines behind each row of `layoutBridge`, by the key of the row, in the order of the bridge. A cost without a row has no terms. */
+function layoutTerms(
+	rows: readonly LayoutRow[],
+	read: LineReader,
+): Readonly<Record<string, RowTerms>> {
+	const amounts = layoutAmounts(rows, read);
+	if (amounts === null) return {};
+	const { costs, pretax, incomeTax } = amounts;
+	const signs = new Map(costs.map(({ concept, sign }) => [concept, sign]));
+	const costTerms = (concept: string): Terms => {
+		const sign = signs.get(concept);
+		return sign === undefined ? {} : { [concept]: sign };
+	};
+	const candidates = [
+		"OperatingInterestExpense",
+		...costRows(rows).flatMap(({ row, parts }) =>
+			[row, ...parts].map(({ concept }) => concept),
+		),
+	];
+	const costsMissing = costRows(rows).flatMap(({ row, parts }) => {
+		if (signs.has(row.concept)) return [];
+		const lacking = parts.filter(({ concept }) => !signs.has(concept));
+		return (lacking.length < parts.length ? lacking : [row]).map(
+			({ concept }) => concept,
+		);
+	});
+	const afterCosts: Terms = { Revenue: 1, ...Object.fromEntries(signs) };
+	const computed = { NetIncome: 1, IncomeTaxExpense: 1 };
+	const filed = read("PretaxIncome") === null ? computed : { PretaxIncome: 1 };
+	const beforeTax = pretax === null ? afterCosts : filed;
+	return {
+		Revenue: { terms: { Revenue: 1 } },
+		...Object.fromEntries(
+			candidates.map((one) => [one, { terms: costTerms(one) }]),
+		),
+		otherPretaxIncome: {
+			terms: minus(beforeTax, afterCosts),
+			missing: costsMissing,
+		},
+		PretaxIncome: { terms: beforeTax },
+		IncomeTaxExpense: { terms: { IncomeTaxExpense: -1 } },
+		otherNetIncome: {
+			terms: minus(incomeTax === null ? { NetIncome: 1 } : computed, beforeTax),
+			missing: [
+				...(pretax === null ? [...costsMissing, "PretaxIncome"] : []),
+				...(incomeTax === null ? ["IncomeTaxExpense"] : []),
+			],
+		},
+		NetIncome: { terms: { NetIncome: 1 } },
+	};
+}
+
 /** Writes the lines that a row adds first, then the lines that it takes off. */
 function rowParts(
 	{ terms, missing = [] }: RowTerms,
@@ -103,7 +167,8 @@ function rowParts(
 /**
  * Returns the rows that the income bridge draws in one of `periods`, in the order
  * of the bridge, and the figure behind each. `rows` is the income statement of the
- * layout of the company, which names the lines. A row can read other lines in
+ * layout of the company, which names the lines. With `followsLayout`, the bridge
+ * is the one of {@link layoutBridge}. A row can read other lines in
  * another period. So `figureAt` returns the figure of the row `key` in the period
  * that ends on `end`. It returns `null` when the bridge does not draw the row
  * there, but other items of zero have a figure without a row. Without the pretax
@@ -113,11 +178,13 @@ function rowParts(
 export function incomeBridgeFigures({
 	block,
 	rows,
+	followsLayout,
 	view,
 	periods,
 }: {
 	block: FinancialsBlock;
 	rows: readonly LayoutRow[];
+	followsLayout: boolean;
 	view: PeriodView;
 	periods: readonly FiscalPeriod[];
 }): {
@@ -126,38 +193,54 @@ export function incomeBridgeFigures({
 	readonly periods: readonly FactsChoice[];
 	readonly figureAt: (key: string, end: string) => FactsFigure | null;
 } {
-	const nameOf = (concept: string) =>
-		conceptRow(rows, concept)?.label ?? elementWords(concept);
+	// The bridge of a bank or an insurer also leaves out other income of zero.
+	const rests = followsLayout
+		? ["otherPretaxIncome", "otherNetIncome"]
+		: ["otherNetIncome"];
 	const drawn = periods.flatMap((period) => {
 		const index = block.periods.indexOf(period);
-		const bridge = incomeBridge(block, view, index);
+		const bridge = followsLayout
+			? layoutBridge(block, rows, view, index)
+			: incomeBridge(block, view, index);
 		if (bridge === null) return [];
 		const read: LineReader = (line) => block.line(line)[index] ?? null;
+		const drawnRows = bridgeRows(bridge);
+		const labels = new Map(drawnRows.map(({ key, label }) => [key, label]));
+		// The revenue of a bank has another name when it holds the interest income.
+		const nameOf = (concept: string) =>
+			(concept === "Revenue" ? labels.get(concept) : undefined) ??
+			conceptRow(rows, concept)?.label ??
+			elementWords(concept);
+		const terms = followsLayout ? layoutTerms(rows, read) : incomeTerms(read);
 		const figures = new Map(
-			Object.entries(incomeTerms(read)).map(([key, row]) => {
+			Object.entries(terms).map(([key, row]) => {
 				const rest = rowParts(row, nameOf);
 				return [key, { key, parts: rest, rest }] as const;
 			}),
 		);
-		const drawnRows = bridgeRows(bridge);
-		const labels = new Map(drawnRows.map(({ key, label }) => [key, label]));
 		return [{ period, figures, labels }];
 	});
-	const labels = new Map(drawn.flatMap(({ labels }) => [...labels]));
-	const shown = [...(drawn[0]?.figures ?? [])].filter(([key]) =>
-		labels.has(key),
+	const labelsOf = (key: string) => [
+		...new Set(drawn.flatMap(({ labels }) => labels.get(key) ?? [])),
+	];
+	const shown = [...(drawn[0]?.figures ?? [])].filter(
+		([key]) => labelsOf(key).length > 0,
 	);
 	return {
 		figures: shown.map(([, figure]) => figure),
-		names: shown.map(([key]) => ({ key, label: labels.get(key) ?? key })),
+		names: shown.map(([key]) => {
+			const [label, another] = labelsOf(key);
+			const common = COMMON_NAMES[key] ?? label;
+			return { key, label: another === undefined ? label : common };
+		}),
 		periods: drawn.map(({ period }) => {
 			return { key: period.endsOn, label: period.label };
 		}),
 		figureAt: (key, end) => {
 			const at = drawn.find(({ period }) => period.endsOn === end);
-			const isShown = at?.labels.has(key) || key === "otherNetIncome";
+			const isShown = at?.labels.has(key) || rests.includes(key);
 			const figure = isShown ? at?.figures.get(key) : undefined;
-			return figure?.parts.length ? figure : null;
+			return figure?.parts.some(({ needed }) => needed) ? figure : null;
 		},
 	};
 }

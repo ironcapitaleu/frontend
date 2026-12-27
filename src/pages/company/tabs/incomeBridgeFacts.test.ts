@@ -7,26 +7,34 @@ import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-fi
 import { statementLayouts } from "../../../test/fixtures/company/gold-statement-layouts";
 import { minimalMetrics } from "../../../test/fixtures/company/minimal-company-file";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
+import {
+	jpmorganCompanyFile,
+	travelersCompanyFile,
+} from "../../../test/fixtures/company/template-company-files";
 import { bridgeRows } from "./cashBridge";
 import { incomeBridgeFigures } from "./incomeBridgeFacts";
 import { incomeBridge } from "./incomeCards";
+import { layoutBridge } from "./layoutIncome";
 import { valueFacts } from "./valueFacts";
 
 const END = "2026-07-31";
-const ROWS = statementLayouts.industrial.income;
 
+type Template = "bank" | "insurer" | "industrial";
 type Lines = Readonly<Record<string, number>>;
 
-/** A company file whose only quarter holds `lines`, each with a made-up amount. */
-function quarterOf(lines: Lines): CompanyFile {
+/** A company file with one quarter for each of `quarters`, oldest first. All hold the same lines, each with a made-up amount. */
+function quartersOf(...quarters: readonly Lines[]): CompanyFile {
 	const file = provenanceCompanyFile();
 	const quarterly = {
-		period_ends: [END],
+		period_ends: ["2026-04-30", END].slice(-quarters.length),
 		lines: Object.fromEntries(
-			Object.entries(lines).map(([line, value]) => [line, [value]]),
+			Object.keys(quarters[0]).map((line) => [
+				line,
+				quarters.map((one) => one[line]),
+			]),
 		),
 		derived: {},
-		metrics: minimalMetrics(1),
+		metrics: minimalMetrics(quarters.length),
 	};
 	return parseCompanyFile({
 		...file,
@@ -34,13 +42,23 @@ function quarterOf(lines: Lines): CompanyFile {
 	});
 }
 
+/** The layout of `template`, and whether its bridge follows it. */
+function layoutOf(template: Template) {
+	const rows = statementLayouts[template].income;
+	return { rows, followsLayout: template !== "industrial" };
+}
+
 /** The view of the row `key` in the bridge of `lines`. */
-function rowFacts(lines: Lines, key: string) {
-	const file = quarterOf(lines);
+function rowFacts(
+	lines: Lines,
+	key: string,
+	template: Template = "industrial",
+) {
+	const file = quartersOf(lines);
 	const { quarterly } = file.financials;
 	const { figureAt } = incomeBridgeFigures({
 		block: quarterly,
-		rows: ROWS,
+		...layoutOf(template),
 		view: "quarterly",
 		periods: quarterly.periods,
 	});
@@ -60,15 +78,18 @@ function rowFacts(lines: Lines, key: string) {
 }
 
 /** Counts the rows of each bridge of `file`, and names the rows whose view has another value. */
-function compared(file: CompanyFile) {
+function compared(file: CompanyFile, template: Template) {
+	const layout = layoutOf(template);
 	const views: readonly PeriodView[] = ["annual", "quarterly"];
 	const rows = views.flatMap((view) => {
 		const block = file.financials[view];
 		const { periods } = block;
-		const choices = { block, rows: ROWS, view, periods };
+		const choices = { block, ...layout, view, periods };
 		const { figureAt } = incomeBridgeFigures(choices);
 		return periods.flatMap(({ endsOn }, index) => {
-			const bridge = incomeBridge(block, view, index);
+			const bridge = layout.followsLayout
+				? layoutBridge(block, layout.rows, view, index)
+				: incomeBridge(block, view, index);
 			return (bridge === null ? [] : bridgeRows(bridge)).map((row) => {
 				const figure = figureAt(row.key, endsOn);
 				const facts = figure && valueFacts(file, [], view, figure, endsOn);
@@ -95,7 +116,7 @@ function withGaps(lines: Lines, optional: readonly string[]): CompanyFile[] {
 				}),
 			[lines],
 		)
-		.map(quarterOf);
+		.map((one) => quartersOf(one));
 }
 
 const INCOME = {
@@ -107,6 +128,18 @@ const INCOME = {
 	PretaxIncome: 320,
 	IncomeTaxExpense: 70,
 	NetIncome: 245,
+};
+
+const BANK = {
+	Revenue: 1000,
+	OperatingInterestIncome: 900,
+	OperatingInterestExpense: 350,
+	NoninterestIncome: 100,
+	ProvisionForCreditLosses: 50,
+	NoninterestExpense: 300,
+	PretaxIncome: 290,
+	IncomeTaxExpense: 60,
+	NetIncome: 225,
 };
 
 describe("incomeBridgeFigures", () => {
@@ -170,26 +203,105 @@ describe("incomeBridgeFigures", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it.each(["AAPL", "MSFT", "META", "NVDA", "AMZN"] as const)(
+	it("should take the interest expense off when the revenue of a bank holds the interest income", () => {
+		const expectedResult = {
+			value: "−$10",
+			lines: [
+				["+", "Income before tax", "$290"],
+				["+", "Interest expense", "$350"],
+				["+", "Provision for credit losses", "$50"],
+				["+", "Noninterest expense", "$300"],
+				["−", "Total revenue", "$1,000"],
+			],
+			notes: undefined,
+		};
+
+		const result = rowFacts(BANK, "otherPretaxIncome", "bank");
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the costs, the pretax income, and the tax when a bank files none of them", () => {
+		const lines = { Revenue: 1000, NetIncome: 225 };
+
+		const expectedResult = [
+			'Our data lacks a value for these lines, so the result can still hold them or a part of them: "Provision for credit losses", "Noninterest expense", "Income before tax", "Income tax".',
+		];
+
+		const result = rowFacts(lines, "otherNetIncome", "bank")?.notes;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([
+		["show the zero", { ...BANK, PretaxIncome: 300 }, "$0"],
+		["have no value", { Revenue: 1000, NetIncome: 225 }, undefined],
+	])(
+		"should %s of other income of a bank when the bridge leaves out its row",
+		(_, lines, expectedResult) => {
+			const result = rowFacts(lines, "otherPretaxIncome", "bank")?.value;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should give a row one name when its label differs between periods", () => {
+		const { quarterly } = quartersOf(BANK, {
+			...BANK,
+			PretaxIncome: 310,
+		}).financials;
+
+		const expectedResult = {
+			key: "otherPretaxIncome",
+			label: "Other income and expenses",
+		};
+
+		const result = incomeBridgeFigures({
+			block: quarterly,
+			...layoutOf("bank"),
+			view: "quarterly",
+			periods: quarterly.periods,
+		}).names;
+
+		expect(result).toContainEqual(expectedResult);
+	});
+
+	it.each<[string, unknown, Template]>([
+		["AAPL", goldCompanyFiles.AAPL, "industrial"],
+		["MSFT", goldCompanyFiles.MSFT, "industrial"],
+		["META", goldCompanyFiles.META, "industrial"],
+		["NVDA", goldCompanyFiles.NVDA, "industrial"],
+		["AMZN", goldCompanyFiles.AMZN, "industrial"],
+		["JPM", jpmorganCompanyFile, "bank"],
+		["TRV", travelersCompanyFile, "insurer"],
+	])(
 		"should show the value of each row of each bridge when the company is %s",
-		(ticker) => {
-			const file = parseCompanyFile(goldCompanyFiles[ticker]);
+		(_, json, template) => {
+			const file = parseCompanyFile(json);
 
 			const expectedResult = { hasRows: true, mismatches: [] };
 
-			const result = compared(file);
+			const result = compared(file, template);
 
 			expect(result).toEqual(expectedResult);
 		},
 	);
 
-	it("should show the value of each row when a company lacks any of its lines", () => {
-		const files = withGaps(INCOME, Object.keys(INCOME).slice(1, -1));
+	it.each<[string, Lines, Template]>([
+		["a company", INCOME, "industrial"],
+		["a bank", BANK, "bank"],
+	])(
+		"should show the value of each row when %s lacks any of its lines",
+		(_, lines, template) => {
+			const files = withGaps(lines, Object.keys(lines).slice(1, -1));
 
-		const expectedResult: readonly string[] = [];
+			const expectedResult: readonly string[] = [];
 
-		const result = files.flatMap((file) => compared(file).mismatches);
+			const result = files.flatMap(
+				(file) => compared(file, template).mismatches,
+			);
 
-		expect(result).toEqual(expectedResult);
-	});
+			expect(result).toEqual(expectedResult);
+		},
+	);
 });

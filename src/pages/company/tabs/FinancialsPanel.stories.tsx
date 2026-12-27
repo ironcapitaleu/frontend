@@ -364,6 +364,28 @@ export const BankBridge = bridgeRowsStory(jpmorgan, [
 	"Net income",
 ]);
 
+/** Play test: a click on "Noninterest expense" of JPMorgan's bridge opens its filed facts. */
+export const BankBridgeRowOpensFacts: Story = {
+	args: { file: jpmorgan },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const card = within(
+			within(canvasElement).getByRole("region", { name: /^2\.3 / }),
+		);
+
+		const expectedResult = "Noninterest expense, FY2025";
+
+		await userEvent.click(
+			card.getByRole("rowheader", { name: "Noninterest expense" }),
+		);
+		const view = within(await page.findByRole("dialog"));
+		const result = view.getByRole("heading", { level: 2 }).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: the bridge of Travelers runs from its revenue, minus its costs, to its income before tax. */
 export const InsurerBridge = bridgeRowsStory(travelers, [
 	"Total revenue",
