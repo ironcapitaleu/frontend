@@ -183,7 +183,7 @@ classDiagram
     }
     class ValueOriginSource {
         <<interface>>
-        +origins(file: CompanyFile) Promise~ValueOrigin[]~
+        +origins(file: CompanyFile) Promise~CompanyOrigins~
     }
     class CompanyListing {
         +cik: string

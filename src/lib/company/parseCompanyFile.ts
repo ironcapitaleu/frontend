@@ -128,6 +128,12 @@ const LEFT_OUT_REASONS: readonly LeftOutReason[] = [
  */
 const ANNUAL_REPORT_WINDOW_DAYS = 7;
 
+/** The origins of a company whose facts are not known. */
+export const NO_ORIGINS: CompanyOrigins = {
+	values: [],
+	segments: [],
+};
+
 /** A metric that the file holds. */
 type FiledMetric = Exclude<keyof FinancialMetrics, "pretaxMargin">;
 
@@ -649,12 +655,6 @@ function readFilings(value: unknown): readonly FiledReport[] {
 	}));
 }
 
-/** The origins of a company whose facts are not known. */
-export const NO_ORIGINS: CompanyOrigins = {
-	values: [],
-	segments: [],
-};
-
 /** Reads where the filed facts are. `provenance_path` wins over `provenance`. */
 function readFactsPlace(file: Record<string, unknown>): CompanyFacts {
 	if (file.provenance_path !== undefined) {
@@ -694,7 +694,7 @@ export function parseCompanyOrigins(json: unknown): CompanyOrigins {
 	const section = readObject(json, "provenance");
 	const readRule = ruleReader(section);
 	return {
-		values: parseValueOrigins(section),
+		values: readValueOrigins(section, readRule),
 		segments:
 			section.segments === undefined
 				? []
@@ -703,17 +703,14 @@ export function parseCompanyOrigins(json: unknown): CompanyOrigins {
 }
 
 /**
- * Parses the list `values` of the section `provenance` of a company into the
- * origin of each value of a line. It puts the rules and the facts that an entry
- * names in place of their keys and positions.
- *
- * @throws InvalidCompanyFile when a field is missing or has the wrong type, or
- * when an origin names a rule or a fact that the section does not hold.
- * @throws UnequalColumnLengths when two columns of `facts` differ in length.
+ * Reads the list `values` of `section` into the origin of each value of a line. It
+ * puts the rules and the facts that an entry names in place of their keys and
+ * positions.
  */
-export function parseValueOrigins(json: unknown): readonly ValueOrigin[] {
-	const section = readObject(json, "provenance");
-	const readRule = ruleReader(section);
+function readValueOrigins(
+	section: Record<string, unknown>,
+	readRule: ReturnType<typeof ruleReader>,
+): readonly ValueOrigin[] {
 	const facts = readFacts(section.facts);
 	const readFact = (entry: unknown, path: string): FiledFact =>
 		found(facts[readNumber(entry, path)], path, "the position of a fact");
