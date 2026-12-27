@@ -14,6 +14,7 @@ import {
 	balanceAtStart,
 	formatPercent,
 	formatPercentTick,
+	lessLines,
 	lineSeries,
 	overAverage,
 	periodSpan,
@@ -55,6 +56,8 @@ export interface OverviewCard {
 	readonly holdsZero?: boolean;
 	/** The values that a line chart draws to scale. A value past them draws on the bound. */
 	readonly bounds?: ValueBounds;
+	/** `true` when the card shows the fiscal years in the quarterly view too. */
+	readonly isAnnualOnly?: boolean;
 	/** The periods and the series that the chart draws. */
 	readonly data: ChartSeriesProps;
 	/** The rows that the "Data" table adds under the series of the chart, such as the lines of a ratio. */
@@ -239,6 +242,17 @@ const CARDS: readonly CardSource[] = [
 	},
 ];
 
+/** The cards whose values open their filed facts. */
+export const FACTS_CARDS: readonly string[] = [
+	"1.1",
+	"1.2",
+	"1.3",
+	"1.4",
+	"1.5",
+	"1.7",
+	"1.8",
+];
+
 /**
  * Returns cards 1.1 to 1.8 of Overview for the view of the Annual / Quarterly
  * switch. The annual view shows every fiscal year of the file, and the
@@ -413,6 +427,7 @@ function returnsCard(file: CompanyFile): OverviewCard {
 		emphasizesLatest: false,
 		formatTick: formatPercentTick,
 		bounds: RETURN_BOUNDS,
+		isAnnualOnly: true,
 		data: {
 			periods: annual.periods.map(toChartPeriod),
 			series: [
@@ -459,15 +474,10 @@ function returnsOn(
 function tangibleEquity({
 	financials: { annual },
 }: CompanyFile): readonly (number | null)[] {
-	const goodwill = annual.line("Goodwill");
-	const intangibles = annual.line("IntangibleAssets");
-	return annual
-		.line("Equity")
-		.map((equity, year) =>
-			equity === null
-				? null
-				: equity - (goodwill[year] ?? 0) - (intangibles[year] ?? 0),
-		);
+	return lessLines(annual.line("Equity"), [
+		annual.line("Goodwill"),
+		annual.line("IntangibleAssets"),
+	]);
 }
 
 /**

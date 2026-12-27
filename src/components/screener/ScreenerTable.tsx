@@ -13,6 +13,7 @@ import {
 } from "@/components/ui/table";
 import { useMinWidth } from "@/hooks/useMinWidth";
 import type { ScreenerRow } from "@/lib/screener/source";
+import { selectsText } from "@/lib/selectsText";
 import { cn } from "@/lib/utils";
 
 import { ColumnDistribution } from "./ColumnDistribution";
@@ -287,11 +288,9 @@ const CompanyRows = memo(function CompanyRows({
 					if (event.pointerType !== "touch") onPoint(row.cik);
 				}}
 				// The company button gives keyboard access. The row click is a
-				// larger mouse target for the same action. A drag that selects
-				// text to copy does not count as a click.
+				// larger mouse target for the same action.
 				onClick={() => {
-					if (window.getSelection()?.toString()) return;
-					onSelect(row.cik);
+					if (!selectsText()) onSelect(row.cik);
 				}}
 				className="h-[38px] cursor-pointer pointer-coarse:h-11"
 			>

@@ -4,6 +4,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import type { StatementLayoutSource } from "../../../lib/company/source";
+import { headerControls } from "../../../test/cardControls";
 import {
 	FINANCIALS_PANEL_META,
 	type Story,
@@ -17,6 +18,7 @@ import {
 	travelers,
 } from "../../../test/financialsPanelStories";
 import { alwaysFailingStatementLayoutSource } from "../../../test/fixtures/company/always-failing";
+import { ON_A_WIDE_TOUCH_SCREEN } from "../../../test/touchScreens";
 import { FinancialsPanel } from "./FinancialsPanel";
 
 /** Apple's file as a new company has it: quarters, and no fiscal year. */
@@ -364,6 +366,52 @@ export const BankBridge = bridgeRowsStory(jpmorgan, [
 	"Net income",
 ]);
 
+/** JPMorgan with an income before tax that leaves other expenses in one year and other income in the next. */
+function jpmorganWithOtherItems(): CompanyFile {
+	const { annual } = jpmorgan.financials;
+	return {
+		...jpmorgan,
+		financials: {
+			...jpmorgan.financials,
+			annual: {
+				...annual,
+				line: (concept) =>
+					concept === "PretaxIncome"
+						? annual
+								.line(concept)
+								.map((value, at) => value && value + (at % 2 ? 1e9 : -1e9))
+						: annual.line(concept),
+			},
+		},
+	};
+}
+
+/**
+ * Play test: a click on "Other expenses" of a bank's bridge opens its filed
+ * facts. The row is "Other income" in the year before, so the select has a name
+ * for both, and the title has the label of the year.
+ */
+export const BankBridgeRowOpensFacts: Story = {
+	args: { file: jpmorganWithOtherItems() },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement.ownerDocument.body);
+		const card = within(
+			within(canvasElement).getByRole("region", { name: /^2\.3 / }),
+		);
+
+		const expectedResult = "Other expenses, FY2025";
+
+		await userEvent.click(
+			card.getByRole("rowheader", { name: "Other expenses" }),
+		);
+		const view = within(await page.findByRole("dialog"));
+		const result = view.getByRole("heading", { level: 2 }).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: the bridge of Travelers runs from its revenue, minus its costs, to its income before tax. */
 export const InsurerBridge = bridgeRowsStory(travelers, [
 	"Total revenue",
@@ -470,6 +518,24 @@ export const DownloadWithoutFiscalYear: Story = {
 		const expectedResult = { disabled: true };
 
 		const result = { disabled: button.hasAttribute("disabled") };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on a wide touch screen, each control in the header of the income statement cards is at least 44 px tall. */
+export const HeaderControlsOnTouchScreen: Story = {
+	...ON_A_WIDE_TOUCH_SCREEN,
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			{ name: "Facts", isTall: true },
+			{ name: "Data", isTall: true },
+			{ name: "Facts", isTall: true },
+			{ name: "Period of the bridge", isTall: true },
+			{ name: "Data", isTall: true },
+		];
+
+		const result = headerControls(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
 	},

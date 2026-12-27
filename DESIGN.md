@@ -575,6 +575,9 @@ reasons.
   underline. A row label wraps at 208 px, and at 320 px from 1024 px up.
 - **The button is a toggle.** It carries `aria-pressed`. The choice holds for
   that card until the page reloads.
+- **Each control in a card header has a tap target at least 44 px tall** on a
+  phone and on each touch screen. "Data", "Facts", and the select of a period
+  are that tall. The "?" keeps its small circle inside a larger hit area.
 
 **Focus.** [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md)
 records why the legend focuses a series by fading the others.
@@ -1234,7 +1237,7 @@ These parts stay off the page until their data exists.
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.8.
 > Financials draws up to four cards, 2.1 to 2.4, for each statement. Segments
-> draws cards 3.1 to 3.5. Capital structure draws cards 5.1 to 5.6. Filings draws card
+> draws cards 3.1 to 3.7. Capital structure draws cards 5.1 to 5.6. Filings draws card
 > 6.1. Each other tab shows an empty panel until the build ticket of the tab
 > in the "Company page" milestone of the MVP Integration epic draws its cards.
 
@@ -1267,6 +1270,17 @@ sorted by `member`, with its `name` and one count per date of
 `shares.period_ends`, or `null` where that date has no count of the class. A
 file without `classes` holds no class.
 
+A file of version 4 can hold the list `large_customers`. Each entry has the filed member and name of a
+customer, its share of the total revenue of one fiscal year, and the accession number of the
+annual report. `customer_cik` names the listed company behind the name, or is `null`. `is_group` is
+true for several customers together, such as `Ten Largest Customers`. An entry without the key is one
+customer. A file without the list holds no large customer.
+
+The object `dependent_companies` of a file of version 4 holds the other direction: the companies
+that name this company as a large customer in their latest annual report. `companies` holds the 10
+with the largest shares, and `count` is the number of all that gold finds. A file without the key
+has no such company.
+
 A file of version 3 or 4 can hold the section `share_counts`. Its list `counts`
 has one entry per concept, place, and member. An entry covers common,
 preferred, redeemable, or treasury shares, or the shares bought back over a
@@ -1276,8 +1290,7 @@ and "Class A and Class B", so a sum of counts can be wrong. A file without the s
 filed count and no split.
 
 A file of version 4 can hold the section `provenance`: the filed facts and the
-rules behind each value of the operating cash flow and the capital
-expenditures. A file without the section, or a value without an entry in it,
+rules behind the values of 17 lines of the statements, such as the revenue. A file without the section, or a value without an entry in it,
 has no known origin. In place of the section, the file can hold `provenance_path`,
 the path of a facts file. That file holds the section of several companies, each
 under its CIK. The `ValueOriginSource` port serves the
@@ -1299,8 +1312,10 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Shares | `shares`, with `shares.classes` | Overview, Shareholder returns, Capital structure |
 | Filed share counts | `share_counts` | Overview, Shareholder returns, Capital structure |
 | Segments | `segments` | Segments |
+| Large customers | `large_customers` | Segments |
+| Dependent companies | `dependent_companies` | Segments |
 | Filings | `filings` | Filings |
-| Facts | `provenance` or `provenance_path` | Overview |
+| Facts | `provenance` or `provenance_path` | Overview, Financials, Shareholder returns |
 
 The `StatementLayoutSource` port serves the rows of the three statements for each
 industry template, from `layouts.json` of schema version 1. `fileCompanySource`
@@ -1360,18 +1375,18 @@ a function of the host also writes them into the HTML, so a link preview shows t
 company ([ADR 0069](docs/adr/0069-a-function-answers-the-company-pages.md)). An
 unknown company or tab answers with the status 404.
 
-**Without JavaScript**, the page shows a summary from the HTML
-(`CompanySummary`). Overview and Filings show the masthead, the key figures of the last
-fiscal year (revenue, net income, net margin, and free cash flow), and the five newest
-filings. Each other tab shows the masthead and its main figures over five fiscal
-years at most, a sample of the data
-([ADR 0080](docs/adr/0080-the-html-shows-a-sample-of-the-data.md)). Segments shows five tables at
-most: the revenue by segment, by region, and by product, and the operating income by segment and by
-region. Financials, Shareholder returns, and Capital structure show one table each. A tab without
-figures shows the same as Overview. Each section opens with the 2 px rule of §4. A key figure
-or a line without any value is left out. A single missing year reads a dimmed `—`. The summary
-serves crawlers and AI agents. Under the masthead, links lead to the six tabs. A visitor with
-JavaScript never sees the summary: the page opens with its loader.
+**Without JavaScript**, the page shows a summary from the HTML (`CompanySummary`). Overview and
+Filings show the masthead, the key figures of the last fiscal year (revenue, net income, net
+margin, and free cash flow), and the five newest filings. Each other tab shows the masthead and
+its main figures over five fiscal years at most, a sample of the data
+([ADR 0080](docs/adr/0080-the-html-shows-a-sample-of-the-data.md)). Segments shows seven tables at most:
+the revenue by segment, by region, and by product, the operating income by segment and by region,
+the large customers of the newest fiscal year that has one, and the 5 largest shares of card 3.7.
+Financials, Shareholder returns, and Capital structure show one table each. A tab without figures
+shows the same as Overview. Each section opens with the 2 px rule of §4. A key figure or a line
+without any value is left out. A single missing year reads a dimmed `—`. The summary serves
+crawlers and AI agents. Under the masthead, links lead to the six tabs. A visitor with JavaScript
+never sees the summary: the page opens with its loader.
 
 ### Rules for the Company Page
 
@@ -1501,10 +1516,15 @@ It keeps two parts apart, each under the 2 px rule of §4:
 
 - **Filed facts** lists each fact as the company filed it: the element in words
   and as filed, the amount, the period, and a link to the filing.
-- **Our calculation** adds the lines of the value up to its result. For each line
+- **Our calculation** shows how the lines of the value give its result. For each line
   it shows the formula, the reason of the formula, the facts that count, and the
-  facts that do not count with the reason. A derived quarter shows each period
-  that it adds or subtracts.
+  facts that do not count with the reason. A ratio divides by its last line. A
+  growth divides by the same line a year before and subtracts 100%. If the data has
+  no value for that year, the view says so. A return divides by the average of a
+  balance at the start and at the end of the year, and shows both balances. A
+  derived quarter shows each period that it adds or subtracts. A line that the
+  filing does not report shows "None reported" and the reason, and no facts that
+  count.
 
 Amounts print in full, such as `$1,221,942,000`, so that they match the filing. A
 value or a line whose facts are not known says so. The view opens with the title
@@ -1534,12 +1554,17 @@ under the chart names each split that `split_factor` shows, such as
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
 
-**The filed facts.** A click or a tap on a bar of card 1.4 opens "The Filed
-Facts of a Value" for the value of the bar. The "Facts" button beside "Data" opens
-it for the latest free cash flow, or for the latest repurchases and dividends if
-the company has no free cash flow, such as a bank. The selects of the view reach
-every other value. The company file names the facts of the free cash flow only, so the
-repurchases and dividends say that their facts are not known.
+**The filed facts.** Cards 1.1 to 1.5, 1.7, and 1.8 open "The Filed Facts of a Value".
+A click or a tap on a bar opens it for the value of the bar. A line chart opens it
+only with the button, because a click on one of several lines sets that line apart. A
+hint under a bar chart of two or more series names the click. Card 1.3 has no hint.
+With the hint, its row grows in the quarterly view and the page moves. The "Facts"
+button beside "Data" opens it for the latest value of the first series. If the first
+series has no value, the button takes the next series that has one. An example is a
+bank, which has no free cash flow. The selects of the view reach every other value.
+The total long-term debt has no known facts, so its view says so. The view of the
+return on tangible equity shows the goodwill and the intangible assets that it
+subtracts, and says that their filed facts are not known.
 
 **The debt line.** Card 1.5, "Free Cash Flow vs Debt", and "Change in a Year" draw
 `lines.LongTermDebt`, the long-term debt without the part due within a year.
@@ -1695,6 +1720,23 @@ On a phone the trend is 96 px wide, so that it fits beside the line names.
 In Trends a screen reader hears each shown period and its figure in the trend
 cell, since the period columns hide and the trend is a picture.
 
+**The filed facts of a cell.** A click or a tap on a value opens "The
+Filed Facts of a Value" for its row and its period. The hint
+under the table says so. The "Facts" button in the header of the card opens the
+newest period, at the first row that has a value there. The selects of the view
+reach every other row and period, also a row inside a closed total, so the
+keyboard opens every value. The view prints an amount with the sign of the
+company file. For example, a capital expenditure stands in parentheses in the
+table and reads above zero in the view. An amount per share stays split-adjusted,
+so it can differ from the filing. A value without known facts says so. The view
+of a TTM value shows the four quarters that it adds, each with its own facts. A
+TTM margin divides the sum of its line by the sum of the revenue. A line that
+states a moment, such as each line of the "Latest" column of the balance sheet,
+shows the latest quarter alone. The view of an "other" row shows its total, less
+each line that the table takes out of it. It names the lines without a value,
+because the row can still hold their amounts or a part of them. On a phone each
+row is at least 44 px tall. A drag that selects a figure opens no view.
+
 "Download all periods (CSV)" saves the statement in the chosen period view,
 every period but TTM, newest first. It holds each row of the table, open or
 not, with the same label, order, and sign. A row with a value only in
@@ -1753,6 +1795,21 @@ rest is not zero. It lights the row "Other items after tax" of card 2.1. Gross p
 other. A line that the file lacks takes no row.
 Without revenue or net income, the card says that the file lacks a line of the
 bridge.
+
+A click or a tap on a row of this bridge opens "The Filed Facts of a Value", and
+the "Facts" button opens the first row. The calculation adds and subtracts the
+lines that give the row in that period. "SG&A and other" is operating income plus
+R&D minus gross profit, so it has the sign of the bar. If the file lacks a line
+that the row can still hold, a note names the line. "Other items" of zero takes no
+row, but the view shows its zero. If the bridge computes the pretax income
+from the net income, the lines of that zero can cancel out. The view then has no
+value.
+
+The bridge of a bank or an insurer opens its facts in the same way. "Other
+income" of zero also takes no row there. If the label of a row differs between
+periods, the select of the view has one name for it, such as "Other income and
+expenses". The title of the view has the label of the row
+in the chosen period.
 
 For a bank and an insurer, card 2.3 follows the income statement of the layout
 ([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md), Amendment
@@ -1813,15 +1870,23 @@ has no legend: each row names its line and its signed amount. A missing line
 takes no row, and the "other" row of its section holds its amount. Without net
 income or a roll-up, the card says that the file lacks a line of the bridge.
 The bridge is derived when a line that it reads is a derived quarter. It then
-draws hatched bars, and a line under the bridge says why.
+draws hatched bars on the color of the row, and a line under the bridge says why.
 
 The zero line sits where zero falls on the axis. When the running total falls
 below zero, a faint `stripe` tint covers the part of each row below zero. Each
 step draws a dashed `muted-foreground` mark where it starts, so a step that
 crosses zero never reads as a bar from zero. The axis reaches at most twice the
 largest bar from zero on each side of zero. A step past that bound draws to the
-bound and ends in a break mark in the page color, and its amount keeps the full
+bound and ends in a break mark in the color of the row, and its amount keeps the full
 value ([ADR 0020](./docs/adr/0020-bound-the-axis-of-the-cash-bridge.md)).
+
+A click or a tap on a row opens "The Filed Facts of a Value" for that row in the
+period of the bridge. The "Facts" button in the header opens the first row, and
+the selects of the view reach every other row and period. The view keeps the
+sign of the row, so a capital expenditure reads below zero. An "other" row shows
+its total and each line that the bridge takes out of it. The net change in cash
+names the exchange rate effect when the file lacks it, because the sum leaves it
+out. On a phone each row is at least 44 px tall.
 
 **Free cash flow against another measure.** Card 2.4 sets free cash flow
 against one measure, which a switch picks: net income, capital expenditures,
@@ -1832,6 +1897,14 @@ long-term debt, then draws the lines. Against debt, the quarterly view sums the
 free cash flow of the latest four quarters. A ratio whose divisor is not above
 zero is a `—`. The caption names the currency, or `percent` for the margin. A
 measure with no value in the window stays off the switch.
+
+The "Facts" button of card 2.4 opens "The Filed Facts of a Value" for the first
+line with a value in the period of the bridge. If no line has a value there, the
+button opens the latest value. The selects of the view reach each other value of
+the lines. A sum of four quarters lists the lines of each quarter. The margin
+first writes the free cash flow with its formula, then divides it by the revenue.
+The stated ratio has no view of its own.
+
 Free cash flow against payouts is card 1.4 on Overview and card 4.4 on
 Shareholder returns, so card 2.4 does not repeat it.
 
@@ -1950,7 +2023,7 @@ header.
 
 ### Segments
 
-Segments reads `segments` and is annual only.
+Segments reads `segments`, `large_customers`, and `dependent_companies`, and is annual only.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
@@ -1959,6 +2032,12 @@ Segments reads `segments` and is annual only.
 | 3.3 Latest Fiscal Year by Segment | A table: revenue, operating income, operating margin | `segments[].revenue`, `segments[].operating_income` |
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
 | 3.5 Revenue Flow by Segment | A Sankey chart of one fiscal year, from the segments to the net income. A switch shows "Operating Income Flow by Segment" in its place, and for a bank or an insurer "Revenue Flow by Source" | `segments[].revenue`, `segments[].operating_income`, `financials.annual` |
+| 3.6 Large Customers | A table of one fiscal year: customer, share of revenue, annual report | `large_customers` |
+| 3.7 Companies That Rely on [the company] | A table: company, share of its revenue, annual report | `dependent_companies` |
+
+The numbers follow the cards that the tab shows, so a card that does not show leaves no gap. For
+example, card 3.7 is 3.6 for a company without large customers in its file. For a company without
+segments, the first card is 3.1. The text below names the cards by the numbers of the table.
 
 A segment shows its `full_name`, or its `name` if the file holds no `full_name`.
 A segment that a company renamed or stopped
@@ -2104,7 +2183,37 @@ with no segments shows this card under the line that says so.
   net interest income is the interest income less the interest expense, and a
   note in the view of the sources says so.
 - **A revenue before the interest expense,** as some banks report it, starts at
-  the interest income, and the interest expense is a cost.
+  the interest income, and the interest expense is a cost. If the file lacks that
+  expense, the node for the rest of the costs holds it, and the revenue still reads
+  "Total revenue".
+
+Card 3.6 lists the large customers that the annual report of one fiscal year names, with the largest
+share first. The share is a share of the total revenue of that year. The card opens with the newest
+fiscal year that has a customer. If there are more years, a picker lists them, newest first. The
+card prints the name as filed, such as `Customer A`, and never says who is behind it. If the list of
+companies holds the customer, the name links to its page by its first ticker, or by its CIK if it
+has no ticker. Any other name stays text. Each row links to the annual report on SEC EDGAR with the
+word "Report", so all three columns fit on a phone. A group of customers, such as `Ten Largest
+Customers`, is no single customer. So the groups follow the single customers, under a row "Groups of
+customers". A "?" after the title opens a text. It says what the card shows, and that a company does
+not have to name its customers. A note says that `Customer A` can stand for another customer in
+another year, and that shares can overlap. The card gives no sum. If the last fiscal year has no
+large customer, the caption of the newest year says "none in our data after" that year. It does not
+say that the company has none, because a report can state a share that the file does not hold. The
+card spans both columns. It does not follow the switch, and the view of the parts of one segment
+does not show it. A company with customers and no segments shows it under the line that says so. A
+file without customers shows no card.
+
+Card 3.7 lists the companies that name this company as a large customer, with the largest share
+first. Its title names the company, such as "Companies That Rely on WALMART INC.". A "?" after the
+title opens a text that says what the card shows. The share is a share of the revenue of the company
+in the row. The text of the link to the annual report is its fiscal year, because the years of the
+rows can differ. The file holds 10 companies at most. If there are more, the caption gives the
+count, such as "the 10 largest of 21 shares". The note says that the real number can be higher. As
+in card 3.6, a name links to its page only if the list of companies holds it. The name is in
+capitals, as on every other page. The card spans both columns and does not follow the switch. The
+view of the parts of one segment does not show it. A company without segments shows it under the
+line that says so. A file without such companies shows no card.
 
 ### Shareholder Returns
 
@@ -2170,7 +2279,9 @@ mono figures, and a year with no value reads `—`.
 **Card 4.4.** The card states the share of free cash flow returned in the
 latest year that has one, in large mono figures, such as `75.1%` of free cash
 flow returned. A year whose free cash flow is missing or not above zero has no
-share. The tooltip of cash returned adds the share of that year.
+share. The tooltip of cash returned adds the share of that year. The "Facts" button
+opens "The Filed Facts of a Value" for the latest free cash flow, and its selects
+reach the cash returned and every other year. The stated share has no view of its own.
 
 ### Capital Structure
 

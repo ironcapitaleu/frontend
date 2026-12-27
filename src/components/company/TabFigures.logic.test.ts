@@ -6,6 +6,14 @@ import { appleWithProducts } from "@/test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "@/test/fixtures/company/minimal-company-file";
 import {
+	manyDependentCompanies,
+	onlyDependentCompanies,
+	onlyLargeCustomers,
+	withDependentCompanies,
+	withLargeCustomers,
+} from "@/test/fixtures/company/with-large-customers";
+import {
+	SAMPLE_COMPANIES,
 	SAMPLE_YEARS,
 	tabFiguresOf,
 	tabsWithFigures,
@@ -27,6 +35,26 @@ function firstRowOf(tab: TabKey) {
 }
 
 describe("tabsWithFigures", () => {
+	it("should keep Segments when the company reports large customers and no segment", () => {
+		const expectedResult = true;
+
+		const result = tabsWithFigures(onlyLargeCustomers()).some(
+			({ key }) => key === "segments",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep Segments when the company file holds only dependent companies", () => {
+		const expectedResult = true;
+
+		const result = tabsWithFigures(onlyDependentCompanies()).some(
+			({ key }) => key === "segments",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should leave out Overview, Filings, and Segments when the company reports no segment", () => {
 		const segments = { ...APPLE.segments, segments: [] };
 
@@ -69,7 +97,7 @@ describe("tabFiguresOf", () => {
 		(tab) => {
 			const expectedResult = ["FY2022", "FY2023", "FY2024", "FY2025", "FY2026"];
 
-			const result = tabFiguresOf(APPLE, tab)[0].years.map(
+			const result = tabFiguresOf(APPLE, tab)[0].columns.map(
 				({ label }) => label,
 			);
 
@@ -128,6 +156,88 @@ describe("tabFiguresOf", () => {
 		);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add the customers of the newest year alone when the company reports large customers", () => {
+		const expectedResult = {
+			title: "Large customers",
+			caption: "Share of the total revenue, as filed",
+			head: "Fiscal year",
+			columns: ["FY2026"],
+			rows: [
+				["Example Stores Inc.", "29.0%"],
+				["Customer A", "10.4%"],
+			],
+		};
+
+		const customers = tabFiguresOf(withLargeCustomers(), "segments").at(-1);
+		const result = {
+			...customers,
+			columns: customers?.columns.map(({ label }) => label),
+			rows: customers?.rows.map(({ name, values }) => [name, ...values]),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list the groups after the single customers when a year holds both", () => {
+		const file = withLargeCustomers([
+			["2026-01-25", "Ten Largest Customers", 0.73, null, true],
+			["2026-01-25", "Largest Customer", 0.24],
+		]);
+
+		const expectedResult = ["Largest Customer", "Ten Largest Customers"];
+
+		const result = tabFiguresOf(file, "segments")
+			.at(-1)
+			?.rows.map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list the companies that name this one when the company file holds them", () => {
+		const expectedResult = {
+			title: "Companies that rely on EXAMPLE CORP",
+			head: "Company",
+			columns: ["Share", "Fiscal year"],
+			rows: [
+				["Example Supplier Corp", "41.0%", "FY2025"],
+				["Example Foods Inc.", "17.0%", "FY2026"],
+			],
+		};
+
+		const table = tabFiguresOf(withDependentCompanies(), "segments").at(-1);
+		const result = {
+			title: table?.title,
+			head: table?.head,
+			columns: table?.columns.map(({ label }) => label),
+			rows: table?.rows.map(({ name, values }) => [name, ...values]),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should list only the largest shares when many companies name this one", () => {
+		const expectedResult = {
+			rowCount: SAMPLE_COMPANIES,
+			caption: "Share of their total revenue · the 5 largest of 21 shares",
+		};
+
+		const table = tabFiguresOf(manyDependentCompanies(), "segments").at(-1);
+		const result = { rowCount: table?.rows.length, caption: table?.caption };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should say that later years hold no customer when the last fiscal year has none", () => {
+		const file = withLargeCustomers([["2025-01-26", "Customer A", 0.12]]);
+
+		const expectedResult =
+			"Share of the total revenue, as filed · none in our data after FY2025";
+
+		const result = tabFiguresOf(file, "segments").at(-1)?.caption;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should leave a line out when it has no value in these years", () => {

@@ -11,8 +11,13 @@ import {
 	exampleShareCounts,
 	shareCountsCompanyFile,
 } from "../../test/fixtures/company/share-counts-company-file";
+import {
+	dependentCompanies,
+	largeCustomers,
+} from "../../test/fixtures/company/with-large-customers";
 import type {
 	FiledShareCount,
+	LargeCustomer,
 	ShareClass,
 	ShareSplit,
 	ValueOrigin,
@@ -377,6 +382,132 @@ describe("parseCompanyFile on a made-up file", () => {
 		const result = parseCompanyFile(file).filedShareCounts;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return no dependent company when the file has no dependent_companies", () => {
+		const expectedResult = { count: 0, companies: [] };
+
+		const result = parseCompanyFile(minimalCompanyFile()).dependentCompanies;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read the count and each company when the file holds dependent_companies", () => {
+		const file = {
+			...minimalCompanyFile(),
+			dependent_companies: dependentCompanies(
+				[["2025-12-31", "Example Supplier Corp /DE/", 0.41, "0000000003"]],
+				21,
+			),
+		};
+
+		const expectedResult = {
+			count: 21,
+			companies: [
+				{
+					cik: "0000000003",
+					name: "EXAMPLE SUPPLIER CORP",
+					filedName: "Example Supplier Corp",
+					fiscalYear: { endsOn: "2025-12-31", label: "FY2025" },
+					share: 0.41,
+					accessionNumber: "0000000003-26-000001",
+				},
+			],
+		};
+
+		const result = parseCompanyFile(file).dependentCompanies;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return no large customer when the file has no large_customers", () => {
+		const expectedResult: LargeCustomer[] = [];
+
+		const result = parseCompanyFile(minimalCompanyFile()).largeCustomers;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read each large customer when the file holds large_customers", () => {
+		const file = {
+			...minimalCompanyFile(),
+			large_customers: largeCustomers([
+				["2026-01-25", "Example Stores Inc.", 0.29, "0000000002"],
+			]),
+		};
+
+		const expectedResult = [
+			{
+				fiscalYear: { endsOn: "2026-01-25", label: "FY2026" },
+				member: "ExampleStoresInc",
+				name: "Example Stores Inc.",
+				share: 0.29,
+				customerCik: "0000000002",
+				isGroup: false,
+				accessionNumber: "0000000001-26-000001",
+			},
+		];
+
+		const result = parseCompanyFile(file).largeCustomers;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark a group when the file says that the member is one", () => {
+		const file = {
+			...minimalCompanyFile(),
+			large_customers: largeCustomers([
+				["2026-01-25", "Ten Largest Customers", 0.73, null, true],
+			]),
+		};
+
+		const expectedResult = true;
+
+		const result = parseCompanyFile(file).largeCustomers[0].isGroup;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a customer without a CIK when no listed company is known", () => {
+		const file = {
+			...minimalCompanyFile(),
+			large_customers: largeCustomers([["2026-01-25", "Customer A", 0.1]]),
+		};
+
+		const expectedResult = null;
+
+		const result = parseCompanyFile(file).largeCustomers[0].customerCik;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the CIK when a large customer holds one without its leading zeros", () => {
+		const file = {
+			...minimalCompanyFile(),
+			large_customers: largeCustomers([
+				["2026-01-25", "Example Stores Inc.", 0.29, "2"],
+			]),
+		};
+
+		const expectedResult = /large_customers\[0\]\.customer_cik/;
+
+		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should name the share when a large customer holds a text there", () => {
+		const [customer] = largeCustomers();
+		const file = {
+			...minimalCompanyFile(),
+			large_customers: [{ ...customer, share: "29%" }],
+		};
+
+		const expectedResult = /large_customers\[0\]\.share/;
+
+		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
 	});
 
 	it("should keep a segment loss, a zero, and a null when the file is valid", () => {

@@ -191,7 +191,7 @@ function cashReturnedCard(
 			),
 			{
 				...series(
-					"cashReturned",
+					"shareholderReturns",
 					"Cash returned",
 					block.metrics.shareholderReturns,
 					amount,

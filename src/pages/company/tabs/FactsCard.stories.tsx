@@ -13,17 +13,25 @@ import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import type { ValueOriginSource } from "../../../lib/company/source";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { headerControls } from "../../../test/cardControls";
 import { failingOnceValueOriginSource } from "../../../test/fixtures/company/failing-once";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
-import { CashFactsCard } from "./CashFactsCard";
+import { ON_A_WIDE_TOUCH_SCREEN } from "../../../test/touchScreens";
+import { FactsCard } from "./FactsCard";
+import { OverviewChart } from "./OverviewChart";
 import { overviewCards } from "./overviewCards";
 
 const snowflake = parseCompanyFile(provenanceCompanyFile());
 
-function cardOf(view: PeriodView, file = snowflake) {
-	const card = overviewCards(file, view).find(({ number }) => number === "1.4");
-	if (card === undefined) throw new Error("Overview has no card 1.4");
-	return { file, view, card };
+function cardOf(view: PeriodView, file = snowflake, wanted = "1.4") {
+	const card = overviewCards(file, view).find(
+		({ number }) => number === wanted,
+	);
+	if (card === undefined) throw new Error(`Overview has no card ${wanted}`);
+	const chart: React.ComponentProps<typeof FactsCard>["chart"] = (
+		onBarClick,
+	) => <OverviewChart card={card} onBarClick={onBarClick} />;
+	return { file, view, card, chart };
 }
 
 /** The file of Snowflake without a free cash flow, and with `returns` as its shareholder returns. */
@@ -64,12 +72,13 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Card 1.4 of Overview on the cash flow of Snowflake. FY2026 and its fourth
+ * A card of a chart whose values open their filed facts. The stories use cards of
+ * Overview. Most of them show card 1.4 on the cash flow of Snowflake. FY2026 and its fourth
  * quarter name their filed facts. FY2025 and the third quarter do not.
  */
-const meta: Meta<typeof CashFactsCard> = {
-	title: "Pages/CompanyPage/CashFactsCard",
-	component: CashFactsCard,
+const meta: Meta<typeof FactsCard> = {
+	title: "Pages/CompanyPage/FactsCard",
+	component: FactsCard,
 	tags: ["autodocs"],
 	args: cardOf("annual"),
 	parameters: { viewport: { options: VIEWPORTS } },
@@ -85,7 +94,7 @@ const meta: Meta<typeof CashFactsCard> = {
 };
 
 export default meta;
-type Story = StoryObj<typeof CashFactsCard>;
+type Story = StoryObj<typeof FactsCard>;
 
 /** Opens the view with a click on the bar of a series in a period, both counted from 0. */
 async function clickBar(
@@ -284,6 +293,171 @@ export const WithoutFreeCashFlow: Story = {
 	},
 };
 
+/** The file of Snowflake with lines that hold no filed facts. */
+function withLines(lines: Readonly<Record<string, readonly number[]>>) {
+	const { financials } = snowflake;
+	return {
+		...snowflake,
+		financials: {
+			...financials,
+			annual: {
+				...financials.annual,
+				line: (concept: string) => lines[concept] ?? [null, null],
+			},
+		},
+	};
+}
+
+/** Play test: a click on a bar of card 1.1 opens the net income of its year. */
+export const NetIncomeOfCard11: Story = {
+	args: cardOf(
+		"annual",
+		withLines({
+			Revenue: [3626396000, 4684000000],
+			NetIncome: [-1289202000, -1332000000],
+		}),
+		"1.1",
+	),
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Net income, FY2025",
+			amount: "−$1,289,202,000",
+		};
+
+		const dialog = await clickBar(canvasElement, 1, 0);
+		const result = {
+			title: within(dialog).getByRole("heading", { level: 2 }).textContent,
+			amount: dialog.querySelector('[aria-live="polite"]')?.textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on a phone, "Facts" of card 1.5 opens the debt of a company without cash and investments. */
+export const TotalDebtOfCard15OnPhoneDark: Story = {
+	args: cardOf(
+		"annual",
+		withLines({ LongTermDebtIncludingCurrentMaturities: [100, 200] }),
+		"1.5",
+	),
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Total long-term debt, FY2026";
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Facts" }),
+		);
+		const result = within(await screen.findByRole("dialog")).getByRole(
+			"heading",
+			{ level: 2 },
+		).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The file of Snowflake with a net income, a revenue, and the two ratios of card 1.2 and card 1.3. */
+const withRatios = (() => {
+	const file = withLines({
+		Revenue: [3626396000, 4683946000],
+		NetIncome: [-1289202000, -1331000000],
+	});
+	const { annual } = file.financials;
+	const metrics = {
+		...annual.metrics,
+		netMargin: [-0.355505, -0.284162],
+		revenueGrowth: [null, 0.291625],
+	};
+	return {
+		...file,
+		financials: { ...file.financials, annual: { ...annual, metrics } },
+	};
+})();
+
+/** Play test: "Facts" of the lines of card 1.2 opens the latest margin, over its revenue. */
+export const NetMarginOfCard12: Story = {
+	args: cardOf("annual", withRatios, "1.2"),
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Net margin, FY2026",
+			amount: "−28.4%",
+			divisor: "÷ divided by $4,683,946,000",
+		};
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Facts" }),
+		);
+		const dialog = await screen.findByRole("dialog");
+		const divisor = await within(dialog).findByText("divided by");
+		const result = {
+			title: within(dialog).getByRole("heading", { level: 2 }).textContent,
+			amount: dialog.querySelector('[aria-live="polite"]')?.textContent,
+			divisor: divisor.parentElement?.textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a click on the bar of card 1.3 compares the revenue with the year before. */
+export const GrowthOfCard13OnPhoneDark: Story = {
+	args: cardOf("annual", withRatios, "1.3"),
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Revenue growth, FY2026",
+			divisor: "÷ divided by $3,626,396,000",
+		};
+
+		const dialog = await clickBar(canvasElement, 0, 1);
+		const divisor = await within(dialog).findByText("divided by");
+		const result = {
+			title: within(dialog).getByRole("heading", { level: 2 }).textContent,
+			divisor: divisor.parentElement?.textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: "Facts" of card 1.8 shows the average equity that divides the net income. */
+export const ReturnOnEquityOfCard18: Story = {
+	args: cardOf(
+		"annual",
+		withLines({
+			NetIncome: [-1289202000, -1331000000],
+			Equity: [3000000000, 2000000000],
+			Assets: [9000000000, 9200000000],
+		}),
+		"1.8",
+	),
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Return on equity, FY2026",
+			amount: "−53.2%",
+			average:
+				"Average equity, ($3,000,000,000 + $2,000,000,000) ÷ 2÷ divided by $2,500,000,000",
+		};
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Facts" }),
+		);
+		const dialog = await screen.findByRole("dialog");
+		const average = await within(dialog).findByText(/^Average equity/);
+		const result = {
+			title: within(dialog).getByRole("heading", { level: 2 }).textContent,
+			amount: dialog.querySelector('[aria-live="polite"]')?.textContent,
+			average: average.parentElement?.textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: a chart without a value has no "Facts" button. */
 export const WithoutValues: Story = {
 	args: cardOf("annual", withoutFreeCashFlow([null, null])),
@@ -297,4 +471,27 @@ export const WithoutValues: Story = {
 
 		await expect(result).toBe(expectedResult);
 	},
+};
+
+/** Play test: on a phone, each button in the header of the card is at least 44 px tall. */
+export const HeaderButtonsOnPhone: Story = {
+	args: cardOf("annual"),
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			{ name: "Data", isTall: true },
+			{ name: "Facts", isTall: true },
+		];
+
+		const result = headerControls(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on a wide touch screen, each button in the header of the card is at least 44 px tall. */
+export const HeaderButtonsOnTouchScreen: Story = {
+	...ON_A_WIDE_TOUCH_SCREEN,
+	args: cardOf("annual"),
+	play: HeaderButtonsOnPhone.play,
 };

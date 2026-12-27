@@ -18,25 +18,38 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePhone } from "@/hooks/usePhone";
+import { cn } from "@/lib/utils";
+import { TALL_SELECT } from "./cardControls";
 
 /** The sign of an amount in a calculation. */
-export type Operator = "+" | "−";
+export type Operator = "+" | "−" | "÷";
+
+/** How a screen reader says a sign that prints. */
+const SPOKEN = { "−": "minus", "÷": "divided by" } as const;
 
 /** The filed facts and the calculation behind one value, as text ready to print. */
 export interface ValueFacts {
-	/** The value in full, such as `$1,120,314,000`. */
+	/** The name of the value in this period, when the select can have another one. */
+	readonly name?: string;
+	/** The value in full, such as `$1,120,314,000`, or a ratio in percent. */
 	readonly value: string;
 	/** The filed facts behind the value. Empty when the company file names none. */
 	readonly facts: readonly FactRow[];
-	/** The lines that the value adds or subtracts, in the order of its formula. */
+	/** The lines that the value adds, subtracts, or divides by, in the order of its formula. */
 	readonly parts: readonly PartRow[];
+	/** The lines at the top of the calculation, in place of `parts`. Examples are the sum of four quarters and the average of a balance. The name of such a line holds its formula. */
+	readonly lines?: readonly Omit<PartRow, "origin">[];
+	/** What the calculation subtracts last, such as the 100% of the year before in a growth. */
+	readonly less?: { readonly name: string; readonly value: string };
+	/** Sentences under the result, such as one that names a line that the calculation misses. */
+	readonly notes?: readonly string[];
 }
 
 /** One amount as the company filed it. */
 export interface FactRow {
 	/** The element in words, such as `Payments to develop software`. */
 	readonly name: string;
-	/** The US GAAP element, such as `PaymentsToDevelopSoftware`. */
+	/** The element, of US GAAP or of the company, such as `PaymentsToDevelopSoftware`. */
 	readonly element: string;
 	readonly period: string;
 	readonly value: string;
@@ -57,7 +70,7 @@ export interface PartRow {
 			readonly formula: string;
 			readonly reason: string;
 		}[];
-		/** One step for each period that the line adds or subtracts. */
+		/** One step for each period that the line adds or subtracts. Empty for a line that the filing does not report. */
 		readonly steps: readonly StepRow[];
 		readonly leftOut: readonly LeftOutRow[];
 	} | null;
@@ -101,7 +114,7 @@ export interface ValueFactsSheetProps {
 	onRetry: () => void;
 	/** The facts of the chosen value, or `null` when the figure has no value in the period. */
 	facts: ValueFacts | null;
-	/** The figures that the reader can choose, in the order of the legend. */
+	/** The figures that the reader can choose, in the order of the card. */
 	figures: readonly FactsChoice[];
 	figure: string;
 	onFigure: (key: string) => void;
@@ -112,16 +125,16 @@ export interface ValueFactsSheetProps {
 }
 
 /**
- * The view behind one value of a chart (DESIGN.md §8 "The filed facts of a
+ * The view behind one value of a chart or a table (DESIGN.md §8 "The filed facts of a
  * value"). It keeps two parts apart. "Filed facts" lists what the company
  * filed, each with a link to its filing on SEC EDGAR. "Our calculation" says
  * how the value comes from these facts, and names each fact that does not
  * count with the reason. While the facts load, placeholders stand in for both
  * parts. A failed load says so and offers "Try again", which moves the focus to
  * the part that loads. A value without known facts says so. The selects change
- * the value in place, so the keyboard reaches each value of the chart.
+ * the value in place, so the keyboard reaches each value of the card.
  * The view is a sheet at the right, and at the bottom on a phone. Use it for a
- * value of a chart. For the source of one claim, use `SourceCard`, which lists
+ * value of a chart or a table. For the source of one claim, use `SourceCard`, which lists
  * at most ten inputs.
  */
 export function ValueFactsSheet({
@@ -152,7 +165,8 @@ export function ValueFactsSheet({
 				<SheetBody className="flex flex-col gap-6">
 					<header className="flex flex-col gap-3">
 						<SheetTitle className="pr-12 font-serif text-xl font-normal">
-							{labelOf(figures, figure)}, {labelOf(periods, period)}
+							{facts?.name ?? labelOf(figures, figure)},{" "}
+							{labelOf(periods, period)}
 						</SheetTitle>
 						<p
 							aria-live="polite"
@@ -197,7 +211,7 @@ export function ValueFactsSheet({
 							{status === "loaded" && (
 								<>
 									<FiledFacts facts={facts.facts} />
-									<Calculation parts={facts.parts} value={facts.value} />
+									<Calculation {...facts} />
 								</>
 							)}
 						</section>
@@ -239,7 +253,7 @@ function ChoiceSelect({
 		<Select value={value} onValueChange={(next) => onChange(String(next))}>
 			<SelectTrigger
 				aria-label={label}
-				className="btn-tactile max-md:data-[size=default]:h-11 pointer-coarse:data-[size=default]:h-11"
+				className={cn("btn-tactile", TALL_SELECT)}
 			>
 				<SelectValue>{() => labelOf(choices, value)}</SelectValue>
 			</SelectTrigger>
@@ -276,7 +290,10 @@ function Part({
 	);
 }
 
-/** A name at the left and an amount at the right, with its sign in front. */
+/**
+ * A name at the left and an amount at the right, with its sign in front. An
+ * amount below zero after a sign stands in parentheses, so two signs never meet.
+ */
 function AmountLine({
 	name,
 	operator,
@@ -286,17 +303,18 @@ function AmountLine({
 	operator?: Operator;
 	value: string;
 }) {
+	const signed = operator !== undefined && operator !== "+";
 	return (
 		<div className="flex items-baseline justify-between gap-4">
 			<span className="min-w-0 wrap-anywhere">{name}</span>
 			<span className="shrink-0 font-monospace">
-				{operator === "−" && (
+				{signed && (
 					<>
-						<span aria-hidden="true">− </span>
-						<span className="sr-only">minus </span>
+						<span aria-hidden="true">{operator} </span>
+						<span className="sr-only">{SPOKEN[operator]} </span>
 					</>
 				)}
-				{value}
+				{signed && value.startsWith("−") ? `(${value})` : value}
 			</span>
 		</div>
 	);
@@ -347,23 +365,29 @@ function FiledFacts({ facts }: { facts: readonly FactRow[] }) {
 
 function Calculation({
 	parts,
+	lines = parts,
+	less,
+	notes = [],
 	value,
-}: {
-	parts: readonly PartRow[];
-	value: string;
-}) {
+}: Pick<ValueFacts, "parts" | "lines" | "less" | "notes" | "value">) {
 	// If no line has known facts, "Filed facts" already says so.
 	const explained = parts.some(({ origin }) => origin !== null) ? parts : [];
 	return (
 		<Part title="Our calculation">
 			<div className="flex flex-col gap-1 text-sm">
-				{parts.map((part) => (
-					<AmountLine key={part.name} {...part} />
+				{lines.map((line) => (
+					<AmountLine key={line.name} {...line} />
 				))}
+				{less && <AmountLine {...less} operator="−" />}
 				<div className="border-t border-border pt-1 font-semibold">
 					<AmountLine name="Result" value={value} />
 				</div>
 			</div>
+			{notes.map((note) => (
+				<p key={note} className="text-left text-sm text-muted-foreground">
+					{note}
+				</p>
+			))}
 			{explained.map((part) => (
 				<PartOrigin key={part.name} part={part} />
 			))}
@@ -389,7 +413,9 @@ function PartOrigin({ part: { name, origin } }: { part: PartRow }) {
 							</p>
 						</div>
 					))}
-					<h5 className="text-muted-foreground">Facts that count</h5>
+					{origin.steps.length > 0 && (
+						<h5 className="text-muted-foreground">Facts that count</h5>
+					)}
 					{origin.steps.map((step) => (
 						<div key={step.period} className="flex flex-col gap-1">
 							<AmountLine

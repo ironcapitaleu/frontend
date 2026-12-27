@@ -35,6 +35,10 @@ import { usePhone } from "@/hooks/usePhone";
 import { nextColumnSort } from "@/lib/sort/sortByNullable";
 import { cn } from "@/lib/utils";
 import {
+	TALL_BUTTON,
+	TALL_SELECT,
+} from "../../../components/company/cardControls";
+import {
 	CardHeading,
 	CardNote,
 	ChartCard,
@@ -52,8 +56,10 @@ import type {
 	CompanyFile,
 	SegmentAxis,
 } from "../../../lib/company/companyFile";
+import { DependentCompaniesCard } from "./DependentCompaniesCard";
 import type { TabPanelProps } from "./index";
 import { revenueSourcesCard } from "./industryFlow";
+import { LargeCustomersCard } from "./LargeCustomersCard";
 import { operatingIncomeFlowCard } from "./operatingIncomeFlow";
 import {
 	AXIS_LABELS,
@@ -80,12 +86,15 @@ export const BACK_TO_SEGMENTS = "Business segments";
 
 /**
  * The panel of Segments (DESIGN.md §8 "Segments"): cards 3.1 to 3.5 on the
- * segments of the company file, by fiscal year. It shows the business
- * segments first. When the file also holds geographic segments or products, a
- * switch above the cards shows them. On a desktop the cards fill two columns, and
- * below 1024 px they stack in the order of their numbers. A company with no
- * segments shows one line that says so. A bank or an insurer shows card 3.5
- * under that line, because its flow starts at the revenue sources.
+ * segments of the company file, card 3.6 on its large customers, and card 3.7 on
+ * the companies that name it as one. It shows the business segments first. When
+ * the file also holds geographic segments or products, a switch above the cards
+ * shows them. On a desktop the cards fill two columns, and below 1024 px they
+ * stack in the order of their numbers. A company with no segments shows one line
+ * that says so. A bank or an insurer shows card 3.5 under that line, because its
+ * flow starts at the revenue sources. The view of the parts of one segment does
+ * not show cards 3.6 and 3.7. A card that the tab does not show leaves no gap in
+ * the numbers, so a card after it takes a lower number.
  */
 export function SegmentsPanel({ file }: TabPanelProps) {
 	const axes = React.useMemo(() => segmentAxes(file.segments), [file]);
@@ -108,6 +117,10 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 			? segmentCards(file, axis)
 			: segmentCards(file, "subsegment", parent);
 	}, [file, axis, parent]);
+	const flowShows = React.useMemo(
+		() => hasFlow(file, axis ?? null),
+		[file, axis],
+	);
 	// The back button unmounts on the click, so the focus moves to the button of
 	// the segment that the reader left.
 	React.useEffect(() => {
@@ -125,7 +138,8 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 				<Text font="sans" size="lg" className="text-left text-muted-foreground">
 					{NO_SEGMENTS}
 				</Text>
-				<SegmentFlow file={file} axis={null} parent={null} />
+				<SegmentFlow file={file} axis={null} parent={null} position={1} />
+				<CustomerCards file={file} position={flowShows ? 2 : 1} />
 			</div>
 		);
 	}
@@ -159,9 +173,32 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 					file={file}
 					axis={parent === null ? axis : "subsegment"}
 					parent={parent}
+					position={5}
 				/>
+				{parent === null && (
+					<CustomerCards file={file} position={flowShows ? 6 : 5} />
+				)}
 			</div>
 		</div>
+	);
+}
+
+/** Cards 3.6 and 3.7. The first one that shows takes `position`. */
+function CustomerCards({
+	file,
+	position,
+}: {
+	file: CompanyFile;
+	position: number;
+}) {
+	return (
+		<>
+			<LargeCustomersCard file={file} position={position} />
+			<DependentCompaniesCard
+				file={file}
+				position={position + (file.largeCustomers.length > 0 ? 1 : 0)}
+			/>
+		</>
 	);
 }
 
@@ -178,7 +215,7 @@ function PartsHeader({ name, onBack }: { name: string; onBack: () => void }) {
 			<Button
 				variant="outline"
 				size="sm"
-				className="btn-tactile"
+				className={cn("btn-tactile", TALL_BUTTON)}
 				onClick={onBack}
 			>
 				<ChevronLeft aria-hidden="true" />
@@ -283,10 +320,13 @@ function SegmentFlow({
 	file,
 	axis,
 	parent,
+	position,
 }: {
 	file: CompanyFile;
 	axis: SegmentAxis | null;
 	parent: string | null;
+	/** The card's place among the cards that the tab shows, from 1. */
+	position: number;
 }) {
 	const phone = usePhone();
 	const [chosen, setChosen] = React.useState<string | null>(null);
@@ -316,7 +356,7 @@ function SegmentFlow({
 	};
 	return (
 		<ChartCard
-			number={card.number}
+			number={`3.${position}`}
 			title={card.title}
 			caption={card.caption}
 			note={content.kind === "flow" ? content.note : undefined}
@@ -367,7 +407,7 @@ function SegmentFlow({
 				>
 					<SelectTrigger
 						aria-label="Fiscal year of the flow"
-						className="btn-tactile font-monospace max-md:h-11"
+						className={cn("btn-tactile font-monospace", TALL_SELECT)}
 					>
 						<SelectValue>{() => year.label}</SelectValue>
 					</SelectTrigger>
@@ -425,6 +465,11 @@ function flowsOf(
 				]
 			: []),
 	];
+}
+
+/** Whether card 3.5 shows for all parts of `axis`. The year and the width change the flow, but not whether it exists. */
+function hasFlow(file: CompanyFile, axis: SegmentAxis | null): boolean {
+	return flowsOf(file, axis, null, null, false).length > 0;
 }
 
 /** Returns the flow that card 3.5 opens with: that of the parts when the latest fiscal year draws one, or else the revenue sources. */

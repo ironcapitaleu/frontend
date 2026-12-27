@@ -1,6 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import { minimalCompanyFile } from "../../test/fixtures/company/minimal-company-file";
+import {
+	onlyDependentCompanies,
+	onlyLargeCustomers,
+	withLargeCustomers,
+} from "../../test/fixtures/company/with-large-customers";
 import type { CompanyFile } from "../company/companyFile";
 import { parseCompanyFile } from "../company/parseCompanyFile";
 import { tabTexts } from "./tabTexts";
@@ -65,6 +70,38 @@ function companyFile({
 }
 
 describe("tabTexts", () => {
+	it("should name the large customers when the company reports no segment", () => {
+		const expectedResult = {
+			title: "Large Customers",
+			description:
+				"Large customers and their share of the revenue of EXAMPLE CORP (EXMP), from its filings with the SEC.",
+		};
+
+		const result = tabTexts("segments", COMPANY, onlyLargeCustomers());
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the companies that name it when the company reports no segment and no customer", () => {
+		const expectedResult = {
+			title: "Companies That Rely on It",
+			description:
+				"The companies that name EXAMPLE CORP (EXMP) as a large customer in their filings with the SEC.",
+		};
+
+		const result = tabTexts("segments", COMPANY, onlyDependentCompanies());
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the segments when the company also reports large customers", () => {
+		const expectedResult = "Revenue by Segment";
+
+		const result = tabTexts("segments", COMPANY, withLargeCustomers()).title;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it.each([
 		["overview", "Financials and SEC Filings"],
 		["financials", "Income Statement, Balance Sheet, and Cash Flow"],

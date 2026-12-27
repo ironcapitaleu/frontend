@@ -6,6 +6,7 @@ import { formatDate } from "@/lib/company/dates";
 import { documentLabel, filingsOf } from "@/lib/company/sources";
 import type { Claim } from "@/lib/company/types";
 import { cn } from "@/lib/utils";
+import { TALL_BUTTON } from "./cardControls";
 
 /**
  * The "Sources" chip of a chart card (DESIGN.md §8). A click opens the
@@ -26,6 +27,7 @@ function SourcesChip({ claims }: { claims: readonly Claim[] }) {
 				className={cn(
 					buttonVariants({ variant: "outline", size: "sm" }),
 					"rounded-full print:hidden",
+					TALL_BUTTON,
 				)}
 			>
 				Sources

@@ -1,0 +1,113 @@
+import type * as React from "react";
+
+import { TALL_BUTTON } from "../../../components/company/cardControls";
+import { CardNote, ChartCard } from "../../../components/company/ChartCard";
+import type { PeriodBarChartProps } from "../../../components/company/PeriodBarChart";
+import { Button } from "../../../components/ui/button";
+import type { CompanyFile } from "../../../lib/company/companyFile";
+import type { PeriodView } from "../../../lib/company/tabs";
+import { cn } from "../../../lib/utils";
+import type { OverviewCard } from "./overviewCards";
+import { useFactsSheet } from "./useFactsSheet";
+import { factsFigures, valueFacts } from "./valueFacts";
+
+/**
+ * A card of a chart whose values open their filed facts in a `ValueFactsSheet`. A
+ * click or a tap on a bar opens the view of its value. A line chart has only the
+ * "Facts" button. The button opens the view of the latest value of the first
+ * series, or of the next series when the first one has no value. With `period`,
+ * the button opens the first series that has a value in that period. If no series
+ * has one, it opens the latest value. The selects of the view reach each other
+ * value, so the keyboard opens every value too. A bar chart of two or more series
+ * names the click in a hint under the chart. A chart without a value has no
+ * "Facts" button. The card loads the facts when the view opens for the first
+ * time. Each series of `card` needs a figure in {@link factsFigures}. The view
+ * names each figure as the chart names its series.
+ */
+export function FactsCard({
+	card,
+	chart,
+	file,
+	view,
+	period,
+	className,
+}: {
+	card: Pick<OverviewCard, "number" | "title" | "caption" | "form" | "data"> &
+		Partial<Pick<OverviewCard, "note" | "tableSeries">>;
+	/** Draws the chart. A bar chart calls `onBarClick` with the bar that opens. */
+	chart: (
+		onBarClick: NonNullable<PeriodBarChartProps["onBarClick"]>,
+	) => React.ReactNode;
+	file: CompanyFile;
+	view: PeriodView;
+	/** The end date of the period that the card states, such as a pinned one. */
+	period?: string;
+	className?: string;
+}) {
+	const { periods, series } = card.data;
+	const hasValue = (index: number) =>
+		series.some(({ points }) => points[index].value !== null);
+	const { show, sheet } = useFactsSheet({
+		file,
+		factsOf: (known, figure, end) => valueFacts(file, known, view, figure, end),
+		figures: factsFigures(series),
+		names: series.map(({ key, name }) => ({ key, label: name })),
+		periods: periods
+			.filter((_, index) => hasValue(index))
+			.map(({ end, label }) => ({ key: end, label }))
+			.reverse(),
+	});
+	// The first series can have no value, such as the free cash flow of a bank.
+	const values = series.flatMap(({ key, points }) =>
+		periods
+			.filter((_, index) => points[index].value !== null)
+			.map(({ end }) => ({ key, end }))
+			.reverse(),
+	);
+	const first = values.find(({ end }) => end === period) ?? values[0];
+	// A chart of one series gets a legend only in the quarterly view. With the hint, it
+	// then grows past its neighbor, and a press on the switch moves the page.
+	const showsHint = card.form === "bars" && series.length > 1;
+	return (
+		<>
+			<ChartCard
+				number={card.number}
+				title={card.title}
+				caption={card.caption}
+				note={card.note}
+				data={{ periods, series: [...series, ...(card.tableSeries ?? [])] }}
+				className={cn("min-w-0", className)}
+				actions={
+					first !== undefined && (
+						<Button
+							variant="outline"
+							size="sm"
+							className={cn("btn-tactile print:hidden", TALL_BUTTON)}
+							aria-haspopup="dialog"
+							onClick={() => show(first.key, first.end)}
+						>
+							Facts
+						</Button>
+					)
+				}
+				chart={
+					<div className="grid gap-3">
+						{chart((bar) =>
+							show(series[bar.series].key, periods[bar.period].end),
+						)}
+						{first !== undefined && showsHint && (
+							<CardNote
+								note={
+									<span className="print:hidden">
+										Click or tap a bar to see the filed facts behind its value.
+									</span>
+								}
+							/>
+						)}
+					</div>
+				}
+			/>
+			{sheet}
+		</>
+	);
+}

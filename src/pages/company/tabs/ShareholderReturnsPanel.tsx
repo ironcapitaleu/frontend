@@ -17,8 +17,10 @@ import {
 	CardDescription,
 	CardHeader,
 } from "../../../components/ui/card";
+import type { CompanyFile } from "../../../lib/company/companyFile";
 import { BridgeTable } from "./CashFlowCards";
 import { formatPercentTick } from "./chartSeries";
+import { FactsCard } from "./FactsCard";
 import type { TabPanelProps } from "./index";
 import { latestYearStart, shareBridge, shareBridgeAxis } from "./shareBridge";
 import { type ShareChoice, shareChoices } from "./shareChoices";
@@ -102,7 +104,7 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 					/>
 				}
 			/>
-			<CashReturned card={cards.cashReturned} />
+			<CashReturned card={cards.cashReturned} file={file} />
 		</div>
 	);
 }
@@ -341,17 +343,22 @@ function ShareBridge({
 
 /**
  * Card 4.4: the share of free cash flow returned in the latest year, in large
- * mono figures, over free cash flow and cash returned as two lines.
+ * mono figures, over free cash flow and cash returned as two lines. The "Facts"
+ * button opens the filed facts of each value of the lines.
  */
-function CashReturned({ card }: { card: CashReturnedCard }) {
+function CashReturned({
+	card,
+	file,
+}: {
+	card: CashReturnedCard;
+	file: CompanyFile;
+}) {
 	return (
-		<ChartCard
-			number={card.number}
-			title={card.title}
-			caption={card.caption}
-			data={card.data}
-			className="min-w-0"
-			chart={
+		<FactsCard
+			card={{ ...card, form: "lines" }}
+			file={file}
+			view="annual"
+			chart={() => (
 				<div className="flex flex-col gap-4">
 					<p className="flex flex-wrap items-baseline gap-x-3 border-y py-2 text-left">
 						<span className="font-monospace text-3xl">
@@ -369,7 +376,7 @@ function CashReturned({ card }: { card: CashReturnedCard }) {
 						label={card.label}
 					/>
 				</div>
-			}
+			)}
 		/>
 	);
 }

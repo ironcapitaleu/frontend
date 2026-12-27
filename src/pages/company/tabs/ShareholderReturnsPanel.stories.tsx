@@ -1,17 +1,20 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
+import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { commaToDigitWidth } from "../../../test/commaWidth";
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { classesOnlyCompanyFile } from "../../../test/fixtures/company/classes-only-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
 import { ShareholderReturnsPanel } from "./ShareholderReturnsPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
+const snowflake = parseCompanyFile(provenanceCompanyFile());
 
 /** A made-up company whose total ends two quarters before its two classes. */
 const classesOnly = parseCompanyFile(
@@ -55,7 +58,7 @@ const phone = { viewport: { value: "phone", isRotated: false } };
 /**
  * Shareholder returns cards 4.1 to 4.4 on the gold company files of Apple,
  * Meta, and Amazon. Each company shows in both themes at 1280 px and at
- * 390 px.
+ * 390 px. Snowflake shows the filed facts of card 4.4.
  */
 const meta: Meta<typeof ShareholderReturnsPanel> = {
 	title: "Pages/CompanyPage/ShareholderReturnsPanel",
@@ -69,9 +72,11 @@ const meta: Meta<typeof ShareholderReturnsPanel> = {
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
-			<div className="p-4">
-				<Story />
-			</div>
+			<CompanySourceProvider>
+				<div className="p-4">
+					<Story />
+				</div>
+			</CompanySourceProvider>
 		),
 	],
 };
@@ -259,6 +264,44 @@ export const AmazonOnPhone: Story = {
 export const AmazonOnPhoneDark: Story = {
 	args: { file: amazon },
 	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: "Facts" of card 4.4 opens the latest free cash flow, and its select opens the cash returned. */
+export const FactsOfCard44: Story = {
+	args: { file: snowflake },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "4.4 Free Cash Flow vs Cash Returned",
+		});
+
+		const expectedResult = {
+			latest: ["Free cash flow, FY2026", "$1,120,314,000"],
+			returned: ["Cash returned, FY2026", "$873,537,000"],
+		};
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const shown = () => [
+			within(dialog).getByRole("heading", { level: 2 }).textContent,
+			dialog.querySelector('[aria-live="polite"]')?.textContent,
+		];
+		const latest = shown();
+		await userEvent.click(
+			within(dialog).getByRole("combobox", { name: "Figure" }),
+		);
+		await userEvent.click(
+			await screen.findByRole("option", { name: "Cash returned" }),
+		);
+		const returned = await waitFor(() => {
+			const now = shown();
+			if (now[0] === latest[0]) throw new Error("Not yet");
+			return now;
+		});
+		const result = { latest, returned };
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /** Play test: a company that files no total for the latest quarter, at 1280 px. A press on "Class A" moves cards 4.1 and 4.2 to that class. */

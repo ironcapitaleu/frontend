@@ -9,7 +9,7 @@ import type { PeriodView } from "../../../lib/company/tabs";
 import type { Nullable } from "../../../lib/company/types";
 import { type Bridge, Running } from "./cashBridge";
 import { type LineReader, roundsToZero } from "./incomeCards";
-import { isRevenueBeforeInterest } from "./industryFlow";
+import { holdsInterestIncome, isRevenueBeforeInterest } from "./industryFlow";
 
 /** A cost between the revenue and the income before tax, and the rows that it adds up. */
 export interface CostRow {
@@ -22,8 +22,8 @@ export interface CostRow {
 /** The amounts of one period that the bridge draws. */
 interface LayoutAmounts {
 	readonly revenue: number;
-	/** Whether the revenue of a bank holds the interest income, so the interest expense is a cost. */
-	readonly beforeInterest: boolean;
+	/** Whether the revenue of a bank holds the interest income. The interest expense is then a cost, if the file has it. */
+	readonly holdsInterest: boolean;
 	/** The costs with a value, below zero when they reduce the income. */
 	readonly costs: readonly SignedCost[];
 	/** What the costs leave open before tax. */
@@ -40,6 +40,8 @@ interface LayoutAmounts {
 interface SignedCost {
 	readonly concept: string;
 	readonly label: string;
+	/** `-1` when the cost takes its line off the income, else `1`. */
+	readonly sign: 1 | -1;
 	readonly value: number;
 }
 
@@ -84,7 +86,7 @@ export function layoutBridge(
 	const bars = [
 		total(
 			"Revenue",
-			amounts.beforeInterest ? "Total revenue" : labelOf(rows, "Revenue"),
+			amounts.holdsInterest ? "Total revenue" : labelOf(rows, "Revenue"),
 			revenue,
 		),
 		...costs.map(({ concept, label, value }) => step(concept, label, value)),
@@ -122,7 +124,7 @@ export function layoutBridge(
 }
 
 /** Returns the amounts of one period along `rows`, or `null` when the file lacks revenue or net income. */
-function layoutAmounts(
+export function layoutAmounts(
 	rows: readonly LayoutRow[],
 	read: LineReader,
 ): LayoutAmounts | null {
@@ -143,7 +145,7 @@ function layoutAmounts(
 	const beforeTax = pretax ?? afterCosts;
 	return {
 		revenue,
-		beforeInterest: paid.length > 0,
+		holdsInterest: interest !== undefined && holdsInterestIncome(read),
 		costs,
 		openBeforeTax: beforeTax - afterCosts,
 		pretax,
@@ -176,11 +178,15 @@ export function costRows(rows: readonly LayoutRow[]): CostRow[] {
 
 /** Returns each cost with a value, below zero when it reduces the income. A cost without a value gives way to its parts. */
 function filedCosts(costs: readonly CostRow[], read: LineReader): SignedCost[] {
-	const signed = ({ concept, label, weight }: ConceptRow, sign: number) => {
+	const signed = (
+		{ concept, label, weight }: ConceptRow,
+		outer: number,
+	): SignedCost[] => {
 		const value = read(concept);
+		const sign = outer * weight < 0 ? -1 : 1;
 		return value === null
 			? []
-			: [{ concept, label, value: sign * weight * value }];
+			: [{ concept, label, sign, value: outer * weight * value }];
 	};
 	return costs.flatMap(({ row, parts }) =>
 		read(row.concept) === null

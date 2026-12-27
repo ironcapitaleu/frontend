@@ -65,6 +65,11 @@ const fourthQuarter = {
 	formula: "Full year − first nine months",
 	reason: "Companies file no report for the fourth quarter alone.",
 };
+const noneReported = {
+	formula: "None reported",
+	reason:
+		"The cash flow statement is complete and names no purchase of property and equipment. The capital expenditures of that period are 0.",
+};
 const notCapex =
 	"It pays for intangible or crypto assets, not for property or equipment.";
 
@@ -211,7 +216,7 @@ const VIEWPORTS = {
 const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
-/** The view behind one value of a chart, on the free cash flow of Snowflake. */
+/** The view behind one value of a chart or a table, on the free cash flow of Snowflake. */
 const meta: Meta<typeof ValueFactsSheet> = {
 	title: "Company/ValueFactsSheet",
 	component: ValueFactsSheet,
@@ -405,6 +410,35 @@ export const OneKnownLine: Story = {
 	},
 };
 
+/** Play test: a line that the filing does not report shows its rule, and no heading for facts. The amounts are made up. */
+export const NoneReported: Story = {
+	args: {
+		facts: {
+			value: "$1,221,942,000",
+			facts: [operatingOfYear],
+			parts: [
+				fiscalYear.parts[0],
+				{
+					name: "Capital expenditures",
+					operator: "−",
+					value: "$0",
+					origin: { rules: [noneReported], steps: [], leftOut: [] },
+				},
+			],
+		},
+	},
+	globals: { ...phone, theme: "light" },
+	play: async () => {
+		const expectedResult = `Capital expenditures${noneReported.formula}${noneReported.reason}`;
+
+		const result = (
+			await screen.findByRole("heading", { name: "Capital expenditures" })
+		).parentElement?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: a filing without a known address shows its name and no link. */
 export const FilingWithoutLink: Story = {
 	args: {
@@ -460,6 +494,140 @@ export const OneSubtractedFact: Story = {
 		const result = within(calculation)
 			.getByText(intangibles.name)
 			.parentElement?.textContent?.replace("− ", "");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a growth without the year before names the gap under its result. The amounts are made up. */
+export const GrowthWithoutYearBefore: Story = {
+	args: {
+		figures: [{ key: "revenueGrowth", label: "Revenue growth" }],
+		figure: "revenueGrowth",
+		facts: {
+			value: "25.0%",
+			facts: [],
+			parts: [
+				{
+					name: "Revenue, FY2026",
+					operator: "+",
+					value: "$4,683,946,000",
+					origin: null,
+				},
+			],
+			notes: ["Our data has no value for the year before."],
+		},
+	},
+	globals: { ...phone, theme: "dark" },
+	play: async () => {
+		const expectedResult = "Our data has no value for the year before.";
+
+		const calculation = await screen.findByRole("region", {
+			name: "Our calculation",
+		});
+		const result = within(calculation).getByText(
+			/no value for the year/,
+		).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a return explains the net income and each line of its average, also a line without known facts. The amounts are made up. */
+export const ReturnOverAnAverage: Story = {
+	args: {
+		figures: [
+			{ key: "returnOnTangibleEquity", label: "Return on tangible equity" },
+		],
+		figure: "returnOnTangibleEquity",
+		facts: {
+			value: "20.0%",
+			facts: [
+				{
+					name: "Net income loss",
+					element: "NetIncomeLoss",
+					...tenK,
+					value: "$30",
+				},
+			],
+			lines: [
+				{ name: "Net income", operator: "+", value: "$30" },
+				{
+					name: "Average tangible equity, ($100 + $200) ÷ 2",
+					operator: "÷",
+					value: "$150",
+				},
+			],
+			notes: [
+				"FY2025: equity $120 − goodwill $20 = $100.",
+				"FY2026: equity $220 − goodwill $20 = $200.",
+			],
+			parts: [
+				{
+					name: "Net income",
+					value: "$30",
+					origin: { rules: [asFiled], steps: [], leftOut: [] },
+				},
+				{
+					name: "Equity, FY2025",
+					value: "$120",
+					origin: { rules: [asFiled], steps: [], leftOut: [] },
+				},
+				{ name: "Goodwill, FY2025", value: "$20", origin: null },
+				{
+					name: "Equity, FY2026",
+					value: "$220",
+					origin: { rules: [asFiled], steps: [], leftOut: [] },
+				},
+				{ name: "Goodwill, FY2026", value: "$20", origin: null },
+			].map((part) => ({ ...part, operator: "+" as const })),
+		},
+	},
+	globals: { ...phone, theme: "dark" },
+	play: async () => {
+		const expectedResult = [
+			"Net income",
+			"Equity, FY2025",
+			"Goodwill, FY2025",
+			"Equity, FY2026",
+			"Goodwill, FY2026",
+		];
+
+		const calculation = await screen.findByRole("region", {
+			name: "Our calculation",
+		});
+		const result = within(calculation)
+			.getAllByRole("heading", { level: 4 })
+			.map((heading) => heading.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a subtracted amount below zero stands in parentheses. The amounts are made up. */
+export const SubtractedLoss: Story = {
+	args: {
+		figures: [{ key: "other", label: "Working capital and other" }],
+		figure: "other",
+		facts: {
+			value: "$50",
+			facts: [],
+			parts: [
+				{
+					name: "Operating cash flow",
+					operator: "+",
+					value: "$20",
+					origin: null,
+				},
+				{ name: "Net income", operator: "−", value: "−$30", origin: null },
+			],
+		},
+	},
+	play: async () => {
+		const expectedResult = "− minus (−$30)";
+
+		const name = await screen.findByText("Net income");
+		const result = name.nextElementSibling?.textContent;
 
 		await expect(result).toBe(expectedResult);
 	},

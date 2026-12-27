@@ -21,6 +21,7 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { MISSING, MISSING_INK } from "../screener/format";
+import { TALL_BUTTON } from "./cardControls";
 import { FIXED_ROW_FILL_COLUMN, WRAPPED_ROW_LABEL } from "./format";
 import { hasValue } from "./periodChart";
 
@@ -188,8 +189,6 @@ export function ChartCard({
 }: ChartCardProps) {
 	const titleId = React.useId();
 	const contentId = React.useId();
-	const explainerId = React.useId();
-	const [explains, setExplains] = React.useState(false);
 	const [ownShowsTable, setOwnShowsTable] = React.useState(false);
 	const showsTable = table !== null && (controlledShowsTable ?? ownShowsTable);
 	const toggle = () => {
@@ -205,42 +204,19 @@ export function ChartCard({
 			{...props}
 		>
 			<CardHeader>
-				{explainer ? (
-					<div className="flex items-center gap-2">
-						<CardHeading id={titleId} number={number} title={title} />
-						<HelpToggle
-							open={explains}
-							className="print:hidden"
-							aria-label={`What ${title} shows`}
-							aria-controls={explainerId}
-							onClick={() => setExplains(!explains)}
-						/>
-					</div>
-				) : (
-					<CardHeading id={titleId} number={number} title={title} />
-				)}
-				<CardDescription>{caption}</CardDescription>
-				{explainer && (
-					<div
-						id={explainerId}
-						className={cn(
-							"-mt-1 grid transition-[grid-template-rows] duration-200 ease-out",
-							explains ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-						)}
-					>
-						<div className="overflow-hidden" inert={!explains}>
-							<div className="mt-3 max-w-[65ch] rounded-lg border border-border bg-accent px-3.5 py-3 text-sm text-foreground">
-								{explainer}
-							</div>
-						</div>
-					</div>
-				)}
+				<CardIntro
+					titleId={titleId}
+					number={number}
+					title={title}
+					caption={caption}
+					explainer={explainer}
+				/>
 				<CardAction className="flex items-center gap-2">
 					{table !== null && (
 						<Button
 							variant={showsTable ? "inverted" : "outline"}
 							size="sm"
-							className="btn-tactile print:hidden"
+							className={cn("btn-tactile print:hidden", TALL_BUTTON)}
 							aria-pressed={showsTable}
 							aria-controls={contentId}
 							onClick={toggle}
@@ -274,9 +250,67 @@ export function ChartCard({
 }
 
 /**
+ * The numbered title and the caption of a card, inside its `CardHeader`. With an `explainer`, a "?" follows the title,
+ * and it opens the text under the caption (DESIGN.md §8 "Shared Layout", region 4).
+ */
+export function CardIntro({
+	titleId,
+	number,
+	title,
+	caption,
+	explainer,
+}: {
+	/** The ID of the heading. The card names itself by it. */
+	titleId: string;
+	number?: string;
+	title: string;
+	caption: React.ReactNode;
+	explainer?: React.ReactNode;
+}) {
+	const explainerId = React.useId();
+	const [explains, setExplains] = React.useState(false);
+	const heading = <CardHeading id={titleId} number={number} title={title} />;
+	if (!explainer) {
+		return (
+			<>
+				{heading}
+				<CardDescription>{caption}</CardDescription>
+			</>
+		);
+	}
+	return (
+		<>
+			<div className="flex items-center gap-2">
+				{heading}
+				<HelpToggle
+					open={explains}
+					className="print:hidden"
+					aria-label={`What ${title} shows`}
+					aria-controls={explainerId}
+					onClick={() => setExplains(!explains)}
+				/>
+			</div>
+			<CardDescription>{caption}</CardDescription>
+			<div
+				id={explainerId}
+				className={cn(
+					"-mt-1 grid transition-[grid-template-rows] duration-200 ease-out",
+					explains ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+				)}
+			>
+				<div className="overflow-hidden" inert={!explains}>
+					<div className="mt-3 max-w-[65ch] rounded-lg border border-border bg-accent px-3.5 py-3 text-sm text-foreground">
+						{explainer}
+					</div>
+				</div>
+			</div>
+		</>
+	);
+}
+
+/**
  * The numbered serif title of a company card, such as `3.3 Latest Fiscal Year
- * by Segment` (DESIGN.md §8 "Shared Layout"). `ChartCard`, `CompanyCard` and
- * a card that is a table use it.
+ * by Segment` (DESIGN.md §8 "Shared Layout").
  */
 export function CardHeading({
 	id,

@@ -22,6 +22,10 @@ export interface CompanyFile {
 	/** The stock splits, oldest filing first. Empty when the file holds none. */
 	readonly shareSplits: readonly ShareSplit[];
 	readonly segments: SegmentsHistory;
+	/** The large customers as the company files them, by fiscal year. Empty when the file holds none. */
+	readonly largeCustomers: readonly LargeCustomer[];
+	/** The companies that name this company as a large customer. */
+	readonly dependentCompanies: DependentCompanies;
 	readonly filings: readonly FiledReport[];
 	readonly facts: CompanyFacts;
 }
@@ -241,6 +245,46 @@ export interface Segment {
 	readonly operatingIncome: readonly Nullable<number>[];
 }
 
+/** The share of one large customer in the total revenue of one fiscal year, from the annual report of that year. */
+export interface LargeCustomer {
+	readonly fiscalYear: FiscalPeriod;
+	/** The member as filed, such as `WalmartInc` or `CustomerA`. */
+	readonly member: string;
+	/** The name that the page prints, such as `Walmart Inc.` or `Customer A`. */
+	readonly name: string;
+	/** A fraction of the total revenue, such as `0.29`. */
+	readonly share: number;
+	/** The CIK of the listed company that the name stands for, or `null` when gold does not know one. */
+	readonly customerCik: Nullable<string>;
+	/** Whether the member is several customers together, such as `Ten Largest Customers`. */
+	readonly isGroup: boolean;
+	/** The annual report that holds the share. */
+	readonly accessionNumber: string;
+}
+
+/** The companies that name this company as a large customer in their latest annual report. */
+export interface DependentCompanies {
+	/** The number of all companies that gold finds. The file holds only some of them, and the real number can be higher. */
+	readonly count: number;
+	/** The companies with the largest shares, largest first. */
+	readonly companies: readonly DependentCompany[];
+}
+
+/** A company that names another one as a large customer. */
+export interface DependentCompany {
+	readonly cik: string;
+	/** The name in the form of `readableName`, such as `APPLOVIN CORP`. */
+	readonly name: string;
+	/** The name in the form of `untaggedName`, such as `AppLovin Corp`. */
+	readonly filedName: string;
+	/** The fiscal year of the share. */
+	readonly fiscalYear: FiscalPeriod;
+	/** The share of the customer in the total revenue of this company, a fraction such as `0.29`. */
+	readonly share: number;
+	/** The annual report that holds the share. */
+	readonly accessionNumber: string;
+}
+
 /** The form of a periodic report: a 10-K, a 10-Q, a transition report, or an amendment. */
 export type ReportForm =
 	| "10-K"
@@ -299,10 +343,10 @@ export interface ValueRule {
 
 /** One amount as the company filed it, in the currency of the company. */
 export interface FiledFact {
-	/** The US GAAP element, such as `NetCashProvidedByUsedInOperatingActivities`. */
+	/** The element, of US GAAP or of the company, such as `NetCashProvidedByUsedInOperatingActivities`. */
 	readonly element: string;
 	readonly value: number;
-	/** The first day of the period, or `null` where the file does not give it. */
+	/** The first day of the period, or `null` for a balance at `endsOn`. */
 	readonly startsOn: Nullable<IsoDate>;
 	readonly endsOn: IsoDate;
 	/** The filing that holds the fact. */
