@@ -1,6 +1,13 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import {
+	expect,
+	fireEvent,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from "storybook/test";
 
 import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import type { CompanyFile } from "../../../lib/company/companyFile";
@@ -11,6 +18,7 @@ import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import { appleSegmentOriginSource } from "../../../test/fixtures/company/segment-origins";
 import {
 	jpmorganCompanyFile,
 	jpmorganWithSegments,
@@ -174,6 +182,121 @@ export const AppleDark: Story = {
 		const result = tableRows(canvasElement);
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+const appleFacts = appleSegmentOriginSource();
+const withAppleFacts: Story["decorators"] = [
+	(Story) => (
+		<CompanySourceProvider list={customerListSource} origins={appleFacts}>
+			<Story />
+		</CompanySourceProvider>
+	),
+];
+
+/** Returns the value at the top of the view of the filed facts. */
+function valueIn(sheet: HTMLElement) {
+	return sheet.querySelector('[aria-live="polite"]')?.textContent;
+}
+
+/** Play test: a click on a bar of card 3.1 opens the filed fact of that segment and year, at 1280 px. */
+export const FactsOfABar: Story = {
+	globals: { ...desktop, theme: "light" },
+	decorators: withAppleFacts,
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "3.1 Revenue by Segment",
+		});
+		const lastYear = apple.segments.fiscalYears.length - 1;
+
+		const expectedResult = [
+			"Business segments: Americas, Consolidation items: OperatingSegments",
+			"$198,083,000,000",
+		];
+
+		const bar = await waitFor(() => {
+			const mark = card.querySelector(
+				`[data-mark][data-series="0"][data-period="${lastYear}"]`,
+			);
+			if (!mark) throw new Error("The bar has not drawn yet");
+			return mark;
+		});
+		const { left, top, width, height } = bar.getBoundingClientRect();
+		fireEvent.click(bar, {
+			clientX: left + width / 2,
+			clientY: top + height / 2,
+		});
+		const sheet = await screen.findByRole("dialog");
+		const segment = await within(sheet).findByText(/^Business segments/);
+		const result = [segment.textContent, valueIn(sheet)];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the "Facts" button of card 3.4 opens the latest margin of the first segment, at 390 px in the dark theme. */
+export const FactsOfAMarginOnPhoneDark: Story = {
+	globals: { ...phone, theme: "dark" },
+	decorators: withAppleFacts,
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "3.4 Operating Margin by Segment",
+		});
+
+		const expectedResult = ["Americas, FY2026", "43.4%"];
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const sheet = await screen.findByRole("dialog");
+		await within(sheet).findAllByText("Facts that count");
+		const title = within(sheet).getByRole("heading", { level: 2 });
+		const result = [title.textContent, valueIn(sheet)];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: after a press on "Geographic", "Facts" of card 3.1 opens the latest revenue of the first geographic segment, at 1280 px. */
+export const FactsOfAGeographicSegment: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = ["Other Countries, FY2026", "$228,710,000,000"];
+
+		await userEvent.click(canvas.getByRole("button", { name: "Geographic" }));
+		const card = canvas.getByRole("region", {
+			name: "3.1 Revenue by Segment",
+		});
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const sheet = await screen.findByRole("dialog");
+		const title = within(sheet).getByRole("heading", { level: 2 });
+		const result = [title.textContent, valueIn(sheet)];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: "Facts" of card 3.1 opens the latest revenue of the first business line of Google Services, at 1280 px. */
+export const FactsOfABusinessLine: Story = {
+	args: { file: alphabetWithParts() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = "$220,000,000,000";
+
+		await userEvent.click(
+			canvas.getByRole("button", {
+				name: "4 business lines of Google Services",
+			}),
+		);
+		const card = canvas.getByRole("region", {
+			name: "3.1 Revenue by Business Line",
+		});
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const result = valueIn(await screen.findByRole("dialog"));
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

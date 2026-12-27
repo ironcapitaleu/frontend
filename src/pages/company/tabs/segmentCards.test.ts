@@ -382,6 +382,15 @@ describe("foldParts", () => {
 });
 
 describe("segmentCards", () => {
+	it("should name the measure that each chart shows when the axis is business", () => {
+		const expectedResult = ["revenue", "operatingIncome", "margin"];
+
+		const { charts, margins } = segmentCards(apple, "business");
+		const result = [...charts, margins].map(({ measure }) => measure);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should number and title the four cards as DESIGN.md §8 does when the axis is business", () => {
 		const expectedResult = [
 			"3.1 Revenue by Segment",

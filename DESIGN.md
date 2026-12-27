@@ -1317,7 +1317,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Large customers | `large_customers` | Segments |
 | Dependent companies | `dependent_companies` | Segments |
 | Filings | `filings` | Filings |
-| Facts | `provenance` or `provenance_path` | Overview, Financials, Shareholder returns |
+| Facts | `provenance` or `provenance_path` | Overview, Financials, Segments, Shareholder returns, Capital structure |
 
 The `StatementLayoutSource` port serves the rows of the three statements for each
 industry template, from `layouts.json` of schema version 1. `fileCompanySource`
@@ -2073,6 +2073,14 @@ product." A company can file a product for the whole company, and again inside e
 business segment. In a year in which a product of the whole company holds a revenue other than
 zero, the cards show only those products. In another year, a product is the sum over the business
 segments. If no segment holds a revenue in that year, a zero of the whole company stays.
+
+**The filed facts.** Cards 3.1, 3.2, and 3.4 open "The Filed Facts of a Value". A click
+or a tap on a bar of cards 3.1 and 3.2 opens it for the value of the bar. With two or more
+segments, a hint under the chart says so. The "Facts" button opens it for the latest value of
+the first segment that has one. A
+margin shows the operating income and the revenue that divides it. "Other" shows each
+segment that it adds. If only business segments
+file a product, the view shows the amount of each segment.
 
 Card 3.3 shows a figure column only if one of its rows holds a value. So a
 company that reports no operating income per segment gets the column "Revenue"
