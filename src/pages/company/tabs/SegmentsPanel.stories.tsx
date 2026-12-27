@@ -207,7 +207,7 @@ export const FactsOfABar: Story = {
 		const lastYear = apple.segments.fiscalYears.length - 1;
 
 		const expectedResult =
-			"Business segments: Americas segment, Consolidation items: Operating segments";
+			"Business segments: Americas, Consolidation items: OperatingSegments";
 
 		const bar = await waitFor(() => {
 			const mark = card.querySelector(
