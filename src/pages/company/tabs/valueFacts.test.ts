@@ -784,17 +784,17 @@ describe("valueFacts of a figure without a metric", () => {
 });
 
 describe("factsFigures", () => {
-	it.each(["1.1", "1.2", "1.3", "1.4", "1.5", "1.7", "1.8"])(
-		"should have a figure for each series when card %s opens its filed facts",
-		(wanted) => {
-			const file = parseCompanyFile(provenanceCompanyFile());
-			const series = overviewCards(file, "annual").find(
-				({ number }) => number === wanted,
-			)?.data.series;
+	const statementCards = overviewCards(
+		parseCompanyFile(provenanceCompanyFile()),
+		"annual",
+	).filter(({ number }) => number !== "1.6");
 
-			const expectedResult = series?.map(({ key }) => key);
+	it.each(statementCards)(
+		"should have a figure for each series when card $number opens its filed facts",
+		({ data: { series } }) => {
+			const expectedResult = series.map(({ key }) => key);
 
-			const result = factsFigures(series ?? []).map(({ key }) => key);
+			const result = factsFigures(series).map(({ key }) => key);
 
 			expect(result).toEqual(expectedResult);
 		},

@@ -113,6 +113,17 @@ describe("shareFacts", () => {
 		},
 	);
 
+	it("should keep the decimals of the filed number when the filing holds a part of a share", () => {
+		const origins = withTotal(1234.5, 1);
+
+		const expectedResult = "1,234.5";
+
+		const facts = shareFacts(apple, origins, BEFORE_THE_SPLIT);
+		const result = facts?.facts[0].value;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should give no origin when only the count of a class is known on the date", () => {
 		const origins = withTotal(1, 1, "CommonClassA");
 
