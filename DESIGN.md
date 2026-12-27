@@ -2069,7 +2069,7 @@ under cards 3.2, 3.3, and 3.4 says "Companies report no operating income per
 product." A company can file a product for the whole company, and again inside each
 business segment. In a year in which a product of the whole company holds a revenue other than
 zero, the cards show only those products. In another year, a product is the sum over the business
-segments.
+segments. If no segment holds a revenue in that year, a zero of the whole company stays.
 
 Card 3.3 shows a figure column only if one of its rows holds a value. So a
 company that reports no operating income per segment gets the column "Revenue"
