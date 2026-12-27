@@ -1,6 +1,9 @@
+import { AuthFailure } from "../auth/errors";
+
 /**
  * Base class for the errors that an `ApiKeyGateway` rejects with. Subclasses
- * supply their bracketed name, a description, and an optional reason.
+ * supply their bracketed name, a description, and an optional reason. Without a
+ * reason, the message names an {@link AuthFailure} that is the cause.
  */
 export abstract class ApiKeyFailure extends Error {
 	protected constructor(
@@ -9,10 +12,13 @@ export abstract class ApiKeyFailure extends Error {
 		reason: string | null = null,
 		cause?: unknown,
 	) {
+		const detail = reason
+			? `, Reason: '${reason}'`
+			: cause instanceof AuthFailure
+				? `, Caused by: ${cause.message}`
+				: "";
 		super(
-			reason
-				? `[${name}] ${description}, Reason: '${reason}'`
-				: `[${name}] ${description}`,
+			`[${name}] ${description}${detail}`,
 			cause === undefined ? undefined : { cause },
 		);
 		this.name = name;
@@ -62,6 +68,7 @@ export class UnknownApiKey extends ApiKeyFailure {
 /** Returns `error` as an {@link ApiKeyFailure}, and wraps any other value. */
 export function toApiKeyFailure(error: unknown): ApiKeyFailure {
 	if (error instanceof ApiKeyFailure) return error;
+	if (error instanceof AuthFailure) return new FailedApiKeyRequest(null, error);
 	return new FailedApiKeyRequest(
 		error instanceof Error ? error.message : null,
 		error,

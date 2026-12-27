@@ -42,7 +42,15 @@ export function AccountLayout() {
 	);
 }
 
-/** Returns the signed-in user to a page inside {@link AccountLayout}. */
+/**
+ * Returns the signed-in user to a page inside {@link AccountLayout}.
+ *
+ * @throws Error when used outside an `AccountLayout`.
+ */
 export function useAccountUser(): AuthUser {
-	return useOutletContext<AuthUser>();
+	const user = useOutletContext<AuthUser | null>();
+	if (!user) {
+		throw new Error("useAccountUser must be used within an AccountLayout");
+	}
+	return user;
 }

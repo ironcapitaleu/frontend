@@ -32,7 +32,7 @@ const FAILURES_BY_CODE: ReadonlyMap<unknown, () => ApiKeyFailure> = new Map([
  * @param baseUrl - The address of the API, without a slash at the end.
  * @param accessToken - Resolves the access token, or `null` when nobody is signed in.
  * @param send - The `fetch` to call the API with. A test passes a fake one.
- * @param timeoutMs - The time limit of one request.
+ * @param timeoutMs - The time limit of one request, with the read of the token.
  */
 export function httpApiKeyGateway(
 	baseUrl: string,
@@ -45,7 +45,8 @@ export function httpApiKeyGateway(
 		path = "",
 		body?: unknown,
 	): Promise<Response> => {
-		const token = await accessToken();
+		const signal = AbortSignal.timeout(timeoutMs);
+		const token = await Promise.race([accessToken(), abortOf(signal)]);
 		if (token === null) throw new FailedApiKeyRequest("nobody is signed in");
 		const headers: Record<string, string> = {
 			Authorization: `Bearer ${token}`,
@@ -55,7 +56,7 @@ export function httpApiKeyGateway(
 			method,
 			headers,
 			body: body === undefined ? undefined : JSON.stringify(body),
-			signal: AbortSignal.timeout(timeoutMs),
+			signal,
 		});
 		if (!response.ok) throw await failureOf(response);
 		return response;
@@ -83,6 +84,15 @@ export function httpApiKeyGateway(
 				await request("POST", `/${encodeURIComponent(id)}/revoke`);
 			}),
 	};
+}
+
+/** Rejects with the reason of `signal` when it aborts. */
+function abortOf(signal: AbortSignal): Promise<never> {
+	return new Promise((_resolve, reject) => {
+		signal.addEventListener("abort", () => reject(signal.reason), {
+			once: true,
+		});
+	});
 }
 
 /** Runs `step`, and turns an error it throws into an {@link ApiKeyFailure}. */

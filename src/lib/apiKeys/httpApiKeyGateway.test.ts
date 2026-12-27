@@ -195,6 +195,19 @@ describe("httpApiKeyGateway", () => {
 		expect(result).toBeInstanceOf(expectedResult);
 	});
 
+	it("should reject with a key failure when the token does not arrive in time", async () => {
+		const { send } = fakeFetch(Response.json({ data: [] }));
+		const neverResolves = () => new Promise<string>(() => {});
+		const timeoutMs = 1;
+		const gateway = httpApiKeyGateway(BASE_URL, neverResolves, send, timeoutMs);
+
+		const expectedResult = FailedApiKeyRequest;
+
+		const result = await rejectionOf(gateway.listKeys());
+
+		expect(result).toBeInstanceOf(expectedResult);
+	});
+
 	it("should send no request when nobody is signed in", async () => {
 		const { requests, send } = fakeFetch(Response.json({ data: [] }));
 		const gateway = httpApiKeyGateway(BASE_URL, async () => null, send);

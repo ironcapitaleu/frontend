@@ -1,6 +1,7 @@
 import {
 	type AuthError,
 	isAuthRetryableFetchError,
+	type Session,
 } from "@supabase/supabase-js";
 
 import { supabase } from "../supabase";
@@ -141,16 +142,6 @@ export function supabaseAuthGateway(): AuthGateway {
 	};
 }
 
-async function storedUser(): Promise<AuthUser | null> {
-	const { data, error } = await supabase.auth.getSession();
-	if (error) throw toAuthFailure(error);
-	return toAuthUser(data.session?.user ?? null);
-}
-
-function toAuthOutcome(error: AuthError | null): AuthOutcome {
-	return { error: error ? toAuthFailure(error) : null };
-}
-
 /**
  * Resolves the access token of the signed-in user, or `null` when nobody is
  * signed in. If the token is expired, Supabase first gets a new one.
@@ -158,7 +149,21 @@ function toAuthOutcome(error: AuthError | null): AuthOutcome {
  * @throws AuthFailure when Supabase cannot get a new token.
  */
 export async function supabaseAccessToken(): Promise<string | null> {
+	const session = await storedSession();
+	return session?.access_token ?? null;
+}
+
+async function storedUser(): Promise<AuthUser | null> {
+	const session = await storedSession();
+	return toAuthUser(session?.user ?? null);
+}
+
+async function storedSession(): Promise<Session | null> {
 	const { data, error } = await supabase.auth.getSession();
 	if (error) throw toAuthFailure(error);
-	return data.session?.access_token ?? null;
+	return data.session;
+}
+
+function toAuthOutcome(error: AuthError | null): AuthOutcome {
+	return { error: error ? toAuthFailure(error) : null };
 }
