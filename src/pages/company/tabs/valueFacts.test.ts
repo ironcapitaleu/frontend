@@ -683,6 +683,94 @@ describe("valueFacts of a return", () => {
 	});
 });
 
+describe("valueFacts of the interest expense", () => {
+	const ENDS = ["2025-01-31", "2026-01-31"] as IsoDate[];
+
+	/** The view of the figure `key` for FY2026, with an operating income of $50 and a free cash flow of $24. */
+	function interestFacts(key: string, interest: number) {
+		const file = provenanceCompanyFile();
+		const twice = (value: number) => ENDS.map(() => value);
+		const annual = {
+			period_ends: [...ENDS],
+			lines: {
+				InterestExpense: twice(interest),
+				OperatingIncome: twice(50),
+				OperatingCashFlow: twice(30),
+				CapitalExpenditures: twice(6),
+				LongTermDebtIncludingCurrentMaturities: [100, 300],
+			},
+			derived: {},
+			metrics: { ...minimalMetrics(ENDS.length), free_cash_flow: twice(24) },
+		};
+		const [figure] = factsFigures([{ key }]);
+		return valueFacts(
+			parseCompanyFile({
+				...file,
+				financials: { ...file.financials, annual },
+			}),
+			[],
+			"annual",
+			figure,
+			ENDS[1],
+		);
+	}
+
+	it.each([
+		{
+			key: "costOfDebt",
+			value: "2.0%",
+			lines: [
+				["+", "Interest expense", "$4"],
+				["÷", "Average long-term debt, ($100 + $300) ÷ 2", "$200"],
+			],
+		},
+		{
+			key: "operatingCoverage",
+			value: "12.5×",
+			lines: [
+				["+", "Operating income", "$50"],
+				["÷", "Interest expense", "$4"],
+			],
+		},
+		{
+			key: "cashCoverage",
+			value: "6.0×",
+			lines: [
+				["+", "Free cash flow, $30 − $6", "$24"],
+				["÷", "Interest expense", "$4"],
+			],
+		},
+	])(
+		"should write the calculation when the figure is $key",
+		({ key, ...expectedResult }) => {
+			const interest = 4;
+
+			const facts = interestFacts(key, interest);
+			const result = {
+				value: facts?.value,
+				lines: (facts?.lines ?? facts?.parts)?.map(
+					({ operator, name, value }) => [operator, name, value],
+				),
+			};
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each(["costOfDebt", "operatingCoverage", "cashCoverage"])(
+		"should return null when the interest expense is zero and the figure is %s",
+		(key) => {
+			const interest = 0;
+
+			const expectedResult = null;
+
+			const result = interestFacts(key, interest);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+});
+
 describe("valueFacts of a figure without a metric", () => {
 	it("should take the value from the line when the figure names no metric", () => {
 		const file = provenanceCompanyFile();

@@ -19,6 +19,7 @@ import type {
 import { formatDate } from "../../../lib/company/dates";
 import { daysBetween } from "../../../lib/company/periodLabels";
 import type { PeriodView } from "../../../lib/company/tabs";
+import { coverage, formatMultiple, rateOnDebt } from "./capitalStructureCards";
 import {
 	balanceAtStart,
 	formatPercent,
@@ -68,8 +69,8 @@ export interface FactsFigure {
 	 * `growth` is the one line of the figure over the same line a year before,
 	 * less 100%. `return` is its first line over the average of its balance at
 	 * the start and at the end of the year. `latestFour` is the sum of its lines in
-	 * a quarter and the three before it. `margin` is the free cash flow over the
-	 * revenue, and the calculation writes the free cash flow as one amount. A margin
+	 * a quarter and the three before it. `margin` is the free cash flow over its last
+	 * line, and the calculation writes the free cash flow as one amount. A margin
 	 * of one line needs no kind.
 	 */
 	readonly kind?: "growth" | "return" | "latestFour" | "margin";
@@ -78,6 +79,11 @@ export interface FactsFigure {
 	 * second line of the figure, less each later line.
 	 */
 	readonly balance?: string;
+	/**
+	 * `multiple` divides by the last line, which must be above zero, and the value
+	 * reads as a multiple, such as `12.3×`. Without it, a ratio reads in percent.
+	 */
+	readonly unit?: "multiple";
 }
 
 /** One line of a figure in one period of a block. */
@@ -103,26 +109,30 @@ function shareOfRevenue(
 	};
 }
 
-/** A figure that is the net income over the average of `balance` in a year. */
+/** A line of the statements, with the name that the calculation gives it. */
+type NamedLine = Pick<FactsFigure["parts"][number], "name" | "concept">;
+
+/** A figure that is `gain`, the net income by default, over the average of `balance` in a year. */
 function returnOn(
 	key: string,
 	balance: string,
-	[line, ...others]: readonly {
-		readonly name: string;
-		readonly concept: string;
-	}[],
+	[line, ...others]: readonly NamedLine[],
+	gain: NamedLine = { name: "Net income", concept: "NetIncome" },
 ): FactsFigure {
 	return {
 		key,
 		kind: "return",
 		balance,
 		parts: [
-			{ name: "Net income", concept: "NetIncome", operator: "+" },
+			{ ...gain, operator: "+" },
 			{ ...line, operator: "÷" },
 			...others.map((other) => ({ ...other, operator: "−" as const })),
 		],
 	};
 }
+
+/** The interest expense. Card 5.5 divides by it, and card 5.4 divides it by the average debt. */
+const INTEREST = { name: "Interest expense", concept: "InterestExpense" };
 
 /** The lines of the free cash flow. */
 const FREE_CASH_FLOW = [
@@ -237,6 +247,32 @@ const FIGURES: readonly FactsFigure[] = [
 	...[LONG_TERM_PART, TOTAL_DEBT].map(({ key, name, line }) =>
 		lineFigure(key, name, line),
 	),
+	lineFigure("repurchases", "Repurchases", "ShareRepurchases"),
+	lineFigure(
+		"stockBasedCompensation",
+		"Stock-based compensation",
+		"ShareBasedCompensation",
+	),
+	returnOn(
+		"costOfDebt",
+		"long-term debt",
+		[{ name: TOTAL_DEBT.name, concept: TOTAL_DEBT.line }],
+		INTEREST,
+	),
+	{
+		key: "operatingCoverage",
+		unit: "multiple",
+		parts: [
+			{ name: "Operating income", concept: "OperatingIncome", operator: "+" },
+			{ ...INTEREST, operator: "÷" },
+		],
+	},
+	{
+		key: "cashCoverage",
+		unit: "multiple",
+		kind: "margin",
+		parts: [...FREE_CASH_FLOW, { ...INTEREST, operator: "÷" }],
+	},
 ];
 
 /** Returns the figures of `series`, in its order, without a series that has none. */
@@ -344,11 +380,10 @@ export function valueFacts(
 	const read = lineReader(block, index);
 	const placed = placedParts(block, figure, index);
 	const hasDivisor = placed.some(({ operator }) => operator === "÷");
+	const ratio = figure.unit === "multiple" ? formatMultiple : formatPercent;
 	return {
 		value:
-			figure.kind === "growth" || hasDivisor
-				? formatPercent(value)
-				: amount(value),
+			figure.kind === "growth" || hasDivisor ? ratio(value) : amount(value),
 		...partRows(file, known, view, placed, amount),
 		...(figure.kind === "return" && averageRows(block, figure, index, amount)),
 		...(figure.kind === "margin" && marginRows(placed, read, amount)),
@@ -361,8 +396,8 @@ export function valueFacts(
 }
 
 /**
- * Writes the free cash flow with its formula, and the revenue that divides it, so
- * the revenue does not seem to divide the capital expenditures alone. The caller
+ * Writes the free cash flow with its formula, and the line that divides it, so
+ * the line does not seem to divide the capital expenditures alone. The caller
  * makes sure that each line has a value.
  */
 function marginRows(
@@ -370,7 +405,7 @@ function marginRows(
 	read: LineReader,
 	amount: (value: number) => string,
 ): Pick<ValueFacts, "lines"> {
-	const [cash, spent, revenue] = placed.map(
+	const [cash, spent, divisor] = placed.map(
 		({ concept }) => read(concept) ?? 0,
 	);
 	return {
@@ -380,7 +415,7 @@ function marginRows(
 				operator: "+",
 				value: amount(cash - spent),
 			},
-			{ name: "Revenue", operator: "÷", value: amount(revenue) },
+			{ name: placed[2].name, operator: "÷", value: amount(divisor) },
 		],
 	};
 }
@@ -540,13 +575,22 @@ function figureValue(
 	figure: FactsFigure,
 	index: number,
 ): number | null {
-	const { kind, metric, parts, rest } = figure;
+	const { kind, metric, parts, rest, unit } = figure;
 	if (rest !== undefined) return restOf(rest, lineReader(block, index));
 	const first = block.line(parts[0].concept)[index] ?? null;
 	if (kind === "return") {
 		const balance = balanceOf(block, figure);
 		const start = balanceAtStart(block.periods, balance, index);
-		return overAverage(first, start, balance[index] ?? null);
+		const end = balance[index] ?? null;
+		return parts[0].concept === INTEREST.concept
+			? rateOnDebt(first, start, end)
+			: overAverage(first, start, end);
+	}
+	if (unit === "multiple") {
+		const { freeCashFlow } = block.metrics;
+		const covering = kind === "margin" ? freeCashFlow[index] : first;
+		const divisor = block.line(parts[parts.length - 1].concept)[index];
+		return coverage(covering ?? null, divisor ?? null);
 	}
 	return metric === undefined ? first : (block.metrics[metric][index] ?? null);
 }
