@@ -2,9 +2,10 @@ import { Navigate, Route, Routes } from "react-router";
 
 import { AccountRoute } from "./components/auth/AccountRoute";
 import Layout from "./components/Layout";
-import { PROFILE_PATH } from "./lib/account/paths";
+import { API_KEYS_PATH, PROFILE_PATH } from "./lib/account/paths";
 import CompanyPage from "./pages/company/CompanyPage";
 import AccountPage from "./pages/internal/AccountPage";
+import ApiKeysPage from "./pages/internal/ApiKeysPage";
 import AuthConfirmPage from "./pages/internal/AuthConfirmPage";
 import ErrorPage from "./pages/internal/ErrorPage";
 import LoginPage from "./pages/internal/LoginPage";
@@ -22,10 +23,10 @@ import StockScreener from "./pages/public/StockScreener";
  * The application's route table.
  *
  * Why no router or providers here? They are supplied by the host — `main.tsx` in
- * production (`AuthProvider`, `CompanyGatewayProvider`, `CompanySourceProvider`,
+ * production (`AuthProvider`, `ApiKeyGatewayProvider`, `CompanyGatewayProvider`, `CompanySourceProvider`,
  * `ScreenerSourceProvider` and `BrowserRouter`) and the custom test `render`
  * (the same providers with a `MemoryRouter`) — so `App` can be mounted on any
- * route with an injected auth gateway, company gateway, company source and
+ * route with an injected auth gateway, API key gateway, company gateway, company source and
  * screener source.
  *
  * `/search` leads to the home page, which holds the company search, so an old
@@ -70,6 +71,14 @@ function App() {
 					element={
 						<AccountRoute>
 							<AccountPage />
+						</AccountRoute>
+					}
+				/>
+				<Route
+					path={API_KEYS_PATH}
+					element={
+						<AccountRoute>
+							<ApiKeysPage />
 						</AccountRoute>
 					}
 				/>

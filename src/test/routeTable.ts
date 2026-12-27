@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { PROFILE_PATH } from "../lib/account/paths";
+import { API_KEYS_PATH, PROFILE_PATH } from "../lib/account/paths";
 
 /** One route of `src/App.tsx`: its path, and the outermost component of its element. */
 export interface AppRoute {
@@ -9,7 +9,10 @@ export interface AppRoute {
 }
 
 /** The path constants that `src/App.tsx` uses, by name. */
-const PATH_CONSTANTS: Readonly<Record<string, string>> = { PROFILE_PATH };
+const PATH_CONSTANTS: Readonly<Record<string, string>> = {
+	API_KEYS_PATH,
+	PROFILE_PATH,
+};
 
 /** A route of `src/App.tsx` has a form that `appRoutes` cannot read. */
 class UnreadableRoute extends Error {
