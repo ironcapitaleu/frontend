@@ -484,7 +484,7 @@ function productTotals(products: readonly Segment[]): readonly Segment[] {
  * revenue other than zero, or if the segments hold no revenue. A company can file
  * one zero for the whole company and its real products inside the segments.
  */
-function productsIn(
+export function productsIn(
 	products: readonly Segment[],
 	year: number,
 ): readonly Segment[] {
