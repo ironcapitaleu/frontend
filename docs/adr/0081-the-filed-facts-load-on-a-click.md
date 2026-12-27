@@ -42,6 +42,22 @@ them.
 4. **The build writes 2,000 facts files.** The number of the file is the CIK modulo 2,000, so a
    company keeps its file from release to release.
 
+## Amendment 1: One Load Gives Every List of a Company
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-27 |
+| Decided by | The agent of STA-1154 |
+| Ticket | [STA-1154](https://linear.app/state-machine/issue/STA-1154), accessed 2026-12-27 |
+
+The section `provenance` holds several lists, such as `values` and `segments`. The port
+`ValueOriginSource` keeps its one method `origins`, which returns a `CompanyOrigins` with one field
+per list. A later list adds a field. The section always holds `values`. If it does not hold another
+list, that list is empty.
+
+One method per list lost. A facts file holds all lists of a company, so one load already gives them
+all. With one method per list, each new list adds a method to the adapter and to every fake.
+
 ## Options Considered
 
 | Option | Files in the deployment | A click loads | Can cost money |
@@ -82,18 +98,3 @@ owner does not accept that risk before the launch.
 
 - [STA-1081](https://linear.app/state-machine/issue/STA-1081), accessed 2026-12-25, writes the facts
   files in the build. Until then, the facts stay in the company file.
-
-## Amendment 1: One Load Gives Every List of a Company
-
-| Field | Value |
-| ----- | ----- |
-| Date | 2026-12-27 |
-| Decided by | The agent of STA-1154 |
-| Ticket | [STA-1154](https://linear.app/state-machine/issue/STA-1154), accessed 2026-12-27 |
-
-The section `provenance` holds several lists, such as `values` and `segments`. The port
-`ValueOriginSource` keeps its one method `origins`, which returns a `CompanyOrigins` with one field
-per list. A later list adds a field, and a list that the section does not hold is empty.
-
-One method per list lost: a facts file holds all lists of a company, so each more method loads and
-parses the same file again.
