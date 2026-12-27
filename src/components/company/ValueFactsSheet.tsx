@@ -18,6 +18,8 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePhone } from "@/hooks/usePhone";
+import { cn } from "@/lib/utils";
+import { TALL_SELECT } from "./cardControls";
 
 /** The sign of an amount in a calculation. */
 export type Operator = "+" | "−" | "÷";
@@ -251,7 +253,7 @@ function ChoiceSelect({
 		<Select value={value} onValueChange={(next) => onChange(String(next))}>
 			<SelectTrigger
 				aria-label={label}
-				className="btn-tactile max-md:data-[size=default]:h-11 pointer-coarse:data-[size=default]:h-11"
+				className={cn("btn-tactile", TALL_SELECT)}
 			>
 				<SelectValue>{() => labelOf(choices, value)}</SelectValue>
 			</SelectTrigger>

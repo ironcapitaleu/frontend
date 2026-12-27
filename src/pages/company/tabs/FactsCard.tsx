@@ -1,5 +1,6 @@
 import type * as React from "react";
 
+import { TALL_BUTTON } from "../../../components/company/cardControls";
 import { CardNote, ChartCard } from "../../../components/company/ChartCard";
 import type { PeriodBarChartProps } from "../../../components/company/PeriodBarChart";
 import { Button } from "../../../components/ui/button";
@@ -82,7 +83,7 @@ export function FactsCard({
 						<Button
 							variant="outline"
 							size="sm"
-							className="btn-tactile print:hidden"
+							className={cn("btn-tactile print:hidden", TALL_BUTTON)}
 							aria-haspopup="dialog"
 							onClick={() => show(first.key, first.end)}
 						>

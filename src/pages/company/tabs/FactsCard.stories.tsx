@@ -16,8 +16,10 @@ import {
 	NO_ORIGINS,
 	parseCompanyFile,
 } from "../../../lib/company/parseCompanyFile";
+import { headerControls } from "../../../test/cardControls";
 import { failingOnceValueOriginSource } from "../../../test/fixtures/company/failing-once";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
+import { ON_A_WIDE_TOUCH_SCREEN } from "../../../test/touchScreens";
 import { FactsCard } from "./FactsCard";
 import { OverviewChart } from "./OverviewChart";
 import { overviewCards } from "./overviewCards";
@@ -472,4 +474,27 @@ export const WithoutValues: Story = {
 
 		await expect(result).toBe(expectedResult);
 	},
+};
+
+/** Play test: on a phone, each button in the header of the card is at least 44 px tall. */
+export const HeaderButtonsOnPhone: Story = {
+	args: cardOf("annual"),
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			{ name: "Data", isTall: true },
+			{ name: "Facts", isTall: true },
+		];
+
+		const result = headerControls(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on a wide touch screen, each button in the header of the card is at least 44 px tall. */
+export const HeaderButtonsOnTouchScreen: Story = {
+	...ON_A_WIDE_TOUCH_SCREEN,
+	args: cardOf("annual"),
+	play: HeaderButtonsOnPhone.play,
 };

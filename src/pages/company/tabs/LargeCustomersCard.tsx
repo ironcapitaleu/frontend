@@ -7,9 +7,11 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import { TALL_SELECT } from "../../../components/company/cardControls";
 import { CardNote } from "../../../components/company/ChartCard";
 import { CompanyCard } from "../../../components/company/CompanyCard";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { cn } from "../../../lib/utils";
 import { CustomerSharesTable } from "./CustomerSharesTable";
 import {
 	type LargeCustomersCardData,
@@ -79,7 +81,7 @@ function CustomersCard({
 					>
 						<SelectTrigger
 							aria-label="Fiscal year of the customers"
-							className="btn-tactile font-monospace max-md:data-[size=default]:h-11"
+							className={cn("btn-tactile font-monospace", TALL_SELECT)}
 						>
 							<SelectValue>{() => year.label}</SelectValue>
 						</SelectTrigger>
