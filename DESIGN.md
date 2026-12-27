@@ -2178,14 +2178,14 @@ file without customers shows no card.
 
 Card 3.7 lists the companies that name this company as a large customer, with the largest share
 first. Its title names the company, such as "Companies That Rely on WALMART INC.". A "?" after the
-title opens what the card shows. The share is a share of the revenue of the company in the row. The text of the link to the
-annual report is its fiscal year, because the years of the rows can differ. The file holds 10
-companies at most. If there are more, the caption gives the count, such as "the 10 largest of 21
-shares". The note says that the real number can be higher. As in card 3.6, a name links to its
-page only if the list of companies holds it. The name is in capitals, as on every other page. The
-card spans both columns and does not follow the switch. The view of the parts of one segment does
-not show it. A company without segments shows it under the line that says so. A file without such
-companies shows no card.
+title opens a text that says what the card shows. The share is a share of the revenue of the company
+in the row. The text of the link to the annual report is its fiscal year, because the years of the
+rows can differ. The file holds 10 companies at most. If there are more, the caption gives the
+count, such as "the 10 largest of 21 shares". The note says that the real number can be higher. As
+in card 3.6, a name links to its page only if the list of companies holds it. The name is in
+capitals, as on every other page. The card spans both columns and does not follow the switch. The
+view of the parts of one segment does not show it. A company without segments shows it under the
+line that says so. A file without such companies shows no card.
 
 ### Shareholder Returns
 
