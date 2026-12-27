@@ -81,6 +81,10 @@ export const AXIS_LABELS: Record<SwitchAxis, string> = {
 export interface SegmentPart {
 	readonly key: string;
 	readonly name: string;
+	/** The business segment that holds the part. `null` when the file names none, and for every product. */
+	readonly parentMember?: Nullable<string>;
+	/** The parts that the fold adds. Only the {@link OTHER_NAME} part has them. */
+	readonly folded?: readonly SegmentPart[];
 	/** One value per fiscal year of the window. */
 	readonly revenue: readonly Nullable<number>[];
 	readonly operatingIncome: readonly Nullable<number>[];
@@ -210,6 +214,7 @@ export function segmentParts(
 		.map((segment) => ({
 			key: segment.member,
 			name: segment.name,
+			parentMember: segment.parentMember,
 			revenue: segment.revenue.slice(window.from, window.to),
 			operatingIncome: segment.operatingIncome.slice(window.from, window.to),
 		}))
@@ -245,10 +250,31 @@ export function foldParts(parts: readonly SegmentPart[]): SegmentPart[] {
 		{
 			key: OTHER_KEY,
 			name: OTHER_NAME,
+			folded,
 			revenue: yearsOf("revenue"),
 			operatingIncome: yearsOf("operatingIncome"),
 		},
 	];
+}
+
+/**
+ * Returns the fiscal years that the charts of `axis` show, and their parts, with
+ * one value per year. With `parent`, the parts are those of that business segment.
+ */
+export function chartParts(
+	file: CompanyFile,
+	axis: SegmentAxis,
+	parent: Nullable<string>,
+): {
+	readonly years: readonly FiscalPeriod[];
+	readonly parts: readonly SegmentPart[];
+} {
+	const history = partsOf(file.segments, parent);
+	const window = segmentWindow(history, axis) ?? { from: 0, to: 0 };
+	return {
+		years: history.fiscalYears.slice(window.from, window.to),
+		parts: segmentParts(history, axis, window),
+	};
 }
 
 /**
@@ -274,10 +300,7 @@ export function segmentCards(
 	axis: SegmentAxis,
 	parent: Nullable<string> = null,
 ): SegmentCards {
-	const history = partsOf(file.segments, parent);
-	const window = segmentWindow(history, axis) ?? { from: 0, to: 0 };
-	const years = history.fiscalYears.slice(window.from, window.to);
-	const parts = segmentParts(history, axis, window);
+	const { years, parts } = chartParts(file, axis, parent);
 	const span = periodSpan(years);
 	const currency = file.company.currency;
 	const formatAmount = amountFormat(currency);
