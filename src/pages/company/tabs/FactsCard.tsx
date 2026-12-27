@@ -11,17 +11,17 @@ import { useFactsSheet } from "./useFactsSheet";
 import { factsFigures, valueFacts } from "./valueFacts";
 
 /**
- * A card of a chart whose values open their filed facts in a
- * `ValueFactsSheet`. A click or a tap on a bar opens the view of its
- * value. A line chart has only the "Facts" button. The button opens the view of
- * the latest value of the first series, or of the next series when the first
- * one has no value. With `period`, the button opens the first series that has a
- * value in that period. If no series has one, it opens the latest value. The selects of the view reach each other value, so the
- * keyboard opens every value too. A bar chart of two or more series names the
- * click in a hint under the chart. A chart without a value has no "Facts"
- * button. The card loads the facts when the view opens for the first time. Each
- * series of `card` needs a figure in {@link factsFigures}. The view names each
- * figure as the chart names its series.
+ * A card of a chart whose values open their filed facts in a `ValueFactsSheet`. A
+ * click or a tap on a bar opens the view of its value. A line chart has only the
+ * "Facts" button. The button opens the view of the latest value of the first
+ * series, or of the next series when the first one has no value. With `period`,
+ * the button opens the first series that has a value in that period. If no series
+ * has one, it opens the latest value. The selects of the view reach each other
+ * value, so the keyboard opens every value too. A bar chart of two or more series
+ * names the click in a hint under the chart. A chart without a value has no
+ * "Facts" button. The card loads the facts when the view opens for the first
+ * time. Each series of `card` needs a figure in {@link factsFigures}. The view
+ * names each figure as the chart names its series.
  */
 export function FactsCard({
 	card,

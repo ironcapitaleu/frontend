@@ -67,8 +67,9 @@ export interface FactsFigure {
 	 * `growth` is the one line of the figure over the same line a year before,
 	 * less 100%. `return` is its first line over the average of its balance at
 	 * the start and at the end of the year. `latestFour` is the sum of its lines in
-	 * a quarter and the three before it. `margin` is the sum of its first lines over
-	 * its last line, and the calculation writes that sum as one amount.
+	 * a quarter and the three before it. `margin` is the free cash flow over the
+	 * revenue, and the calculation writes the free cash flow as one amount. A margin
+	 * of one line needs no kind.
 	 */
 	readonly kind?: "growth" | "return" | "latestFour" | "margin";
 	/**
