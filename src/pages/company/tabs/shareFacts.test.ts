@@ -121,7 +121,7 @@ describe("shareFacts", () => {
 			facts: [],
 			parts: [
 				{
-					name: "Shares outstanding",
+					name: "Number of shares",
 					operator: "+",
 					value: "17,135,756,000",
 					origin: null,

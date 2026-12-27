@@ -4,7 +4,7 @@ import type {
 	CompanyOrigins,
 	DimensionalFact,
 	FiledShareCount,
-	ShareCount,
+	FiledShareValue,
 	ValueRule,
 } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
@@ -43,13 +43,42 @@ export function shareFacts(
 		({ period }) => period.endsOn === endsOn,
 	);
 	if (count === undefined) return null;
-	const value = writeCount(count.sharesOutstanding);
-	const origin =
-		choice?.filed === undefined
-			? totalOrigin(known, endsOn)
-			: classOrigin(known, choice.filed, count);
+	const { sharesOutstanding, splitFactor } = count;
+	if (choice?.filed === undefined) {
+		return countFacts(file, sharesOutstanding, totalOrigin(known, endsOn));
+	}
+	const value = choice.filed.values.find((entry) => entry.endsOn === endsOn);
+	return countFacts(
+		file,
+		sharesOutstanding,
+		value === undefined
+			? null
+			: filedOrigin(known, choice.filed, value, splitFactor),
+	);
+}
+
+/**
+ * Returns the filed fact behind `value`, one value of the filed share count
+ * `count`. The card shows it as filed, so no split multiplies it.
+ */
+export function filedShareFacts(
+	file: CompanyFile,
+	known: CompanyOrigins,
+	count: FiledShareCount,
+	value: FiledShareValue,
+): ValueFacts {
+	return countFacts(file, value.value, filedOrigin(known, count, value, 1));
+}
+
+/** Returns the facts of a count of `shares` with its origin, or without a fact when the origin is `null`. */
+function countFacts(
+	file: CompanyFile,
+	shares: number,
+	origin: Nullable<CountOrigin>,
+): ValueFacts {
+	const value = writeCount(shares);
 	if (origin === null) {
-		const name = "Shares outstanding";
+		const name = "Number of shares";
 		return {
 			value,
 			facts: [],
@@ -106,27 +135,24 @@ function totalOrigin(
 			};
 }
 
-/** Returns the origin of `count` of a class, or `null` when it is not known. A count of a class copies its fact, so it has no rule. */
-function classOrigin(
+/** Returns the origin of `value`, one value of `count`, or `null` when it is not known. The count copies its fact, so it has no rule. */
+function filedOrigin(
 	{ shareCounts }: CompanyOrigins,
-	{ concept, place, member, values }: FiledShareCount,
-	{ period: { endsOn }, splitFactor }: ShareCount,
+	{ concept, place, member }: FiledShareCount,
+	{ startsOn, endsOn, value }: FiledShareValue,
+	laterSplits: number,
 ): Nullable<CountOrigin> {
-	const value = values.find((entry) => entry.endsOn === endsOn)?.value;
 	const origin = shareCounts.find(
 		(entry) =>
 			entry.concept === concept &&
 			entry.place === place &&
 			entry.member === member &&
+			entry.fact.startsOn === startsOn &&
 			entry.fact.endsOn === endsOn,
 	);
-	return origin === undefined || value === undefined
+	return origin === undefined
 		? null
-		: {
-				fact: { ...origin.fact, value },
-				laterSplits: splitFactor,
-				rules: [],
-			};
+		: { fact: { ...origin.fact, value }, laterSplits, rules: [] };
 }
 
 /** Writes a number of shares as the filing holds it, such as `4,283,939,000`. */

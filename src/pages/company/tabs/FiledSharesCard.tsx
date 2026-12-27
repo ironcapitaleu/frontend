@@ -10,7 +10,9 @@ import {
 	axisLabelText,
 	RAISED_NOTE,
 } from "../../../components/company/periodChart";
+import { TALL_BUTTON } from "../../../components/company/cardControls";
 import { MISSING, MISSING_INK } from "../../../components/screener/format";
+import type { CompanyFile } from "../../../lib/company/companyFile";
 import { FULL_COUNT, toChartPeriod } from "./chartSeries";
 import type {
 	FiledShareGroup,
@@ -18,6 +20,8 @@ import type {
 	FiledSharesCardData,
 } from "./filedShares";
 import { SHORT_COUNT } from "./shareClasses";
+import { filedShareFacts } from "./shareFacts";
+import { useFactsSheet } from "./useFactsSheet";
 
 /** The columns of a row: the name, the bars, and the value. On a phone the bars take their own line. */
 const ROW_COLUMNS =
@@ -43,9 +47,17 @@ const FILED_SHARES_TEXT =
  * per fiscal year. A row gives the value at the chosen year and its change on
  * the year before. The bar of the chosen year is full and the others fade. A
  * line says when a small count draws taller than its value. A group with many
- * rows folds the smaller ones behind "Show N more".
+ * rows folds the smaller ones behind "Show N more". The "Facts" button opens the
+ * filed fact of the first row with a value at the chosen year, or of its latest
+ * value when no row has one. The selects of the view reach every row and year.
  */
-export function FiledSharesCard({ card }: { card: FiledSharesCardData }) {
+export function FiledSharesCard({
+	card,
+	file,
+}: {
+	card: FiledSharesCardData;
+	file: CompanyFile;
+}) {
 	const [open, setOpen] = React.useState<ReadonlySet<string>>(new Set());
 	const groups = card.groups.map((group) => ({
 		group,
@@ -58,54 +70,93 @@ export function FiledSharesCard({ card }: { card: FiledSharesCardData }) {
 			if (!after.delete(key)) after.add(key);
 			return after;
 		});
+	const figures = card.groups.flatMap(({ key, rows, rest }) =>
+		[...rows, ...rest].map((row) => ({ ...row, key: `${key}-${row.key}` })),
+	);
+	const { show, sheet } = useFactsSheet({
+		file,
+		factsOf: (known, { count, found }, end) => {
+			const value = found.find((one) => one?.endsOn === end) ?? null;
+			return value && filedShareFacts(file, known, count, value);
+		},
+		figures,
+		names: card.data.series.map(({ key, name }) => ({ key, label: name })),
+		periods: card.periods
+			.filter((_, index) => figures.some(({ found }) => found[index] !== null))
+			.map(({ endsOn, label }) => ({ key: endsOn, label }))
+			.reverse(),
+	});
+	const openFacts = () => {
+		const chosen = figures.find(({ found }) => found[card.chosen] != null);
+		const row = chosen ?? figures[0];
+		const value =
+			chosen?.found[card.chosen] ??
+			[...row.found].reverse().find((one) => one !== null);
+		if (value) show(row.key, value.endsOn);
+	};
 	return (
-		<ChartCard
-			number="5.6"
-			title="Shares by Kind and Class"
-			caption="As filed, at each fiscal year end · each row has its own scale · classes can overlap, so the card gives no sum"
-			explainer={FILED_SHARES_TEXT}
-			data={card.data}
-			note={card.note}
-			className="min-w-0 lg:col-span-2"
-			chart={
-				<div className="flex flex-col gap-6">
-					<div
-						aria-hidden="true"
-						className={cn(
-							ROW_COLUMNS,
-							"-mb-4 font-monospace text-xs text-muted-foreground",
-						)}
+		<>
+			<ChartCard
+				number="5.6"
+				title="Shares by Kind and Class"
+				caption="As filed, at each fiscal year end · each row has its own scale · classes can overlap, so the card gives no sum"
+				explainer={FILED_SHARES_TEXT}
+				data={card.data}
+				note={card.note}
+				className="min-w-0 lg:col-span-2"
+				actions={
+					<Button
+						variant="outline"
+						size="sm"
+						className={cn("btn-tactile print:hidden", TALL_BUTTON)}
+						aria-haspopup="dialog"
+						onClick={openFacts}
 					>
-						<span className="hidden sm:block" />
-						<div className={BARS_CELL}>
-							{card.periods.map(({ label, endsOn }) => (
-								<span key={endsOn} className="flex-1 text-center">
-									{axisLabelText(label)}
-								</span>
-							))}
+						Facts
+					</Button>
+				}
+				chart={
+					<div className="flex flex-col gap-6">
+						<div
+							aria-hidden="true"
+							className={cn(
+								ROW_COLUMNS,
+								"-mb-4 font-monospace text-xs text-muted-foreground",
+							)}
+						>
+							<span className="hidden sm:block" />
+							<div className={BARS_CELL}>
+								{card.periods.map(({ label, endsOn }) => (
+									<span key={endsOn} className="flex-1 text-center">
+										{axisLabelText(label)}
+									</span>
+								))}
+							</div>
+							<span className="hidden text-right sm:block">
+								{card.chosenLabel}
+							</span>
 						</div>
-						<span className="hidden text-right sm:block">
-							{card.chosenLabel}
-						</span>
-					</div>
-					{groups.map(({ group, rows, isOpen }) => (
-						<ShareGroup
-							key={group.key}
-							group={group}
-							rows={rows}
-							isOpen={isOpen}
-							onToggle={() => toggle(group.key)}
-							card={card}
+						{groups.map(({ group, rows, isOpen }) => (
+							<ShareGroup
+								key={group.key}
+								group={group}
+								rows={rows}
+								isOpen={isOpen}
+								onToggle={() => toggle(group.key)}
+								card={card}
+							/>
+						))}
+						<CardNote
+							note={
+								groups.some(({ rows }) => rows.some(hasRaisedBar)) &&
+								RAISED_NOTE
+							}
 						/>
-					))}
-					<CardNote
-						note={
-							groups.some(({ rows }) => rows.some(hasRaisedBar)) && RAISED_NOTE
-						}
-					/>
-				</div>
-			}
-		/>
+					</div>
+				}
+			/>
+			{sheet}
+		</>
 	);
 }
 
