@@ -11,6 +11,7 @@ import {
 	type FcfComparison,
 	fcfComparisons,
 } from "./fcfComparison";
+import { factsFigures, valueFacts } from "./valueFacts";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const totalDebt = parseCompanyFile(totalDebtCompanyFile());
@@ -240,5 +241,117 @@ describe("fcfComparisons", () => {
 		const result = newestFreeCashFlow(file)?.derived;
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("the filed facts of card 2.4", () => {
+	const views: readonly PeriodView[] = ["annual", "quarterly"];
+
+	it.each(["AAPL", "MSFT", "META", "NVDA", "AMZN"] as const)(
+		"should match each value of each line when the company is %s",
+		(ticker) => {
+			const file = parseCompanyFile(goldCompanyFiles[ticker]);
+			// The view rounds a margin to 0.1%.
+			const matches = (shown: string | undefined, value: number | null) => {
+				if (shown === undefined || value === null) {
+					return shown === undefined && value === null;
+				}
+				const size = Number(shown.replace(/[^\d.]/g, ""));
+				return (
+					shown.startsWith("−") === value < 0 &&
+					(shown.endsWith("%")
+						? Math.abs(size - Math.abs(value) * 100) < 0.051
+						: size === Math.abs(value))
+				);
+			};
+
+			const keys = ["netIncome", "capex", "debt", "margin", "sbc"];
+
+			const expectedResult = {
+				comparisons: { annual: keys, quarterly: keys },
+				mismatches: [],
+			};
+
+			const comparisons = views.flatMap((view) =>
+				fcfComparisons(file, view).map((one) => ({ ...one, view })),
+			);
+			const mismatches = comparisons.flatMap(({ key, view, data }) =>
+				data.series.flatMap((series) => {
+					const [figure] = factsFigures([series]);
+					return data.periods.flatMap(({ end, label }, index) => {
+						const { value } = series.points[index];
+						const shown =
+							figure && valueFacts(file, [], view, figure, end)?.value;
+						return matches(shown, value)
+							? []
+							: [`${key}, ${series.name}, ${label}: ${shown} for ${value}`];
+					});
+				}),
+			);
+			const result = {
+				comparisons: Object.fromEntries(
+					views.map((view) => [
+						view,
+						comparisons
+							.filter((one) => one.view === view)
+							.map(({ key }) => key),
+					]),
+				),
+				mismatches,
+			};
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should add the four quarters up to the chosen one when the line sums four quarters", () => {
+		const block = apple.financials.quarterly;
+		const last = block.periods.length - 2;
+		const [figure] = factsFigures([{ key: "freeCashFlowLatestFour" }]);
+
+		const expectedResult = [
+			"Operating cash flow",
+			"Capital expenditures",
+		].flatMap((name) =>
+			block.periods
+				.slice(last - 3, last + 1)
+				.map(({ label }) => `${name}, ${label}`),
+		);
+
+		const facts = valueFacts(
+			apple,
+			[],
+			"quarterly",
+			figure,
+			block.periods[last].endsOn,
+		);
+		const result = facts?.parts.map(({ name }) => name);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should divide the free cash flow by the revenue when the line is the margin", () => {
+		const file = [
+			["OperatingCashFlow", 50],
+			["CapitalExpenditures", -10],
+			["Revenue", 200],
+		].reduce(
+			(changed, [concept, value]) =>
+				withLine(changed, "annual", String(concept), (values) =>
+					values.map(() => Number(value)),
+				),
+			apple,
+		);
+		const [figure] = factsFigures([{ key: "freeCashFlowMargin" }]);
+		const end = file.financials.annual.periods[0].endsOn;
+
+		const expectedResult = [
+			{ name: "Free cash flow, $50 − (−$10)", operator: "+", value: "$60" },
+			{ name: "Revenue", operator: "÷", value: "$200" },
+		];
+
+		const result = valueFacts(file, [], "annual", figure, end)?.lines;
+
+		expect(result).toEqual(expectedResult);
 	});
 });

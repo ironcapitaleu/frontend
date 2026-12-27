@@ -66,9 +66,12 @@ export interface FactsFigure {
 	/**
 	 * `growth` is the one line of the figure over the same line a year before,
 	 * less 100%. `return` is its first line over the average of its balance at
-	 * the start and at the end of the year.
+	 * the start and at the end of the year. `latestFour` is the sum of its lines in
+	 * a quarter and the three before it. `margin` is the free cash flow over the
+	 * revenue, and the calculation writes the free cash flow as one amount. A margin
+	 * of one line needs no kind.
 	 */
-	readonly kind?: "growth" | "return";
+	readonly kind?: "growth" | "return" | "latestFour" | "margin";
 	/**
 	 * The name of the balance of a return, such as `equity`. The balance is the
 	 * second line of the figure, less each later line.
@@ -120,26 +123,59 @@ function returnOn(
 	};
 }
 
-/** The figures of the charts. The margins and the free cash flow are rows of the statement table too. */
+/** The lines of the free cash flow. */
+const FREE_CASH_FLOW = [
+	{ name: "Operating cash flow", concept: "OperatingCashFlow", operator: "+" },
+	{
+		name: "Capital expenditures",
+		concept: "CapitalExpenditures",
+		operator: "−",
+	},
+] as const;
+
+/** The lines of the free cash flow minus share-based compensation. It has no value without each of them. */
+const FREE_CASH_FLOW_LESS_SBC: readonly RestPart[] = [
+	...FREE_CASH_FLOW,
+	{
+		name: "Share-based compensation",
+		concept: "ShareBasedCompensation",
+		operator: "−" as const,
+	},
+].map((part) => ({ ...part, needed: true, insteadOf: [] }));
+
+/** The figures of the charts. Four margins and the free cash flow are rows of the statement table too. */
 const FIGURES: readonly FactsFigure[] = [
 	lineFigure("revenue", "Revenue", "Revenue"),
 	lineFigure("netIncome", "Net income", "NetIncome"),
 	{
 		key: "freeCashFlow",
 		metric: "freeCashFlow",
+		parts: FREE_CASH_FLOW,
+	},
+	{
+		key: "freeCashFlowLatestFour",
+		kind: "latestFour",
+		parts: FREE_CASH_FLOW,
+	},
+	{
+		key: "freeCashFlowMargin",
+		metric: "freeCashFlowMargin",
+		kind: "margin",
 		parts: [
-			{
-				name: "Operating cash flow",
-				concept: "OperatingCashFlow",
-				operator: "+",
-			},
-			{
-				name: "Capital expenditures",
-				concept: "CapitalExpenditures",
-				operator: "−",
-			},
+			...FREE_CASH_FLOW,
+			{ name: "Revenue", concept: "Revenue", operator: "÷" },
 		],
 	},
+	{
+		key: "freeCashFlowLessSbc",
+		parts: FREE_CASH_FLOW_LESS_SBC,
+		rest: FREE_CASH_FLOW_LESS_SBC,
+	},
+	lineFigure(
+		"capitalExpenditures",
+		"Capital expenditures",
+		"CapitalExpenditures",
+	),
 	{
 		key: "shareholderReturns",
 		metric: "shareholderReturns",
@@ -272,7 +308,8 @@ interface SignedFact {
  * the period of `view` that ends on `endsOn`, or `null` when the figure has no
  * value there. A line without a value is left out. A sum counts it as zero. A
  * growth without a period a year before names the gap. A line without an entry
- * in `known`, the origins of the company, has the origin `null`.
+ * in `known`, the origins of the company, has the origin `null`. A figure of the
+ * kind `latestFour` needs the view `quarterly`.
  */
 export function valueFacts(
 	file: CompanyFile,
@@ -283,6 +320,9 @@ export function valueFacts(
 ): ValueFacts | null {
 	const block = file.financials[view];
 	const index = block.periods.findIndex((period) => period.endsOn === endsOn);
+	if (figure.kind === "latestFour") {
+		return trailingFacts(file, known, "cashFlow", figure, index);
+	}
 	const value = figureValue(block, figure, index);
 	if (value === null) return null;
 	const amount = exactAmount(file.company.currency);
@@ -296,11 +336,37 @@ export function valueFacts(
 				: amount(value),
 		...partRows(file, known, view, placed, amount),
 		...(figure.kind === "return" && averageRows(block, figure, index, amount)),
+		...(figure.kind === "margin" && marginRows(placed, read, amount)),
 		...(figure.kind === "growth" &&
 			(hasDivisor
 				? { less: { name: "The year before", value: formatPercent(1) } }
 				: { notes: ["Our data has no value for the year before."] })),
 		...restNotes(figure, read),
+	};
+}
+
+/**
+ * Writes the free cash flow with its formula, and the revenue that divides it, so
+ * the revenue does not seem to divide the capital expenditures alone. The caller
+ * makes sure that each line has a value.
+ */
+function marginRows(
+	placed: readonly PlacedPart[],
+	read: LineReader,
+	amount: (value: number) => string,
+): Pick<ValueFacts, "lines"> {
+	const [cash, spent, revenue] = placed.map(
+		({ concept }) => read(concept) ?? 0,
+	);
+	return {
+		lines: [
+			{
+				name: `Free cash flow, ${amount(cash)} − ${termText(amount(spent), 1)}`,
+				operator: "+",
+				value: amount(cash - spent),
+			},
+			{ name: "Revenue", operator: "÷", value: amount(revenue) },
+		],
 	};
 }
 
@@ -338,6 +404,7 @@ function restNotes(
 /**
  * Returns the filed facts and the calculation behind the value of `figure` in
  * the TTM column of `statement`, or `null` when the figure has no value there.
+ * With `last`, the value is the one of the four quarters up to that index.
  * Each line adds its latest four quarters. A line that states a moment takes the
  * latest quarter alone. A margin divides the sum of its line by the sum of the
  * revenue. An "Other …" row leaves out a line that lacks one of its quarters.
@@ -347,12 +414,12 @@ export function trailingFacts(
 	known: readonly ValueOrigin[],
 	statement: StatementKey,
 	figure: FactsFigure,
+	last: number = file.financials.quarterly.periods.length - 1,
 ): ValueFacts | null {
 	const block = file.financials.quarterly;
-	const last = block.periods.length - 1;
 	const amount = exactAmount(file.company.currency);
 	const { rest, parts } = figure;
-	const read = trailingReader(block, statement);
+	const read = trailingReader(block, statement, last);
 	if (rest !== undefined && restOf(rest, read) === null) return null;
 	const counted = rest === undefined ? parts : countedParts(rest, read);
 	const sums = counted.map((part) => {
@@ -447,7 +514,7 @@ function partRows(
 	return { facts: factRows(file, origins, amount), parts };
 }
 
-/** Returns the value of `figure` in the period at `index`, as its card shows it. */
+/** Returns the value of `figure` in the period at `index`, as its card shows it. A sum of four quarters is in {@link trailingFacts}. */
 function figureValue(
 	block: FinancialsBlock,
 	figure: FactsFigure,
@@ -532,7 +599,7 @@ function placedParts(
 	{ parts, kind, rest }: FactsFigure,
 	index: number,
 ): PlacedPart[] {
-	if (kind === undefined) {
+	if (kind !== "growth" && kind !== "return") {
 		const counted =
 			rest === undefined ? parts : countedParts(rest, lineReader(block, index));
 		return counted.map((part) => ({ ...part, index }));

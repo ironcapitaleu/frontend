@@ -1879,6 +1879,14 @@ long-term debt, then draws the lines. Against debt, the quarterly view sums the
 free cash flow of the latest four quarters. A ratio whose divisor is not above
 zero is a `—`. The caption names the currency, or `percent` for the margin. A
 measure with no value in the window stays off the switch.
+
+The "Facts" button of card 2.4 opens "The Filed Facts of a Value" for the first
+line with a value in the period of the bridge. If no line has a value there, the
+button opens the latest value. The selects of the view reach each other value of
+the lines. A sum of four quarters lists the lines of each quarter. The margin
+first writes the free cash flow with its formula, then divides it by the revenue.
+The stated ratio has no view of its own.
+
 Free cash flow against payouts is card 1.4 on Overview and card 4.4 on
 Shareholder returns, so card 2.4 does not repeat it.
 
