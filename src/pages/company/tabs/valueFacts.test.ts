@@ -18,7 +18,7 @@ import {
 	jpmorganCompanyFile,
 	travelersCompanyFile,
 } from "../../../test/fixtures/company/template-company-files";
-import { FACTS_CARDS, overviewCards } from "./overviewCards";
+import { overviewCards } from "./overviewCards";
 import { STATEMENTS, type StatementKey } from "./statementTable";
 import {
 	allNodes,
@@ -784,17 +784,17 @@ describe("valueFacts of a figure without a metric", () => {
 });
 
 describe("factsFigures", () => {
-	it.each(FACTS_CARDS)(
-		"should have a figure for each series when card %s opens its filed facts",
-		(wanted) => {
-			const file = parseCompanyFile(provenanceCompanyFile());
-			const series = overviewCards(file, "annual").find(
-				({ number }) => number === wanted,
-			)?.data.series;
+	const statementCards = overviewCards(
+		parseCompanyFile(provenanceCompanyFile()),
+		"annual",
+	).filter(({ number }) => number !== "1.6");
 
-			const expectedResult = series?.map(({ key }) => key);
+	it.each(statementCards)(
+		"should have a figure for each series when card $number opens its filed facts",
+		({ data: { series } }) => {
+			const expectedResult = series.map(({ key }) => key);
 
-			const result = factsFigures(series ?? []).map(({ key }) => key);
+			const result = factsFigures(series).map(({ key }) => key);
 
 			expect(result).toEqual(expectedResult);
 		},

@@ -6,6 +6,7 @@ import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { bankCompanyFile } from "../../../test/fixtures/company/bank-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { appleShareOrigins } from "../../../test/fixtures/company/share-origins";
 import {
 	minimalCompanyFile,
 	minimalMetrics,
@@ -424,6 +425,48 @@ export const ReturnFactsInTheQuarterlyView: Story = {
 			title: within(dialog).getByRole("heading", { level: 2 }).textContent,
 			amount: dialog.querySelector('[aria-live="polite"]')?.textContent,
 		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the view of card 1.6 multiplies the filed shares of June 2020 by the 4-for-1 split, at 1280 px. */
+export const FactsOfTheShares: Story = {
+	globals: { ...desktop, theme: "light" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider
+				origins={{ origins: async () => appleShareOrigins() }}
+			>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.6 Common Shares Outstanding",
+		});
+
+		const expectedResult = [
+			"Shares as filed4,283,939,000",
+			"Stock splits after the filing× times 4",
+		];
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const sheet = await screen.findByRole("dialog");
+		await userEvent.click(
+			within(sheet).getByRole("combobox", { name: "Period" }),
+		);
+		await userEvent.click(
+			await screen.findByRole("option", { name: "Q3 FY2020" }),
+		);
+		const splits = await within(sheet).findByText(
+			"Stock splits after the filing",
+		);
+		const [filed] = within(sheet).getAllByText("Shares as filed");
+		const result = [filed, splits].map(
+			(name) => name.parentElement?.textContent,
+		);
 
 		await expect(result).toEqual(expectedResult);
 	},

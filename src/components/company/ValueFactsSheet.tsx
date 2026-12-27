@@ -22,10 +22,10 @@ import { cn } from "@/lib/utils";
 import { TALL_SELECT } from "./cardControls";
 
 /** The sign of an amount in a calculation. */
-export type Operator = "+" | "−" | "÷";
+export type Operator = "+" | "−" | "÷" | "×";
 
 /** How a screen reader says a sign that prints. */
-const SPOKEN = { "−": "minus", "÷": "divided by" } as const;
+const SPOKEN = { "−": "minus", "÷": "divided by", "×": "times" } as const;
 
 /** The filed facts and the calculation behind one value, as text ready to print. */
 export interface ValueFacts {
@@ -37,7 +37,7 @@ export interface ValueFacts {
 	readonly facts: readonly FactRow[];
 	/** The lines that the value adds, subtracts, or divides by, in the order of its formula. */
 	readonly parts: readonly PartRow[];
-	/** The lines at the top of the calculation, in place of `parts`. Examples are the sum of four quarters and the average of a balance. The name of such a line holds its formula. */
+	/** The lines at the top of the calculation, in place of `parts`. Examples are the sum of four quarters and the average of a balance. The name of a sum or an average holds its formula. */
 	readonly lines?: readonly Omit<PartRow, "origin">[];
 	/** What the calculation subtracts last, such as the 100% of the year before in a growth. */
 	readonly less?: { readonly name: string; readonly value: string };
