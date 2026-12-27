@@ -39,6 +39,8 @@ export function FactsCard({
 	view: PeriodView;
 	/** The end date of the period that the card states, such as a pinned one. */
 	period?: string;
+	/** The text that the "?" of the card opens. */
+	explainer?: React.ReactNode;
 	className?: string;
 }) {
 	return (
@@ -73,6 +75,7 @@ export function ChartFactsCard({
 	file,
 	factsOf,
 	period,
+	explainer,
 	className,
 }: {
 	card: FactsChart;
@@ -88,6 +91,8 @@ export function ChartFactsCard({
 	) => ValueFacts | null;
 	/** The end date of the period that the card states, such as a pinned one. */
 	period?: string;
+	/** The text that the "?" of the card opens. */
+	explainer?: React.ReactNode;
 	className?: string;
 }) {
 	const { periods, series } = card.data;
@@ -121,6 +126,7 @@ export function ChartFactsCard({
 				title={card.title}
 				caption={card.caption}
 				note={card.note}
+				explainer={explainer}
 				data={{ periods, series: [...series, ...(card.tableSeries ?? [])] }}
 				className={cn("min-w-0", className)}
 				actions={

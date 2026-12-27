@@ -87,13 +87,11 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 				}
 			/>
 			<ShareBridge ref={bridge} card={cards.shareBridge} range={range} />
-			<ChartCard
-				number={returns.number}
-				title={returns.title}
-				caption={returns.caption}
-				data={returns.data}
-				className="min-w-0"
-				chart={
+			<FactsCard
+				card={{ ...returns, form: "lines" }}
+				file={file}
+				view="annual"
+				chart={() => (
 					<PeriodLineChart
 						periods={returns.data.periods}
 						series={returns.data.series}
@@ -102,7 +100,7 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 						tintsGap
 						readout
 					/>
-				}
+				)}
 			/>
 			<CashReturned card={cards.cashReturned} file={file} />
 		</div>

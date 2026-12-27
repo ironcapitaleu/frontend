@@ -58,7 +58,7 @@ const phone = { viewport: { value: "phone", isRotated: false } };
 /**
  * Shareholder returns cards 4.1 to 4.4 on the gold company files of Apple,
  * Meta, and Amazon. Each company shows in both themes at 1280 px and at
- * 390 px. Snowflake shows the filed facts of card 4.4.
+ * 390 px. Snowflake shows the filed facts of cards 4.3 and 4.4.
  */
 const meta: Meta<typeof ShareholderReturnsPanel> = {
 	title: "Pages/CompanyPage/ShareholderReturnsPanel",
@@ -264,6 +264,28 @@ export const AmazonOnPhone: Story = {
 export const AmazonOnPhoneDark: Story = {
 	args: { file: amazon },
 	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: at 390 px, "Facts" of card 4.3 opens the latest repurchases. */
+export const FactsOfCard43: Story = {
+	args: { file: snowflake },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "4.3 Repurchases vs Stock-Based Compensation",
+		});
+
+		const expectedResult = ["Repurchases, FY2026", "$873,537,000"];
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const result = [
+			within(dialog).getByRole("heading", { level: 2 }).textContent,
+			dialog.querySelector('[aria-live="polite"]')?.textContent,
+		];
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /** Play test: "Facts" of card 4.4 opens the latest free cash flow, and its select opens the cash returned. */

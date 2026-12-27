@@ -1565,7 +1565,7 @@ With the hint, its row grows in the quarterly view and the page moves. The "Fact
 button beside "Data" opens it for the latest value of the first series. If the first
 series has no value, the button takes the next series that has one. An example is a
 bank, which has no free cash flow. The selects of the view reach every other value.
-The total long-term debt has no known facts, so its view says so. The view of the
+The view of the
 return on tangible equity shows the goodwill and the intangible assets that it
 subtracts, and says that their filed facts are not known.
 
@@ -2280,7 +2280,9 @@ each count ends in a break mark.
 **Card 4.3.** A faint tint fills the room between the lines, in the color of
 the line on top. Under the legend focus, a piece of the tint fades with the
 line on top of it. The legend states the latest value of each line in large
-mono figures, and a year with no value reads `—`.
+mono figures, and a year with no value reads `—`. The "Facts" button opens "The Filed
+Facts of a Value" for the latest repurchases, and its selects reach the stock-based
+compensation and every other year.
 
 **Card 4.4.** The card states the share of free cash flow returned in the
 latest year that has one, in large mono figures, such as `75.1%` of free cash
@@ -2413,6 +2415,9 @@ Card 5.5 draws the operating income and the free cash flow over the interest
 expense side by side. A multiple reads a dimmed `—` when an input is
 missing, or when the interest expense is not above zero. Its "Data" table
 adds the three amounts under the multiples.
+A click or a tap on a bar of card 5.4 or 5.5 opens "The Filed Facts of a Value".
+The "Facts" button opens the chosen fiscal year, or the latest year with a value if
+the chosen one has none.
 Card 5.6 gives one row to each share count that the company files, at the
 latest six fiscal year ends. It calculates no sum, because two counts can hold
 the same share, such as Class A and "Class A and Class B"

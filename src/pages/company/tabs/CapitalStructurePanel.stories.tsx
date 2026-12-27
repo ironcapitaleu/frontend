@@ -1,6 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
+import {
+	expect,
+	fireEvent,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from "storybook/test";
 
+import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
@@ -112,15 +120,26 @@ const meta: Meta<typeof CapitalStructurePanel> = {
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
-			<div className="p-4">
-				<Story />
-			</div>
+			<CompanySourceProvider>
+				<div className="p-4">
+					<Story />
+				</div>
+			</CompanySourceProvider>
 		),
 	],
 };
 
 export default meta;
 type Story = StoryObj<typeof CapitalStructurePanel>;
+
+/** Waits for the view of the filed facts, and returns its title and its value. */
+async function openFacts() {
+	const dialog = await screen.findByRole("dialog");
+	return [
+		within(dialog).getByRole("heading", { level: 2 }).textContent,
+		dialog.querySelector('[aria-live="polite"]')?.textContent,
+	];
+}
 
 /** Play test: Apple at 1280 px, in the light theme. The card titles are those of DESIGN.md §8. */
 export const Apple: Story = {
@@ -876,6 +895,49 @@ export const AppleCoverageSeries: Story = {
 		const result = names.filter(
 			(name) => within(card).queryAllByText(name).length > 0,
 		);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px. "Facts" of card 5.4 opens the cost of debt of the chosen fiscal year. */
+export const AppleCostOfDebtFacts: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const card = canvas.getByRole("region", { name: "5.4 Cost of Debt" });
+
+		const expectedResult = ["Interest over average debt, FY2022", "2.6%"];
+
+		await userEvent.click(canvas.getByRole("button", { name: "FY2022" }));
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 390 px, in the dark theme. A tap on a bar of card 5.5 opens its multiple. */
+export const AppleCoverageFactsOnPhoneDark: Story = {
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.5 Interest Coverage",
+		});
+
+		const expectedResult = ["Free cash flow over interest, FY2023", "25.3×"];
+
+		const bar = await waitFor(() => {
+			const { periods } = apple.financials.annual;
+			const at = periods.findIndex(({ label }) => label === "FY2023");
+			const mark = card.querySelector(
+				`[data-mark][data-series="1"][data-period="${at}"]`,
+			);
+			if (!mark) throw new Error("The bar has not drawn yet");
+			return mark;
+		});
+		pointerAtMiddle(bar, "click");
+		const result = await openFacts();
 
 		await expect(result).toEqual(expectedResult);
 	},
