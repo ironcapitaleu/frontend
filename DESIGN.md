@@ -2066,7 +2066,10 @@ On the Product axis, the titles name a product, such as "3.1 Revenue by
 Product", and the first column of card 3.3 reads "Product". Companies report
 revenue only per product, so cards 3.2 and 3.4 show no values. A muted note
 under cards 3.2, 3.3, and 3.4 says "Companies report no operating income per
-product."
+product." A company can file a product for the whole company, and again inside each
+business segment. In a year in which a product of the whole company holds a revenue, the cards
+show only those products. In another year, a product is the sum over the business
+segments.
 
 **The filed facts.** Cards 3.1, 3.2, and 3.4 open "The Filed Facts of a Value". A click
 or a tap on a bar of cards 3.1 and 3.2 opens it for the value of the bar, and a hint under the

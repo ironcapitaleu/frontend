@@ -421,21 +421,82 @@ export function segmentsWithParts(
 }
 
 /**
- * Keeps the `subsegment` entries of `parent` and drops the other
- * `subsegment` entries. With a `null` parent, it keeps every entry.
+ * Returns the entries that the charts can add up. It keeps the `subsegment`
+ * entries of `parent` and drops the others. With a `null` parent, it keeps them
+ * all. Each product has one entry, as {@link productTotals} says.
  */
 export function partsOf(
 	history: SegmentsHistory,
 	parent: Nullable<string>,
 ): SegmentsHistory {
-	if (parent === null) return history;
+	const { segments } = history;
 	return {
 		...history,
-		segments: history.segments.filter(
-			(segment) =>
-				segment.axis !== "subsegment" || segment.parentMember === parent,
-		),
+		segments: [
+			...segments.filter(
+				({ axis, parentMember }) =>
+					axis !== "product" &&
+					(axis !== "subsegment" || parent === null || parentMember === parent),
+			),
+			...productTotals(segments.filter(({ axis }) => axis === "product")),
+		],
 	};
+}
+
+/**
+ * Returns one entry per product. A company can file a product for the whole
+ * company, and again inside each business segment. In a year with a product of
+ * the whole company, only those products count, because the two lists overlap.
+ * In another year, a product is the sum over the business segments. A product
+ * without a value has no entry.
+ */
+function productTotals(products: readonly Segment[]): readonly Segment[] {
+	const members = [...new Set(products.map(({ member }) => member))];
+	return members
+		.map((member): Segment => {
+			const entries = products.filter((entry) => entry.member === member);
+			const totals = (field: "revenue" | "operatingIncome") =>
+				entries[0][field].map((_, year) => {
+					const values = productsIn(products, year)
+						.filter((entry) => entry.member === member)
+						.map((entry) => entry[field][year])
+						.filter((value) => value !== null);
+					return values.length === 0
+						? null
+						: values.reduce((total, value) => total + value, 0);
+				});
+			return {
+				...entries[0],
+				parentMember: null,
+				revenue: totals("revenue"),
+				operatingIncome: totals("operatingIncome"),
+			};
+		})
+		.filter((entry) =>
+			entry.revenue.some((_, year) => hasValueIn(entry, year)),
+		);
+}
+
+/**
+ * Returns the entries of `products` that count in `year`: the products of the
+ * whole company, or those of the business segments. The segments count when only
+ * they hold a revenue. A zero is no revenue here: a company can file one zero
+ * for the whole company and its real products inside the segments.
+ */
+export function productsIn(
+	products: readonly Segment[],
+	year: number,
+): readonly Segment[] {
+	const ofCompany = products.filter(
+		({ parentMember }) => parentMember === null,
+	);
+	const ofSegments = products.filter(
+		({ parentMember }) => parentMember !== null,
+	);
+	const hasRevenue = ({ revenue }: Segment) => (revenue[year] ?? 0) !== 0;
+	return !ofCompany.some(hasRevenue) && ofSegments.some(hasRevenue)
+		? ofSegments
+		: ofCompany;
 }
 
 /**

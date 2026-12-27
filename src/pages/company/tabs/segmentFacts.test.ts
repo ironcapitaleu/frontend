@@ -16,13 +16,13 @@ const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const YEAR_END = "2026-09-26";
 const known = appleSegmentOrigins();
 
-/** The file of Apple with a sixth segment, so the two smallest fold into "Other". */
-function withSixSegments(): CompanyFile {
+/** The file of Apple with a sixth segment named `name`, so the two smallest fold into "Other". */
+function withSixSegments(name = "Africa"): CompanyFile {
 	const { segments } = apple.segments;
 	const africa: Segment = {
 		...segments[0],
 		member: "AfricaSegment",
-		name: "Africa",
+		name,
 		revenue: segments[0].revenue.map(() => 1_000_000_000),
 		operatingIncome: segments[0].operatingIncome.map(() => 100_000_000),
 	};
@@ -50,6 +50,25 @@ function linesOf(facts: ValueFacts | null) {
 		operator,
 		value,
 	]);
+}
+
+/** Apple with the made-up product Mac, which only two business segments report, each in every year. */
+function appleWithMacPerSegment(): CompanyFile {
+	const { segments } = apple.segments;
+	const macOf = (parentMember: string): Segment => ({
+		...segments[0],
+		axis: "product",
+		member: "Mac",
+		name: "Mac",
+		parentMember,
+		revenue: segments[0].revenue.map(() => 2_000_000_000),
+		operatingIncome: segments[0].operatingIncome.map(() => 500_000_000),
+	});
+	const products = [macOf("AmericasSegment"), macOf("EuropeSegment")];
+	return {
+		...apple,
+		segments: { ...apple.segments, segments: [...segments, ...products] },
+	};
 }
 
 describe("segmentFacts", () => {
@@ -149,6 +168,61 @@ describe("segmentFacts", () => {
 			parts: linesOf(facts),
 			lines: facts?.lines,
 		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the members as filed when two folded segments share a name", () => {
+		const file = withSixSegments("Japan");
+
+		const expectedResult = [
+			["Revenue, JapanSegment", "+", "$30,908,000,000"],
+			["Revenue, AfricaSegment", "+", "$1,000,000,000"],
+		];
+
+		const result = linesOf(businessFacts(file, "revenue", OTHER_KEY, known));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add one amount per business segment when no product covers the whole company", () => {
+		const file = appleWithMacPerSegment();
+		const chart = {
+			axis: "product",
+			parent: null,
+			measure: "revenue",
+		} as const;
+		const expectedResult = {
+			value: "$4,000,000,000",
+			parts: [
+				["Revenue, Americas", "+", "$2,000,000,000"],
+				["Revenue, Europe", "+", "$2,000,000,000"],
+			],
+		};
+
+		const facts = segmentFacts(file, known, chart, "Mac", YEAR_END);
+		const result = { value: facts?.value, parts: linesOf(facts) };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should divide the two sums when the chart shows the margin of a product of several segments", () => {
+		const file = appleWithMacPerSegment();
+		const chart = { axis: "product", parent: null, measure: "margin" } as const;
+		const expectedResult = [
+			{
+				name: 'Operating income of all segments in "Mac"',
+				operator: "+",
+				value: "$1,000,000,000",
+			},
+			{
+				name: 'Revenue of all segments in "Mac"',
+				operator: "÷",
+				value: "$4,000,000,000",
+			},
+		];
+
+		const result = segmentFacts(file, known, chart, "Mac", YEAR_END)?.lines;
 
 		expect(result).toEqual(expectedResult);
 	});

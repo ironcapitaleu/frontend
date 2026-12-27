@@ -772,23 +772,35 @@ export function factRows(
 	});
 }
 
-/**
- * Writes the axes and the members of a fact, such as `Business segments: Cloud`.
- * A member has the name of the segment in `file`. When the file names none, the
- * member reads as filed, because it can be a code, such as `EMEA`.
- */
+/** Writes the axes and the members of a fact, such as `Business segments: Cloud`. */
 function coversText(
 	file: CompanyFile,
 	{ dimensions }: DimensionalFact,
 ): string {
 	return dimensions
-		.map(({ axis, member }) => {
-			const segment = file.segments.segments.find(
-				(entry) => entry.member === member,
-			);
-			return `${elementWords(axis)}: ${segment?.name ?? member}`;
-		})
+		.map(
+			({ axis, member }) =>
+				`${elementWords(axis)}: ${memberName(file, member)}`,
+		)
 		.join(", ");
+}
+
+/**
+ * Returns the name of the segment `member` in `file`. The member reads as filed
+ * when the file does not name it, because it can be a code, such as `EMEA`. It
+ * also reads as filed when another member of its axis has the same name.
+ */
+export function memberName(file: CompanyFile, member: string): string {
+	const { segments } = file.segments;
+	const segment = segments.find((entry) => entry.member === member);
+	if (segment === undefined) return member;
+	const isShared = segments.some(
+		(entry) =>
+			entry.axis === segment.axis &&
+			entry.name === segment.name &&
+			entry.member !== member,
+	);
+	return isShared ? member : segment.name;
 }
 
 /** Writes the period of a fact, or the date of a balance, which has no first day. */
