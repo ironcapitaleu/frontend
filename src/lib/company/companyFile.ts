@@ -326,7 +326,7 @@ export interface CompanyOrigins {
 /** The filed fact that a value of a segment copies. */
 export interface SegmentOrigin {
 	readonly axis: SegmentAxis;
-	/** The business segment that holds the part, on the axis `subsegment` only. */
+	/** The business segment that holds the entry, as in {@link Segment}. */
 	readonly parentMember: Nullable<string>;
 	readonly member: string;
 	readonly measure: "revenue" | "operatingIncome";
