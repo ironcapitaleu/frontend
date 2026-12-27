@@ -9,6 +9,7 @@ import { largeCustomersCard } from "@/pages/company/tabs/largeCustomers";
 import {
 	type SwitchAxis,
 	segmentAxes,
+	partsOf,
 	segmentParts,
 	segmentWindow,
 } from "@/pages/company/tabs/segmentCards";
@@ -129,7 +130,7 @@ function segmentFigures(
 	file: CompanyFile,
 	axis: SwitchAxis,
 ): readonly TabFigures[] {
-	const history = file.segments;
+	const history = partsOf(file.segments, null);
 	const window = segmentWindow(history, axis);
 	if (window === null) {
 		return [];
