@@ -6,6 +6,7 @@ import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { bankCompanyFile } from "../../../test/fixtures/company/bank-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { appleShareOrigins } from "../../../test/fixtures/company/share-origins";
 import {
 	minimalCompanyFile,
 	minimalMetrics,
@@ -426,6 +427,34 @@ export const ReturnFactsInTheQuarterlyView: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: "Facts" of card 1.6 opens the filed number of shares at the latest balance sheet date, at 1280 px. */
+export const FactsOfTheShares: Story = {
+	globals: { ...desktop, theme: "light" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider
+				origins={{ origins: async () => appleShareOrigins() }}
+			>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.6 Common Shares Outstanding",
+		});
+
+		const expectedResult = "At 26 Sept 2026";
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const sheet = await screen.findByRole("dialog");
+		const [period] = await within(sheet).findAllByText(/^At /);
+		const result = period.textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

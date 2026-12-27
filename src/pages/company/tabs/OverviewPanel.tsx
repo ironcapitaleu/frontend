@@ -1,19 +1,19 @@
 import * as React from "react";
 
-import { ChartCard } from "../../../components/company/ChartCard";
 import { cn } from "../../../lib/utils";
-import { FactsCard } from "./FactsCard";
+import { ChartFactsCard, FactsCard } from "./FactsCard";
 import type { TabPanelProps } from "./index";
 import { OverviewChart } from "./OverviewChart";
 import { FACTS_CARDS, overviewCards } from "./overviewCards";
+import { shareFacts } from "./shareFacts";
 
 /**
  * The panel of Overview (DESIGN.md §8 "Overview"): cards 1.1 to 1.8 on the
  * company file, in the view of the Annual / Quarterly switch above them. Card
  * 1.6 shows every balance sheet date in either view, and card 1.8 every fiscal
  * year. On a desktop the cards fill two columns, and cards 1.1 and 1.8 take
- * both. Below 1024 px they stack in the order of their numbers. A value of a
- * card in {@link FACTS_CARDS} opens its filed facts.
+ * both. Below 1024 px they stack in the order of their numbers. Each value
+ * opens its filed facts.
  */
 export function OverviewPanel({ file, period }: TabPanelProps) {
 	const cards = React.useMemo(
@@ -35,18 +35,13 @@ export function OverviewPanel({ file, period }: TabPanelProps) {
 						className={cn(card.span === 2 && "lg:col-span-2")}
 					/>
 				) : (
-					<ChartCard
+					<ChartFactsCard
 						key={card.number}
-						number={card.number}
-						title={card.title}
-						caption={card.caption}
-						note={card.note}
-						data={{
-							periods: card.data.periods,
-							series: [...card.data.series, ...card.tableSeries],
-						}}
-						chart={<OverviewChart card={card} />}
-						className={cn("min-w-0", card.span === 2 && "lg:col-span-2")}
+						card={card}
+						hasBars={false}
+						chart={() => <OverviewChart card={card} />}
+						file={file}
+						factsOf={(known, _, end) => shareFacts(file, known, end)}
 					/>
 				),
 			)}

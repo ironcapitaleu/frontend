@@ -13,7 +13,7 @@ import type { ShareChoice } from "./shareChoices";
 import { factRows, originRows } from "./valueFacts";
 
 /** Writes the ratio of a split, such as `0.05`. */
-const RATIO = new Intl.NumberFormat("en-US", { maximumFractionDigits: 6 });
+const RATIO = new Intl.NumberFormat("en-US", { maximumSignificantDigits: 12 });
 
 /** The largest distance to a whole number that comes from the arithmetic alone. */
 const ROUNDING_NOISE = 0.001;

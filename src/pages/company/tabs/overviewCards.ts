@@ -242,7 +242,7 @@ const CARDS: readonly CardSource[] = [
 	},
 ];
 
-/** The cards whose values open their filed facts. */
+/** The cards on the lines of the statements. The other card, 1.6, reads the share counts. */
 export const FACTS_CARDS: readonly string[] = [
 	"1.1",
 	"1.2",
