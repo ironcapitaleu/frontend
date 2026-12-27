@@ -321,6 +321,8 @@ export interface FiledReport {
 export interface CompanyOrigins {
 	readonly values: readonly ValueOrigin[];
 	readonly segments: readonly SegmentOrigin[];
+	readonly shares: readonly SharesOrigin[];
+	readonly shareCounts: readonly FiledShareCountOrigin[];
 }
 
 /** The filed fact that a value of a segment copies. */
@@ -334,6 +336,29 @@ export interface SegmentOrigin {
 	readonly yearEnd: IsoDate;
 	readonly rule: ValueRule;
 	readonly fact: DimensionalFact;
+}
+
+/** The filed fact behind a count of `CompanyFile.shares`. */
+export interface SharesOrigin {
+	/** The date of the count. */
+	readonly endsOn: IsoDate;
+	/** The class of the count, or `null` for the total of the date. */
+	readonly member: Nullable<string>;
+	readonly rule: ValueRule;
+	readonly fact: DimensionalFact;
+	/** The ratio of the splits after the filing. The fact times this ratio, rounded to a whole share, gives the count. */
+	readonly laterSplits: number;
+}
+
+/** The filed fact that a count of `CompanyFile.filedShareCounts` copies. */
+export interface FiledShareCountOrigin {
+	/** The standard concept, such as `CommonTreasurySharesHeld`. */
+	readonly concept: string;
+	readonly place: SharePlace;
+	/** `null` for the place `company`. */
+	readonly member: Nullable<string>;
+	/** The fact without its value, which the count holds. */
+	readonly fact: Omit<DimensionalFact, "value">;
 }
 
 /** A filed fact that can cover a part of the company. */
@@ -375,12 +400,15 @@ export interface ValueRule {
 	readonly reason: string;
 }
 
-/** One amount as the company filed it, in the currency of the company. */
+/**
+ * One amount as the company filed it: money in the currency of the company, or
+ * a number of shares.
+ */
 export interface FiledFact {
 	/** The element, of US GAAP or of the company, such as `NetCashProvidedByUsedInOperatingActivities`. */
 	readonly element: string;
 	readonly value: number;
-	/** The first day of the period, or `null` for a balance at `endsOn`. */
+	/** The first day of the period. `null` for a balance at `endsOn`, and where the filing gives none. */
 	readonly startsOn: Nullable<IsoDate>;
 	readonly endsOn: IsoDate;
 	/** The filing that holds the fact. */
