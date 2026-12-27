@@ -9,7 +9,10 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { connectCommand } from "@/lib/apiKeys/connectCommand";
+import {
+	connectCommand,
+	DISCONNECT_COMMAND,
+} from "@/lib/apiKeys/connectCommand";
 import type { CreatedApiKey } from "@/lib/apiKeys/gateway";
 import { saveTextFile } from "@/lib/saveTextFile";
 
@@ -28,6 +31,8 @@ export function NewKeyStep({
 	onStored: () => void;
 }) {
 	const { name, secret } = created;
+	// The clipboard holds one text, so only the last copied one shows "Copied".
+	const [copied, setCopied] = useState<"key" | "command" | null>(null);
 	const title = useRef<HTMLHeadingElement>(null);
 
 	// The button that had the focus is gone with the step before.
@@ -48,7 +53,13 @@ export function NewKeyStep({
 					store no copy, so this is the only time you see it.
 				</AlertDialogDescription>
 			</AlertDialogHeader>
-			<CopyableText subject="key" text={secret} variant="default">
+			<CopyableText
+				subject="key"
+				text={secret}
+				variant="default"
+				isCopied={copied === "key"}
+				onCopied={() => setCopied("key")}
+			>
 				<Button
 					variant="outline"
 					className="btn-tactile pointer-coarse:min-h-11"
@@ -67,12 +78,19 @@ export function NewKeyStep({
 			<Separator />
 			<div className="text-sm text-muted-foreground">
 				<strong className="text-foreground">Connect Claude Code.</strong> Paste
-				this command, which contains the key, into a terminal.
+				this command, which contains the key, into a terminal. If this computer
+				already has the connection, first run{" "}
+				<code className="font-monospace text-foreground wrap-anywhere">
+					{DISCONNECT_COMMAND}
+				</code>
+				.
 			</div>
 			<CopyableText
 				subject="command"
 				text={connectCommand(created)}
 				variant="outline"
+				isCopied={copied === "command"}
+				onCopied={() => setCopied("command")}
 			/>
 			<Button
 				variant="secondary"
@@ -90,23 +108,31 @@ function CopyableText({
 	subject,
 	text,
 	variant,
+	isCopied,
+	onCopied,
 	children,
 }: {
 	/** What the text is, as the button and the messages name it. */
 	subject: "key" | "command";
 	text: string;
 	variant: "default" | "outline";
+	/** The clipboard holds this text. */
+	isCopied: boolean;
+	/** Called when the text is on the clipboard. */
+	onCopied: () => void;
 	/** More buttons beside the copy button. */
 	children?: ReactNode;
 }) {
-	const [copy, setCopy] = useState<"idle" | "done" | "failed">("idle");
+	const [hasFailed, setHasFailed] = useState(false);
+	const isDone = isCopied && !hasFailed;
 
 	const copyText = async () => {
 		try {
 			await navigator.clipboard.writeText(text);
-			setCopy("done");
+			setHasFailed(false);
+			onCopied();
 		} catch {
-			setCopy("failed");
+			setHasFailed(true);
 		}
 	};
 
@@ -121,15 +147,15 @@ function CopyableText({
 					className="btn-tactile pointer-coarse:min-h-11"
 					onClick={copyText}
 				>
-					{copy === "done" ? <Check /> : <Copy />}
-					{copy === "done" ? "Copied" : `Copy ${subject}`}
+					{isDone ? <Check /> : <Copy />}
+					{isDone ? "Copied" : `Copy ${subject}`}
 				</Button>
 				{children}
 			</div>
 			<span aria-live="polite" className="sr-only">
-				{copy === "done" && `The ${subject} is copied.`}
+				{isDone && `The ${subject} is copied.`}
 			</span>
-			{copy === "failed" && (
+			{hasFailed && (
 				<Alert variant="destructive">
 					<AlertDescription>
 						{`The copy did not work. Select the ${subject} and copy it yourself.`}

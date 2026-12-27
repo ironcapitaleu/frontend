@@ -154,6 +154,32 @@ describe("CreateKeyDialog", () => {
 		},
 	);
 
+	it("should show only the command as copied when the user copies the key and then the command", async () => {
+		const user = await submitName("Server");
+
+		const expectedResult = ["Copy key", "Copied"];
+
+		await user.click(await screen.findByRole("button", { name: "Copy key" }));
+		await user.click(screen.getByRole("button", { name: "Copy command" }));
+		const result = screen
+			.getAllByRole("button", { name: /^(Copy|Copied)/ })
+			.map((button) => button.textContent);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show how to remove an older connection when a key is created", async () => {
+		await submitName("Server");
+
+		const expectedResult =
+			"If this computer already has the connection, first run claude mcp remove --scope user arkadic.";
+
+		await screen.findByText(FAKE_COMMAND);
+		const result = screen.getByRole("alertdialog");
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
 	it.each([
 		["key", "Copy key"],
 		["command", "Copy command"],
