@@ -2066,7 +2066,9 @@ On the Product axis, the titles name a product, such as "3.1 Revenue by
 Product", and the first column of card 3.3 reads "Product". Companies report
 revenue only per product, so cards 3.2 and 3.4 show no values. A muted note
 under cards 3.2, 3.3, and 3.4 says "Companies report no operating income per
-product."
+product." A company can file a product for the whole company, and again inside each
+business segment. In a year with a product of the whole company, the cards show only
+those products. In another year, a product is the sum over the business segments.
 
 Card 3.3 shows a figure column only if one of its rows holds a value. So a
 company that reports no operating income per segment gets the column "Revenue"

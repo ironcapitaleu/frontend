@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { SegmentsHistory } from "../../../lib/company/companyFile";
+import type {
+	Segment,
+	SegmentsHistory,
+} from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import {
 	alphabetWithParts,
@@ -15,6 +18,7 @@ import {
 	NO_PRODUCT_INCOME,
 	partsLink,
 	OTHER_KEY,
+	partsOf,
 	type SegmentPart,
 	segmentAxes,
 	segmentCards,
@@ -48,6 +52,68 @@ function fileWithoutSegments() {
 		segments: { ...file.segments, segments: [] },
 	});
 }
+
+describe("partsOf", () => {
+	/** A history of three years with one entry per product and business segment, `null` for the whole company. */
+	const productHistory = (
+		entries: readonly (readonly [string, string | null, (number | null)[]])[],
+	): SegmentsHistory => ({
+		fiscalYears: apple.segments.fiscalYears.slice(0, 3),
+		segments: entries.map(
+			([member, parentMember, revenue]): Segment => ({
+				axis: "product",
+				member,
+				name: member,
+				parentMember,
+				revenue,
+				operatingIncome: revenue.map(() => null),
+			}),
+		),
+	});
+
+	it.each([
+		{
+			what: "leave out the products of the segments when the company files them as a whole too",
+			entries: [
+				["Merchant", null, [10, 20, 30]],
+				["Merchant", "Americas", [6, 12, 18]],
+				["Merchant", "Europe", [4, 8, 12]],
+			],
+			expectedResult: [["Merchant", null, [10, 20, 30]]],
+		},
+		{
+			what: "add the products of the segments when a year has no product of the whole company",
+			entries: [
+				["Merchant", null, [null, null, 30]],
+				["Merchant", "Americas", [null, 12, 18]],
+				["Merchant", "Europe", [null, 8, 12]],
+			],
+			expectedResult: [["Merchant", null, [null, 20, 30]]],
+		},
+		{
+			what: "drop a product of a segment when the products of the whole company cover its years",
+			entries: [
+				["Merchant", null, [10, 20, 30]],
+				["Repairs", "Americas", [1, 2, 3]],
+			],
+			expectedResult: [["Merchant", null, [10, 20, 30]]],
+		},
+	] as const)("should $what", ({ entries, expectedResult }) => {
+		const history = productHistory(
+			entries.map(([member, parent, revenue]) => [
+				member,
+				parent,
+				[...revenue],
+			]),
+		);
+
+		const result = partsOf(history, null).segments.map(
+			({ member, parentMember, revenue }) => [member, parentMember, revenue],
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
 
 describe("segmentMargin", () => {
 	it("should divide the operating income by the revenue when both are present and the revenue is above zero", () => {
