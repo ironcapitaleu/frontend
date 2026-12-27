@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { FailedAuthRequest } from "../auth/errors";
 import {
+	DuplicateKeyName,
 	ExceededKeyLimit,
 	FailedApiKeyRequest,
 	MissingApiAccess,
@@ -26,6 +27,10 @@ describe("The API key failures", () => {
 		[
 			new ExceededKeyLimit(),
 			"[ExceededKeyLimit] The account can hold no more active API keys",
+		],
+		[
+			new DuplicateKeyName(),
+			"[DuplicateKeyName] Another active API key has this name",
 		],
 		[
 			new UnknownApiKey(),

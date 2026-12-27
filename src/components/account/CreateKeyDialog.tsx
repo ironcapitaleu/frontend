@@ -6,8 +6,9 @@ import {
 	AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { useKeyAction } from "@/hooks/useKeyAction";
+import { NAME_TAKEN_TEXT, useKeyAction } from "@/hooks/useKeyAction";
 import type { CreatedApiKey } from "@/lib/apiKeys/gateway";
+import { isSameKeyName } from "@/lib/apiKeys/sameKeyName";
 import { ITEM_NAME_MAX_LENGTH, type ItemName } from "@/lib/domain/itemName";
 import { NameForm } from "./NameForm";
 import { NewKeyStep } from "./NewKeyStep";
@@ -15,15 +16,22 @@ import { NewKeyStep } from "./NewKeyStep";
 /**
  * The button "Create key" and its dialog. The dialog asks for a name, creates
  * the key, and then shows the full key once. While it shows the full key, only
- * "I stored the key" closes it.
+ * "I stored the key" closes it. It refuses a name in `takenNames` before any
+ * request.
  */
 export function CreateKeyDialog({
 	disabled,
+	takenNames = [],
 	onCreate,
 	focusAfterCreate,
 }: {
 	/** Set it when the account can hold no more active keys. */
 	disabled?: boolean;
+	/**
+	 * The names of the active keys. Upper and lower case and spaces at the ends
+	 * make no difference. Leave it out when the names are not known.
+	 */
+	takenNames?: readonly string[];
 	/** Creates the key. A rejection shows an error in the dialog. */
 	onCreate: (name: ItemName) => Promise<CreatedApiKey>;
 	/**
@@ -35,7 +43,7 @@ export function CreateKeyDialog({
 }) {
 	const [open, setOpen] = useState(false);
 	const [created, setCreated] = useState<CreatedApiKey | null>(null);
-	const { pending, error, run, clearError } = useKeyAction(
+	const { pending, error, isNameTaken, run, clearError } = useKeyAction(
 		// A failed request can still have created a key, and nobody saw that key.
 		"The request did not work. Before you try again, close this dialog and look for the new key in the list. If it is there, revoke it.",
 	);
@@ -53,6 +61,11 @@ export function CreateKeyDialog({
 		hasRequested.current = true;
 		setCreated(await run(() => onCreate(name)));
 	};
+
+	const refusalOf = (name: ItemName) =>
+		takenNames.some((taken) => isSameKeyName(taken, name.value))
+			? NAME_TAKEN_TEXT
+			: null;
 
 	const close = () => {
 		setOpen(false);
@@ -93,6 +106,8 @@ export function CreateKeyDialog({
 						open={open}
 						pending={pending}
 						requestError={error}
+						isNameRefused={isNameTaken}
+						refusalOf={refusalOf}
 						onSubmit={create}
 					/>
 				)}

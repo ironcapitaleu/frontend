@@ -16,7 +16,14 @@ export interface NameFormProps
 	 * the next request starts.
 	 */
 	requestError: string | null;
-	/** Gets each valid name. The form keeps an invalid one and says why. */
+	/** Whether the last request failed because of the name. The field is then marked. */
+	isNameRefused?: boolean;
+	/**
+	 * Says why the form cannot take a valid name, or returns `null` if it can.
+	 * Without it, the form takes every valid name.
+	 */
+	refusalOf?: (name: ItemName) => string | null;
+	/** Gets each name the form takes. The form keeps any other one and says why. */
 	onSubmit: (name: ItemName) => void;
 }
 
@@ -30,6 +37,8 @@ export function NameForm({
 	defaultName,
 	open,
 	requestError,
+	isNameRefused = false,
+	refusalOf,
 	onSubmit,
 	...form
 }: NameFormProps) {
@@ -48,8 +57,9 @@ export function NameForm({
 			setNameError(`Enter a name of 1 to ${ITEM_NAME_MAX_LENGTH} characters.`);
 			return;
 		}
-		setNameError(null);
-		onSubmit(name);
+		const refusal = refusalOf?.(name) ?? null;
+		setNameError(refusal);
+		if (refusal === null) onSubmit(name);
 	};
 
 	return (
@@ -59,7 +69,7 @@ export function NameForm({
 			input={{ autoComplete: "off", defaultValue: defaultName }}
 			open={open}
 			error={nameError ?? requestError}
-			invalid={nameError !== null}
+			invalid={nameError !== null || isNameRefused}
 			onSubmit={submit}
 		/>
 	);

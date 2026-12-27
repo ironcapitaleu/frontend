@@ -9,9 +9,14 @@ import {
 	within,
 } from "storybook/test";
 
+import type { ApiKeyGateway } from "../../lib/apiKeys/gateway";
 import { alwaysFailingApiKeys } from "../../test/fixtures/apiKeys/always-failing";
 import { inMemoryApiKeys } from "../../test/fixtures/apiKeys/in-memory";
 import { CreateKeyDialog } from "./CreateKeyDialog";
+
+/** Creates the key in an account without keys, so each story can use the same name. */
+const createInNewAccount: ApiKeyGateway["createKey"] = (name) =>
+	inMemoryApiKeys([]).createKey(name);
 
 /**
  * The dialog that creates an API key and shows the full key once. The key here
@@ -21,7 +26,7 @@ const meta: Meta<typeof CreateKeyDialog> = {
 	title: "Components/Account/CreateKeyDialog",
 	component: CreateKeyDialog,
 	tags: ["autodocs"],
-	args: { onCreate: inMemoryApiKeys().createKey },
+	args: { onCreate: createInNewAccount },
 };
 
 export default meta;
@@ -70,7 +75,21 @@ export const NameRefused: Story = {
 	},
 };
 
-const createKey = fn(inMemoryApiKeys().createKey);
+/** Another active key has the name. The error is part of the description of the field. */
+export const NameTaken: Story = {
+	args: { takenNames: ["Data export"] },
+	play: async ({ canvasElement }) => {
+		const expectedResult =
+			"Name the place that uses the key. 1 to 100 characters. You already have an active key with this name. Choose another name.";
+
+		const dialog = await submitName(canvasElement, "Data export");
+		const result = dialog.getByRole("textbox", { name: "Name" });
+
+		await expect(result).toHaveAccessibleDescription(expectedResult);
+	},
+};
+
+const createKey = fn(createInNewAccount);
 
 /** The user cancels and presses Enter while the dialog closes. No key is created. */
 export const EnterIgnoredAfterCancel: Story = {

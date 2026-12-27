@@ -61,14 +61,17 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 		);
 	}
 	const { list, reloadFailure } = state;
-	const isFull =
-		list.maxActive !== null && activeOf(list).length >= list.maxActive;
+	const active = activeOf(list);
+	const isFull = list.maxActive !== null && active.length >= list.maxActive;
+	const isOutdated = reloadFailure !== null;
 	return (
 		<KeysCard
 			section={section}
 			action={
 				<CreateKeyDialog
 					disabled={isFull}
+					// An outdated list can still show a revoked key as active.
+					takenNames={isOutdated ? undefined : active.map((key) => key.name)}
 					onCreate={create}
 					focusAfterCreate={section}
 				/>
@@ -77,7 +80,7 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 			<Keys
 				list={list}
 				isFull={isFull}
-				isOutdated={reloadFailure !== null}
+				isOutdated={isOutdated}
 				onRetry={tryAgain}
 				onRevoke={revoke}
 				section={section}
@@ -187,7 +190,7 @@ function Keys({
 					<p className="text-left text-sm text-muted-foreground">
 						{countText(active.length, list.maxActive)}
 						{!isFull &&
-							" To replace a key, create the new one first, then revoke the old one."}
+							" To replace a key, first create one with another name, then revoke the old one."}
 					</p>
 				</>
 			)}
