@@ -477,26 +477,13 @@ function productTotals(products: readonly Segment[]): readonly Segment[] {
 		);
 }
 
-/** Returns the entries of `products` that count in `year`: those of the whole company, or without one, those of the segments. */
-export function productsIn(
-	products: readonly Segment[],
-	year: number,
-): readonly Segment[] {
-	const usesCompany = products.some(
-		(entry) => entry.parentMember === null && hasValueIn(entry, year),
-	);
-	return products.filter(
-		({ parentMember }) => (parentMember === null) === usesCompany,
-	);
-}
-
 /**
  * Returns the entries of `products` that count in `year`: the products of the
  * whole company, or those of the business segments. The segments count when only
  * they hold a revenue. A zero is no revenue here: a company can file one zero
  * for the whole company and its real products inside the segments.
  */
-function productsIn(
+export function productsIn(
 	products: readonly Segment[],
 	year: number,
 ): readonly Segment[] {

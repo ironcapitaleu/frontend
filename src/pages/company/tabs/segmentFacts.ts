@@ -92,7 +92,7 @@ export function segmentFacts(
 			}),
 		),
 		...(measure === "margin" &&
-			part.folded !== undefined && {
+			(part.folded !== undefined || amounts.length > measures.length) && {
 				// The sums divide, not the last segment of the list.
 				lines: measures.map((filed) => ({
 					name: `${MEASURE_NAMES[filed]} of all segments in "${part.name}"`,

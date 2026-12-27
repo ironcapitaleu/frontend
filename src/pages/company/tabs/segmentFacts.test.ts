@@ -52,6 +52,25 @@ function linesOf(facts: ValueFacts | null) {
 	]);
 }
 
+/** Apple with the made-up product Mac, which only two business segments report, each in every year. */
+function appleWithMacPerSegment(): CompanyFile {
+	const { segments } = apple.segments;
+	const macOf = (parentMember: string): Segment => ({
+		...segments[0],
+		axis: "product",
+		member: "Mac",
+		name: "Mac",
+		parentMember,
+		revenue: segments[0].revenue.map(() => 2_000_000_000),
+		operatingIncome: segments[0].operatingIncome.map(() => 500_000_000),
+	});
+	const products = [macOf("AmericasSegment"), macOf("EuropeSegment")];
+	return {
+		...apple,
+		segments: { ...apple.segments, segments: [...segments, ...products] },
+	};
+}
+
 describe("segmentFacts", () => {
 	it("should show the filed fact and its rule when the value copies one", () => {
 		const file = apple;
@@ -167,27 +186,12 @@ describe("segmentFacts", () => {
 	});
 
 	it("should add one amount per business segment when no product covers the whole company", () => {
-		const { segments } = apple.segments;
-		const macOf = (parentMember: string): Segment => ({
-			...segments[0],
-			axis: "product",
-			member: "Mac",
-			name: "Mac",
-			parentMember,
-			revenue: segments[0].revenue.map(() => 2_000_000_000),
-			operatingIncome: segments[0].operatingIncome.map(() => null),
-		});
-		const products = [macOf("AmericasSegment"), macOf("EuropeSegment")];
-		const file: CompanyFile = {
-			...apple,
-			segments: { ...apple.segments, segments: [...segments, ...products] },
-		};
+		const file = appleWithMacPerSegment();
 		const chart = {
 			axis: "product",
 			parent: null,
 			measure: "revenue",
 		} as const;
-
 		const expectedResult = {
 			value: "$4,000,000,000",
 			parts: [
@@ -198,6 +202,27 @@ describe("segmentFacts", () => {
 
 		const facts = segmentFacts(file, known, chart, "Mac", YEAR_END);
 		const result = { value: facts?.value, parts: linesOf(facts) };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should divide the two sums when the chart shows the margin of a product of several segments", () => {
+		const file = appleWithMacPerSegment();
+		const chart = { axis: "product", parent: null, measure: "margin" } as const;
+		const expectedResult = [
+			{
+				name: 'Operating income of all segments in "Mac"',
+				operator: "+",
+				value: "$1,000,000,000",
+			},
+			{
+				name: 'Revenue of all segments in "Mac"',
+				operator: "÷",
+				value: "$4,000,000,000",
+			},
+		];
+
+		const result = segmentFacts(file, known, chart, "Mac", YEAR_END)?.lines;
 
 		expect(result).toEqual(expectedResult);
 	});
