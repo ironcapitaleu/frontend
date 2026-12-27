@@ -2269,6 +2269,10 @@ for splits, and the card calculates no sum of the classes
 the picked class too. Card 1.6 then reads "The company files no
 total for the latest quarter, only its classes." under its chart.
 
+The "Facts" button of card 4.1 opens "The Filed Facts of a Value" for the latest quarter, and
+its select reaches the others. A bar opens nothing, because a drag on the bars picks the range. The view shows the total or the picked class, as card 1.6 does. Card
+4.2 steps between the same counts, so it has no button of its own.
+
 **Card 4.2.** The bridge covers the range of card 4.1, or the latest four
 quarters without one. It starts at the first count, steps by each change, and
 ends at the last count. A range of up to eight quarters takes a step per

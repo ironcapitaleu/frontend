@@ -58,7 +58,8 @@ const phone = { viewport: { value: "phone", isRotated: false } };
 /**
  * Shareholder returns cards 4.1 to 4.4 on the gold company files of Apple,
  * Meta, and Amazon. Each company shows in both themes at 1280 px and at
- * 390 px. Snowflake shows the filed facts of cards 4.3 and 4.4.
+ * 390 px. Snowflake shows the filed facts of cards 4.3 and 4.4, and a
+ * made-up company with two classes those of card 4.1.
  */
 const meta: Meta<typeof ShareholderReturnsPanel> = {
 	title: "Pages/CompanyPage/ShareholderReturnsPanel",
@@ -264,6 +265,31 @@ export const AmazonOnPhone: Story = {
 export const AmazonOnPhoneDark: Story = {
 	args: { file: amazon },
 	globals: { ...phone, theme: "dark" },
+};
+
+/** Play test: at 390 px in the dark theme, "Facts" of card 4.1 opens the count of the class that the reader picked. */
+export const FactsOfAClassOnPhoneDark: Story = {
+	args: { file: classesOnly },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: SHARE_COUNT,
+		});
+
+		const expectedResult = ["Shares outstanding of Class A, Q3 FY2025", "520"];
+
+		await userEvent.click(
+			within(card).getByRole("button", { name: "Class A" }),
+		);
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const result = [
+			within(dialog).getByRole("heading", { level: 2 }).textContent,
+			dialog.querySelector('[aria-live="polite"]')?.textContent,
+		];
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
 
 /** Play test: at 390 px, "Facts" of card 4.3 opens the latest repurchases. */
