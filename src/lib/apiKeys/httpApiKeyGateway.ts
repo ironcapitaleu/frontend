@@ -77,6 +77,7 @@ export function httpApiKeyGateway(
 				return {
 					name: readText(created, "name"),
 					secret: readText(created, "key"),
+					mcpUrl: `${baseUrl}/mcp`,
 				};
 			}),
 		revokeKey: (id) =>

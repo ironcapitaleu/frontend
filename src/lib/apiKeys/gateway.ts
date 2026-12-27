@@ -24,6 +24,8 @@ export interface CreatedApiKey {
 	name: string;
 	/** The full key. Show it once, and never store or log it. */
 	secret: string;
+	/** The address of the MCP server that accepts the key. */
+	mcpUrl: string;
 }
 
 /** The keys of the account. */
