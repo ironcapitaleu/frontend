@@ -1317,7 +1317,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Large customers | `large_customers` | Segments |
 | Dependent companies | `dependent_companies` | Segments |
 | Filings | `filings` | Filings |
-| Facts | `provenance` or `provenance_path` | Overview, Financials, Segments, Shareholder returns |
+| Facts | `provenance` or `provenance_path` | Overview, Financials, Segments, Shareholder returns, Capital structure |
 
 The `StatementLayoutSource` port serves the rows of the three statements for each
 industry template, from `layouts.json` of schema version 1. `fileCompanySource`
