@@ -252,6 +252,34 @@ describe("segmentFacts", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it.each([YEAR_END, "2000-01-01"])(
+		"should name the members as filed in the facts when two segments share a name and the facts end on %s",
+		(endsOn) => {
+			const file = withSixSegments("Japan");
+			const origins = ["JapanSegment", "AfricaSegment"].map(
+				(member): SegmentOrigin => ({
+					...known[0],
+					member,
+					fact: {
+						...known[0].fact,
+						endsOn,
+						dimensions: [{ axis: "BusinessSegments", member }],
+					},
+				}),
+			);
+
+			const expectedResult = [
+				"Business segments: JapanSegment",
+				"Business segments: AfricaSegment",
+			];
+
+			const facts = businessFacts(file, "revenue", OTHER_KEY, origins);
+			const result = facts?.facts.map(({ covers }) => covers);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
 	it("should keep the name of a folded segment when the other one with it has no value in the year", () => {
 		const sixSegments = withSixSegments();
 		const { segments } = sixSegments.segments;

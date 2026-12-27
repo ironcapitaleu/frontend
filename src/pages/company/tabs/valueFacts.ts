@@ -833,7 +833,7 @@ function coversText(
  * Returns the name of the segment `member` in `file`. The member reads as filed
  * when the file does not name it, because it can be a code, such as `EMEA`. It
  * also reads as filed when another member of its axis has the same name and a
- * value in the fiscal year that ends on `yearEnd`.
+ * value in the fiscal year that ends on `yearEnd`, or when the file has no such year.
  */
 export function memberName(
 	file: CompanyFile,
@@ -849,7 +849,8 @@ export function memberName(
 			axis === segment.axis &&
 			name === segment.name &&
 			other !== member &&
-			(revenue[year] ?? operatingIncome[year] ?? null) !== null,
+			(year === -1 ||
+				(revenue[year] ?? operatingIncome[year] ?? null) !== null),
 	);
 	return isShared ? member : segment.name;
 }
