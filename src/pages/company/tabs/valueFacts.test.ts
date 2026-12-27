@@ -1234,8 +1234,8 @@ describe("factRows", () => {
 		const fact = {
 			element: "Revenues",
 			value: 1,
-			periodStart: "2025-01-01" as IsoDate,
-			periodEnd: "2025-12-31" as IsoDate,
+			startsOn: "2025-01-01" as IsoDate,
+			endsOn: "2025-12-31" as IsoDate,
 			accessionNumber: "0000000000-26-000001",
 		};
 		const covering = (member: string) => ({
