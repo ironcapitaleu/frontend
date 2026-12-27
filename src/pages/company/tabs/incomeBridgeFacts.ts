@@ -21,14 +21,11 @@ interface RowTerms {
 	readonly missing?: readonly string[];
 }
 
-/** Takes `less` off `terms`, and adds `added`. */
-function minus(terms: Terms, less: Terms, added: Terms = {}): Terms {
-	const lines = Object.keys({ ...terms, ...added, ...less });
+/** Takes `less` off `terms`. */
+function minus(terms: Terms, less: Terms): Terms {
+	const lines = Object.keys({ ...terms, ...less });
 	return Object.fromEntries(
-		lines.map((line) => [
-			line,
-			(terms[line] ?? 0) + (added[line] ?? 0) - (less[line] ?? 0),
-		]),
+		lines.map((line) => [line, (terms[line] ?? 0) - (less[line] ?? 0)]),
 	);
 }
 
@@ -69,7 +66,7 @@ function incomeTerms(read: LineReader): Readonly<Record<string, RowTerms>> {
 		otherPretaxIncome: { terms: minus(pretax, operating) },
 		IncomeTaxExpense: { terms: { IncomeTaxExpense: -1 } },
 		otherNetIncome: {
-			terms: minus({ NetIncome: 1 }, beforeTax, line("IncomeTaxExpense")),
+			terms: minus({ NetIncome: 1, ...line("IncomeTaxExpense") }, beforeTax),
 			missing: [
 				...(has("OperatingIncome")
 					? []
@@ -108,7 +105,9 @@ function rowParts(
  * layout of the company, which names the lines. A row can read other lines in
  * another period. So `figureAt` returns the figure of the row `key` in the period
  * that ends on `end`. It returns `null` when the bridge does not draw the row
- * there, but other items of zero have a figure without a row.
+ * there, but other items of zero have a figure without a row. Without the pretax
+ * income, their lines can cancel out. No fact shows the zero then, so they have no
+ * figure.
  */
 export function incomeBridgeFigures({
 	block,
@@ -155,8 +154,9 @@ export function incomeBridgeFigures({
 		}),
 		figureAt: (key, end) => {
 			const at = drawn.find(({ period }) => period.endsOn === end);
-			const hasValue = at?.labels.has(key) || key === "otherNetIncome";
-			return (hasValue && at?.figures.get(key)) || null;
+			const isShown = at?.labels.has(key) || key === "otherNetIncome";
+			const figure = isShown ? at?.figures.get(key) : undefined;
+			return figure?.parts.length ? figure : null;
 		},
 	};
 }

@@ -1798,8 +1798,9 @@ the "Facts" button opens the first row. The calculation adds and subtracts the
 lines that give the row in that period. "SG&A and other" is operating income plus
 R&D minus gross profit, so it has the sign of the bar. If the file lacks a line
 that the row can still hold, a note names the line. "Other items" of zero takes no
-row, but the view shows its zero. The bridge of a bank or an insurer opens no
-facts.
+row, but the view shows its zero. If the file lacks the pretax income, no fact
+shows that zero, so the view has no value. The bridge of a bank or an insurer
+opens no facts.
 
 For a bank and an insurer, card 2.3 follows the income statement of the layout
 ([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md), Amendment

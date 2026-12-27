@@ -151,12 +151,21 @@ describe("incomeBridgeFigures", () => {
 	);
 
 	it("should show other items of zero when the bridge leaves out their row", () => {
+		const lines = { ...INCOME, NetIncome: 250 };
+
 		const expectedResult = "$0";
 
-		const result = rowFacts(
-			{ ...INCOME, NetIncome: 250 },
-			"otherNetIncome",
-		)?.value;
+		const result = rowFacts(lines, "otherNetIncome")?.value;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give no other items when the bridge computes the pretax income from the net income", () => {
+		const { PretaxIncome: _, ...lines } = INCOME;
+
+		const expectedResult = null;
+
+		const result = rowFacts(lines, "otherNetIncome");
 
 		expect(result).toBe(expectedResult);
 	});
