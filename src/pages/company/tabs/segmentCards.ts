@@ -491,6 +491,28 @@ export function productsIn(
 }
 
 /**
+ * Returns the entries of `products` that count in `year`: the products of the
+ * whole company, or those of the business segments. The segments count when only
+ * they hold a revenue. A zero is no revenue here: a company can file one zero
+ * for the whole company and its real products inside the segments.
+ */
+function productsIn(
+	products: readonly Segment[],
+	year: number,
+): readonly Segment[] {
+	const ofCompany = products.filter(
+		({ parentMember }) => parentMember === null,
+	);
+	const ofSegments = products.filter(
+		({ parentMember }) => parentMember !== null,
+	);
+	const hasRevenue = ({ revenue }: Segment) => (revenue[year] ?? 0) !== 0;
+	return !ofCompany.some(hasRevenue) && ofSegments.some(hasRevenue)
+		? ofSegments
+		: ofCompany;
+}
+
+/**
  * Returns the rows of card 3.3 in the order of `sort`. A missing figure goes
  * last in both directions. Rows with equal figures keep their order. The
  * {@link OTHER_NAME} row sums several segments, so it stays last in every
