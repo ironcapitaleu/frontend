@@ -10,6 +10,7 @@ import type {
 	FiledFact,
 	FiledReport,
 	FiledShareCount,
+	FiledShareCountOrigin,
 	FinancialMetrics,
 	FinancialsBlock,
 	FiscalPeriod,
@@ -22,7 +23,6 @@ import type {
 	SegmentOrigin,
 	SegmentsHistory,
 	ShareClass,
-	ShareCountOrigin,
 	ShareKind,
 	ShareMeasure,
 	SharePlace,
@@ -839,12 +839,23 @@ function readSharesOrigins(
 	}));
 }
 
-/** Reads `provenance.share_counts`, which groups the filings of the counts by element. */
-function readShareCountOrigins(value: unknown): readonly ShareCountOrigin[] {
+/**
+ * Reads `provenance.share_counts`. Each entry names one element and holds one
+ * filing per period.
+ */
+function readShareCountOrigins(
+	value: unknown,
+): readonly FiledShareCountOrigin[] {
 	return readArray(value, "provenance.share_counts", (entry, path) => {
 		const { count, column, table } = readTable(entry, path, "period_ends");
 		const member = nullable(readString)(table.member, `${path}.member`);
 		const axis = nullable(readString)(table.axis, `${path}.axis`);
+		if ((axis === null) !== (member === null)) {
+			throw new InvalidCompanyFile(
+				`${path}.axis`,
+				"an axis exactly when the entry has a member",
+			);
+		}
 		const key = {
 			concept: readString(table.concept, `${path}.concept`),
 			place: readOneOf(SHARE_PLACES)(table.place, `${path}.place`),

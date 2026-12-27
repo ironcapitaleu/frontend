@@ -322,7 +322,7 @@ export interface CompanyOrigins {
 	readonly values: readonly ValueOrigin[];
 	readonly segments: readonly SegmentOrigin[];
 	readonly shares: readonly SharesOrigin[];
-	readonly shareCounts: readonly ShareCountOrigin[];
+	readonly shareCounts: readonly FiledShareCountOrigin[];
 }
 
 /** The filed fact that a value of a segment copies. */
@@ -351,10 +351,11 @@ export interface SharesOrigin {
 }
 
 /** The filed fact that a count of `CompanyFile.filedShareCounts` copies. */
-export interface ShareCountOrigin {
-	/** The concept, the place, and the member of the count. */
+export interface FiledShareCountOrigin {
+	/** The standard concept, such as `CommonTreasurySharesHeld`. */
 	readonly concept: string;
 	readonly place: SharePlace;
+	/** `null` for the place `company`. */
 	readonly member: Nullable<string>;
 	/** The fact without its value, which the count holds. */
 	readonly fact: Omit<DimensionalFact, "value">;

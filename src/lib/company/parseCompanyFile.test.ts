@@ -1712,15 +1712,36 @@ describe("parseCompanyOrigins", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should list no segment when the section holds none", () => {
-		const { provenance } = provenanceCompanyFile();
+	it("should keep the class and its dimensions when a count of the shares names a class", () => {
+		const { shares, ...rest } = section();
+		const dimensions = [{ axis: "ClassOfStock", member: "CommonClassA" }];
+		const json = {
+			...rest,
+			shares: { ...shares, member: ["CommonClassA"], dimensions: [dimensions] },
+		};
 
-		const expectedResult: readonly unknown[] = [];
+		const expectedResult = [["CommonClassA", dimensions]];
 
-		const result = parseCompanyOrigins(provenance).segments;
+		const result = parseCompanyOrigins(json).shares.map(({ member, fact }) => [
+			member,
+			fact.dimensions,
+		]);
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it.each(["segments", "shares", "shareCounts"] as const)(
+		"should give an empty list of %s when the section holds none",
+		(list) => {
+			const { provenance } = provenanceCompanyFile();
+
+			const expectedResult: readonly unknown[] = [];
+
+			const result = parseCompanyOrigins(provenance)[list];
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
 
 	it.each([
 		{
@@ -1746,6 +1767,11 @@ describe("parseCompanyOrigins", () => {
 				],
 			},
 			expectedResult: UnequalColumnLengths,
+		},
+		{
+			what: "a share count has a member and no axis",
+			change: { share_counts: [{ ...section().share_counts[0], axis: null }] },
+			expectedResult: InvalidCompanyFile,
 		},
 	])("should throw when $what", ({ change, expectedResult }) => {
 		const json = { ...section(), ...change };
