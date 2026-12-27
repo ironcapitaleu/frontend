@@ -66,13 +66,13 @@ export function shareFacts(
 	const filed = {
 		name: "Shares as filed",
 		operator: "+",
-		value: writeCount(fact.value),
+		value: writeFiled(fact.value),
 	} as const;
 	const exact = fact.value * laterSplits;
 	return {
 		value,
-		facts: factRows(file, [calculation], writeCount),
-		parts: [{ ...filed, origin: originRows(calculation, writeCount) }],
+		facts: factRows(file, [calculation], writeFiled),
+		parts: [{ ...filed, origin: originRows(calculation, writeFiled) }],
 		...(laterSplits !== 1 && {
 			lines: [
 				filed,
@@ -106,7 +106,7 @@ function totalOrigin(
 			};
 }
 
-/** Returns the origin of `count` of a class, or `null` when it is not known. The class copies its fact, so it has no rule. */
+/** Returns the origin of `count` of a class, or `null` when it is not known. A count of a class copies its fact, so it has no rule. */
 function classOrigin(
 	{ shareCounts }: CompanyOrigins,
 	{ concept, place, member, values }: FiledShareCount,
@@ -129,7 +129,12 @@ function classOrigin(
 			};
 }
 
-/** Writes a number of shares in full, such as `14,702,703,000`. */
+/** Writes a number of shares as the filing holds it, such as `4,283,939,000`. */
+function writeFiled(shares: number): string {
+	return FULL_COUNT.format(shares);
+}
+
+/** Writes a count of the card as a whole number, such as `17,135,756,000`. */
 function writeCount(shares: number): string {
 	return FULL_COUNT.format(Math.round(shares));
 }

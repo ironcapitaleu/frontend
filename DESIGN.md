@@ -1568,7 +1568,7 @@ bank, which has no free cash flow. The selects of the view reach every other val
 The view of the
 return on tangible equity shows the goodwill and the intangible assets that it
 subtracts, and says that their filed facts are not known. The view of card 1.6 shows the
-number of shares as filed, times the stock splits after the filing. If the result is no
+number of shares as filed, times the stock splits after the filing. If the result is not a
 whole number, the view says that the card rounds it.
 
 **The debt line.** Card 1.5, "Free Cash Flow vs Debt", and "Change in a Year" draw

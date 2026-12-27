@@ -242,17 +242,6 @@ const CARDS: readonly CardSource[] = [
 	},
 ];
 
-/** The cards on the lines of the statements. The other card, 1.6, reads the share counts. */
-export const FACTS_CARDS: readonly string[] = [
-	"1.1",
-	"1.2",
-	"1.3",
-	"1.4",
-	"1.5",
-	"1.7",
-	"1.8",
-];
-
 /**
  * Returns cards 1.1 to 1.8 of Overview for the view of the Annual / Quarterly
  * switch. The annual view shows every fiscal year of the file, and the

@@ -20,7 +20,7 @@ export interface ShareChoice {
 	readonly name: string;
 	/** The count at each quarter end, oldest first, adjusted for splits. */
 	readonly counts: readonly ShareCount[];
-	/** The filed counts of the class. The total has none, because `counts` is the one of the file. */
+	/** The filed counts of the class. Missing for the total, whose `counts` come from `CompanyFile.shares`. */
 	readonly filed?: FiledShareCount;
 }
 

@@ -430,7 +430,7 @@ export const ReturnFactsInTheQuarterlyView: Story = {
 	},
 };
 
-/** Play test: "Facts" of card 1.6 opens the filed number of shares at the latest balance sheet date, at 1280 px. */
+/** Play test: the view of card 1.6 multiplies the filed shares of June 2020 by the 4-for-1 split, at 1280 px. */
 export const FactsOfTheShares: Story = {
 	globals: { ...desktop, theme: "light" },
 	decorators: [
@@ -447,14 +447,28 @@ export const FactsOfTheShares: Story = {
 			name: "1.6 Common Shares Outstanding",
 		});
 
-		const expectedResult = "At 26 Sept 2026";
+		const expectedResult = [
+			"Shares as filed4,283,939,000",
+			"Stock splits after the filing× times 4",
+		];
 
 		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
 		const sheet = await screen.findByRole("dialog");
-		const [period] = await within(sheet).findAllByText(/^At /);
-		const result = period.textContent;
+		await userEvent.click(
+			within(sheet).getByRole("combobox", { name: "Period" }),
+		);
+		await userEvent.click(
+			await screen.findByRole("option", { name: "Q3 FY2020" }),
+		);
+		const splits = await within(sheet).findByText(
+			"Stock splits after the filing",
+		);
+		const [filed] = within(sheet).getAllByText("Shares as filed");
+		const result = [filed, splits].map(
+			(name) => name.parentElement?.textContent,
+		);
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

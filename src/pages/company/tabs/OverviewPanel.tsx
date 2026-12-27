@@ -4,7 +4,7 @@ import { cn } from "../../../lib/utils";
 import { ChartFactsCard, FactsCard } from "./FactsCard";
 import type { TabPanelProps } from "./index";
 import { OverviewChart } from "./OverviewChart";
-import { FACTS_CARDS, overviewCards } from "./overviewCards";
+import { overviewCards } from "./overviewCards";
 import { shareFacts } from "./shareFacts";
 
 /**
@@ -23,7 +23,16 @@ export function OverviewPanel({ file, period }: TabPanelProps) {
 	return (
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
 			{cards.map((card) =>
-				FACTS_CARDS.includes(card.number) ? (
+				card.number === "1.6" ? (
+					<ChartFactsCard
+						key={card.number}
+						card={card}
+						hasBars={false}
+						chart={() => <OverviewChart card={card} />}
+						file={file}
+						factsOf={(known, _, end) => shareFacts(file, known, end)}
+					/>
+				) : (
 					<FactsCard
 						key={card.number}
 						card={card}
@@ -33,15 +42,6 @@ export function OverviewPanel({ file, period }: TabPanelProps) {
 						file={file}
 						view={card.isAnnualOnly ? "annual" : period}
 						className={cn(card.span === 2 && "lg:col-span-2")}
-					/>
-				) : (
-					<ChartFactsCard
-						key={card.number}
-						card={card}
-						hasBars={false}
-						chart={() => <OverviewChart card={card} />}
-						file={file}
-						factsOf={(known, _, end) => shareFacts(file, known, end)}
 					/>
 				),
 			)}
