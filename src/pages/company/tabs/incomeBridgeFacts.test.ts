@@ -268,7 +268,7 @@ describe("incomeBridgeFigures", () => {
 				NetIncome: 165,
 			},
 			"insurer",
-			'"Amortization of policy acquisition costs", "Interest credited to policyholders"',
+			'"Benefits, losses and expenses"',
 		],
 		[
 			"an insurer files each part of its costs, but no total",

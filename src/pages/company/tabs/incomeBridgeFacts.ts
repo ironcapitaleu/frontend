@@ -114,14 +114,11 @@ function layoutTerms(
 	];
 	const lacksInterest =
 		conceptRow(rows, interest) !== undefined && lacksInterestExpense(read);
-	const filedMissing = costRows(rows).flatMap(({ row, parts }) => {
-		if (signs.has(row.concept)) return [];
-		const lacking = parts.filter(({ concept }) => !signs.has(concept));
-		// With each part filed, the total still holds what the parts leave.
-		const isSplit = lacking.length > 0 && lacking.length < parts.length;
-		return (isSplit ? lacking : [row]).map(({ concept }) => concept);
-	});
-	const costsMissing = [...(lacksInterest ? [interest] : []), ...filedMissing];
+	// Parts can stand in for a cost, but the total also holds what they leave.
+	const totalsMissing = costRows(rows)
+		.map(({ row }) => row.concept)
+		.filter((concept) => !signs.has(concept));
+	const costsMissing = [...(lacksInterest ? [interest] : []), ...totalsMissing];
 	const afterCosts: Terms = { Revenue: 1, ...Object.fromEntries(signs) };
 	const computed = { NetIncome: 1, IncomeTaxExpense: 1 };
 	const filed = read("PretaxIncome") === null ? computed : { PretaxIncome: 1 };
