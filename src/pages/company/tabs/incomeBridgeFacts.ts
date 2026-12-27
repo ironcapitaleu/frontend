@@ -71,6 +71,7 @@ function incomeTerms(read: LineReader): Readonly<Record<string, RowTerms>> {
 				...(has("OperatingIncome")
 					? []
 					: [...costsMissing, ...lacks("OperatingExpenses")]),
+				...(has("IncomeTaxExpense") ? [] : lacks("PretaxIncome")),
 				...lacks("IncomeTaxExpense"),
 			],
 		},

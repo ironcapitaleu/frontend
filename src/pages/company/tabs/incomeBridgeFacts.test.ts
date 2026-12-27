@@ -135,7 +135,7 @@ describe("incomeBridgeFigures", () => {
 		[
 			"otherNetIncome",
 			{},
-			'"Cost of revenue", "Research and development", "Operating expenses", "Income tax"',
+			'"Cost of revenue", "Research and development", "Operating expenses", "Income before tax", "Income tax"',
 		],
 	])(
 		"should name each line without a value when the row %s can hold it",
