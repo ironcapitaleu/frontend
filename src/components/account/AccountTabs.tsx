@@ -1,7 +1,7 @@
 import { NavLink } from "react-router";
 
 import { API_KEYS_PATH, PROFILE_PATH } from "@/lib/account/paths";
-import { cn } from "@/lib/utils";
+import { tabLinkClass } from "../tabLinkClass";
 
 const TABS = [
 	{ label: "Profile", path: PROFILE_PATH },
@@ -24,14 +24,7 @@ export function AccountTabs() {
 					<li key={path}>
 						<NavLink
 							to={path}
-							className={({ isActive }) =>
-								cn(
-									"flex h-12 items-center whitespace-nowrap px-3 text-lg outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:px-4",
-									isActive
-										? "font-medium text-foreground shadow-[inset_0_-2px_0_var(--color-foreground)]"
-										: "text-muted-foreground hover:text-foreground",
-								)
-							}
+							className={({ isActive }) => tabLinkClass(isActive)}
 						>
 							{label}
 						</NavLink>

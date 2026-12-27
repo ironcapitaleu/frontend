@@ -24,6 +24,22 @@ describe("ApiKeysPage", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
+	it("should keep the focus on the tab link when the user changes the tab", async () => {
+		render(<App />, {
+			gateway: alwaysAuthenticatedAuth(),
+			initialEntries: ["/account/profile"],
+		});
+		const link = await screen.findByRole("link", { name: "API keys" });
+
+		const expectedResult = link;
+
+		await userEvent.setup().click(link);
+		await screen.findByText("Data export");
+		const result = document.activeElement;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should go to the sign-in page when the visitor is signed out", async () => {
 		render(<App />, { initialEntries: [PATH] });
 

@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 
+import { AccountLayout } from "../../components/account/AccountLayout";
 import { ApiKeyGatewayProvider } from "../../contexts/ApiKeyGatewayContext";
 import { AuthProvider } from "../../contexts/AuthContext";
 import { API_KEYS_PATH } from "../../lib/account/paths";
@@ -17,7 +18,11 @@ function SignedInPage() {
 		<AuthProvider gateway={signedIn}>
 			<ApiKeyGatewayProvider gateway={gateway}>
 				<MemoryRouter initialEntries={[API_KEYS_PATH]}>
-					<ApiKeysPage />
+					<Routes>
+						<Route element={<AccountLayout />}>
+							<Route path={API_KEYS_PATH} element={<ApiKeysPage />} />
+						</Route>
+					</Routes>
 				</MemoryRouter>
 			</ApiKeyGatewayProvider>
 		</AuthProvider>

@@ -1,7 +1,8 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { AccountLayout } from "../../components/account/AccountLayout";
 import { ApiKeyGatewayProvider } from "../../contexts/ApiKeyGatewayContext";
 import { AuthProvider } from "../../contexts/AuthContext";
 import { PROFILE_PATH } from "../../lib/account/paths";
@@ -36,7 +37,11 @@ const meta: Meta<typeof AccountPage> = {
 			<AuthProvider gateway={parameters.gateway as AuthGateway}>
 				<ApiKeyGatewayProvider gateway={apiKeys}>
 					<MemoryRouter initialEntries={[PROFILE_PATH]}>
-						<Story />
+						<Routes>
+							<Route element={<AccountLayout />}>
+								<Route path={PROFILE_PATH} element={<Story />} />
+							</Route>
+						</Routes>
 					</MemoryRouter>
 				</ApiKeyGatewayProvider>
 			</AuthProvider>

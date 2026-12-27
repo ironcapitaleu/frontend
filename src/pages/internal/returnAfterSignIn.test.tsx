@@ -2,6 +2,7 @@ import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
+import { AccountLayout } from "../../components/account/AccountLayout";
 import Header from "../../components/Header";
 import {
 	type PageTravel,
@@ -31,7 +32,9 @@ type User = ReturnType<typeof userEvent.setup>;
 function SignInRoutes() {
 	return (
 		<Routes>
-			<Route path="/account/profile" element={<AccountPage />} />
+			<Route element={<AccountLayout />}>
+				<Route path="/account/profile" element={<AccountPage />} />
+			</Route>
 			<Route path="/login" element={<LoginPage />} />
 			<Route path="/auth/confirm" element={<AuthConfirmPage />} />
 			<Route

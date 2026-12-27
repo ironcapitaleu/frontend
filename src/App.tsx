@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from "react-router";
 
+import { AccountLayout } from "./components/account/AccountLayout";
 import { AccountRoute } from "./components/auth/AccountRoute";
 import Layout from "./components/Layout";
 import { API_KEYS_PATH, PROFILE_PATH } from "./lib/account/paths";
@@ -67,21 +68,15 @@ function App() {
 					element={<Navigate to={PROFILE_PATH} replace />}
 				/>
 				<Route
-					path={PROFILE_PATH}
 					element={
 						<AccountRoute>
-							<AccountPage />
+							<AccountLayout />
 						</AccountRoute>
 					}
-				/>
-				<Route
-					path={API_KEYS_PATH}
-					element={
-						<AccountRoute>
-							<ApiKeysPage />
-						</AccountRoute>
-					}
-				/>
+				>
+					<Route path={PROFILE_PATH} element={<AccountPage />} />
+					<Route path={API_KEYS_PATH} element={<ApiKeysPage />} />
+				</Route>
 				<Route path="/about" element={<AboutPage />} />
 				<Route path="/privacy" element={<PrivacyPage />} />
 				<Route path="/sitemap" element={<SitemapPage />} />

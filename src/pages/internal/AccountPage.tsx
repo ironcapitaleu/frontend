@@ -1,5 +1,5 @@
 import { AccountCardTitle } from "@/components/account/AccountCardTitle";
-import { AccountLayout } from "@/components/account/AccountLayout";
+import { useAccountUser } from "@/components/account/AccountLayout";
 import {
 	Card,
 	CardContent,
@@ -12,17 +12,9 @@ import { useSignOut } from "../../hooks/useSignOut";
 /**
  * The account page of a signed-in user, at `/account/profile`: the email of the
  * account, "Sign out", and "Sign out on all devices".
- *
- * A signed-out visitor goes to the sign-in page and returns after the sign-in.
- * While the first lookup of the user runs, the page shows its title alone.
  */
 export default function AccountPage() {
-	return (
-		<AccountLayout>{(user) => <Profile email={user.email} />}</AccountLayout>
-	);
-}
-
-function Profile({ email }: { email: string | null }) {
+	const { email } = useAccountUser();
 	const { pending, signOut, signOutEverywhere } = useSignOut();
 
 	return (

@@ -11,7 +11,8 @@ import { toAuthFailure, toAuthUser, toProviderConnections } from "./mappers";
 /**
  * The real {@link AuthGateway} adapter — the only place the Supabase auth client
  * and its types are named. Each port method delegates to `supabase.auth.*` and
- * maps the vendor result onto the app's own types.
+ * maps the vendor result onto the app's own types. {@link supabaseAccessToken} is
+ * the one call outside the port.
  */
 export function supabaseAuthGateway(): AuthGateway {
 	return {
@@ -148,4 +149,16 @@ async function storedUser(): Promise<AuthUser | null> {
 
 function toAuthOutcome(error: AuthError | null): AuthOutcome {
 	return { error: error ? toAuthFailure(error) : null };
+}
+
+/**
+ * Resolves the access token of the signed-in user, or `null` when nobody is
+ * signed in. If the token is expired, Supabase first gets a new one.
+ *
+ * @throws AuthFailure when Supabase cannot get a new token.
+ */
+export async function supabaseAccessToken(): Promise<string | null> {
+	const { data, error } = await supabase.auth.getSession();
+	if (error) throw toAuthFailure(error);
+	return data.session?.access_token ?? null;
 }

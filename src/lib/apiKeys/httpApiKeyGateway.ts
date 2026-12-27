@@ -1,5 +1,5 @@
 import {
-	ApiKeyFailure,
+	type ApiKeyFailure,
 	ExceededKeyLimit,
 	FailedApiKeyRequest,
 	MissingApiAccess,
@@ -7,6 +7,12 @@ import {
 	UnknownApiKey,
 } from "./errors";
 import type { ApiKey, ApiKeyGateway } from "./gateway";
+
+/**
+ * The time after which a request without an answer fails. The dialog for a new key
+ * stays open during the request, so a request without a limit locks it.
+ */
+const REQUEST_TIMEOUT_MS = 30_000;
 
 /** The error codes of the API that the port names, and the failure for each. */
 const FAILURES_BY_CODE: ReadonlyMap<unknown, () => ApiKeyFailure> = new Map([
@@ -26,11 +32,13 @@ const FAILURES_BY_CODE: ReadonlyMap<unknown, () => ApiKeyFailure> = new Map([
  * @param baseUrl - The address of the API, without a slash at the end.
  * @param accessToken - Resolves the access token, or `null` when nobody is signed in.
  * @param send - The `fetch` to call the API with. A test passes a fake one.
+ * @param timeoutMs - The time limit of one request.
  */
 export function httpApiKeyGateway(
 	baseUrl: string,
 	accessToken: () => Promise<string | null>,
 	send: typeof fetch = (input, init) => fetch(input, init),
+	timeoutMs = REQUEST_TIMEOUT_MS,
 ): ApiKeyGateway {
 	const request = async (
 		method: "GET" | "POST",
@@ -47,6 +55,7 @@ export function httpApiKeyGateway(
 			method,
 			headers,
 			body: body === undefined ? undefined : JSON.stringify(body),
+			signal: AbortSignal.timeout(timeoutMs),
 		});
 		if (!response.ok) throw await failureOf(response);
 		return response;

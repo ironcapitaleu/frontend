@@ -74,6 +74,7 @@ describe("httpApiKeyGateway", () => {
 					method: "GET",
 					headers: { Authorization: "Bearer access-token" },
 					body: undefined,
+					signal: expect.any(AbortSignal),
 				},
 			},
 		];
@@ -110,6 +111,7 @@ describe("httpApiKeyGateway", () => {
 				"Content-Type": "application/json",
 			},
 			body: '{"name":"Laptop"}',
+			signal: expect.any(AbortSignal),
 		};
 
 		await gateway.createKey(ItemName.parse("Laptop"));
@@ -122,13 +124,16 @@ describe("httpApiKeyGateway", () => {
 		const { requests, send } = fakeFetch(new Response(null, { status: 204 }));
 		const gateway = httpApiKeyGateway(BASE_URL, signedIn, send);
 
-		const expectedResult =
-			"https://api.arkadic.test/v1/account/api-keys/key-1/revoke";
+		const expectedResult = {
+			url: "https://api.arkadic.test/v1/account/api-keys/key-1/revoke",
+			method: "POST",
+		};
 
 		await gateway.revokeKey("key-1");
-		const result = requests[0].url;
+		const [{ url, init }] = requests;
+		const result = { url, method: init?.method };
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 
 	it.each([
@@ -171,6 +176,23 @@ describe("httpApiKeyGateway", () => {
 		const result = await rejectionOf(gateway.listKeys());
 
 		expect(result).toHaveProperty("message", expectedResult);
+	});
+
+	it("should reject with a key failure when the API does not answer in time", async () => {
+		const send: typeof fetch = (_url, init) =>
+			new Promise((_resolve, reject) => {
+				init?.signal?.addEventListener("abort", () =>
+					reject(init.signal?.reason),
+				);
+			});
+		const timeoutMs = 1;
+		const gateway = httpApiKeyGateway(BASE_URL, signedIn, send, timeoutMs);
+
+		const expectedResult = FailedApiKeyRequest;
+
+		const result = await rejectionOf(gateway.listKeys());
+
+		expect(result).toBeInstanceOf(expectedResult);
 	});
 
 	it("should send no request when nobody is signed in", async () => {

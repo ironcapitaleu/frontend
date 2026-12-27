@@ -2,18 +2,21 @@ import { createContext, type ReactNode, useContext } from "react";
 
 import type { ApiKeyGateway } from "../lib/apiKeys/gateway";
 import { httpApiKeyGateway } from "../lib/apiKeys/httpApiKeyGateway";
-import { supabaseAccessToken } from "../lib/auth/supabaseAccessToken";
+import { supabaseAccessToken } from "../lib/auth/supabaseAuthGateway";
 
 const ApiKeyGatewayContext = createContext<ApiKeyGateway | null | undefined>(
 	undefined,
 );
 
-const apiUrl = import.meta.env.VITE_API_URL;
+/** Returns the gateway of the API at `apiUrl`, or `null` if there is no address. */
+export function apiKeyGatewayAt(
+	apiUrl: string | undefined,
+): ApiKeyGateway | null {
+	return apiUrl ? httpApiKeyGateway(apiUrl, supabaseAccessToken) : null;
+}
 
 /** The production gateway. The module creates it once, because a new one starts a new load. */
-const defaultGateway = apiUrl
-	? httpApiKeyGateway(apiUrl, supabaseAccessToken)
-	: null;
+const defaultGateway = apiKeyGatewayAt(import.meta.env.VITE_API_URL);
 
 /**
  * Gives its subtree one {@link ApiKeyGateway}, or `null` if this build of the site

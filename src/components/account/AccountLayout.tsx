@@ -1,5 +1,4 @@
-import type { ReactNode } from "react";
-import { Navigate, useLocation } from "react-router";
+import { Navigate, Outlet, useLocation, useOutletContext } from "react-router";
 
 import { Heading } from "@/components/ui/heading";
 import { useApiKeyGateway } from "@/contexts/ApiKeyGatewayContext";
@@ -10,18 +9,17 @@ import { signInState } from "@/lib/auth/returnPath";
 import { AccountTabs } from "./AccountTabs";
 
 /**
- * The frame of each page of the account area: the title, the tabs, and the
- * content that `children` returns for the signed-in user. If the site has no API
- * keys, the profile is the only page, and the frame shows no tabs.
+ * The layout route of the account area: the title, the tabs, and the page of the
+ * current address. The frame stays mounted on a tab change, so the link of the
+ * tab keeps the keyboard focus. A page reads the user with {@link useAccountUser}.
+ *
+ * If the build has no `VITE_API_URL`, the profile is the only page, and the frame
+ * shows no tabs.
  *
  * A signed-out visitor goes to the sign-in page and returns after the sign-in.
  * While the first lookup of the user runs, the page shows its title alone.
  */
-export function AccountLayout({
-	children,
-}: {
-	children: (user: AuthUser) => ReactNode;
-}) {
+export function AccountLayout() {
 	const { user, loading } = useAuthContext();
 	const hasApiKeys = useApiKeyGateway() !== null;
 	const location = useLocation();
@@ -39,7 +37,12 @@ export function AccountLayout({
 				Account
 			</Heading>
 			{user && hasApiKeys && <AccountTabs />}
-			{user && children(user)}
+			{user && <Outlet context={user} />}
 		</div>
 	);
+}
+
+/** Returns the signed-in user to a page inside {@link AccountLayout}. */
+export function useAccountUser(): AuthUser {
+	return useOutletContext<AuthUser>();
 }

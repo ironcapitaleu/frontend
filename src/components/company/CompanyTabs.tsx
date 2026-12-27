@@ -6,6 +6,7 @@ import { COMPANY_TABS, type PeriodView, tabPath } from "@/lib/company/tabs";
 import type { TabKey } from "@/lib/company/types";
 import type { Assert } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { tabLinkClass } from "../tabLinkClass";
 
 /** Props for {@link CompanyTabs}. */
 interface CompanyTabsProps extends Omit<React.ComponentProps<"nav">, "ref"> {
@@ -64,12 +65,7 @@ function CompanyTabs({
 							<Link
 								to={tabPath(symbol, tab, period)}
 								aria-current={active ? "page" : undefined}
-								className={cn(
-									"flex h-12 items-center whitespace-nowrap px-3 text-lg outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset md:px-4",
-									active
-										? "font-medium text-foreground shadow-[inset_0_-2px_0_var(--color-foreground)]"
-										: "text-muted-foreground hover:text-foreground",
-								)}
+								className={tabLinkClass(active)}
 							>
 								{tab.label}
 							</Link>
