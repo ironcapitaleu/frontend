@@ -4,7 +4,6 @@ import type {
 } from "../../../components/company/ValueFactsSheet";
 import type {
 	CompanyFile,
-	FiscalPeriod,
 	SegmentAxis,
 	SegmentOrigin,
 } from "../../../lib/company/companyFile";
@@ -12,6 +11,7 @@ import type { Nullable } from "../../../lib/company/types";
 import { formatPercent } from "./chartSeries";
 import {
 	chartParts,
+	productsIn,
 	type SegmentPart,
 	type SegmentSortField,
 	segmentMargin,
@@ -20,6 +20,7 @@ import {
 	type Calculation,
 	exactAmount,
 	factRows,
+	memberName,
 	originRows,
 } from "./valueFacts";
 
@@ -43,9 +44,10 @@ interface SegmentAmount {
 /**
  * Returns the filed facts and the calculation behind one value of a segment
  * chart. The value is the one of the part `key` in the fiscal year that ends on
- * `endsOn`. Returns `null` when the chart has no value there. A margin divides the operating
- * income by the revenue. The part "Other" adds the segments that it folds. An
- * amount has the origin `null` when no entry in `known` holds the same value for it.
+ * `endsOn`. Returns `null` when the chart has no value there. A margin divides
+ * the operating income by the revenue. The part "Other" adds the segments that
+ * it folds, and a product adds the business segments that report it. An amount
+ * without an entry in `known` has the origin `null`.
  */
 export function segmentFacts(
 	file: CompanyFile,
@@ -73,7 +75,7 @@ export function segmentFacts(
 	const measures: readonly FiledMeasure[] =
 		measure === "margin" ? ["operatingIncome", "revenue"] : [measure];
 	const amounts = measures.flatMap((filed) =>
-		amountsOf(part, filed, known, chart.axis, years[index], index),
+		amountsOf(file, part, filed, known, chart.axis, endsOn),
 	);
 	return {
 		value: measure === "margin" ? formatPercent(value) : amount(value),
@@ -91,7 +93,7 @@ export function segmentFacts(
 			}),
 		),
 		...(measure === "margin" &&
-			part.folded !== undefined && {
+			(part.folded !== undefined || amounts.length > measures.length) && {
 				// The sums divide, not the last segment of the list.
 				lines: measures.map((filed) => ({
 					name: `${MEASURE_NAMES[filed]} of all segments in "${part.name}"`,
@@ -107,33 +109,38 @@ function operatorOf(filed: FiledMeasure, shown: SegmentSortField) {
 	return shown === "margin" && filed === "revenue" ? "÷" : "+";
 }
 
-/** Returns the amounts that give `measure` of `part` in one year: its own, or one per segment that it folds. */
+/**
+ * Returns the amounts that give `measure` of `part` in one year: its own, one per
+ * segment that it folds, or one per business segment that reports the product.
+ */
 function amountsOf(
+	file: CompanyFile,
 	part: SegmentPart,
 	measure: FiledMeasure,
 	known: readonly SegmentOrigin[],
 	axis: SegmentAxis,
-	year: FiscalPeriod,
-	index: number,
+	yearEnd: string,
 ): readonly SegmentAmount[] {
-	const { folded } = part;
-	return (folded ?? [part]).flatMap((segment) => {
-		const value = segment[measure][index];
-		if (value === null) return [];
-		const origin = known.find(
-			(entry) =>
-				entry.axis === axis &&
-				entry.member === segment.key &&
-				entry.parentMember === segment.parentMember &&
-				entry.measure === measure &&
-				entry.yearEnd === year.endsOn &&
-				// A product can add up its segments next to a filed zero of the whole company.
-				entry.fact.value === value,
-		);
-		const name = MEASURE_NAMES[measure];
-		return [
-			{
-				name: folded === undefined ? name : `${name}, ${segment.name}`,
+	return (part.folded ?? [part]).flatMap((segment) => {
+		const entries = entriesOf(file, segment, axis, yearEnd, measure);
+		return entries.map(({ entry, value }) => {
+			const origin = known.find(
+				(candidate) =>
+					candidate.axis === axis &&
+					candidate.member === entry.member &&
+					candidate.parentMember === entry.parentMember &&
+					candidate.measure === measure &&
+					candidate.yearEnd === yearEnd,
+			);
+			const names = [
+				MEASURE_NAMES[measure],
+				part.folded && memberName(file, entry.member, yearEnd),
+				entries.length > 1 &&
+					entry.parentMember !== null &&
+					memberName(file, entry.parentMember, yearEnd),
+			];
+			return {
+				name: names.filter(Boolean).join(", "),
 				measure,
 				value,
 				calculation:
@@ -145,7 +152,29 @@ function amountsOf(
 								subtract: [],
 								leftOut: [],
 							},
-			},
-		];
+			};
+		});
 	});
+}
+
+/** Returns the entries of the file that add up to `measure` of `segment` in one year, each with its value. */
+function entriesOf(
+	{ segments: { fiscalYears, segments } }: CompanyFile,
+	segment: SegmentPart,
+	axis: SegmentAxis,
+	yearEnd: string,
+	measure: FiledMeasure,
+) {
+	const year = fiscalYears.findIndex(({ endsOn }) => endsOn === yearEnd);
+	const ofAxis = segments.filter((entry) => entry.axis === axis);
+	const counted =
+		axis === "product"
+			? productsIn(ofAxis, year)
+			: ofAxis.filter((entry) => entry.parentMember === segment.parentMember);
+	return counted
+		.filter((entry) => entry.member === segment.key)
+		.flatMap((entry) => {
+			const value = entry[measure][year];
+			return value === null ? [] : [{ entry, value }];
+		});
 }
