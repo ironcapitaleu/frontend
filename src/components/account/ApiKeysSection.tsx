@@ -50,10 +50,7 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 		return (
 			<KeysCard section={section}>
 				{state.failure instanceof MissingApiAccess ? (
-					<p className="text-left text-base">
-						Your plan has no API calls. Choose a plan with API calls to create a
-						key.
-					</p>
+					<p className="text-left text-base">Your plan has no API calls.</p>
 				) : (
 					<LoadFailure
 						text="Your API keys did not load. This does not change your keys."

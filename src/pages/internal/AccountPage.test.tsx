@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 
 import App from "../../App";
+import { AccountLayout } from "../../components/account/AccountLayout";
 import { Toaster, toast } from "../../components/ui/sonner";
 import { PageTravelContext } from "../../contexts/PageTravelContext";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
@@ -87,7 +88,9 @@ describe("AccountPage", () => {
 		render(
 			<PageTravelContext.Provider value={alwaysTravelingPage()}>
 				<Routes>
-					<Route path="/" element={<AccountPage />} />
+					<Route element={<AccountLayout />}>
+						<Route path="/" element={<AccountPage />} />
+					</Route>
 					<Route path="/login" element={<h1>Login destination</h1>} />
 				</Routes>
 			</PageTravelContext.Provider>,
@@ -150,7 +153,11 @@ describe("AccountPage", () => {
 		async (_outcome, gateway, expectedResult) => {
 			render(
 				<>
-					<AccountPage />
+					<Routes>
+						<Route element={<AccountLayout />}>
+							<Route path="/" element={<AccountPage />} />
+						</Route>
+					</Routes>
 					<Toaster />
 				</>,
 				{ gateway },

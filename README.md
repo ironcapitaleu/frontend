@@ -78,7 +78,9 @@ link to `/auth/confirm`. The same form signs in a known email and creates the
 account for a new email.
 
 A signed-in user finds the account page at `/account/profile`. A signed-out
-visitor who opens it goes to `/login` and returns after the sign-in.
+visitor who opens it goes to `/login` and returns after the sign-in. The tab at
+`/account/api-keys` creates, lists, and revokes API keys through the Arkadic API
+at `VITE_API_URL`. Without this variable, the site hides the tab.
 [ADR 0061](./docs/adr/0061-reading-needs-no-account.md) says what needs a
 sign-in, [ADR 0062](./docs/adr/0062-account-area-under-account.md) says where a
 screen of the account lives, and

@@ -1,14 +1,19 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
+import { AccountLayout } from "../../components/account/AccountLayout";
+import { ApiKeyGatewayProvider } from "../../contexts/ApiKeyGatewayContext";
 import { AuthProvider } from "../../contexts/AuthContext";
+import { PROFILE_PATH } from "../../lib/account/paths";
 import type { AuthGateway } from "../../lib/auth/gateway";
 import { failSlowly } from "../../test/failSlowly";
+import { inMemoryApiKeys } from "../../test/fixtures/apiKeys/in-memory";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import AccountPage from "./AccountPage";
 
 const signedIn = alwaysAuthenticatedAuth();
+const apiKeys = inMemoryApiKeys();
 const withoutEmail: AuthGateway = {
 	...signedIn,
 	getCurrentUser: async () => ({ id: "user-1", email: null }),
@@ -30,9 +35,15 @@ const meta: Meta<typeof AccountPage> = {
 	decorators: [
 		(Story, { parameters }) => (
 			<AuthProvider gateway={parameters.gateway as AuthGateway}>
-				<MemoryRouter>
-					<Story />
-				</MemoryRouter>
+				<ApiKeyGatewayProvider gateway={apiKeys}>
+					<MemoryRouter initialEntries={[PROFILE_PATH]}>
+						<Routes>
+							<Route element={<AccountLayout />}>
+								<Route path={PROFILE_PATH} element={<Story />} />
+							</Route>
+						</Routes>
+					</MemoryRouter>
+				</ApiKeyGatewayProvider>
 			</AuthProvider>
 		),
 	],

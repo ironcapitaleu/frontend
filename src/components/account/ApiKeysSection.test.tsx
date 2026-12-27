@@ -67,9 +67,8 @@ describe("ApiKeysSection", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should ask for another plan when the plan has no API calls", async () => {
-		const expectedResult =
-			"Your plan has no API calls. Choose a plan with API calls to create a key.";
+	it("should show the missing access and no retry when the plan has no API calls", async () => {
+		const expectedResult = "Your plan has no API calls.";
 
 		render(
 			<ApiKeysSection gateway={alwaysFailingApiKeys(new MissingApiAccess())} />,
