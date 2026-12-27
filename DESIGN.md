@@ -1291,7 +1291,7 @@ filed count and no split.
 
 A file of version 4 can hold the section `provenance`: the filed facts and the
 rules behind the values of 17 lines of the statements, such as the revenue. It can
-also name the filed facts of the segments. A file without the section, or a value
+also name the filed facts of the segments and of the share counts. A file without the section, or a value
 without an entry in it, has no known origin. In place of the section, the file can hold `provenance_path`,
 the path of a facts file. That file holds the section of several companies, each
 under its CIK. The `ValueOriginSource` port serves the
