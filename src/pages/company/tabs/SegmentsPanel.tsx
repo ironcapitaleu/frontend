@@ -1,7 +1,3 @@
-import {
-	TALL_BUTTON,
-	TALL_SELECT,
-} from "../../../components/company/cardControls";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import * as React from "react";
 
@@ -38,6 +34,10 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { usePhone } from "@/hooks/usePhone";
 import { nextColumnSort } from "@/lib/sort/sortByNullable";
 import { cn } from "@/lib/utils";
+import {
+	TALL_BUTTON,
+	TALL_SELECT,
+} from "../../../components/company/cardControls";
 import {
 	CardHeading,
 	CardNote,

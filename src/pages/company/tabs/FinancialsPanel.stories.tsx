@@ -4,6 +4,7 @@ import { expect, userEvent, within } from "storybook/test";
 import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import type { StatementLayoutSource } from "../../../lib/company/source";
+import { headerControls } from "../../../test/cardControls";
 import {
 	FINANCIALS_PANEL_META,
 	type Story,
@@ -17,7 +18,6 @@ import {
 	travelers,
 } from "../../../test/financialsPanelStories";
 import { alwaysFailingStatementLayoutSource } from "../../../test/fixtures/company/always-failing";
-import { headerControls } from "../../../test/cardControls";
 import { ON_A_WIDE_TOUCH_SCREEN } from "../../../test/touchScreens";
 import { FinancialsPanel } from "./FinancialsPanel";
 

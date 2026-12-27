@@ -6,6 +6,7 @@ import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
+import { tapHeights } from "../../../test/cardControls";
 import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
@@ -24,9 +25,8 @@ import {
 	withLargeCustomers,
 } from "../../../test/fixtures/company/with-large-customers";
 import { clippedLabels, overlappingLabels } from "../../../test/flowLabels";
-import { NO_PRODUCT_INCOME } from "./segmentCards";
-import { tapHeights } from "../../../test/cardControls";
 import { ON_A_WIDE_TOUCH_SCREEN } from "../../../test/touchScreens";
+import { NO_PRODUCT_INCOME } from "./segmentCards";
 import { BACK_TO_SEGMENTS, NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
@@ -1519,6 +1519,7 @@ export const TallControlsOnTouchScreen: Story = {
 				name: "4 business lines of Google Services",
 			}),
 		);
+
 		const expectedResult = [
 			{ name: BACK_TO_SEGMENTS, isTall: true },
 			{ name: "Fiscal year of the flow", isTall: true },

@@ -1,7 +1,5 @@
 import * as React from "react";
 
-import { cn } from "../../../lib/utils";
-import { TALL_SELECT } from "../../../components/company/cardControls";
 import {
 	Select,
 	SelectContent,
@@ -9,9 +7,11 @@ import {
 	SelectTrigger,
 	SelectValue,
 } from "@/components/ui/select";
+import { TALL_SELECT } from "../../../components/company/cardControls";
 import { CardNote } from "../../../components/company/ChartCard";
 import { CompanyCard } from "../../../components/company/CompanyCard";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { cn } from "../../../lib/utils";
 import { CustomerSharesTable } from "./CustomerSharesTable";
 import {
 	type LargeCustomersCardData,

@@ -1,7 +1,7 @@
 /** The smallest height of a tap target in CSS pixels. */
 const TAP_HEIGHT = 44;
 
-/** Returns the name of each button and select in the card headers of `root`, and whether a finger can hit it. */
+/** Returns the name of each button and select in the card headers of `root`, and whether it is at least 44 px tall. */
 export function headerControls(
 	root: HTMLElement,
 ): { name: string; isTall: boolean }[] {

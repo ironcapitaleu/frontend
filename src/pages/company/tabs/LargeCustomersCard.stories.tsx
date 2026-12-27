@@ -3,13 +3,13 @@ import { MemoryRouter } from "react-router";
 import { expect, screen, userEvent, within } from "storybook/test";
 
 import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
+import { headerControls } from "../../../test/cardControls";
 import {
 	customerListSource,
 	manyLargeCustomers,
 	onlyLargeCustomers,
 	withLargeCustomers,
 } from "../../../test/fixtures/company/with-large-customers";
-import { headerControls } from "../../../test/cardControls";
 import { ON_A_WIDE_TOUCH_SCREEN } from "../../../test/touchScreens";
 import { LargeCustomersCard } from "./LargeCustomersCard";
 

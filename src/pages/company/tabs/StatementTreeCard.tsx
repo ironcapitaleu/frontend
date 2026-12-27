@@ -1,7 +1,7 @@
-import { TALL_BUTTON } from "../../../components/company/cardControls";
 import { ChevronRightIcon } from "lucide-react";
 import * as React from "react";
 
+import { TALL_BUTTON } from "../../../components/company/cardControls";
 import {
 	CardHeading,
 	DataCellText,

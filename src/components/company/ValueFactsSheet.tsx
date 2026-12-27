@@ -1,5 +1,3 @@
-import { cn } from "../../lib/utils";
-import { TALL_SELECT } from "./cardControls";
 import { ExternalLink } from "lucide-react";
 import * as React from "react";
 
@@ -20,6 +18,8 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { usePhone } from "@/hooks/usePhone";
+import { cn } from "@/lib/utils";
+import { TALL_SELECT } from "./cardControls";
 
 /** The sign of an amount in a calculation. */
 export type Operator = "+" | "−" | "÷";
