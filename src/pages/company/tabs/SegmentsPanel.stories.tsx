@@ -255,8 +255,8 @@ export const FactsOfAMarginOnPhoneDark: Story = {
 	},
 };
 
-/** Play test: "Facts" of card 3.1 opens the latest revenue of the first region after a press on "Geographic", at 1280 px. */
-export const FactsOfARegion: Story = {
+/** Play test: after a press on "Geographic", "Facts" of card 3.1 opens the latest revenue of the first geographic segment, at 1280 px. */
+export const FactsOfAGeographicSegment: Story = {
 	globals: { ...desktop, theme: "dark" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
