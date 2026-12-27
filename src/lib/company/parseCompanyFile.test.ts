@@ -1365,7 +1365,7 @@ describe("parseCompanyFile on the place of the facts", () => {
 
 		const expectedResult = {
 			kind: "included",
-			origins: { values: [], segments: [] },
+			origins: { values: [], segments: [], shares: [], shareCounts: [] },
 		};
 
 		const result = parseCompanyFile(file).facts;
@@ -1535,7 +1535,7 @@ describe("parseCompanyOrigins", () => {
 	};
 	const { rule: _, ...ruleText } = rule;
 
-	/** A section that names one fact of a segment. */
+	/** A section that names one fact of a segment, one of the shares, and three of the filed share counts. */
 	const section = () => ({
 		rules: [rule],
 		facts: {
@@ -1560,6 +1560,38 @@ describe("parseCompanyOrigins", () => {
 			accession_number: [filing],
 			dimensions: [[{ axis: "ProductOrService", member: "YouTubeAds" }]],
 		},
+		shares: {
+			period_end: ["2025-12-31"],
+			member: [null],
+			rule: [rule.rule],
+			element: ["CommonStockSharesOutstanding"],
+			value: [600],
+			later_splits: [20],
+			accession_number: [filing],
+			dimensions: [[]],
+		},
+		share_counts: [
+			{
+				concept: "SharesOutstanding",
+				place: "class",
+				member: "CommonClassA",
+				axis: "ClassOfStock",
+				element: "CommonStockSharesOutstanding",
+				period_starts: [null, null],
+				period_ends: ["2024-12-31", "2025-12-31"],
+				accession_numbers: [filing, filing],
+			},
+			{
+				concept: "SharesBoughtBack",
+				place: "company",
+				member: null,
+				axis: null,
+				element: "StockRepurchasedDuringPeriodShares",
+				period_starts: ["2025-01-01"],
+				period_ends: ["2025-12-31"],
+				accession_numbers: [filing],
+			},
+		],
 	});
 
 	it("should keep the parent, the measure, and the fact of each row when the section names two", () => {
@@ -1619,15 +1651,97 @@ describe("parseCompanyOrigins", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should list no segment when the section holds none", () => {
-		const { provenance } = provenanceCompanyFile();
+	it("should hold the filed count and the later splits when the section names the shares", () => {
+		const json = section();
 
-		const expectedResult: readonly unknown[] = [];
+		const expectedResult = [
+			{
+				endsOn: "2025-12-31",
+				member: null,
+				rule: ruleText,
+				laterSplits: 20,
+				fact: {
+					element: "CommonStockSharesOutstanding",
+					value: 600,
+					startsOn: null,
+					endsOn: "2025-12-31",
+					accessionNumber: filing,
+					dimensions: [],
+				},
+			},
+		];
 
-		const result = parseCompanyOrigins(provenance).segments;
+		const result = parseCompanyOrigins(json).shares;
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it("should hold one origin per period when an entry of the share counts names two", () => {
+		const json = section();
+		const ofClassA = {
+			concept: "SharesOutstanding",
+			place: "class",
+			member: "CommonClassA",
+		};
+		const classFact = {
+			element: "CommonStockSharesOutstanding",
+			startsOn: null,
+			accessionNumber: filing,
+			dimensions: [{ axis: "ClassOfStock", member: "CommonClassA" }],
+		};
+
+		const expectedResult = [
+			{ ...ofClassA, fact: { ...classFact, endsOn: "2024-12-31" } },
+			{ ...ofClassA, fact: { ...classFact, endsOn: "2025-12-31" } },
+			{
+				concept: "SharesBoughtBack",
+				place: "company",
+				member: null,
+				fact: {
+					element: "StockRepurchasedDuringPeriodShares",
+					startsOn: "2025-01-01",
+					endsOn: "2025-12-31",
+					accessionNumber: filing,
+					dimensions: [],
+				},
+			},
+		];
+
+		const result = parseCompanyOrigins(json).shareCounts;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the class and its dimensions when a count of the shares names a class", () => {
+		const { shares, ...rest } = section();
+		const dimensions = [{ axis: "ClassOfStock", member: "CommonClassA" }];
+		const json = {
+			...rest,
+			shares: { ...shares, member: ["CommonClassA"], dimensions: [dimensions] },
+		};
+
+		const expectedResult = [["CommonClassA", dimensions]];
+
+		const result = parseCompanyOrigins(json).shares.map(({ member, fact }) => [
+			member,
+			fact.dimensions,
+		]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each(["segments", "shares", "shareCounts"] as const)(
+		"should give an empty list of %s when the section holds none",
+		(list) => {
+			const { provenance } = provenanceCompanyFile();
+
+			const expectedResult: readonly unknown[] = [];
+
+			const result = parseCompanyOrigins(provenance)[list];
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
 
 	it.each([
 		{
@@ -1639,6 +1753,32 @@ describe("parseCompanyOrigins", () => {
 			what: "a column of the segments is short",
 			change: { segments: { ...section().segments, value: [] } },
 			expectedResult: UnequalColumnLengths,
+		},
+		{
+			what: "a column of the shares is short",
+			change: { shares: { ...section().shares, later_splits: [] } },
+			expectedResult: UnequalColumnLengths,
+		},
+		{
+			what: "a share count has fewer filings than periods",
+			change: {
+				share_counts: [
+					{ ...section().share_counts[0], accession_numbers: [filing] },
+				],
+			},
+			expectedResult: UnequalColumnLengths,
+		},
+		{
+			what: "a share count has a member and no axis",
+			change: { share_counts: [{ ...section().share_counts[0], axis: null }] },
+			expectedResult: InvalidCompanyFile,
+		},
+		{
+			what: "a share count has an axis and no member",
+			change: {
+				share_counts: [{ ...section().share_counts[0], member: null }],
+			},
+			expectedResult: InvalidCompanyFile,
 		},
 	])("should throw when $what", ({ change, expectedResult }) => {
 		const json = { ...section(), ...change };
