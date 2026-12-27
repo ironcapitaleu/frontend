@@ -281,6 +281,20 @@ describe("segmentFacts", () => {
 		},
 	);
 
+	it("should keep the name of a segment in the facts when no other has it and the fact ends in no fiscal year", () => {
+		const endsOn = "2000-01-01" as IsoDate;
+		const origins = [{ ...known[0], fact: { ...known[0].fact, endsOn } }];
+
+		const expectedResult = [
+			"Business segments: Americas, Consolidation items: OperatingSegments",
+		];
+
+		const facts = businessFacts(apple, "revenue", "AmericasSegment", origins);
+		const result = facts?.facts.map(({ covers }) => covers);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should keep the name of a folded segment when the other one with it has no value in the year", () => {
 		const sixSegments = withSixSegments();
 		const { segments } = sixSegments.segments;
