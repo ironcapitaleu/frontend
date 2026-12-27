@@ -87,9 +87,9 @@ Date: 2026-12-27. Decided by: the agent of STA-1060.
 - **Reason:** a drag on the bars of card 4.1 picks a range
   ([ADR 0026](0026-pick-a-range-on-charts-of-levels.md)), and a click on the plot clears it. One
   click cannot also open the view.
-- **Decision:** if a click or a drag on a bar already changes the page, such as a range, a pin, or
-  the parts of a bar, only the "Facts" button opens the view. A tooltip is no such use, so
-  Decision 5 holds for a bar that only shows its tooltip.
+- **Decision:** if a click or a drag on a bar already changes the page, only the "Facts" button
+  opens the view. Such a click or drag picks a range, pins a period, or opens the parts of a bar.
+  A tooltip is no such use, so Decision 5 holds for a bar that only shows its tooltip.
 - **Consequences:** the select of the view reaches each period, so the reader can still open every
   value.
 
