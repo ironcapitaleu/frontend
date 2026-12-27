@@ -1,9 +1,5 @@
 import type { SegmentOrigin } from "../../../lib/company/companyFile";
-import {
-	NO_ORIGINS,
-	parseCompanyOrigins,
-} from "../../../lib/company/parseCompanyFile";
-import type { ValueOriginSource } from "../../../lib/company/source";
+import { parseCompanyOrigins } from "../../../lib/company/parseCompanyFile";
 
 const FILING = "0000320193-26-000026";
 const REVENUE_RULE = "us-gaap/alias/revenue@1";
@@ -55,10 +51,4 @@ export function appleSegmentOrigins(): readonly SegmentOrigin[] {
 			]),
 		},
 	}).segments;
-}
-
-/** A {@link ValueOriginSource} fake that serves {@link appleSegmentOrigins} for every company. */
-export function appleSegmentOriginSource(): ValueOriginSource {
-	const segments = appleSegmentOrigins();
-	return { origins: async () => ({ ...NO_ORIGINS, segments }) };
 }
