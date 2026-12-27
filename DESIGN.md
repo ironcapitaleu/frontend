@@ -2073,10 +2073,12 @@ zero, the cards show only those products. In another year, a product is the sum 
 segments. If no segment holds a revenue in that year, a zero of the whole company stays.
 
 **The filed facts.** Cards 3.1, 3.2, and 3.4 open "The Filed Facts of a Value". A click
-or a tap on a bar of cards 3.1 and 3.2 opens it for the value of the bar, and a hint under the
-chart says so. The "Facts" button opens it for the latest value of the first segment. A
+or a tap on a bar of cards 3.1 and 3.2 opens it for the value of the bar. With two or more
+segments, a hint under the chart says so. The "Facts" button opens it for the latest value of
+the first segment that has one. A
 margin shows the operating income and the revenue that divides it. "Other" shows each
-segment that it adds. A product that only business segments file shows each of them.
+segment that it adds. If only business segments
+file a product, the view shows the amount of each segment.
 
 Card 3.3 shows a figure column only if one of its rows holds a value. So a
 company that reports no operating income per segment gets the column "Revenue"

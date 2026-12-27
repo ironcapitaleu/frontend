@@ -196,6 +196,11 @@ const withAppleFacts: Story["decorators"] = [
 	),
 ];
 
+/** Returns the value at the top of the view of the filed facts. */
+function valueIn(sheet: HTMLElement) {
+	return sheet.querySelector('[aria-live="polite"]')?.textContent;
+}
+
 /** Play test: a click on a bar of card 3.1 opens the filed fact of that segment and year, at 1280 px. */
 export const FactsOfABar: Story = {
 	globals: { ...desktop, theme: "light" },
@@ -206,8 +211,10 @@ export const FactsOfABar: Story = {
 		});
 		const lastYear = apple.segments.fiscalYears.length - 1;
 
-		const expectedResult =
-			"Business segments: Americas, Consolidation items: OperatingSegments";
+		const expectedResult = [
+			"Business segments: Americas, Consolidation items: OperatingSegments",
+			"$198,083,000,000",
+		];
 
 		const bar = await waitFor(() => {
 			const mark = card.querySelector(
@@ -222,10 +229,10 @@ export const FactsOfABar: Story = {
 			clientY: top + height / 2,
 		});
 		const sheet = await screen.findByRole("dialog");
-		const result = (await within(sheet).findByText(/^Business segments/))
-			.textContent;
+		const segment = await within(sheet).findByText(/^Business segments/);
+		const result = [segment.textContent, valueIn(sheet)];
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
@@ -238,14 +245,37 @@ export const FactsOfAMarginOnPhoneDark: Story = {
 			name: "3.4 Operating Margin by Segment",
 		});
 
-		const expectedResult = "Americas, FY2026";
+		const expectedResult = ["Americas, FY2026", "43.4%"];
 
 		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
 		const sheet = await screen.findByRole("dialog");
 		await within(sheet).findAllByText("Facts that count");
-		const result = within(sheet).getByRole("heading", {
-			level: 2,
-		}).textContent;
+		const title = within(sheet).getByRole("heading", { level: 2 });
+		const result = [title.textContent, valueIn(sheet)];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: "Facts" of card 3.1 opens the latest revenue of the first business line of Google Services, at 1280 px. */
+export const FactsOfABusinessLine: Story = {
+	args: { file: alphabetWithParts() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = "$220,000,000,000";
+
+		await userEvent.click(
+			canvas.getByRole("button", {
+				name: "4 business lines of Google Services",
+			}),
+		);
+		const card = canvas.getByRole("region", {
+			name: "3.1 Revenue by Business Line",
+		});
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const result = valueIn(await screen.findByRole("dialog"));
 
 		await expect(result).toBe(expectedResult);
 	},
