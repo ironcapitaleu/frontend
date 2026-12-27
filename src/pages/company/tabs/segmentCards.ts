@@ -423,22 +423,14 @@ export function partsOf(
  * without a value has no entry.
  */
 function productTotals(products: readonly Segment[]): readonly Segment[] {
-	const ofCompany = products.filter(
-		({ parentMember }) => parentMember === null,
-	);
 	const members = [...new Set(products.map(({ member }) => member))];
 	return members
 		.map((member): Segment => {
 			const entries = products.filter((entry) => entry.member === member);
 			const totals = (field: "revenue" | "operatingIncome") =>
 				entries[0][field].map((_, year) => {
-					const usesCompany = ofCompany.some((entry) =>
-						hasValueIn(entry, year),
-					);
-					const values = entries
-						.filter(
-							({ parentMember }) => (parentMember === null) === usesCompany,
-						)
+					const values = productsIn(products, year)
+						.filter((entry) => entry.member === member)
 						.map((entry) => entry[field][year])
 						.filter((value) => value !== null);
 					return values.length === 0
@@ -455,6 +447,28 @@ function productTotals(products: readonly Segment[]): readonly Segment[] {
 		.filter((entry) =>
 			entry.revenue.some((_, year) => hasValueIn(entry, year)),
 		);
+}
+
+/**
+ * Returns the entries of `products` that count in `year`: the products of the
+ * whole company, or those of the business segments. The segments count when only
+ * they hold a revenue. A zero is no revenue here: a company can file one zero
+ * for the whole company and its real products inside the segments.
+ */
+function productsIn(
+	products: readonly Segment[],
+	year: number,
+): readonly Segment[] {
+	const ofCompany = products.filter(
+		({ parentMember }) => parentMember === null,
+	);
+	const ofSegments = products.filter(
+		({ parentMember }) => parentMember !== null,
+	);
+	const hasRevenue = ({ revenue }: Segment) => (revenue[year] ?? 0) !== 0;
+	return !ofCompany.some(hasRevenue) && ofSegments.some(hasRevenue)
+		? ofSegments
+		: ofCompany;
 }
 
 /**

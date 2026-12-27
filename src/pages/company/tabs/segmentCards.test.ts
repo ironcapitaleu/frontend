@@ -98,6 +98,19 @@ describe("partsOf", () => {
 			],
 			expectedResult: [["Merchant", null, [10, 20, 30]]],
 		},
+		{
+			what: "add the products of the segments when the whole company files a zero",
+			entries: [
+				["Grants", null, [0, 0, 0]],
+				["Merchant", "Americas", [6, 12, 18]],
+			],
+			expectedResult: [["Merchant", null, [6, 12, 18]]],
+		},
+		{
+			what: "keep a zero of the whole company when no segment holds a revenue",
+			entries: [["Grants", null, [0, 5, 0]]],
+			expectedResult: [["Grants", null, [0, 5, 0]]],
+		},
 	] as const)("should $what", ({ entries, expectedResult }) => {
 		const history = productHistory(
 			entries.map(([member, parent, revenue]) => [
@@ -109,6 +122,25 @@ describe("partsOf", () => {
 
 		const result = partsOf(history, null).segments.map(
 			({ member, parentMember, revenue }) => [member, parentMember, revenue],
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the revenue of the segments when the product of the whole company holds only an operating income", () => {
+		const history = productHistory([
+			["Merchant", null, [null, null, null]],
+			["Merchant", "Americas", [6, 12, 18]],
+		]);
+		const [ofCompany, ofAmericas] = history.segments;
+		const withIncome = {
+			...history,
+			segments: [{ ...ofCompany, operatingIncome: [5, 5, 5] }, ofAmericas],
+		};
+		const expectedResult = [[6, 12, 18]];
+
+		const result = partsOf(withIncome, null).segments.map(
+			({ revenue }) => revenue,
 		);
 
 		expect(result).toEqual(expectedResult);
