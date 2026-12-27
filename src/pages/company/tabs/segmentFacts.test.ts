@@ -12,7 +12,7 @@ import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { appleSegmentOrigins } from "../../../test/fixtures/company/segment-origins";
 import { OTHER_KEY, type SegmentSortField } from "./segmentCards";
-import { segmentFacts } from "./segmentFacts";
+import { segmentFacts, segmentSources } from "./segmentFacts";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const YEAR_END = "2026-09-26";
@@ -485,5 +485,106 @@ describe("segmentFacts", () => {
 		const result = segmentFacts(apple, known, chart, key, endsOn);
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("segmentSources", () => {
+	/** `file` with only its latest fiscal year. */
+	function inLatestYear(file: CompanyFile): CompanyFile {
+		const { fiscalYears, segments } = file.segments;
+		return {
+			...file,
+			segments: {
+				fiscalYears: fiscalYears.slice(-1),
+				segments: segments.map((segment) => ({
+					...segment,
+					revenue: segment.revenue.slice(-1),
+					operatingIncome: segment.operatingIncome.slice(-1),
+				})),
+			},
+		};
+	}
+
+	/** `file` in its latest year with only the segment "Americas", without the values of `missing`. */
+	function americas(
+		missing: Partial<Pick<Segment, "revenue" | "operatingIncome">> = {},
+	): CompanyFile {
+		const file = inLatestYear(apple);
+		const segments = file.segments.segments
+			.filter(({ member }) => member === "AmericasSegment")
+			.map((segment) => ({ ...segment, ...missing }));
+		return { ...file, segments: { ...file.segments, segments } };
+	}
+
+	const FILING = known[0].fact.accessionNumber;
+
+	it.each([
+		["revenue", { filings: [FILING], isCalculated: false }],
+		["margin", { filings: [FILING, FILING], isCalculated: true }],
+	] as const)(
+		"should name the filing of each amount when the chart draws the %s",
+		(measure, source) => {
+			const chart = { axis: "business", parent: null, measure } as const;
+
+			const expectedResult = [source];
+
+			const result = segmentSources(americas(), known, chart);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should know no filing when one amount of a margin has no known fact", () => {
+		const chart = {
+			axis: "business",
+			parent: null,
+			measure: "margin",
+		} as const;
+
+		const expectedResult = [{ filings: null, isCalculated: true }];
+
+		const result = segmentSources(americas(), known.slice(0, 1), chart);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave a value out when the chart draws nothing for it", () => {
+		const chart = {
+			axis: "business",
+			parent: null,
+			measure: "margin",
+		} as const;
+
+		const expectedResult: unknown[] = [];
+
+		const file = americas({ operatingIncome: [null] });
+		const result = segmentSources(file, known, chart);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the filing of every segment that Other adds when segments fold", () => {
+		const file = inLatestYear(withSixSegments());
+		const origins = file.segments.segments.map(
+			({ member }): SegmentOrigin => ({
+				...known[0],
+				member,
+				fact: { ...known[0].fact, accessionNumber: member },
+			}),
+		);
+		const chart = {
+			axis: "business",
+			parent: null,
+			measure: "revenue",
+		} as const;
+
+		const expectedResult = {
+			filings: ["JapanSegment", "AfricaSegment"],
+			isCalculated: true,
+		};
+
+		const result = segmentSources(file, origins, chart).at(-1);
+
+		expect(result).toEqual(expectedResult);
 	});
 });
