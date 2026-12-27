@@ -115,8 +115,8 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
  * `primary`, over the change against the quarter before. A hover on a change
  * lights its quarter and the quarter before it in the bars above. A drag
  * across the shares picks a range: a readout above the bars states its
- * change, and the changes outside it fade. A drag on the bars picks the range,
- * so only the "Facts" button opens the filed facts.
+ * change, and the changes outside it fade. Only the "Facts" button opens the
+ * filed facts.
  */
 function ShareCount({
 	card,
@@ -129,7 +129,7 @@ function ShareCount({
 }: {
 	card: ShareCountCard;
 	file: CompanyFile;
-	/** The class that the card counts, or `undefined` for the total of the company. */
+	/** The count that the reader picked, or `undefined` when the company files a total for the latest quarter. */
 	choice: ShareChoice | undefined;
 	range: PeriodRange | null;
 	onRange: (range: PeriodRange | null) => void;
@@ -153,7 +153,7 @@ function ShareCount({
 				data: card.levels,
 				tableSeries: card.changes.series,
 			}}
-			hasBars={false}
+			opensOnBarClick={false}
 			file={file}
 			factsOf={(known, _, end) => shareFacts(file, known, end, choice)}
 			className="lg:col-span-2"

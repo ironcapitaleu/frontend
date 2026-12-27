@@ -287,7 +287,7 @@ function SegmentChart({
 	return (
 		<ChartFactsCard
 			card={card}
-			hasBars={card.form !== "lines"}
+			opensOnBarClick={card.form !== "lines"}
 			file={file}
 			factsOf={({ segments }, key, end) =>
 				segmentFacts(
