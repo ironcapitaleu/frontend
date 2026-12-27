@@ -7,6 +7,7 @@ import type {
 	SegmentOrigin,
 } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { appleSegmentOrigins } from "../../../test/fixtures/company/segment-origins";
 import { OTHER_KEY, type SegmentSortField } from "./segmentCards";
@@ -149,6 +150,72 @@ describe("segmentFacts", () => {
 			parts: linesOf(facts),
 			lines: facts?.lines,
 		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should show the rule of a folded segment when its fact is known", () => {
+		const file = withSixSegments();
+		const fact = { ...known[0].fact, value: 30_908_000_000 };
+		const japan = [{ ...known[0], member: "JapanSegment", fact }];
+
+		const expectedResult = [
+			["Revenue, Japan", "Revenue as filed"],
+			["Revenue, Africa", undefined],
+		];
+
+		const facts = businessFacts(file, "revenue", OTHER_KEY, japan);
+		const result = facts?.parts.map(({ name, origin }) => [
+			name,
+			origin?.rules[0].formula,
+		]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read the part of the chosen segment when two segments hold it", () => {
+		const alphabet = alphabetWithParts();
+		const [part] = alphabet.segments.segments.filter(
+			({ axis }) => axis === "subsegment",
+		);
+		const billion = part.revenue.map(() => 1_000_000_000);
+		const twin = { ...part, parentMember: "OtherBets", revenue: billion };
+		const file: CompanyFile = {
+			...alphabet,
+			segments: { ...alphabet.segments, segments: [part, twin] },
+		};
+		const measure = "revenue";
+		const chart = { axis: "subsegment", parent: "OtherBets", measure } as const;
+
+		const expectedResult = "$1,000,000,000";
+
+		const result = segmentFacts(file, [], chart, part.member, "2025-12-31");
+
+		expect(result?.value).toBe(expectedResult);
+	});
+
+	it("should know no origin when a product adds up its segments next to a filed zero", () => {
+		const { segments } = apple.segments;
+		const america: Segment = {
+			...segments[0],
+			axis: "product",
+			parentMember: "AmericasSegment",
+		};
+		const zero = america.revenue.map(() => 0);
+		const total: Segment = { ...america, parentMember: null, revenue: zero };
+		const file: CompanyFile = {
+			...apple,
+			segments: { ...apple.segments, segments: [total, america] },
+		};
+		const fact = { ...known[0].fact, value: 0 };
+		const filed: SegmentOrigin[] = [{ ...known[0], axis: "product", fact }];
+		const measure = "revenue";
+		const chart = { axis: "product", parent: null, measure } as const;
+
+		const expectedResult = [["$198,083,000,000", null]];
+
+		const facts = segmentFacts(file, filed, chart, america.member, YEAR_END);
+		const result = facts?.parts.map(({ value, origin }) => [value, origin]);
 
 		expect(result).toEqual(expectedResult);
 	});

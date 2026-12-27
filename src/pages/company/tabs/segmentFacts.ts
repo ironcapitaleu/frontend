@@ -41,9 +41,9 @@ interface SegmentAmount {
 }
 
 /**
- * Returns the filed facts and the calculation behind the value that a segment
- * chart draws for the part `key` in the fiscal year that ends on `endsOn`, or
- * `null` when the chart has no value there. A margin divides the operating
+ * Returns the filed facts and the calculation behind one value of a segment
+ * chart. The value is the one of the part `key` in the fiscal year that ends on
+ * `endsOn`. Returns `null` when the chart has no value there. A margin divides the operating
  * income by the revenue. The part "Other" adds the segments that it folds. An
  * amount without an entry in `known` has the origin `null`.
  */
@@ -126,7 +126,9 @@ function amountsOf(
 				entry.member === segment.key &&
 				entry.parentMember === segment.parentMember &&
 				entry.measure === measure &&
-				entry.yearEnd === year.endsOn,
+				entry.yearEnd === year.endsOn &&
+				// A product can add up its segments next to a filed zero of the whole company.
+				entry.fact.value === value,
 		);
 		const name = MEASURE_NAMES[measure];
 		return [
