@@ -1793,6 +1793,15 @@ other. A line that the file lacks takes no row.
 Without revenue or net income, the card says that the file lacks a line of the
 bridge.
 
+A click or a tap on a row of this bridge opens "The Filed Facts of a Value", and
+the "Facts" button opens the first row. The calculation adds and subtracts the
+lines that give the row in that period. "SG&A and other" is operating income plus
+R&D minus gross profit, so it has the sign of the bar. If the file lacks a line
+that the row can still hold, a note names the line. "Other items" of zero takes no
+row, but the view shows its zero. If the bridge computes the pretax income
+from the net income, the lines of that zero can cancel out. The view then has no
+value. The bridge of a bank or an insurer opens no facts.
+
 For a bank and an insurer, card 2.3 follows the income statement of the layout
 ([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md), Amendment
 4). Each line takes its label from the layout. It runs from `Revenue`, minus

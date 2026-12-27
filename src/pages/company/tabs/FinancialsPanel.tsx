@@ -32,6 +32,7 @@ import { cashBridge } from "./cashBridge";
 import { cashBridgeFigures } from "./cashBridgeFacts";
 import { amountFormat, formatPercentTick, windowStart } from "./chartSeries";
 import { type ComparisonKey, fcfComparisons } from "./fcfComparison";
+import { incomeBridgeFigures } from "./incomeBridgeFacts";
 import { costShares, incomeBridge } from "./incomeCards";
 import type { TabPanelProps } from "./index";
 import { isBankOrInsurer } from "./industryFlow";
@@ -502,6 +503,24 @@ function IncomePair({
 				: costShares(block, view, phone),
 		[block, layout, followsLayout, view, phone],
 	);
+	const { figureAt, ...choices } = React.useMemo(
+		() =>
+			incomeBridgeFigures({
+				block,
+				rows: layout.income,
+				view,
+				periods: followsLayout ? [] : periods,
+			}),
+		[block, layout, followsLayout, view, periods],
+	);
+	const facts = useFactsSheet({
+		file,
+		factsOf: (known, { key }, end) => {
+			const figure = figureAt(key, end);
+			return figure && valueFacts(file, known, view, figure, end);
+		},
+		...choices,
+	});
 	if (chosen === undefined) return null;
 	const { currency } = file.company;
 	const hasCosts = shares.series.length > 0;
@@ -523,6 +542,7 @@ function IncomePair({
 				chosen={chosen}
 				onChoose={onChoose}
 				onLightRow={onLightRow}
+				onFacts={followsLayout ? undefined : (row) => facts.show(row, chosen)}
 				format={amountFormat(currency)}
 				currency={currency}
 			/>
@@ -543,6 +563,7 @@ function IncomePair({
 					}
 				/>
 			)}
+			{facts.sheet}
 		</div>
 	);
 }

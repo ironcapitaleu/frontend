@@ -43,7 +43,7 @@ import {
 
 /** A figure whose values open the view of the filed facts. */
 export interface FactsFigure {
-	/** The key of its series in the chart, or of its row in the statement table or the cash bridge. */
+	/** The key of its series in the chart, or of its row in the statement table or a bridge. */
 	readonly key: string;
 	/** The metric that holds the value. A figure without one is its only line. */
 	readonly metric?: keyof FinancialMetrics;
@@ -54,7 +54,7 @@ export interface FactsFigure {
 		readonly operator: Operator;
 	}[];
 	/**
-	 * The lines of an "Other …" row, or of a row of the cash bridge. `parts` holds
+	 * The lines of an "Other …" row, or of a row of a bridge. `parts` holds
 	 * the same lines. A line counts only in some periods.
 	 */
 	readonly rest?: readonly RestPart[];

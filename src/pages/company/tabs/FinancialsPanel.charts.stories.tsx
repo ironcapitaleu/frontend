@@ -210,12 +210,14 @@ export const IncomeBridgeOnPhone: Story = {
 		const result = within(bridge)
 			.getAllByRole("cell")
 			.filter((cell) => {
-				const style = getComputedStyle(cell);
-				const text =
-					cell.getBoundingClientRect().height -
-					Number.parseFloat(style.paddingTop) -
-					Number.parseFloat(style.paddingBottom);
-				return text / Number.parseFloat(style.lineHeight) > 1.5;
+				// The row is taller than its text, so a finger can tap it.
+				const text = document.createRange();
+				text.selectNodeContents(cell);
+				const { lineHeight } = getComputedStyle(cell);
+				return (
+					text.getBoundingClientRect().height / Number.parseFloat(lineHeight) >
+					1.5
+				);
 			})
 			.map((cell) => cell.textContent ?? "");
 
@@ -282,6 +284,29 @@ export const FreeCashFlowOpensFacts: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 390 px. A tap on "SG&A and other" of the
+ * income bridge opens its filed facts.
+ */
+export const IncomeBridgeRowOpensFacts: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		const card = within(canvas.getByRole("region", { name: /^2\.3 / }));
+
+		const expectedResult = "SG&A and other, FY2026";
+
+		await userEvent.click(
+			card.getByRole("rowheader", { name: "SG&A and other" }),
+		);
+		const view = within(await page.findByRole("dialog"));
+		const result = view.getByRole("heading", { level: 2 }).textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
