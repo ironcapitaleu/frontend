@@ -907,9 +907,9 @@ export const AppleCostOfDebtFacts: Story = {
 		const canvas = within(canvasElement);
 		const card = canvas.getByRole("region", { name: "5.4 Cost of Debt" });
 
-		const expectedResult = ["Interest over average debt, FY2023", "3.7%"];
+		const expectedResult = ["Interest over average debt, FY2022", "2.6%"];
 
-		await userEvent.click(canvas.getByRole("button", { name: "FY2023" }));
+		await userEvent.click(canvas.getByRole("button", { name: "FY2022" }));
 		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
 		const result = await openFacts();
 

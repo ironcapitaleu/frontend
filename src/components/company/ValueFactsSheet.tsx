@@ -31,7 +31,7 @@ const SPOKEN = { "−": "minus", "÷": "divided by" } as const;
 export interface ValueFacts {
 	/** The name of the value in this period, when the select can have another one. */
 	readonly name?: string;
-	/** The value in full, such as `$1,120,314,000`, or a ratio in percent. */
+	/** The value in full, such as `$1,120,314,000`, a ratio in percent, or a multiple, such as `12.3×`. */
 	readonly value: string;
 	/** The filed facts behind the value. Empty when the company file names none. */
 	readonly facts: readonly FactRow[];

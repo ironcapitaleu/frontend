@@ -80,8 +80,8 @@ export interface FactsFigure {
 	 */
 	readonly balance?: string;
 	/**
-	 * `multiple` divides by an interest expense above zero, and the value reads as
-	 * a multiple, such as `12.3×`. Without it, a ratio reads in percent.
+	 * `multiple` divides by the last line, which must be above zero, and the value
+	 * reads as a multiple, such as `12.3×`. Without it, a ratio reads in percent.
 	 */
 	readonly unit?: "multiple";
 }
@@ -131,7 +131,7 @@ function returnOn(
 	};
 }
 
-/** The line that divides the coverage of card 5.5, and that the cost of debt divides. */
+/** The interest expense. Card 5.5 divides by it, and card 5.4 divides it by the average debt. */
 const INTEREST = { name: "Interest expense", concept: "InterestExpense" };
 
 /** The lines of the free cash flow. */
@@ -247,10 +247,10 @@ const FIGURES: readonly FactsFigure[] = [
 	...[LONG_TERM_PART, TOTAL_DEBT].map(({ key, name, line }) =>
 		lineFigure(key, name, line),
 	),
-	lineFigure("repurchases", "Share repurchases", "ShareRepurchases"),
+	lineFigure("repurchases", "Repurchases", "ShareRepurchases"),
 	lineFigure(
 		"stockBasedCompensation",
-		"Share-based compensation",
+		"Stock-based compensation",
 		"ShareBasedCompensation",
 	),
 	returnOn(
@@ -589,8 +589,8 @@ function figureValue(
 	if (unit === "multiple") {
 		const { freeCashFlow } = block.metrics;
 		const covering = kind === "margin" ? freeCashFlow[index] : first;
-		const interest = block.line(INTEREST.concept)[index];
-		return coverage(covering ?? null, interest ?? null);
+		const divisor = block.line(parts[parts.length - 1].concept)[index];
+		return coverage(covering ?? null, divisor ?? null);
 	}
 	return metric === undefined ? first : (block.metrics[metric][index] ?? null);
 }

@@ -58,7 +58,7 @@ const phone = { viewport: { value: "phone", isRotated: false } };
 /**
  * Shareholder returns cards 4.1 to 4.4 on the gold company files of Apple,
  * Meta, and Amazon. Each company shows in both themes at 1280 px and at
- * 390 px. Snowflake shows the filed facts of card 4.4.
+ * 390 px. Snowflake shows the filed facts of cards 4.3 and 4.4.
  */
 const meta: Meta<typeof ShareholderReturnsPanel> = {
 	title: "Pages/CompanyPage/ShareholderReturnsPanel",

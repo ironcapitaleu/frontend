@@ -1565,7 +1565,7 @@ With the hint, its row grows in the quarterly view and the page moves. The "Fact
 button beside "Data" opens it for the latest value of the first series. If the first
 series has no value, the button takes the next series that has one. An example is a
 bank, which has no free cash flow. The selects of the view reach every other value.
-The total long-term debt has no known facts, so its view says so. The view of the
+If the facts of a line are not known, the view says so. The view of the
 return on tangible equity shows the goodwill and the intangible assets that it
 subtracts, and says that their filed facts are not known.
 

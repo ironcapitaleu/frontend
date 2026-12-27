@@ -724,7 +724,14 @@ describe("valueFacts of the interest expense", () => {
 				["÷", "Average long-term debt, ($100 + $300) ÷ 2", "$200"],
 			],
 		},
-		{ key: "operatingCoverage", value: "12.5×", lines: undefined },
+		{
+			key: "operatingCoverage",
+			value: "12.5×",
+			lines: [
+				["+", "Operating income", "$50"],
+				["÷", "Interest expense", "$4"],
+			],
+		},
 		{
 			key: "cashCoverage",
 			value: "6.0×",
@@ -741,11 +748,9 @@ describe("valueFacts of the interest expense", () => {
 			const facts = interestFacts(key, interest);
 			const result = {
 				value: facts?.value,
-				lines: facts?.lines?.map(({ operator, name, value }) => [
-					operator,
-					name,
-					value,
-				]),
+				lines: (facts?.lines ?? facts?.parts)?.map(
+					({ operator, name, value }) => [operator, name, value],
+				),
 			};
 
 			expect(result).toEqual(expectedResult);
