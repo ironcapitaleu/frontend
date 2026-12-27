@@ -89,7 +89,8 @@ export function FiledSharesCard({
 	const openFacts = () => {
 		const { key, found } =
 			figures.find((row) => row.found[card.chosen] != null) ?? figures[0];
-		const value = found[card.chosen] ?? found.findLast((one) => one !== null);
+		const value =
+			found[card.chosen] ?? [...found].reverse().find((one) => one !== null);
 		if (value) show(key, value.endsOn);
 	};
 	return (
