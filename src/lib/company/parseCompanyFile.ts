@@ -684,7 +684,7 @@ export function parseFactsFile(json: unknown, cik: string): CompanyOrigins {
 
 /**
  * Parses the section `provenance` of a company, as gold writes it, into the
- * origins of its values. A list that the section does not hold is empty.
+ * origins of its values. If the section holds no `segments`, that list is empty.
  *
  * @throws InvalidCompanyFile when a field is missing or has the wrong type, or
  * when an origin names a rule or a fact that the section does not hold.
@@ -709,7 +709,7 @@ export function parseCompanyOrigins(json: unknown): CompanyOrigins {
  */
 function readValueOrigins(
 	section: Record<string, unknown>,
-	readRule: ReturnType<typeof ruleReader>,
+	readRule: RuleReader,
 ): readonly ValueOrigin[] {
 	const facts = readFacts(section.facts);
 	const readFact = (entry: unknown, path: string): FiledFact =>
