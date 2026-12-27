@@ -1347,6 +1347,7 @@ export const FiledSharesNotes: Story = {
 	globals: { ...desktop, theme: "dark" },
 	play: async ({ canvasElement }) => {
 		const expectedResult = [
+			"Click or tap a bar to see the filed facts behind its value.",
 			"Small parts draw taller than their value.",
 			"Counts filed before 1 Aug 2025 are on the basis before the 10-for-1 split.",
 		];
