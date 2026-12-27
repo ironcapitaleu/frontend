@@ -266,6 +266,28 @@ export const AmazonOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
+/** Play test: at 390 px, "Facts" of card 4.3 opens the latest repurchases. */
+export const FactsOfCard43: Story = {
+	args: { file: snowflake },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "4.3 Repurchases vs Stock-Based Compensation",
+		});
+
+		const expectedResult = ["Repurchases, FY2026", "$873,537,000"];
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const result = [
+			within(dialog).getByRole("heading", { level: 2 }).textContent,
+			dialog.querySelector('[aria-live="polite"]')?.textContent,
+		];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: "Facts" of card 4.4 opens the latest free cash flow, and its select opens the cash returned. */
 export const FactsOfCard44: Story = {
 	args: { file: snowflake },
