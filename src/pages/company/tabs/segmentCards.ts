@@ -416,20 +416,20 @@ export function partsOf(
 }
 
 /**
- * Returns one entry per product. A company can file a product for the whole
- * company, and again inside each business segment. In a year with a product of
- * the whole company, only those products count, because the two lists overlap.
- * In another year, a product is the sum over the business segments. A product
- * without a value has no entry.
+ * Returns one entry per product. Each year adds up the entries that
+ * {@link productsIn} returns for it. A product without a value has no entry.
  */
 function productTotals(products: readonly Segment[]): readonly Segment[] {
 	const members = [...new Set(products.map(({ member }) => member))];
+	const counted = (products[0]?.revenue ?? []).map((_, year) =>
+		productsIn(products, year),
+	);
 	return members
 		.map((member): Segment => {
 			const entries = products.filter((entry) => entry.member === member);
 			const totals = (field: "revenue" | "operatingIncome") =>
-				entries[0][field].map((_, year) => {
-					const values = productsIn(products, year)
+				counted.map((ofYear, year) => {
+					const values = ofYear
 						.filter((entry) => entry.member === member)
 						.map((entry) => entry[field][year])
 						.filter((value) => value !== null);
@@ -450,10 +450,11 @@ function productTotals(products: readonly Segment[]): readonly Segment[] {
 }
 
 /**
- * Returns the entries of `products` that count in `year`: the products of the
- * whole company, or those of the business segments. The segments count when only
- * they hold a revenue. A zero is no revenue here: a company can file one zero
- * for the whole company and its real products inside the segments.
+ * Returns the entries of `products` that count in `year`. A company can file a
+ * product for the whole company, and again inside each business segment, so only
+ * one of the two lists counts. It is the list of the whole company if it holds a
+ * revenue other than zero, or if the segments hold no revenue. A company can file
+ * one zero for the whole company and its real products inside the segments.
  */
 function productsIn(
 	products: readonly Segment[],
@@ -462,11 +463,13 @@ function productsIn(
 	const ofCompany = products.filter(
 		({ parentMember }) => parentMember === null,
 	);
+	if (ofCompany.some(({ revenue }) => (revenue[year] ?? 0) !== 0)) {
+		return ofCompany;
+	}
 	const ofSegments = products.filter(
 		({ parentMember }) => parentMember !== null,
 	);
-	const hasRevenue = ({ revenue }: Segment) => (revenue[year] ?? 0) !== 0;
-	return !ofCompany.some(hasRevenue) && ofSegments.some(hasRevenue)
+	return ofSegments.some(({ revenue }) => revenue[year] !== null)
 		? ofSegments
 		: ofCompany;
 }
