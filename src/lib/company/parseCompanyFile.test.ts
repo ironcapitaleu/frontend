@@ -1773,6 +1773,13 @@ describe("parseCompanyOrigins", () => {
 			change: { share_counts: [{ ...section().share_counts[0], axis: null }] },
 			expectedResult: InvalidCompanyFile,
 		},
+		{
+			what: "a share count has an axis and no member",
+			change: {
+				share_counts: [{ ...section().share_counts[0], member: null }],
+			},
+			expectedResult: InvalidCompanyFile,
+		},
 	])("should throw when $what", ({ change, expectedResult }) => {
 		const json = { ...section(), ...change };
 

@@ -691,8 +691,9 @@ export function parseFactsFile(json: unknown, cik: string): CompanyOrigins {
  * origins of its values. The section always holds `values`. Each other
  * list is empty if the section does not hold it.
  *
- * @throws InvalidCompanyFile when a field is missing or has the wrong type, or
- * when an origin names a rule or a fact that the section does not hold.
+ * @throws InvalidCompanyFile when a field is missing or has the wrong type,
+ * when an origin names a rule or a fact that the section does not hold, or when
+ * a filed share count has only one of an axis and a member.
  * @throws UnequalColumnLengths when two columns of a table differ in length.
  */
 export function parseCompanyOrigins(json: unknown): CompanyOrigins {
@@ -853,7 +854,7 @@ function readShareCountOrigins(
 		if ((axis === null) !== (member === null)) {
 			throw new InvalidCompanyFile(
 				`${path}.axis`,
-				"an axis exactly when the entry has a member",
+				"consistent with the member",
 			);
 		}
 		const key = {
