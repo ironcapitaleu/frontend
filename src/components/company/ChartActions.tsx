@@ -1,5 +1,7 @@
 import { Button } from "@/components/ui/button";
 import type { Claim } from "@/lib/company/types";
+import { cn } from "@/lib/utils";
+import { TALL_BUTTON } from "./cardControls";
 import { SourcesChip } from "./SourcesChip";
 
 /** Props for {@link ChartActions}. */
@@ -23,7 +25,7 @@ function ChartActions({ data, onData, claims }: ChartActionsProps) {
 			<Button
 				variant="outline"
 				size="sm"
-				className="max-md:h-11 pointer-coarse:h-11 print:hidden"
+				className={cn("print:hidden", TALL_BUTTON)}
 				aria-pressed={data}
 				onClick={() => onData(!data)}
 			>

@@ -25,6 +25,8 @@ import {
 } from "../../../test/fixtures/company/with-large-customers";
 import { clippedLabels, overlappingLabels } from "../../../test/flowLabels";
 import { NO_PRODUCT_INCOME } from "./segmentCards";
+import { tapHeights } from "../../../test/cardControls";
+import { ON_A_WIDE_TOUCH_SCREEN } from "../../../test/touchScreens";
 import { BACK_TO_SEGMENTS, NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
@@ -1501,6 +1503,31 @@ export const BankWithThreeFlowsOnPhone: Story = {
 				.filter((option) => option.getBoundingClientRect().right > edge + 1)
 				.map((option) => option.textContent),
 		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on a wide touch screen, the button back to the segments and the select of card 3.5 are at least 44 px tall. */
+export const TallControlsOnTouchScreen: Story = {
+	...ON_A_WIDE_TOUCH_SCREEN,
+	args: { file: alphabetWithParts() },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			await canvas.findByRole("button", {
+				name: "4 business lines of Google Services",
+			}),
+		);
+		const expectedResult = [
+			{ name: BACK_TO_SEGMENTS, isTall: true },
+			{ name: "Fiscal year of the flow", isTall: true },
+		];
+
+		const result = tapHeights(canvasElement).filter(
+			({ name }) =>
+				name === BACK_TO_SEGMENTS || name === "Fiscal year of the flow",
+		);
 
 		await expect(result).toEqual(expectedResult);
 	},

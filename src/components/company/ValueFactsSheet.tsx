@@ -1,3 +1,5 @@
+import { cn } from "../../lib/utils";
+import { TALL_SELECT } from "./cardControls";
 import { ExternalLink } from "lucide-react";
 import * as React from "react";
 
@@ -251,7 +253,7 @@ function ChoiceSelect({
 		<Select value={value} onValueChange={(next) => onChange(String(next))}>
 			<SelectTrigger
 				aria-label={label}
-				className="btn-tactile max-md:data-[size=default]:h-11 pointer-coarse:data-[size=default]:h-11"
+				className={cn("btn-tactile", TALL_SELECT)}
 			>
 				<SelectValue>{() => labelOf(choices, value)}</SelectValue>
 			</SelectTrigger>

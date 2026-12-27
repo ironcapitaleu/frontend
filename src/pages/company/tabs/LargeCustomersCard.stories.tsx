@@ -9,6 +9,8 @@ import {
 	onlyLargeCustomers,
 	withLargeCustomers,
 } from "../../../test/fixtures/company/with-large-customers";
+import { headerControls } from "../../../test/cardControls";
+import { ON_A_WIDE_TOUCH_SCREEN } from "../../../test/touchScreens";
 import { LargeCustomersCard } from "./LargeCustomersCard";
 
 const VIEWPORTS = {
@@ -257,5 +259,19 @@ export const WithoutCustomers: Story = {
 		const result = within(canvasElement).queryByRole("region");
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: on a wide touch screen, the select of the fiscal year is at least 44 px tall. */
+export const HeaderControlsOnTouchScreen: Story = {
+	...ON_A_WIDE_TOUCH_SCREEN,
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			{ name: "Fiscal year of the customers", isTall: true },
+		];
+
+		const result = headerControls(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
 	},
 };

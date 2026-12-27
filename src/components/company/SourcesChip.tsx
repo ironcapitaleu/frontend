@@ -1,3 +1,4 @@
+import { TALL_BUTTON } from "./cardControls";
 import { Popover } from "@base-ui/react/popover";
 import { useMemo } from "react";
 
@@ -26,6 +27,7 @@ function SourcesChip({ claims }: { claims: readonly Claim[] }) {
 				className={cn(
 					buttonVariants({ variant: "outline", size: "sm" }),
 					"rounded-full print:hidden",
+					TALL_BUTTON,
 				)}
 			>
 				Sources

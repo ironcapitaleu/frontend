@@ -1,3 +1,4 @@
+import { TALL_BUTTON } from "../../../components/company/cardControls";
 import { ChevronRightIcon } from "lucide-react";
 import * as React from "react";
 
@@ -260,7 +261,7 @@ export function StatementTreeCard({
 						<Button
 							variant="outline"
 							size="sm"
-							className="btn-tactile max-md:h-11 pointer-coarse:h-11 print:hidden"
+							className={cn("btn-tactile print:hidden", TALL_BUTTON)}
 							aria-haspopup="dialog"
 							onClick={() => facts.show(newest.key, newest.end)}
 						>

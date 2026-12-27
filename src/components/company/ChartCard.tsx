@@ -20,6 +20,7 @@ import {
 	TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+import { TALL_BUTTON } from "./cardControls";
 import { MISSING, MISSING_INK } from "../screener/format";
 import { FIXED_ROW_FILL_COLUMN, WRAPPED_ROW_LABEL } from "./format";
 import { hasValue } from "./periodChart";
@@ -215,7 +216,7 @@ export function ChartCard({
 						<Button
 							variant={showsTable ? "inverted" : "outline"}
 							size="sm"
-							className="btn-tactile max-md:h-11 pointer-coarse:h-11 print:hidden"
+							className={cn("btn-tactile print:hidden", TALL_BUTTON)}
 							aria-pressed={showsTable}
 							aria-controls={contentId}
 							onClick={toggle}

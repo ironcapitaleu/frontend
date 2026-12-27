@@ -1,3 +1,7 @@
+import {
+	TALL_BUTTON,
+	TALL_SELECT,
+} from "../../../components/company/cardControls";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import * as React from "react";
 
@@ -211,7 +215,7 @@ function PartsHeader({ name, onBack }: { name: string; onBack: () => void }) {
 			<Button
 				variant="outline"
 				size="sm"
-				className="btn-tactile max-md:h-11 pointer-coarse:h-11"
+				className={cn("btn-tactile", TALL_BUTTON)}
 				onClick={onBack}
 			>
 				<ChevronLeft aria-hidden="true" />
@@ -403,7 +407,7 @@ function SegmentFlow({
 				>
 					<SelectTrigger
 						aria-label="Fiscal year of the flow"
-						className="btn-tactile font-monospace max-md:data-[size=default]:h-11"
+						className={cn("btn-tactile font-monospace", TALL_SELECT)}
 					>
 						<SelectValue>{() => year.label}</SelectValue>
 					</SelectTrigger>
