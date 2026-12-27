@@ -84,6 +84,19 @@ const smallCounts = parseCompanyFile(
 		[{ filed: "2025-08-01", ratio: 10 }],
 	),
 );
+/** A made-up company whose only class ends in FY2022, and which still files treasury shares. */
+const endedClass = parseCompanyFile(
+	filedSharesCompanyFile([
+		["SharesOutstanding", "Class A", [5, 5, 5, null, null, null]],
+		["TreasurySharesHeld", null, [1, 1, 1, 1, 1, 1]],
+	]),
+);
+/** A made-up company with no count after FY2022. */
+const endedCounts = parseCompanyFile(
+	filedSharesCompanyFile([
+		["SharesOutstanding", "Class A", [null, 5, 6, null, null, null]],
+	]),
+);
 
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
 const VIEWPORTS = {
@@ -1226,11 +1239,42 @@ export const FactsOfABuybackBar: Story = {
 		];
 
 		await userEvent.click(bought.getByText("FY2021: 14,196"));
-		const dialog = await screen.findByRole("dialog");
-		const result = [
-			within(dialog).getByRole("heading", { level: 2 }).textContent,
-			dialog.querySelector('[aria-live="polite"]')?.textContent,
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the first row has no count at the chosen fiscal year, so "Facts" of card 5.6 opens the next row that has one, at 1280 px. */
+export const FactsOfALaterRow: Story = {
+	args: { file: endedClass },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"Held by the company: All treasury shares, FY2025",
+			"1",
 		];
+
+		await userEvent.click(
+			filedSharesRegion(canvasElement).getByRole("button", { name: "Facts" }),
+		);
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: no row has a count at the chosen fiscal year, so "Facts" of card 5.6 opens the latest count of the first row, at 1280 px. */
+export const FactsOfAnEarlierYear: Story = {
+	args: { file: endedCounts },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["Common shares: Class A, FY2022", "6"];
+
+		await userEvent.click(
+			filedSharesRegion(canvasElement).getByRole("button", { name: "Facts" }),
+		);
+		const result = await openFacts();
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -1402,7 +1446,7 @@ export const FiledSharesReplaceTheStack: Story = {
 	},
 };
 
-/** Play test: a tap on a bar of JPMorgan Chase at 390 px. The tooltip stays after the finger lifts, and inside the page. */
+/** Play test: a tap on a bar of JPMorgan Chase at 390 px. The tooltip stays after the finger lifts, and inside the page. The tap also opens the filed facts. */
 export const FiledSharesTapOnPhone: Story = {
 	args: { file: jpmorgan },
 	globals: { ...phone, theme: "light" },

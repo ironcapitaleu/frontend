@@ -49,8 +49,8 @@ const FILED_SHARES_TEXT =
  * line says when a small count draws taller than its value. A group with many
  * rows folds the smaller ones behind "Show N more". A click or a tap on a bar opens
  * the filed fact of its value. The "Facts" button opens the first row with a
- * value at the chosen year, or the latest value of the first row when no row has
- * one. The selects of the view reach every row and year.
+ * value at the chosen year. If no row has one, the button opens the latest value
+ * of the first row. The selects of the view reach every row and year.
  */
 export function FiledSharesCard({
 	card,
@@ -89,7 +89,7 @@ export function FiledSharesCard({
 	});
 	const openFacts = () => {
 		const { key, found } =
-			figures.find((row) => row.found[card.chosen] != null) ?? figures[0];
+			figures.find(({ value }) => value !== null) ?? figures[0];
 		const value =
 			found[card.chosen] ?? [...found].reverse().find((one) => one !== null);
 		if (value) show(key, value.endsOn);
