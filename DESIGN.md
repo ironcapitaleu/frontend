@@ -1516,7 +1516,8 @@ SEC. It is a sheet at the right, and at the bottom on a phone.
 It keeps two parts apart, each under the 2 px rule of §4:
 
 - **Filed facts** lists each fact as the company filed it: the element in words
-  and as filed, the amount, the period, and a link to the filing.
+  and as filed, the amount, the period, and a link to the filing. A fact of a part of
+  the company also names its axes and members, such as "Business segments: Cloud".
 - **Our calculation** shows how the lines of the value give its result. For each line
   it shows the formula, the reason of the formula, the facts that count, and the
   facts that do not count with the reason. A ratio divides by its last line. A

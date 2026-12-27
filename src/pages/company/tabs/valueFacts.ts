@@ -9,6 +9,7 @@ import type {
 } from "../../../components/company/ValueFactsSheet";
 import type {
 	CompanyFile,
+	DimensionalFact,
 	FiledFact,
 	FinancialMetrics,
 	FinancialsBlock,
@@ -297,6 +298,17 @@ const LEFT_OUT_TEXT: Readonly<Record<LeftOutReason, string>> = {
 /** The text for a reason that the app does not know. */
 const UNKNOWN_REASON = "The page does not know the reason.";
 
+/** A filed fact, with its axes and members when it can cover a part of the company. */
+type ListedFact = FiledFact & Partial<Pick<DimensionalFact, "dimensions">>;
+
+/** The rules and the filed facts that give one amount. */
+export interface Calculation {
+	readonly rules: ValueOrigin["rules"];
+	readonly add: readonly ListedFact[];
+	readonly subtract: ValueOrigin["subtract"];
+	readonly leftOut: ValueOrigin["leftOut"];
+}
+
 /** A fact with the sign that it has in a calculation. */
 interface SignedFact {
 	readonly fact: FiledFact;
@@ -496,22 +508,27 @@ function partRows(
 					name,
 					operator,
 					value: amount(partValue),
-					origin:
-						origin === undefined
-							? null
-							: {
-									rules: origin.rules.map(({ formula, reason }) => ({
-										formula: formula.replaceAll(" - ", " − "),
-										reason,
-									})),
-									steps: steps(origin, amount),
-									leftOut: leftOutRows(origin, amount),
-								},
+					origin: origin === undefined ? null : originRows(origin, amount),
 				},
 			];
 		},
 	);
 	return { facts: factRows(file, origins, amount), parts };
+}
+
+/** Writes the rules, the steps, and the facts that do not count of one line. */
+export function originRows(
+	calculation: Calculation,
+	amount: (value: number) => string,
+): NonNullable<PartRow["origin"]> {
+	return {
+		rules: calculation.rules.map(({ formula, reason }) => ({
+			formula: formula.replaceAll(" - ", " − "),
+			reason,
+		})),
+		steps: steps(calculation, amount),
+		leftOut: leftOutRows(calculation, amount),
+	};
 }
 
 /** Returns the value of `figure` in the period at `index`, as its card shows it. A sum of four quarters is in {@link trailingFacts}. */
@@ -667,7 +684,7 @@ function growthBaseIndex(
  * that subtracts a fact and adds another.
  */
 function steps(
-	{ add, subtract }: ValueOrigin,
+	{ add, subtract }: Calculation,
 	amount: (value: number) => string,
 ): StepRow[] {
 	const signed: SignedFact[] = [
@@ -702,7 +719,7 @@ function steps(
 }
 
 function leftOutRows(
-	{ leftOut }: ValueOrigin,
+	{ leftOut }: Calculation,
 	amount: (value: number) => string,
 ): LeftOutRow[] {
 	return [...leftOut]
@@ -718,12 +735,12 @@ function leftOutRows(
 }
 
 /** Lists every fact of `origins` once, the facts that count first in each origin. */
-function factRows(
+export function factRows(
 	file: CompanyFile,
-	origins: readonly ValueOrigin[],
+	origins: readonly Calculation[],
 	amount: (value: number) => string,
 ): FactRow[] {
-	const facts = new Set(
+	const facts = new Set<ListedFact>(
 		origins.flatMap(({ add, subtract, leftOut }) => [
 			...add,
 			...subtract,
@@ -737,6 +754,14 @@ function factRows(
 		return {
 			name: elementWords(fact.element),
 			element: fact.element,
+			...(fact.dimensions && {
+				covers: fact.dimensions
+					.map(
+						({ axis, member }) =>
+							`${elementWords(axis)}: ${elementWords(member)}`,
+					)
+					.join(", "),
+			}),
 			period: periodText(fact),
 			value: amount(fact.value),
 			filing:
@@ -759,7 +784,7 @@ function periodText({ startsOn, endsOn }: FiledFact): string {
  * Writes an amount in full, such as `$1,120,314,000`, so that it matches the
  * filing. An amount with cents has two decimals, such as `$150.50`.
  */
-function exactAmount(currency: string): (value: number) => string {
+export function exactAmount(currency: string): (value: number) => string {
 	const withDecimals = (decimals: number) =>
 		new Intl.NumberFormat("en-US", {
 			style: "currency",

@@ -25,6 +25,7 @@ import {
 	TTM,
 } from "./statementTree";
 import {
+	factRows,
 	factsFigures,
 	rowFigure,
 	statementFigures,
@@ -1224,5 +1225,38 @@ describe("trailingFacts", () => {
 		const result = trailingFactsOf("income", "Revenue", { quarters });
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("factRows", () => {
+	it("should list a fact once per part of the company when two facts share an element and a period", () => {
+		const fact = {
+			element: "Revenues",
+			value: 1,
+			periodStart: "2025-01-01" as IsoDate,
+			periodEnd: "2025-12-31" as IsoDate,
+			accessionNumber: "0000000000-26-000001",
+		};
+		const covering = (member: string) => ({
+			...fact,
+			dimensions: [{ axis: "BusinessSegments", member }],
+		});
+		const calculation = {
+			rules: [],
+			add: [covering("CloudSegment"), covering("DevicesSegment")],
+			subtract: [],
+			leftOut: [],
+		};
+
+		const expectedResult = [
+			"Business segments: Cloud segment",
+			"Business segments: Devices segment",
+		];
+
+		const result = factRows(provenanceCompanyFile(), [calculation], String).map(
+			({ covers }) => covers,
+		);
+
+		expect(result).toEqual(expectedResult);
 	});
 });
