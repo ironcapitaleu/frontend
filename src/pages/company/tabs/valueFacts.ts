@@ -298,13 +298,11 @@ const LEFT_OUT_TEXT: Readonly<Record<LeftOutReason, string>> = {
 /** The text for a reason that the app does not know. */
 const UNKNOWN_REASON = "The page does not know the reason.";
 
-/** A filed fact, with its axes and members when it can cover a part of the company. */
-type ListedFact = FiledFact & Partial<Pick<DimensionalFact, "dimensions">>;
-
 /** The rules and the filed facts that give one amount. */
 export interface Calculation {
 	readonly rules: ValueOrigin["rules"];
-	readonly add: readonly ListedFact[];
+	/** Facts of the whole company, or the one fact of a part of the company. */
+	readonly add: readonly FiledFact[] | readonly [DimensionalFact];
 	readonly subtract: ValueOrigin["subtract"];
 	readonly leftOut: ValueOrigin["leftOut"];
 }
@@ -734,13 +732,16 @@ function leftOutRows(
 		}));
 }
 
-/** Lists every fact of `origins` once, the facts that count first in each origin. */
+/**
+ * Lists every fact of `origins` once, the facts that count first in each origin.
+ * A fact with dimensions names its axes and members in `covers`.
+ */
 export function factRows(
 	file: CompanyFile,
 	origins: readonly Calculation[],
 	amount: (value: number) => string,
 ): FactRow[] {
-	const facts = new Set<ListedFact>(
+	const facts = new Set<FiledFact | DimensionalFact>(
 		origins.flatMap(({ add, subtract, leftOut }) => [
 			...add,
 			...subtract,
@@ -754,14 +755,7 @@ export function factRows(
 		return {
 			name: elementWords(fact.element),
 			element: fact.element,
-			...(fact.dimensions && {
-				covers: fact.dimensions
-					.map(
-						({ axis, member }) =>
-							`${elementWords(axis)}: ${elementWords(member)}`,
-					)
-					.join(", "),
-			}),
+			...("dimensions" in fact && { covers: coversText(file, fact) }),
 			period: periodText(fact),
 			value: amount(fact.value),
 			filing:
@@ -771,6 +765,25 @@ export function factRows(
 			url: edgarFilingIndexUrl(file.company.cik, fact.accessionNumber),
 		};
 	});
+}
+
+/**
+ * Writes the axes and the members of a fact, such as `Business segments: Cloud`.
+ * A member has the name of the segment in `file`, or reads as filed when the
+ * file names none, because a member can be a code, such as `EMEA`.
+ */
+function coversText(
+	file: CompanyFile,
+	{ dimensions }: DimensionalFact,
+): string {
+	return dimensions
+		.map(({ axis, member }) => {
+			const segment = file.segments.segments.find(
+				(entry) => entry.member === member,
+			);
+			return `${elementWords(axis)}: ${segment?.name ?? member}`;
+		})
+		.join(", ");
 }
 
 /** Writes the period of a fact, or the date of a balance, which has no first day. */

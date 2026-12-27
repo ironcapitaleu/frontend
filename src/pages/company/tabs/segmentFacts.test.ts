@@ -63,7 +63,7 @@ describe("segmentFacts", () => {
 					name: "Revenue from contract with customer excluding assessed tax",
 					element: "RevenueFromContractWithCustomerExcludingAssessedTax",
 					covers:
-						"Business segments: Americas segment, Consolidation items: Operating segments",
+						"Business segments: Americas, Consolidation items: OperatingSegments",
 					period: "28 Sept 2025 to 26 Sept 2026",
 					value: "$198,083,000,000",
 					filing: "10-K, filed 3 Nov 2026",
