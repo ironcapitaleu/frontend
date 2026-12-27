@@ -185,12 +185,10 @@ export const AppleDark: Story = {
 	},
 };
 
+const appleFacts = appleSegmentOriginSource();
 const withAppleFacts: Story["decorators"] = [
 	(Story) => (
-		<CompanySourceProvider
-			list={customerListSource}
-			origins={appleSegmentOriginSource()}
-		>
+		<CompanySourceProvider list={customerListSource} origins={appleFacts}>
 			<Story />
 		</CompanySourceProvider>
 	),
@@ -250,6 +248,27 @@ export const FactsOfAMarginOnPhoneDark: Story = {
 		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
 		const sheet = await screen.findByRole("dialog");
 		await within(sheet).findAllByText("Facts that count");
+		const title = within(sheet).getByRole("heading", { level: 2 });
+		const result = [title.textContent, valueIn(sheet)];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: "Facts" of card 3.1 opens the latest revenue of the first region after a press on "Geographic", at 1280 px. */
+export const FactsOfARegion: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = ["Other Countries, FY2026", "$228,710,000,000"];
+
+		await userEvent.click(canvas.getByRole("button", { name: "Geographic" }));
+		const card = canvas.getByRole("region", {
+			name: "3.1 Revenue by Segment",
+		});
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const sheet = await screen.findByRole("dialog");
 		const title = within(sheet).getByRole("heading", { level: 2 });
 		const result = [title.textContent, valueIn(sheet)];
 
