@@ -25,6 +25,7 @@ import {
 	TTM,
 } from "./statementTree";
 import {
+	type Calculation,
 	factRows,
 	factsFigures,
 	rowFigure,
@@ -1229,32 +1230,31 @@ describe("trailingFacts", () => {
 });
 
 describe("factRows", () => {
-	it("should list a fact once per part of the company when two facts share an element and a period", () => {
-		const file = parseCompanyFile(provenanceCompanyFile());
-		const fact = {
-			element: "Revenues",
-			value: 1,
-			startsOn: "2025-01-01" as IsoDate,
-			endsOn: "2025-12-31" as IsoDate,
-			accessionNumber: "0000000000-26-000001",
-		};
-		const covering = (member: string) => ({
-			...fact,
-			dimensions: [{ axis: "BusinessSegments", member }],
-		});
-		const calculation = {
+	it("should name the segment of the file, or the member as filed, when two facts differ only in the member", () => {
+		const file = parseCompanyFile(goldCompanyFiles.GOOGL);
+		const calculationOf = (member: string): Calculation => ({
 			rules: [],
-			add: [covering("CloudSegment"), covering("DevicesSegment")],
+			add: [
+				{
+					element: "Revenues",
+					value: 1,
+					startsOn: "2025-01-01" as IsoDate,
+					endsOn: "2025-12-31" as IsoDate,
+					accessionNumber: "0000000000-26-000001",
+					dimensions: [{ axis: "Geographical", member }],
+				},
+			],
 			subtract: [],
 			leftOut: [],
-		};
+		});
+		const calculations = [calculationOf("US"), calculationOf("LATAM")];
 
 		const expectedResult = [
-			"Business segments: Cloud segment",
-			"Business segments: Devices segment",
+			"Geographical: United States",
+			"Geographical: LATAM",
 		];
 
-		const result = factRows(file, [calculation], String).map(
+		const result = factRows(file, calculations, String).map(
 			({ covers }) => covers,
 		);
 
