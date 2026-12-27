@@ -392,8 +392,8 @@ export interface FcfComparisonCardProps {
  * Card 2.4 of the cash flow (DESIGN.md §8 "Financials"): free cash flow set
  * against one other measure, picked in a switch. The card states the ratio of
  * the chosen period in large mono figures, then draws both measures as lines
- * on one axis. The "Facts" button opens the filed facts of the first line in
- * that period, and the selects of the view reach each other value of the lines.
+ * on one axis. The "Facts" button opens the filed facts of the first line with a
+ * value in that period. The selects of the view reach each other value of the lines.
  */
 export function FcfComparisonCard({
 	number,

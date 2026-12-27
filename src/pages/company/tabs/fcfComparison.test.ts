@@ -248,7 +248,7 @@ describe("the filed facts of card 2.4", () => {
 	const views: readonly PeriodView[] = ["annual", "quarterly"];
 
 	it.each(["AAPL", "MSFT", "META", "NVDA", "AMZN"] as const)(
-		"should match each value of each line for %s",
+		"should match each value of each line when the company is %s",
 		(ticker) => {
 			const file = parseCompanyFile(goldCompanyFiles[ticker]);
 			// The view rounds a margin to 0.1%.
@@ -265,8 +265,10 @@ describe("the filed facts of card 2.4", () => {
 				);
 			};
 
+			const keys = ["netIncome", "capex", "debt", "margin", "sbc"];
+
 			const expectedResult = {
-				comparisons: ["netIncome", "capex", "debt", "margin", "sbc"],
+				comparisons: { annual: keys, quarterly: keys },
 				mismatches: [],
 			};
 
@@ -287,7 +289,14 @@ describe("the filed facts of card 2.4", () => {
 				}),
 			);
 			const result = {
-				comparisons: [...new Set(comparisons.map(({ key }) => key))],
+				comparisons: Object.fromEntries(
+					views.map((view) => [
+						view,
+						comparisons
+							.filter((one) => one.view === view)
+							.map(({ key }) => key),
+					]),
+				),
 				mismatches,
 			};
 

@@ -274,7 +274,7 @@ export const FreeCashFlowOpensFacts: Story = {
 		await userEvent.click(card.getByRole("button", { name: "Facts" }));
 		const view = within(await page.findByRole("dialog"));
 		const title = view.getByRole("heading", { level: 2 }).textContent;
-		await userEvent.click(view.getAllByRole("combobox")[0]);
+		await userEvent.click(view.getByRole("combobox", { name: "Figure" }));
 		const options = await page.findAllByRole("option");
 		const result = {
 			title,
@@ -282,6 +282,36 @@ export const FreeCashFlowOpensFacts: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: NVIDIA has no free cash flow in Q1 FY2023, because its file lacks the
+ * capital expenditures. So the "Facts" button of card 2.4 opens the net income of
+ * that quarter, and not the free cash flow of a later one.
+ */
+export const FactsOfAPeriodWithoutFreeCashFlow: Story = {
+	args: { file: nvidia, period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		await userEvent.click(
+			canvas.getByRole("combobox", { name: "Period of the bridge" }),
+		);
+		await userEvent.click(
+			await page.findByRole("option", { name: "Q1 FY2023" }),
+		);
+		const card = within(canvas.getByRole("region", { name: /^2\.4 / }));
+
+		const expectedResult = "Net income, Q1 FY2023";
+
+		await userEvent.click(card.getByRole("button", { name: "Facts" }));
+		const view = within(await page.findByRole("dialog"));
+		const result = view.getByRole("heading", { level: 2 }).textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

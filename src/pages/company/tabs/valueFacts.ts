@@ -67,9 +67,10 @@ export interface FactsFigure {
 	 * `growth` is the one line of the figure over the same line a year before,
 	 * less 100%. `return` is its first line over the average of its balance at
 	 * the start and at the end of the year. `latestFour` is the sum of its lines in
-	 * a quarter and the three before it.
+	 * a quarter and the three before it. `margin` is the sum of its first lines over
+	 * its last line, and the calculation writes that sum as one amount.
 	 */
-	readonly kind?: "growth" | "return" | "latestFour";
+	readonly kind?: "growth" | "return" | "latestFour" | "margin";
 	/**
 	 * The name of the balance of a return, such as `equity`. The balance is the
 	 * second line of the figure, less each later line.
@@ -141,7 +142,7 @@ const FREE_CASH_FLOW_LESS_SBC: readonly RestPart[] = [
 	},
 ].map((part) => ({ ...part, needed: true, insteadOf: [] }));
 
-/** The figures of the charts. The margins and the free cash flow are rows of the statement table too. */
+/** The figures of the charts. Four margins and the free cash flow are rows of the statement table too. */
 const FIGURES: readonly FactsFigure[] = [
 	lineFigure("revenue", "Revenue", "Revenue"),
 	lineFigure("netIncome", "Net income", "NetIncome"),
@@ -158,6 +159,7 @@ const FIGURES: readonly FactsFigure[] = [
 	{
 		key: "freeCashFlowMargin",
 		metric: "freeCashFlowMargin",
+		kind: "margin",
 		parts: [
 			...FREE_CASH_FLOW,
 			{ name: "Revenue", concept: "Revenue", operator: "÷" },
@@ -305,7 +307,8 @@ interface SignedFact {
  * the period of `view` that ends on `endsOn`, or `null` when the figure has no
  * value there. A line without a value is left out. A sum counts it as zero. A
  * growth without a period a year before names the gap. A line without an entry
- * in `known`, the origins of the company, has the origin `null`.
+ * in `known`, the origins of the company, has the origin `null`. A figure of the
+ * kind `latestFour` needs the view `quarterly`.
  */
 export function valueFacts(
 	file: CompanyFile,
@@ -332,8 +335,7 @@ export function valueFacts(
 				: amount(value),
 		...partRows(file, known, view, placed, amount),
 		...(figure.kind === "return" && averageRows(block, figure, index, amount)),
-		...(figure.key === "freeCashFlowMargin" &&
-			marginRows(placed, read, amount)),
+		...(figure.kind === "margin" && marginRows(placed, read, amount)),
 		...(figure.kind === "growth" &&
 			(hasDivisor
 				? { less: { name: "The year before", value: formatPercent(1) } }
@@ -596,7 +598,7 @@ function placedParts(
 	{ parts, kind, rest }: FactsFigure,
 	index: number,
 ): PlacedPart[] {
-	if (kind === undefined) {
+	if (kind !== "growth" && kind !== "return") {
 		const counted =
 			rest === undefined ? parts : countedParts(rest, lineReader(block, index));
 		return counted.map((part) => ({ ...part, index }));
