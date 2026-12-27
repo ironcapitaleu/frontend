@@ -1,5 +1,9 @@
 import type { CompanyOrigins } from "../../../lib/company/companyFile";
-import { parseCompanyOrigins } from "../../../lib/company/parseCompanyFile";
+import {
+	NO_ORIGINS,
+	parseCompanyOrigins,
+} from "../../../lib/company/parseCompanyFile";
+import type { IsoDate } from "../../../lib/company/types";
 
 const RULE = "us-gaap/alias/shares-outstanding@1";
 
@@ -35,4 +39,25 @@ export function appleShareOrigins(): CompanyOrigins {
 			dimensions: [[], []],
 		},
 	});
+}
+
+/** The origin of the latest count of "Class A" in the file of `classesOnlyCompanyFile`. */
+export function classAShareOrigins(): CompanyOrigins {
+	return {
+		...NO_ORIGINS,
+		shareCounts: [
+			{
+				concept: "SharesOutstanding",
+				place: "class",
+				member: "Class A",
+				fact: {
+					element: "CommonStockSharesOutstanding",
+					startsOn: null,
+					endsOn: "2025-09-30" as IsoDate,
+					accessionNumber: "0000000000-25-000001",
+					dimensions: [{ axis: "StatementClassOfStock", member: "Class A" }],
+				},
+			},
+		],
+	};
 }

@@ -57,6 +57,7 @@ import type {
 	SegmentAxis,
 } from "../../../lib/company/companyFile";
 import { DependentCompaniesCard } from "./DependentCompaniesCard";
+import { ChartFactsCard } from "./FactsCard";
 import type { TabPanelProps } from "./index";
 import { revenueSourcesCard } from "./industryFlow";
 import { LargeCustomersCard } from "./LargeCustomersCard";
@@ -75,6 +76,7 @@ import {
 	type SwitchAxis,
 	segmentsWithParts,
 } from "./segmentCards";
+import { segmentFacts } from "./segmentFacts";
 import { type SegmentFlowCard, segmentFlowCard } from "./segmentFlow";
 
 /** The line that a company with no segments shows in place of the cards. */
@@ -144,6 +146,11 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 		);
 	}
 	const [revenue, operatingIncome] = cards.charts;
+	const shown = {
+		file,
+		axis: parent === null ? axis : ("subsegment" as const),
+		parent,
+	};
 	return (
 		<div ref={panelRef} className="flex flex-col gap-6">
 			{parent !== null ? (
@@ -160,21 +167,16 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 				)
 			)}
 			<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-				<SegmentChart card={revenue} />
-				<SegmentChart card={operatingIncome} />
+				<SegmentChart card={revenue} {...shown} />
+				<SegmentChart card={operatingIncome} {...shown} />
 				<SegmentTable
 					key={`${axis}:${parent ?? ""}`}
 					card={cards.table}
 					withParts={axis === "business" && parent === null ? withParts : null}
 					onOpenParts={setOpened}
 				/>
-				<SegmentChart card={cards.margins} />
-				<SegmentFlow
-					file={file}
-					axis={parent === null ? axis : "subsegment"}
-					parent={parent}
-					position={5}
-				/>
+				<SegmentChart card={cards.margins} {...shown} />
+				<SegmentFlow {...shown} position={5} />
 				{parent === null && (
 					<CustomerCards file={file} position={flowShows ? 6 : 5} />
 				)}
@@ -269,17 +271,34 @@ function AxisSwitch({
 	);
 }
 
-function SegmentChart({ card }: { card: SegmentChartCard }) {
+/** Card 3.1, 3.2, or 3.4. Its values open their filed facts. */
+function SegmentChart({
+	card,
+	file,
+	axis,
+	parent,
+}: {
+	card: SegmentChartCard;
+	file: CompanyFile;
+	axis: SegmentAxis;
+	parent: string | null;
+}) {
 	const { periods, series } = card.data;
 	return (
-		<ChartCard
-			number={card.number}
-			title={card.title}
-			caption={card.caption}
-			note={card.note}
-			data={card.data}
-			className="min-w-0"
-			chart={
+		<ChartFactsCard
+			card={card}
+			opensOnBarClick={card.form !== "lines"}
+			file={file}
+			factsOf={({ segments }, key, end) =>
+				segmentFacts(
+					file,
+					segments,
+					{ axis, parent, measure: card.measure },
+					key,
+					end,
+				)
+			}
+			chart={(onBarClick) =>
 				card.form === "lines" ? (
 					<PeriodLineChart
 						periods={periods}
@@ -295,6 +314,7 @@ function SegmentChart({ card }: { card: SegmentChartCard }) {
 						label={card.label}
 						layout={card.form}
 						formatTick={card.formatTick}
+						onBarClick={onBarClick}
 					/>
 				)
 			}

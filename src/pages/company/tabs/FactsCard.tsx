@@ -46,7 +46,7 @@ export function FactsCard({
 	return (
 		<ChartFactsCard
 			card={card}
-			hasBars={card.form === "bars"}
+			opensOnBarClick={card.form === "bars"}
 			factsOf={({ values }, key, end) => {
 				const [figure] = factsFigures([{ key }]);
 				return figure && valueFacts(rest.file, values, view, figure, end);
@@ -58,8 +58,8 @@ export function FactsCard({
 
 /**
  * A card of a chart whose values open their filed facts in a `ValueFactsSheet`. A
- * click or a tap on a bar opens the view of its value. A line chart has only the
- * "Facts" button. The button opens the view of the latest value of the first
+ * click or a tap on a bar opens the view of its value. A line chart, and a bar chart
+ * that picks a range, have only the "Facts" button. The button opens the view of the latest value of the first
  * series, or of the next series when the first one has no value. With `period`,
  * the button opens the first series that has a value in that period. If no series
  * has one, it opens the latest value. The selects of the view reach each other
@@ -71,7 +71,7 @@ export function FactsCard({
 export function ChartFactsCard({
 	card,
 	chart,
-	hasBars,
+	opensOnBarClick,
 	file,
 	factsOf,
 	period,
@@ -80,8 +80,8 @@ export function ChartFactsCard({
 }: {
 	card: FactsChart;
 	chart: DrawChart;
-	/** Whether the chart draws bars, so a click on one opens the view. */
-	hasBars: boolean;
+	/** Whether a click on a bar opens the view. `false` for a line chart, and for bars whose drag picks a range. */
+	opensOnBarClick: boolean;
 	file: CompanyFile;
 	/** Returns the facts of the series `key` in the period that ends on `end`, from the origins that are `known`. */
 	factsOf: (
@@ -118,7 +118,7 @@ export function ChartFactsCard({
 	const first = values.find(({ end }) => end === period) ?? values[0];
 	// A chart of one series gets a legend only in the quarterly view. With the hint, it
 	// then grows past its neighbor, and a press on the switch moves the page.
-	const showsHint = hasBars && series.length > 1;
+	const showsHint = opensOnBarClick && series.length > 1;
 	return (
 		<>
 			<ChartCard

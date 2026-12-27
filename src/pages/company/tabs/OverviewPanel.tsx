@@ -27,7 +27,7 @@ export function OverviewPanel({ file, period }: TabPanelProps) {
 					<ChartFactsCard
 						key={card.number}
 						card={card}
-						hasBars={false}
+						opensOnBarClick={false}
 						chart={() => <OverviewChart card={card} />}
 						file={file}
 						factsOf={(known, _, end) => shareFacts(file, known, end)}
