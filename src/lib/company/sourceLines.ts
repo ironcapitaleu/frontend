@@ -1,5 +1,5 @@
-import type { FiledReport, ReportForm } from "../../../lib/company/companyFile";
-import type { Nullable } from "../../../lib/company/types";
+import type { FiledReport, ReportForm } from "./companyFile";
+import type { Nullable } from "./types";
 
 /** What one drawn value of a chart rests on. */
 export interface DrawnSource {
