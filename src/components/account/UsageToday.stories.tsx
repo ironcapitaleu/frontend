@@ -15,7 +15,7 @@ const withCallsToday = (calls: number): ApiUsage => ({
 	),
 });
 
-/** The token that paints the bar, or `undefined` if none of them does. */
+/** The token that paints the bar, or `undefined` if no known bar color matches. */
 function barToken(canvasElement: HTMLElement) {
 	const track = within(canvasElement).getByRole("meter").firstElementChild;
 	const bar = track?.firstElementChild;
