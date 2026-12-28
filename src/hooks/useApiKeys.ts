@@ -33,7 +33,7 @@ const LOADING: ApiKeysState = { status: "loading" };
  *
  * `create` and `revoke` reject with an {@link ApiKeyFailure}. A key that no
  * longer exists counts as revoked. Both resolve before the new list arrives.
- * `retry` loads the list after a failure.
+ * `retry` loads the list again, for example after a failure.
  *
  * The hook ignores a load that answers after the unmount.
  */

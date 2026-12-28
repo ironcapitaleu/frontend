@@ -23,8 +23,7 @@ import { RevokeKeyDialog } from "./RevokeKeyDialog";
  * The API keys of the signed-in account: "Create key", the active keys with
  * "Revoke", and the revoked keys behind a button.
  *
- * If the load after a change fails, the section says that the list can be out of
- * date.
+ * If a later load fails, the section says that the list can be out of date.
  *
  * Pass the same `gateway` object on every render, because a new one starts a new
  * load.

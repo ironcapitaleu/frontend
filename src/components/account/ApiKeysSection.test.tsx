@@ -323,17 +323,31 @@ describe("ApiKeysSection", () => {
 		},
 	);
 
-	it("should create a key with the name of a key when another tab revoked that key", async () => {
-		const gateway = inMemoryApiKeys([fakeActiveKey]);
-		render(<ApiKeysSection gateway={gateway} />);
-		await screen.findByRole("table", { name: "Active API keys" });
-		await gateway.revokeKey(fakeActiveKey.id);
+	it.each([
+		["works", (working: ApiKeyGateway) => working.listKeys()],
+		["fails", () => Promise.reject(new FailedApiKeyRequest())],
+	])(
+		"should create a key with the name of a key when another tab revoked that key and the next load %s",
+		async (_, reload) => {
+			const working = inMemoryApiKeys([fakeActiveKey]);
+			let loads = 0;
+			const gateway: ApiKeyGateway = {
+				...working,
+				listKeys: () => {
+					loads += 1;
+					return loads > 1 ? reload(working) : working.listKeys();
+				},
+			};
+			render(<ApiKeysSection gateway={gateway} />);
+			await screen.findByRole("table", { name: "Active API keys" });
+			await working.revokeKey(fakeActiveKey.id);
 
-		const expectedResult = "Your new key: Data export";
+			const expectedResult = "Your new key: Data export";
 
-		await submitNewKey(userEvent.setup(), fakeActiveKey.name);
-		const result = await screen.findByRole("heading", { name: /^Your new/ });
+			await submitNewKey(userEvent.setup(), fakeActiveKey.name);
+			const result = await screen.findByRole("heading", { name: /^Your new/ });
 
-		expect(result).toHaveTextContent(expectedResult);
-	});
+			expect(result).toHaveTextContent(expectedResult);
+		},
+	);
 });
