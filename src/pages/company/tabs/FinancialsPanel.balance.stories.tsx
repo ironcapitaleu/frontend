@@ -17,6 +17,7 @@ import {
 	clickBlock,
 	eachRowDrawsItsBar,
 	hatchedKeys,
+	jpmorgan,
 	keptKeys,
 	openOwnsAndOwes,
 	owesLayout,
@@ -1035,6 +1036,22 @@ export const SavedImageOfASmallPart: Story = {
 		);
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: JPMorgan files each part of card 2.3, so its image does not say that we calculated values. */
+export const SavedImageOfABank: Story = {
+	args: { file: jpmorgan },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = { source: "Source: SEC filings", note: undefined };
+
+		const { source, note } = await savedImage(canvasElement, /^2\.3/);
+		const result = { source, note };
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

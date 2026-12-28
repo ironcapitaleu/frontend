@@ -11,6 +11,7 @@ import {
 	bandLines,
 	blockLabel,
 	columnsNote,
+	drawsCalculatedValue,
 	flooredHeights,
 	rowHeights,
 	changeInAYear,
@@ -67,6 +68,7 @@ function topPart(key: string, children: readonly StackPart[] = []): StackPart {
 		children,
 		parent: null,
 		shade: 0,
+		isCalculated: false,
 	};
 }
 
@@ -1523,6 +1525,144 @@ describe("blockLabel", () => {
 		const expectedResult = "none";
 
 		const result = blockLabel(0.04);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("drawsCalculatedValue", () => {
+	const bank = {
+		Assets: 100,
+		Liabilities: 90,
+		Equity: 10,
+		LiabilitiesAndEquity: 100,
+	};
+	const NO_PART = new Set<string>();
+
+	it.each<{
+		expectedResult: boolean;
+		when: string;
+		lines: Record<string, number>;
+	}>([
+		{ expectedResult: false, when: "a bank files each part", lines: bank },
+		{
+			expectedResult: true,
+			when: "the liabilities and the equity leave a rest",
+			lines: { ...bank, Equity: 8 },
+		},
+		{
+			expectedResult: true,
+			when: "the non-current assets are the rest of the total",
+			lines: { ...bank, CurrentAssets: 60 },
+		},
+		{
+			expectedResult: true,
+			when: "the non-current liabilities are the rest of the liabilities",
+			lines: { ...bank, CurrentLiabilities: 40 },
+		},
+		{
+			expectedResult: false,
+			when: "the file holds the non-current liabilities but no total",
+			lines: {
+				Assets: 100,
+				CurrentLiabilities: 40,
+				NonCurrentLiabilities: 50,
+				Equity: 10,
+				LiabilitiesAndEquity: 100,
+			},
+		},
+		{
+			expectedResult: true,
+			when: "the file holds the non-current liabilities next to the total",
+			lines: { ...bank, CurrentLiabilities: 40, NonCurrentLiabilities: 50 },
+		},
+		{
+			expectedResult: true,
+			when: "the file holds the non-current assets next to the total",
+			lines: { ...bank, CurrentAssets: 60, NonCurrentAssets: 40 },
+		},
+		{
+			expectedResult: true,
+			when: "the picture states the working capital",
+			lines: {
+				Assets: 100,
+				CurrentAssets: 100,
+				CurrentLiabilities: 90,
+				Equity: 10,
+				LiabilitiesAndEquity: 100,
+			},
+		},
+		{
+			expectedResult: true,
+			when: "the parts draw side by side with their shares",
+			lines: { ...bank, Liabilities: 120, Equity: -20 },
+		},
+		{
+			expectedResult: true,
+			when: "the file holds the assets alone, so a table states the share",
+			lines: { Assets: 100 },
+		},
+		{ expectedResult: false, when: "the file holds no whole", lines: {} },
+	])(
+		"should return $expectedResult when $when",
+		({ expectedResult, lines }) => {
+			const result = drawsCalculatedValue(
+				ownsAndOwes(readerOf(lines)),
+				NO_PART,
+				null,
+			);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each([
+		{ expectedResult: true, when: "leave a rest", retained: 7 },
+		{ expectedResult: false, when: "add up to it", retained: 10 },
+	])(
+		"should return $expectedResult when the filed rows of the open equity $when",
+		({ expectedResult, retained }) => {
+			const stacks = ownsAndOwes(
+				readerOf({ ...bank, RetainedEarnings: retained }),
+			);
+
+			const result = drawsCalculatedValue(stacks, new Set(["equity"]), null);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each([
+		{ expectedResult: true, when: "holds two lines", intangibles: 15 },
+		{ expectedResult: false, when: "holds one line", intangibles: null },
+	])(
+		"should return $expectedResult when the open sum of goodwill $when",
+		({ expectedResult, intangibles }) => {
+			const stacks = ownsAndOwes(
+				readerOf({
+					...bank,
+					CurrentAssets: 60,
+					Goodwill: intangibles === null ? 40 : 40 - intangibles,
+					...(intangibles === null ? {} : { IntangibleAssets: intangibles }),
+				}),
+			);
+
+			const result = drawsCalculatedValue(
+				stacks,
+				new Set(["nonCurrent"]),
+				null,
+			);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should return true when a ratio is on", () => {
+		const stacks = ownsAndOwes(readerOf(bank));
+		const [ratio = null] = ratioValues(stacks);
+		const expectedResult = true;
+
+		const result = drawsCalculatedValue(stacks, NO_PART, ratio);
 
 		expect(result).toBe(expectedResult);
 	});
