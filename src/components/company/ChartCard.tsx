@@ -129,6 +129,8 @@ interface ChartCardBaseProps
 	tableOrder?: TableOrder;
 	/** Controls after the "Data" button, such as the "Sources" chip. */
 	actions?: React.ReactNode;
+	/** Controls before the button that show only while the card shows its table, such as "Save as image". On a phone they take a line below the button. */
+	tableActions?: React.ReactNode;
 	/** What the card counts, in a few sentences. A "?" after the title opens it under the caption. */
 	explainer?: React.ReactNode;
 	/** Figures above the chart and the table, such as the sums that the chart adds up to. */
@@ -178,6 +180,7 @@ export function ChartCard({
 	table,
 	tableOrder = "newestFirst",
 	actions,
+	tableActions,
 	explainer,
 	lead,
 	showsTable: controlledShowsTable,
@@ -191,6 +194,7 @@ export function ChartCard({
 	const contentId = React.useId();
 	const [ownShowsTable, setOwnShowsTable] = React.useState(false);
 	const showsTable = table !== null && (controlledShowsTable ?? ownShowsTable);
+	const shownTableActions = showsTable && tableActions;
 	const toggle = () => {
 		setOwnShowsTable(!showsTable);
 		onShowsTableChange?.(!showsTable);
@@ -211,7 +215,15 @@ export function ChartCard({
 					caption={caption}
 					explainer={explainer}
 				/>
-				<CardAction className="flex items-center gap-2">
+				<CardAction
+					className={cn(
+						"flex items-center gap-2",
+						// On a phone the extra controls take a line below, so the button stays in place and the title keeps its room.
+						shownTableActions &&
+							"max-md:max-w-36 max-md:flex-wrap-reverse max-md:justify-end",
+					)}
+				>
+					{shownTableActions}
 					{table !== null && (
 						<Button
 							variant={showsTable ? "inverted" : "outline"}

@@ -15,10 +15,14 @@ import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { tapHeights } from "../../../test/cardControls";
 import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
+import { alwaysFailingValueOriginSource } from "../../../test/fixtures/company/always-failing";
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
-import { appleSegmentOriginSource } from "../../../test/fixtures/company/segment-origins";
+import {
+	appleSegmentOriginSource,
+	oneFilingOriginSource,
+} from "../../../test/fixtures/company/segment-origins";
 import {
 	jpmorganCompanyFile,
 	jpmorganWithSegments,
@@ -250,6 +254,156 @@ export const FactsOfAMarginOnPhoneDark: Story = {
 		await within(sheet).findAllByText("Facts that count");
 		const title = within(sheet).getByRole("heading", { level: 2 });
 		const result = [title.textContent, valueIn(sheet)];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+const oneFiling = oneFilingOriginSource(apple);
+const withOneFiling: Story["decorators"] = [
+	(Story) => (
+		<CompanySourceProvider list={customerListSource} origins={oneFiling}>
+			<Story />
+		</CompanySourceProvider>
+	),
+];
+
+/** Presses "Data" and then "Save as image" on the card `name`, and returns the saved file: its name, its type, its pixel width, and the source that the picture names. */
+async function savedImage(canvasElement: HTMLElement, name: RegExp) {
+	const saved: Blob[] = [];
+	const names: string[] = [];
+	const sources: string[] = [];
+	const pictures = new MutationObserver(() => {
+		const picture = document.querySelector('[data-slot="chart-image"]');
+		const source =
+			picture && within(picture as HTMLElement).queryByText(/^Source:/);
+		if (source?.textContent) sources.push(source.textContent);
+	});
+	pictures.observe(document.body, { childList: true, subtree: true });
+	const createObjectUrl = URL.createObjectURL;
+	URL.createObjectURL = (file) => {
+		if (file instanceof Blob) saved.push(file);
+		return createObjectUrl(file);
+	};
+	const noteDownload = (event: MouseEvent) => {
+		if (event.target instanceof HTMLAnchorElement && event.target.download) {
+			event.preventDefault();
+			names.push(event.target.download);
+		}
+	};
+	document.addEventListener("click", noteDownload);
+	try {
+		const card = within(canvasElement).getByRole("region", { name });
+		await userEvent.click(within(card).getByRole("button", { name: "Data" }));
+		await userEvent.click(
+			within(card).getByRole("button", { name: "Save as image" }),
+		);
+		await waitFor(
+			() => {
+				if (names.length === 0) throw new Error("No file yet");
+			},
+			{ timeout: 10_000 },
+		);
+	} finally {
+		pictures.disconnect();
+		document.removeEventListener("click", noteDownload);
+		URL.createObjectURL = createObjectUrl;
+	}
+	const image = saved[saved.length - 1];
+	const { width } = await createImageBitmap(image);
+	return { name: names[0], type: image.type, width, source: sources[0] };
+}
+
+/** Play test: "Save as image" of card 3.1 saves a PNG image 1600 pixels wide, at 1280 px in the light theme. */
+export const SavedImage: Story = {
+	globals: { ...desktop, theme: "light" },
+	decorators: withOneFiling,
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			name: "AAPL-revenue-by-segment.png",
+			type: "image/png",
+			width: 1600,
+			source: "Source: 1 annual report (10-K) filed with the SEC in 2026",
+		};
+
+		const result = await savedImage(canvasElement, /^3\.1/);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: at 390 px in the dark theme, card 3.4 saves an image of the same width. */
+export const SavedImageOnPhoneDark: Story = {
+	globals: { ...phone, theme: "dark" },
+	decorators: withOneFiling,
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			name: "AAPL-operating-margin-by-segment.png",
+			type: "image/png",
+			width: 1600,
+			source: "Source: 1 annual report (10-K) filed with the SEC in 2026",
+		};
+
+		const result = await savedImage(canvasElement, /^3\.4/);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: if the facts do not load, card 3.1 still saves its image, and the picture claims no count of filings. */
+export const SavedImageWithoutFacts: Story = {
+	globals: { ...desktop, theme: "light" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider
+				list={customerListSource}
+				origins={alwaysFailingValueOriginSource()}
+			>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			name: "AAPL-revenue-by-segment.png",
+			type: "image/png",
+			width: 1600,
+			source: "Source: SEC filings",
+		};
+
+		const result = await savedImage(canvasElement, /^3\.1/);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: "Save as image" shows only in the "Data" view, and only on cards 3.1, 3.2, and 3.4. */
+export const SaveButtonOnlyWithData: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const cardsWithButton = () =>
+			canvas
+				.getAllByRole("region")
+				.filter((card) =>
+					within(card).queryByRole("button", { name: "Save as image" }),
+				)
+				.map((card) => within(card).getByRole("heading").textContent);
+
+		const expectedResult = {
+			before: [],
+			after: [
+				"3.1 Revenue by Segment",
+				"3.2 Operating Income by Segment",
+				"3.4 Operating Margin by Segment",
+			],
+		};
+
+		const before = cardsWithButton();
+		for (const button of canvas.getAllByRole("button", { name: "Data" })) {
+			await userEvent.click(button);
+		}
+		const result = { before, after: cardsWithButton() };
 
 		await expect(result).toEqual(expectedResult);
 	},
