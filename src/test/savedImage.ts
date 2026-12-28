@@ -5,7 +5,7 @@ interface Picture {
 	title?: string;
 	source?: string;
 	/** The text of the legend. A legend that states the latest values holds their figures. */
-	legend?: string | null;
+	legend?: string;
 	text: string;
 	/** Whether a band marks a period. */
 	hasBand: boolean;
