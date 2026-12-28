@@ -1,5 +1,7 @@
 import type { Meta } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
+
+import type { CompanyFile } from "../../../lib/company/companyFile";
 import {
 	FINANCIALS_PANEL_META,
 	type Story,
@@ -23,6 +25,21 @@ import {
 } from "../../../test/financialsPanelStories";
 import { savedImage } from "../../../test/savedImage";
 import { FinancialsPanel } from "./FinancialsPanel";
+
+/** Apple's file with an equity of -$1M, far below 0.5% of the other parts. */
+const appleWithTinyNegativeEquity: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) =>
+				concept === "Equity"
+					? apple.financials.annual.periods.map(() => -1_000_000)
+					: apple.financials.annual.line(concept),
+		},
+	},
+};
 
 /**
  * Card 2.3 of the balance sheet on the gold company file of Apple: the columns
@@ -929,6 +946,32 @@ export const SavedImageOfNegativeEquityOnPhoneDark: Story = {
 		const result = {
 			reason: text?.includes("equity is below zero"),
 			rowsWithoutBar,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: with equity just below zero, the bar of the equity stays visible in the image of card 2.3, and the bars of both wholes share one scale. */
+export const SavedImageOfTinyNegativeEquity: Story = {
+	args: { file: appleWithTinyNegativeEquity },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await openOwnsAndOwes(canvasElement);
+		const { annual } = apple.financials;
+		const latestOf = (concept: string) => annual.line(concept).at(-1) ?? 0;
+
+		const expectedResult = { isVisible: true, sharesTheScale: true };
+
+		const { barWidths } = await savedImage(canvasElement, /^2\.3/);
+		const [currentAssets, , currentLiabilities] = barWidths ?? [];
+		const result = {
+			isVisible: Math.min(...(barWidths ?? [0])) >= 1,
+			sharesTheScale:
+				Math.abs(
+					currentAssets / currentLiabilities -
+						latestOf("CurrentAssets") / latestOf("CurrentLiabilities"),
+				) < 0.02,
 		};
 
 		await expect(result).toEqual(expectedResult);

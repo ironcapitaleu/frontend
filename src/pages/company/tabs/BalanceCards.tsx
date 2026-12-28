@@ -137,7 +137,7 @@ export function OwnsAndOwesCard({
 			onToggle={() => {}}
 		/>
 	) : (
-		<div className="grid grid-cols-2 gap-6">
+		<div className="flex flex-col gap-6">
 			{[owns, owes].map((stack) => (
 				<StackBlock
 					key={stack.label}

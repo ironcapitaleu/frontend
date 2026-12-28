@@ -113,7 +113,7 @@ export function FiledSharesCard({
 		),
 	);
 	// The picture of the card is not `live`: it has no control and no hint to click.
-	const rows = (live: boolean) => (
+	const drawRows = (live: boolean) => (
 		<div className="@container/shares flex flex-col gap-6">
 			<div
 				aria-hidden="true"
@@ -187,7 +187,7 @@ export function FiledSharesCard({
 							caption="As filed, at each fiscal year end · each row has its own scale"
 							period={card.chosenLabel}
 							note={[OVERLAP_NOTE, card.note].filter(Boolean).join(" ")}
-							chart={rows(false)}
+							chart={drawRows(false)}
 							sources={(known) =>
 								chartSources(
 									file,
@@ -211,7 +211,7 @@ export function FiledSharesCard({
 						/>
 					</>
 				}
-				chart={rows(true)}
+				chart={drawRows(true)}
 			/>
 			{sheet}
 		</>
