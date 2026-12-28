@@ -802,7 +802,7 @@ function loadedSlots(series: ComparisonSeries) {
 	);
 }
 
-/** The loaded slots in the currency of the lowest slot: the companies that draw. */
+/** The loaded slots in the currency of the lowest slot. */
 function drawnSlots(series: ComparisonSeries) {
 	return loadedSlots(series).filter(({ slot }) => slot.inSlotCurrency);
 }
