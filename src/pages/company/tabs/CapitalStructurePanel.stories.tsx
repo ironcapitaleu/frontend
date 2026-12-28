@@ -1517,13 +1517,13 @@ export const SavedImageWithoutTheChosenYear: Story = {
 	args: { file: apple },
 	play: async ({ canvasElement }) => {
 		const card = within(canvasElement).getByRole("region", { name: /^5\.5/ });
-		const bandOf = (root: Element) =>
+		const drawsBand = (root: Element) =>
 			root.querySelector('[data-part="pinned"]') !== null;
 
 		const expectedResult = { onThePage: true, inThePicture: false };
 
 		const onThePage = await waitFor(() => {
-			if (!bandOf(card)) throw new Error("The band has not drawn yet");
+			if (!drawsBand(card)) throw new Error("The band has not drawn yet");
 			return true;
 		});
 		const { hasBand } = await savedImage(canvasElement, /^5\.5/);

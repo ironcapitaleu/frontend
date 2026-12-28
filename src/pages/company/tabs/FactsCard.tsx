@@ -105,7 +105,7 @@ export function ChartFactsCard({
 	file: CompanyFile;
 	/** The tab that holds the card. */
 	tab: TabKey;
-	/** The periods of the chart. Leave it out for fiscal years. */
+	/** The view of the Annual / Quarterly switch that the chart follows. Leave it out on a tab without the switch. */
 	view?: PeriodView;
 	/** Returns the facts of the series `key` in the period that ends on `end`, from the origins that are `known`. */
 	factsOf: (

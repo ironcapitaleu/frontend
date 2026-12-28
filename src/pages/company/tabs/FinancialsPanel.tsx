@@ -40,6 +40,7 @@ import {
 	amountFormat,
 	formatPercentTick,
 	hasValues,
+	periodSpan,
 	windowStart,
 } from "./chartSeries";
 import { type ComparisonKey, fcfComparisons } from "./fcfComparison";
@@ -621,7 +622,7 @@ function IncomePair({
 								tab="financials"
 								view={view}
 								title="Cost Structure"
-								caption={costCaption}
+								caption={`${periodSpan(shares.periods)} · ${costCaption}`}
 								chart={costLines}
 								sources={[{ filings: null, isCalculated: true }]}
 							/>

@@ -49,6 +49,7 @@ import {
 	placeOnAxis,
 } from "./cashBridge";
 import { chartSources } from "./chartSources";
+import { periodSpan } from "./chartSeries";
 import { FactsCard } from "./FactsCard";
 import type { ComparisonKey, FcfComparison } from "./fcfComparison";
 import { SaveChartButton } from "./SaveChartButton";
@@ -467,11 +468,6 @@ export function FcfComparisonCard({
 	const ratio = comparison.ratios[index] ?? null;
 	const periodLabel = comparison.data.periods[index]?.label ?? "";
 	const unit = comparison.unit ?? caption;
-	const [oldest, latest] = [
-		comparison.data.periods.at(0)?.label,
-		comparison.data.periods.at(-1)?.label,
-	];
-	const span = oldest === latest ? latest : `${oldest} to ${latest}`;
 	const lines = (
 		<PeriodLineChart
 			periods={comparison.data.periods}
@@ -494,7 +490,9 @@ export function FcfComparisonCard({
 			view={view}
 			period={period}
 			picture={lines}
-			pictureCaption={[span, unit].filter(Boolean).join(" · ")}
+			pictureCaption={[periodSpan(comparison.data.periods), unit]
+				.filter(Boolean)
+				.join(" · ")}
 			chart={() => (
 				<div className="flex flex-col gap-4">
 					<ToggleGroup

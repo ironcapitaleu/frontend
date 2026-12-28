@@ -104,7 +104,9 @@ export function toChartPeriod({ label, endsOn }: FiscalPeriod): ChartPeriod {
 }
 
 /** Names the periods of a chart, such as `FY2014 to FY2026`, or `""` when it has none. */
-export function periodSpan(periods: readonly FiscalPeriod[]): string {
+export function periodSpan(
+	periods: readonly Pick<FiscalPeriod, "label">[],
+): string {
 	const first = periods[0];
 	const last = periods[periods.length - 1];
 	if (first === undefined || last === undefined) return "";

@@ -599,11 +599,12 @@ records how the browser makes the image. Each chart of a company has the button.
   first line names the filings behind the drawn values, such as "Source: 10
   annual reports (10-K) filed with the SEC, 2017 to 2026". If one value has no
   known filing, the line reads "Source: SEC filings". If Arkadic
-  calculated values, a quiet line says so. The last line holds the address of the page, in the
-  view of the chart: a chart of quarters names the quarterly view.
+  calculated values, a quiet line says so. The last line holds the address of the page. If the
+  Annual / Quarterly switch of the tab sets the chart to quarters, the address opens that view.
 - **The size is the same on every screen.** The picture is 800 px wide and saves
   at two pixels per CSS pixel. It follows the theme of the reader. It shows every
-  series in its full color, also while the legend focuses one.
+  series in its full color, also while the legend focuses one. A chart that draws fewer
+  periods on a phone also saves fewer there, and the title names them.
 - **A failure says so.** If the browser cannot make the image, a toast reads "The
   image did not save. Try again." If only the filed facts fail, the image saves
   with "Source: SEC filings".
