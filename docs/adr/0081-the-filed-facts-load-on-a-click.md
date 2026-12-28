@@ -58,6 +58,20 @@ list, that list is empty.
 One method per list lost. A facts file holds all lists of a company, so one load already gives them
 all. With one method per list, each new list adds a method to the adapter and to every fake.
 
+## Amendment 2: The Measured Size of a Click
+
+Date: 2026-12-28. Decided by: the agent of STA-1060.
+
+- **Reason:** the 57 KB of "Options Considered" is an estimate from two lines. The company files now
+  hold the facts of every chart that opens them, and those of the segments and the share counts.
+- **Measurement:** the 2,000 facts files of the release of 2026-12-27 take 57 KB in the median. One
+  in ten takes more than 100 KB, and the largest takes 187 KB. The sizes are after gzip. The live site
+  sent three of these files with 26 KB, 51 KB, and 74 KB.
+- **Decision:** the site keeps 2,000 facts files. The median equals the estimate, and a page loads
+  the file only on the first click.
+- **Consequences:** if the facts of more lines join, measure the size again. More files then make a
+  click smaller, but they use the room for new companies.
+
 ## Options Considered
 
 | Option | Files in the deployment | A click loads | Can cost money |
