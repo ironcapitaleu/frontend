@@ -268,16 +268,17 @@ const withOneFiling: Story["decorators"] = [
 	),
 ];
 
-/** Presses "Data" and then "Save as image" on the card `name`, and returns the saved file: its name, its type, its pixel width, and the source that the picture names. */
+/** Presses "Data" and then "Save as image" on the card `name`, and returns the saved file: its name, its type, its pixel width, and the title and the source in the picture. */
 async function savedImage(canvasElement: HTMLElement, name: RegExp) {
 	const saved: Blob[] = [];
 	const names: string[] = [];
-	const sources: string[] = [];
+	const texts: { title?: string; source?: string }[] = [];
 	const pictures = new MutationObserver(() => {
 		const picture = document.querySelector('[data-slot="chart-image"]');
-		const source =
-			picture && within(picture as HTMLElement).queryByText(/^Source:/);
-		if (source?.textContent) sources.push(source.textContent);
+		if (picture === null) return;
+		const textOf = (text: RegExp) =>
+			within(picture as HTMLElement).queryByText(text)?.textContent;
+		texts.push({ title: textOf(/ · /), source: textOf(/^Source:/) });
 	});
 	pictures.observe(document.body, { childList: true, subtree: true });
 	const createObjectUrl = URL.createObjectURL;
@@ -311,7 +312,7 @@ async function savedImage(canvasElement: HTMLElement, name: RegExp) {
 	}
 	const image = saved[saved.length - 1];
 	const { width } = await createImageBitmap(image);
-	return { name: names[0], type: image.type, width, source: sources[0] };
+	return { name: names[0], type: image.type, width, ...texts[0] };
 }
 
 /** Play test: "Save as image" of card 3.1 saves a PNG image 1600 pixels wide, at 1280 px in the light theme. */
@@ -323,6 +324,7 @@ export const SavedImage: Story = {
 			name: "AAPL-revenue-by-segment.png",
 			type: "image/png",
 			width: 1600,
+			title: "Revenue by Segment · FY2015 to FY2026 · USD",
 			source: "Source: 1 annual report (10-K) filed with the SEC in 2026",
 		};
 
@@ -341,6 +343,8 @@ export const SavedImageOnPhoneDark: Story = {
 			name: "AAPL-operating-margin-by-segment.png",
 			type: "image/png",
 			width: 1600,
+			title:
+				"Operating Margin by Segment · FY2015 to FY2026 · share of revenue",
 			source: "Source: 1 annual report (10-K) filed with the SEC in 2026",
 		};
 
@@ -368,10 +372,52 @@ export const SavedImageWithoutFacts: Story = {
 			name: "AAPL-revenue-by-segment.png",
 			type: "image/png",
 			width: 1600,
+			title: "Revenue by Segment · FY2015 to FY2026 · USD",
 			source: "Source: SEC filings",
 		};
 
 		const result = await savedImage(canvasElement, /^3\.1/);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: in the geographic view, the title and the file name of the image say so, at 1280 px. */
+export const SavedImageOfGeographicSegments: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			name: "AAPL-revenue-by-geographic-segment.png",
+			title: "Revenue by Geographic Segment · FY2024 to FY2026 · USD",
+		};
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Geographic" }),
+		);
+		const { name, title } = await savedImage(canvasElement, /^3\.1/);
+		const result = { name, title };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: in the view of the parts of Google Services, the title and the file name of the image name that segment, at 1280 px. */
+export const SavedImageOfBusinessLines: Story = {
+	args: { file: alphabetWithParts() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			name: "GOOGL-revenue-by-business-line-of-google-services.png",
+			title: "Revenue by Business Line of Google Services",
+		};
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", {
+				name: "4 business lines of Google Services",
+			}),
+		);
+		const { name, title } = await savedImage(canvasElement, /^3\.1/);
+		const result = { name, title: title?.split(" · ")[0] };
 
 		await expect(result).toEqual(expectedResult);
 	},

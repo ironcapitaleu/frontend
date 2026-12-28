@@ -296,6 +296,7 @@ function SegmentChart({
 	const { periods, series } = card.data;
 	const origins = useValueOriginSource();
 	const drawn = { axis, parent, measure: card.measure };
+	const parentName = parent === null ? null : segmentName(file, parent);
 	const chart = (onBarClick?: PeriodBarChartProps["onBarClick"]) =>
 		card.form === "lines" ? (
 			<PeriodLineChart
@@ -315,6 +316,7 @@ function SegmentChart({
 				onBarClick={onBarClick}
 			/>
 		);
+	const title = pictureTitle(card.title, axis, parentName);
 	const image = async () => {
 		// Without the facts, the image still names the SEC filings, but counts none.
 		const { segments } = await origins.origins(file).catch(() => NO_ORIGINS);
@@ -322,11 +324,7 @@ function SegmentChart({
 			<ChartImage
 				company={file.company.name}
 				ticker={pageTicker(file.company)}
-				title={
-					parent === null
-						? card.title
-						: `${card.title} of ${segmentName(file, parent)}`
-				}
+				title={title}
 				caption={card.caption}
 				chart={chart()}
 				lines={sourceLines(
@@ -343,7 +341,7 @@ function SegmentChart({
 			tableActions={
 				<SaveImageButton
 					image={image}
-					fileName={`${pageSymbol(file.company)}-${card.title.toLowerCase().replaceAll(" ", "-")}.png`}
+					fileName={`${pageSymbol(file.company)}-${fileSlug(title)}.png`}
 				/>
 			}
 			opensOnBarClick={card.form !== "lines"}
@@ -354,6 +352,30 @@ function SegmentChart({
 			chart={chart}
 		/>
 	);
+}
+
+/**
+ * Returns the title of the saved picture. The picture has no switch and no
+ * title of the parts view, so its title names the geographic view, or the
+ * segment `parentName` whose parts it shows.
+ */
+function pictureTitle(
+	title: string,
+	axis: SegmentAxis,
+	parentName: string | null,
+): string {
+	if (parentName !== null) return `${title} of ${parentName}`;
+	return axis === "geographic"
+		? title.replace("Segment", "Geographic Segment")
+		: title;
+}
+
+/** Writes `title` as a part of a file name, such as `revenue-by-segment`. */
+function fileSlug(title: string): string {
+	return title
+		.toLowerCase()
+		.replace(/[^a-z0-9]+/g, "-")
+		.replace(/^-|-$/g, "");
 }
 
 /** Returns the address of the Segments tab as a saved chart writes it, such as `arkadic.com/companies/AAPL/segments`. */

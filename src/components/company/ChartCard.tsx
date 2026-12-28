@@ -129,7 +129,7 @@ interface ChartCardBaseProps
 	tableOrder?: TableOrder;
 	/** Controls after the "Data" button, such as the "Sources" chip. */
 	actions?: React.ReactNode;
-	/** Controls before the button that show only while the card shows its table, such as "Save as image". On a phone they take a line below the button. */
+	/** Controls before the "Data" button, such as "Save as image". They show only while the card shows its table. On a phone they take a line below the button. */
 	tableActions?: React.ReactNode;
 	/** What the card counts, in a few sentences. A "?" after the title opens it under the caption. */
 	explainer?: React.ReactNode;

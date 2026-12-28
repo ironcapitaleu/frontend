@@ -2,13 +2,13 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, within } from "storybook/test";
 
 import { Toaster } from "@/components/ui/sonner";
-import { alwaysFailingPngCamera } from "@/test/fixtures/pngCamera";
+import {
+	alwaysFailingPngCamera,
+	alwaysPendingPngCamera,
+} from "@/test/fixtures/pngCamera";
 import { FAILED_IMAGE, SaveImageButton } from "./SaveImageButton";
 
-/**
- * The button that saves a chart as a PNG image. The segment charts show it
- * while the card shows its "Data" table.
- */
+/** The button that saves a chart as a PNG image. */
 const meta: Meta<typeof SaveImageButton> = {
 	title: "Company/SaveImageButton",
 	component: SaveImageButton,
@@ -16,7 +16,6 @@ const meta: Meta<typeof SaveImageButton> = {
 	args: {
 		image: async () => <p>Picture</p>,
 		fileName: "EXMP-revenue-by-segment.png",
-		camera: alwaysFailingPngCamera,
 	},
 	decorators: [
 		(Story) => (
@@ -31,8 +30,28 @@ const meta: Meta<typeof SaveImageButton> = {
 export default meta;
 type Story = StoryObj<typeof SaveImageButton>;
 
+/** The button at rest. */
+export const Playground: Story = {
+	args: { camera: alwaysPendingPngCamera },
+};
+
+/** Play test: while the image is on the way, the button is off, so a second click saves no second file. */
+export const Saving: Story = {
+	args: { camera: alwaysPendingPngCamera },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "true";
+
+		const button = within(canvasElement).getByRole("button");
+		await userEvent.click(button);
+		const result = button.getAttribute("aria-disabled");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: if the browser cannot make the image, a toast says so, and the button works again. */
 export const FailedSave: Story = {
+	args: { camera: alwaysFailingPngCamera },
 	play: async ({ canvasElement }) => {
 		const expectedResult = { message: FAILED_IMAGE, isOff: false };
 

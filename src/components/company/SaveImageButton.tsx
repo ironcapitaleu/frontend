@@ -3,6 +3,7 @@ import * as React from "react";
 import { PendingButton } from "@/components/ui/pending-button";
 import { toast } from "@/components/ui/sonner";
 import { drawPng, type PngCamera } from "@/lib/drawPng";
+import { log } from "@/lib/log/log";
 import { saveFile } from "@/lib/saveFile";
 import { cn } from "@/lib/utils";
 import { TALL_BUTTON } from "./cardControls";
@@ -23,7 +24,7 @@ export interface SaveImageButtonProps {
 /**
  * The "Save as image" button of a chart card. A click builds the picture, draws
  * it as a PNG image, and saves the file. While that runs, another click does
- * nothing. If it fails, a toast says so.
+ * nothing. If it fails, a toast says so, and the console holds the cause.
  */
 export function SaveImageButton({
 	image,
@@ -35,7 +36,11 @@ export function SaveImageButton({
 		setSaving(true);
 		try {
 			saveFile(fileName, await camera(await image()));
-		} catch {
+		} catch (error) {
+			log("error", "chart_image_failure", "A chart image did not save", {
+				file_name: fileName,
+				error: String(error),
+			});
 			toast.error(FAILED_IMAGE);
 		} finally {
 			setSaving(false);
