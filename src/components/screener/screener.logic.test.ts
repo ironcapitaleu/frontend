@@ -778,12 +778,12 @@ describe("countOtherCurrency", () => {
 		{
 			label: "the ratio is missing",
 			row: { ...euro, operatingMarginTtm: null },
-			expected: 0,
+			expected: 1,
 		},
 		{
 			label: "the amount is missing",
 			row: { ...euro, revenueTtm: null },
-			expected: 0,
+			expected: 1,
 		},
 		{
 			label: "it reports in US dollars",

@@ -1019,7 +1019,7 @@ The page has these regions, from top to bottom:
 2. **Count.** The number of matches out of the companies the screener shows, large and in Inter (§2),
    with "Clear all filters" beside it. From 768 px, the "Columns" button sits at the right end.
    The line below gives the number of companies that lack a value for one or more filters and meet
-   all the others. It also says what "Amounts in One Currency" leaves out or places last.
+   all the others. It also says what "Amounts in One Currency" leaves out or groups.
 3. **Filter row.** One button per filter, each with a menu, and the menu "More" at the end.
 4. **Results.** The table. The first row holds the medians of the matches ("Amounts in One
    Currency"). The table shows 25 results, and a "Show more" button adds the next 25 ([ADR
@@ -1158,11 +1158,11 @@ amount except the common shares outstanding.
   results hold more than one currency, the line under the count says "Companies are grouped by
   currency, US dollars first, because amounts in two currencies do not compare."
 - **A filter on money** keeps companies in US dollars only. The line under the count says how many
-  it leaves out, such as "3 report in another currency, so their amounts do not compare." It counts a
-  company only if the company has the amount and meets every other filter.
+  it leaves out, such as "3 report in another currency, so their amounts do not compare." It also
+  counts a company that lacks a value, if the company meets every other filter.
 - **The distribution and the median of money** cover the companies in US dollars. A pointer on
-  a row in another currency marks no place in these distributions. The notes under the table and the
-  menu of the figure say that they cover US dollars only.
+  a row in another currency marks no place in these distributions. The notes under the table, the
+  menu of the figure, and the "Filters" sheet say that they cover US dollars only.
 - **The preview** compares money with the active companies in the same currency. If no other
   company in the currency has the figure, the line says so, such as "No other active EUR company
   reports it".

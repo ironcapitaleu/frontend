@@ -557,7 +557,7 @@ function ScreenerResults({
 	);
 }
 
-/** The line under the count: what the filters leave out, why an amount sorts some companies last, or what the reader can do. */
+/** The line under the count: what the filters leave out, why a sort by an amount groups the companies by currency, or what the reader can do. */
 function FilterNote({
 	hasRange,
 	leftOutCount,

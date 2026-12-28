@@ -223,8 +223,8 @@ export function countLeftOut(
 
 /**
  * Counts the rows that {@link filterRows} drops only because their money is in a
- * currency other than US dollars. Such a row meets every range on another
- * field. A row that also lacks a value does not count.
+ * currency other than US dollars. Each value of such a row on another field meets
+ * its range or is `null`.
  *
  * @param rows the rows to count in
  * @param filters the filters to apply
@@ -240,8 +240,9 @@ export function countOtherCurrency(
 			isInOtherCurrency(row) &&
 			matchesSearch(row, query) &&
 			ranges.some(([field]) => isMoney(field)) &&
-			ranges.every(([field, range]) =>
-				isMoney(field) ? row[field] !== null : isWithin(row[field], range),
+			ranges.every(
+				([field, range]) =>
+					isMoney(field) || row[field] === null || isWithin(row[field], range),
 			),
 	).length;
 }
