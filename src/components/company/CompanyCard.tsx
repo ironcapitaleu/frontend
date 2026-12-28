@@ -4,13 +4,12 @@ import {
 	Card,
 	CardAction,
 	CardContent,
-	CardDescription,
 	CardHeader,
 } from "@/components/ui/card";
 import { COMPANY_TABS } from "@/lib/company/tabs";
 import type { TabKey } from "@/lib/company/types";
 import { cn } from "@/lib/utils";
-import { CardHeading } from "./ChartCard";
+import { CardIntro } from "./ChartCard";
 
 /** Props for {@link CompanyCard}. */
 interface CompanyCardProps extends Omit<React.ComponentProps<"div">, "title"> {
@@ -22,6 +21,8 @@ interface CompanyCardProps extends Omit<React.ComponentProps<"div">, "title"> {
 	title: string;
 	/** The muted line under the title. It names the period, the unit and the filing. */
 	caption: React.ReactNode;
+	/** What the card shows. A "?" after the title opens it. */
+	explainer?: React.ReactNode;
 	/** The "Data" button and the "Sources" chip, at the right of the title. */
 	actions?: React.ReactNode;
 	/** How many columns of a desktop {@link CompanyCardGrid} the card takes. */
@@ -40,6 +41,7 @@ function CompanyCard({
 	position,
 	title,
 	caption,
+	explainer,
 	actions,
 	span = 1,
 	className,
@@ -56,8 +58,13 @@ function CompanyCard({
 			{...props}
 		>
 			<CardHeader>
-				<CardHeading id={titleId} number={`${row}.${position}`} title={title} />
-				<CardDescription>{caption}</CardDescription>
+				<CardIntro
+					titleId={titleId}
+					number={`${row}.${position}`}
+					title={title}
+					caption={caption}
+					explainer={explainer}
+				/>
 				{actions && (
 					<CardAction className="flex flex-col items-end gap-2 md:flex-row md:items-center">
 						{actions}

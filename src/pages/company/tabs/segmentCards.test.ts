@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import type { SegmentsHistory } from "../../../lib/company/companyFile";
+import type {
+	Segment,
+	SegmentsHistory,
+} from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import {
 	alphabetWithParts,
@@ -15,6 +18,7 @@ import {
 	NO_PRODUCT_INCOME,
 	partsLink,
 	OTHER_KEY,
+	partsOf,
 	type SegmentPart,
 	segmentAxes,
 	segmentCards,
@@ -48,6 +52,105 @@ function fileWithoutSegments() {
 		segments: { ...file.segments, segments: [] },
 	});
 }
+
+describe("partsOf", () => {
+	/** A history of three years with one entry per product and business segment, `null` for the whole company. */
+	const productHistory = (
+		entries: readonly (readonly [string, string | null, (number | null)[]])[],
+	): SegmentsHistory => ({
+		fiscalYears: apple.segments.fiscalYears.slice(0, 3),
+		segments: entries.map(
+			([member, parentMember, revenue]): Segment => ({
+				axis: "product",
+				member,
+				name: member,
+				parentMember,
+				revenue,
+				operatingIncome: revenue.map(() => null),
+			}),
+		),
+	});
+
+	it.each([
+		{
+			what: "leave out the products of the segments when the company files them as a whole too",
+			entries: [
+				["Merchant", null, [10, 20, 30]],
+				["Merchant", "Americas", [6, 12, 18]],
+				["Merchant", "Europe", [4, 8, 12]],
+			],
+			expectedResult: [["Merchant", null, [10, 20, 30]]],
+		},
+		{
+			what: "add the products of the segments when a year has no product of the whole company",
+			entries: [
+				["Merchant", null, [null, null, 30]],
+				["Merchant", "Americas", [null, 12, 18]],
+				["Merchant", "Europe", [null, 8, 12]],
+			],
+			expectedResult: [["Merchant", null, [null, 20, 30]]],
+		},
+		{
+			what: "drop a product of a segment when the products of the whole company cover its years",
+			entries: [
+				["Merchant", null, [10, 20, 30]],
+				["Repairs", "Americas", [1, 2, 3]],
+			],
+			expectedResult: [["Merchant", null, [10, 20, 30]]],
+		},
+		{
+			what: "add the products of the segments when the whole company files a zero",
+			entries: [
+				["Grants", null, [0, 0, 0]],
+				["Merchant", "Americas", [6, 12, 18]],
+			],
+			expectedResult: [["Merchant", null, [6, 12, 18]]],
+		},
+		{
+			what: "keep a zero of the whole company when no segment holds a revenue",
+			entries: [["Grants", null, [0, 5, 0]]],
+			expectedResult: [["Grants", null, [0, 5, 0]]],
+		},
+		{
+			what: "keep a zero of a segment when the whole company files no product",
+			entries: [["Merchant", "Americas", [12, 18, 0]]],
+			expectedResult: [["Merchant", null, [12, 18, 0]]],
+		},
+	] as const)("should $what", ({ entries, expectedResult }) => {
+		const history = productHistory(
+			entries.map(([member, parent, revenue]) => [
+				member,
+				parent,
+				[...revenue],
+			]),
+		);
+
+		const result = partsOf(history, null).segments.map(
+			({ member, parentMember, revenue }) => [member, parentMember, revenue],
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the revenue of the segments when the product of the whole company holds only an operating income", () => {
+		const history = productHistory([
+			["Merchant", null, [null, null, null]],
+			["Merchant", "Americas", [6, 12, 18]],
+		]);
+		const [ofCompany, ofAmericas] = history.segments;
+		const withIncome = {
+			...history,
+			segments: [{ ...ofCompany, operatingIncome: [5, 5, 5] }, ofAmericas],
+		};
+		const expectedResult = [[6, 12, 18]];
+
+		const result = partsOf(withIncome, null).segments.map(
+			({ revenue }) => revenue,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
 
 describe("segmentMargin", () => {
 	it("should divide the operating income by the revenue when both are present and the revenue is above zero", () => {
@@ -279,6 +382,15 @@ describe("foldParts", () => {
 });
 
 describe("segmentCards", () => {
+	it("should name the measure that each chart shows when the axis is business", () => {
+		const expectedResult = ["revenue", "operatingIncome", "margin"];
+
+		const { charts, margins } = segmentCards(apple, "business");
+		const result = [...charts, margins].map(({ measure }) => measure);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should number and title the four cards as DESIGN.md §8 does when the axis is business", () => {
 		const expectedResult = [
 			"3.1 Revenue by Segment",

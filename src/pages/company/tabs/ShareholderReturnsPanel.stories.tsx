@@ -1,16 +1,21 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
+import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
+import { commaToDigitWidth } from "../../../test/commaWidth";
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { classesOnlyCompanyFile } from "../../../test/fixtures/company/classes-only-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
+import { classShareOrigins } from "../../../test/fixtures/company/share-origins";
 import { ShareholderReturnsPanel } from "./ShareholderReturnsPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
 const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
+const snowflake = parseCompanyFile(provenanceCompanyFile());
 
 /** A made-up company whose total ends two quarters before its two classes. */
 const classesOnly = parseCompanyFile(
@@ -19,6 +24,10 @@ const classesOnly = parseCompanyFile(
 /** A made-up company that files one class and no total. */
 const oneClassOnly = parseCompanyFile(
 	classesOnlyCompanyFile({ "Class A": [560, 550, 540, 520] }),
+);
+/** The same company with a count from 1,000 to one million shares, so the count has a comma. */
+const countWithAComma = parseCompanyFile(
+	classesOnlyCompanyFile({ "Class A": [519_000, 518_000, 517_000, 515_835] }),
 );
 const LONG_CLASS_NAME =
 	"Class A ordinary shares, including shares subject to possible redemption, private placement shares, and representative shares";
@@ -50,7 +59,8 @@ const phone = { viewport: { value: "phone", isRotated: false } };
 /**
  * Shareholder returns cards 4.1 to 4.4 on the gold company files of Apple,
  * Meta, and Amazon. Each company shows in both themes at 1280 px and at
- * 390 px.
+ * 390 px. Snowflake shows the filed facts of cards 4.3 and 4.4. A
+ * made-up company with two classes shows those of card 4.1.
  */
 const meta: Meta<typeof ShareholderReturnsPanel> = {
 	title: "Pages/CompanyPage/ShareholderReturnsPanel",
@@ -60,14 +70,15 @@ const meta: Meta<typeof ShareholderReturnsPanel> = {
 		tab: COMPANY_TABS[3],
 		file: apple,
 		period: "annual",
-		periodSwitch: null,
 	},
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
-			<div className="p-4">
-				<Story />
-			</div>
+			<CompanySourceProvider>
+				<div className="p-4">
+					<Story />
+				</div>
+			</CompanySourceProvider>
 		),
 	],
 };
@@ -257,6 +268,107 @@ export const AmazonOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
+const classAFacts = {
+	origins: async () => classShareOrigins("Class A", "2025-09-30"),
+};
+
+/** Play test: at 390 px in the dark theme, "Facts" of card 4.1 opens the count of the class that the reader picked. */
+export const FactsOfAClassOnPhoneDark: Story = {
+	args: { file: classesOnly },
+	globals: { ...phone, theme: "dark" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={classAFacts}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: SHARE_COUNT,
+		});
+
+		const expectedResult = [
+			"Shares outstanding of Class A, Q3 FY2025",
+			"520",
+			"Statement class of stock: Class A",
+		];
+
+		await userEvent.click(
+			within(card).getByRole("button", { name: "Class A" }),
+		);
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const result = [
+			within(dialog).getByRole("heading", { level: 2 }).textContent,
+			dialog.querySelector('[aria-live="polite"]')?.textContent,
+			(await within(dialog).findByText(/^Statement class/)).textContent,
+		];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: at 390 px, "Facts" of card 4.3 opens the latest repurchases. */
+export const FactsOfCard43: Story = {
+	args: { file: snowflake },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "4.3 Repurchases vs Stock-Based Compensation",
+		});
+
+		const expectedResult = ["Repurchases, FY2026", "$873,537,000"];
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const result = [
+			within(dialog).getByRole("heading", { level: 2 }).textContent,
+			dialog.querySelector('[aria-live="polite"]')?.textContent,
+		];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: "Facts" of card 4.4 opens the latest free cash flow, and its select opens the cash returned. */
+export const FactsOfCard44: Story = {
+	args: { file: snowflake },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "4.4 Free Cash Flow vs Cash Returned",
+		});
+
+		const expectedResult = {
+			latest: ["Free cash flow, FY2026", "$1,120,314,000"],
+			returned: ["Cash returned, FY2026", "$873,537,000"],
+		};
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const shown = () => [
+			within(dialog).getByRole("heading", { level: 2 }).textContent,
+			dialog.querySelector('[aria-live="polite"]')?.textContent,
+		];
+		const latest = shown();
+		await userEvent.click(
+			within(dialog).getByRole("combobox", { name: "Figure" }),
+		);
+		await userEvent.click(
+			await screen.findByRole("option", { name: "Cash returned" }),
+		);
+		const returned = await waitFor(() => {
+			const now = shown();
+			if (now[0] === latest[0]) throw new Error("Not yet");
+			return now;
+		});
+		const result = { latest, returned };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: a company that files no total for the latest quarter, at 1280 px. A press on "Class A" moves cards 4.1 and 4.2 to that class. */
 export const PicksAClass: Story = {
 	args: { file: classesOnly },
@@ -277,6 +389,23 @@ export const PicksAClass: Story = {
 		];
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the comma of a count below one million is narrower than a digit, so it does not split the number. */
+export const LatestCountWithANarrowComma: Story = {
+	args: { file: countWithAComma },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await document.fonts.ready;
+
+		const expectedResult = 0.5;
+
+		const result = commaToDigitWidth(
+			within(canvasElement).getByText("515,835", { selector: "p > span" }),
+		);
+
+		await expect(result).toBeLessThan(expectedResult);
 	},
 };
 

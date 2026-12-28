@@ -2,7 +2,7 @@ import { useCallback, useState } from "react";
 
 import type { AuthOutcome } from "../lib/auth/gateway";
 
-/** The message a page shows when a failure carries no vendor message. */
+/** The message a page shows when a failure carries no reason. */
 export const FALLBACK_AUTH_ERROR =
 	"The sign-in service did not answer. Try again.";
 
@@ -11,7 +11,7 @@ export const FALLBACK_AUTH_ERROR =
  * message for a page to render.
  *
  * `run` resolves `true` when the action succeeds. On a failure, `error` holds
- * the vendor message of the failure, or {@link FALLBACK_AUTH_ERROR} when it has
+ * the reason of the failure, or {@link FALLBACK_AUTH_ERROR} when it has
  * none or when the action throws. `showError` sets a message without a call, for
  * example after a form check fails.
  */

@@ -5,6 +5,8 @@ import { expect, userEvent, within } from "storybook/test";
 import { completeSections } from "@/lib/company/metrics";
 import { meridianFinancials } from "@/lib/company/sample/financials";
 import { figureGroupsOf } from "@/lib/company/sources";
+import { tapHeights } from "@/test/cardControls";
+import { ON_A_WIDE_TOUCH_SCREEN } from "@/test/touchScreens";
 import { ChartActions } from "./ChartActions";
 
 /** The claims of Meridian's income statement chart, Financials card 2.1. */
@@ -57,5 +59,20 @@ export const DataPressed: Story = {
 		const result = canvas.getByRole("button", { name: "Data" });
 
 		await expect(result).toHaveAttribute("aria-pressed", expectedResult);
+	},
+};
+
+/** Play test: on a wide touch screen, "Data" and "Sources" are at least 44 px tall. */
+export const TallOnTouchScreen: Story = {
+	...ON_A_WIDE_TOUCH_SCREEN,
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			{ name: "Data", isTall: true },
+			{ name: "Sources", isTall: true },
+		];
+
+		const result = tapHeights(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
 	},
 };

@@ -3,11 +3,13 @@ import { describe, expect, it } from "vitest";
 import { goldCompanyFiles } from "../../test/fixtures/company/gold-company-files";
 import { goldCompanyList } from "../../test/fixtures/company/gold-company-list";
 import { goldStatementLayouts } from "../../test/fixtures/company/gold-statement-layouts";
+import { provenanceCompanyFile } from "../../test/fixtures/company/provenance-company-file";
 import servedCompanyList from "../../../scripts/gold-files/fixtures/companies.json?raw";
 import { Ticker } from "../domain/ticker";
 import type { FetchFile } from "../screener/fileScreenerSource";
 import {
 	FailedCompanyRequest,
+	InvalidCompanyFile,
 	InvalidCompanyList,
 	MissingCompany,
 	UnexpectedSchemaVersion,
@@ -15,9 +17,11 @@ import {
 import {
 	fileCompanySource,
 	GOLD_FILES_URL,
+	LISTED_COMPANIES_FILE,
 	parseCompanyList,
 	parseCompanyListings,
 } from "./fileCompanySource";
+import { parseCompanyFile, parseCompanyOrigins } from "./parseCompanyFile";
 
 /** The fixture files by the URL under {@link GOLD_FILES_URL} where the site serves each. */
 const servedFiles: ReadonlyMap<string, unknown> = new Map([
@@ -56,7 +60,151 @@ function listWith(change: (file: Record<string, unknown>) => void): unknown {
 	return file;
 }
 
+describe("fileCompanySource on the origins of values", () => {
+	const FACTS_PATH = "facts/147.json";
+	const { provenance, ...withoutFacts } = provenanceCompanyFile();
+	const separate = parseCompanyFile({
+		...withoutFacts,
+		provenance_path: FACTS_PATH,
+	});
+
+	/** A facts file with the company and a second one without facts. */
+	const factsFile = {
+		"0000000147": { ...provenance, values: [] },
+		[separate.company.cik]: provenance,
+	};
+
+	/** A {@link FetchFile} that serves `body` with `status`, and records each URL. */
+	function servingFacts(
+		requested: string[] = [],
+		status = 200,
+		body: unknown = factsFile,
+	): FetchFile {
+		return async (url) => {
+			requested.push(url);
+			return { ok: status === 200, status, json: async () => body };
+		};
+	}
+
+	it("should resolve the origins of the company when the facts file holds two companies", async () => {
+		const source = fileCompanySource({ fetchFile: servingFacts() });
+
+		const expectedResult = parseCompanyOrigins(provenance);
+
+		const result = await source.origins(separate);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should request the path under the base URL when the company file names one", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({ fetchFile: servingFacts(requested) });
+
+		const expectedResult = [`${GOLD_FILES_URL}/${FACTS_PATH}`];
+
+		await source.origins(separate);
+		const result = requested;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should request the facts file once when two cards ask with the same company file", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({ fetchFile: servingFacts(requested) });
+
+		const expectedResult = [`${GOLD_FILES_URL}/${FACTS_PATH}`];
+
+		await source.origins(separate);
+		await source.origins(separate);
+		const result = requested;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should request the new facts file when a new company file names another path", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({ fetchFile: servingFacts(requested) });
+		const republished = parseCompanyFile({
+			...withoutFacts,
+			provenance_path: "facts/148.json",
+		});
+
+		const expectedResult = [
+			`${GOLD_FILES_URL}/${FACTS_PATH}`,
+			`${GOLD_FILES_URL}/facts/148.json`,
+		];
+
+		await source.origins(separate);
+		await source.origins(republished);
+		const result = requested;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should request the facts file again when the first request failed", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({
+			fetchFile: servingFacts(requested, 404),
+		});
+
+		const expectedResult = 2;
+
+		await source.origins(separate).catch(() => null);
+		await source.origins(separate).catch(() => null);
+		const result = requested.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should request nothing when the company file includes the facts", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({ fetchFile: servingFacts(requested) });
+
+		const expectedResult: string[] = [];
+
+		await source.origins(parseCompanyFile(provenanceCompanyFile()));
+		const result = requested;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should reject with InvalidCompanyFile when the facts file does not hold the company", async () => {
+		const source = fileCompanySource({ fetchFile: servingFacts([], 200, {}) });
+
+		const expectedResult = new InvalidCompanyFile("provenance", "an object");
+
+		const result = source.origins(separate);
+
+		await expect(result).rejects.toEqual(expectedResult);
+	});
+
+	it("should reject with FailedCompanyRequest when the facts file is missing", async () => {
+		const source = fileCompanySource({ fetchFile: servingFacts([], 404) });
+
+		const expectedResult = new FailedCompanyRequest("HTTP status 404");
+
+		const result = source.origins(separate);
+
+		await expect(result).rejects.toEqual(expectedResult);
+	});
+});
+
 describe("fileCompanySource", () => {
+	it("should request the list that listFile names when a source has one", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({
+			listFile: LISTED_COMPANIES_FILE,
+			fetchFile: servingFixtures(requested),
+		});
+
+		const expectedResult = ["/data/listed-companies.json"];
+
+		await source.list().catch(() => null);
+		const result = requested;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should resolve the company file of the CIK that companies.json lists when loaded with a main ticker", async () => {
 		const source = fileCompanySource({ fetchFile: servingFixtures() });
 
@@ -120,6 +268,35 @@ describe("fileCompanySource", () => {
 		await source.load(Ticker.parse("GOOGL"));
 		const result = requested.filter((url) =>
 			url.endsWith("/companies.json"),
+		).length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should load the file of the second company when another company loaded before", async () => {
+		const source = fileCompanySource({ fetchFile: servingFixtures() });
+		await source.load(Ticker.parse("AAPL"));
+
+		const expectedResult = "0001652044";
+
+		const file = await source.load(Ticker.parse("GOOGL"));
+		const result = file.company.cik;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should request a company file once when the page and the head load the same company", async () => {
+		const requested: string[] = [];
+		const source = fileCompanySource({ fetchFile: servingFixtures(requested) });
+
+		const expectedResult = 1;
+
+		await Promise.all([
+			source.load(Ticker.parse("GOOGL")),
+			source.load(Ticker.parse("GOOG")),
+		]);
+		const result = requested.filter((url) =>
+			url.includes("/companies/"),
 		).length;
 
 		expect(result).toBe(expectedResult);
@@ -412,10 +589,11 @@ describe("parseCompanyList", () => {
 });
 
 describe("parseCompanyListings", () => {
-	it("should list the CIK, the name and the tickers of Alphabet when given the fixture list", () => {
+	it("should list the CIK, both forms of the name and the tickers of Alphabet when given the fixture list", () => {
 		const expectedResult = {
 			cik: "0001652044",
 			name: "ALPHABET INC.",
+			filedName: "Alphabet Inc.",
 			tickers: ["GOOGL", "GOOG", "GOOGN", "GOOGM"],
 		};
 

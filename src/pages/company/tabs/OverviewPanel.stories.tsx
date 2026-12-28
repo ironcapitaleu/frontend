@@ -1,11 +1,16 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { expect, screen, userEvent, waitFor, within } from "storybook/test";
 
+import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { bankCompanyFile } from "../../../test/fixtures/company/bank-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
-import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import { appleShareOrigins } from "../../../test/fixtures/company/share-origins";
+import {
+	minimalCompanyFile,
+	minimalMetrics,
+} from "../../../test/fixtures/company/minimal-company-file";
 import { totalDebtCompanyFile } from "../../../test/fixtures/company/total-debt-company-file";
 import { OverviewPanel } from "./OverviewPanel";
 
@@ -15,6 +20,7 @@ const bankWithoutPretaxIncome = parseCompanyFile(
 	bankCompanyFile(["PretaxIncome"]),
 );
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
+const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 const totalDebt = parseCompanyFile(totalDebtCompanyFile());
 
@@ -27,6 +33,24 @@ const smallEquity = parseCompanyFile({
 		annual: {
 			...example.financials.annual,
 			lines: { NetIncome: [40, 50], Equity: [1, 1], Assets: [500, 500] },
+		},
+	},
+});
+
+/** A made-up company without goodwill and intangible assets. */
+const withoutGoodwill = parseCompanyFile({
+	...example,
+	financials: {
+		...example.financials,
+		annual: {
+			...example.financials.annual,
+			period_ends: ["2023-01-29", "2024-01-28", "2025-01-26", "2026-01-25"],
+			lines: {
+				NetIncome: [30, 35, 40, 50],
+				Equity: [150, 180, 200, 240],
+				Assets: [400, 450, 500, 500],
+			},
+			metrics: minimalMetrics(4),
 		},
 	},
 });
@@ -60,14 +84,15 @@ const meta: Meta<typeof OverviewPanel> = {
 		tab: COMPANY_TABS[0],
 		file: apple,
 		period: "annual",
-		periodSwitch: null,
 	},
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
-			<div className="p-4">
-				<Story />
-			</div>
+			<CompanySourceProvider>
+				<div className="p-4">
+					<Story />
+				</div>
+			</CompanySourceProvider>
 		),
 	],
 };
@@ -366,12 +391,82 @@ export const AppleReturns: Story = {
 		const expectedResult = [
 			["Return on equity", "142.3%"],
 			["Return on assets", "34.6%"],
+			["Return on tangible equity", "180.0%"],
 			["Net income", "$132.2B"],
 			["Equity", "$112.1B"],
 			["Assets", "$404.5B"],
+			["Goodwill", "—no value"],
+			["Intangible assets", "$25.7B"],
 		];
 
 		const result = await returnsIn(canvasElement, "FY2026");
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: "Facts" of card 1.8 opens the fiscal year when the switch reads "Quarterly". */
+export const ReturnFactsInTheQuarterlyView: Story = {
+	args: { period: "quarterly" },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.8 Return on Equity and Assets",
+		});
+
+		const expectedResult = {
+			title: "Return on equity, FY2026",
+			amount: "142.3%",
+		};
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const result = {
+			title: within(dialog).getByRole("heading", { level: 2 }).textContent,
+			amount: dialog.querySelector('[aria-live="polite"]')?.textContent,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the view of card 1.6 multiplies the filed shares of June 2020 by the 4-for-1 split, at 1280 px. */
+export const FactsOfTheShares: Story = {
+	globals: { ...desktop, theme: "light" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider
+				origins={{ origins: async () => appleShareOrigins() }}
+			>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.6 Common Shares Outstanding",
+		});
+
+		const expectedResult = [
+			"Shares as filed4,283,939,000",
+			"Stock splits after the filing× times 4",
+		];
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const sheet = await screen.findByRole("dialog");
+		await userEvent.click(
+			within(sheet).getByRole("combobox", { name: "Period" }),
+		);
+		await userEvent.click(
+			await screen.findByRole("option", { name: "Q3 FY2020" }),
+		);
+		const splits = await within(sheet).findByText(
+			"Stock splits after the filing",
+		);
+		const [filed] = within(sheet).getAllByText("Shares as filed");
+		const result = [filed, splits].map(
+			(name) => name.parentElement?.textContent,
+		);
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -385,9 +480,12 @@ export const AmazonReturnsOfALoss: Story = {
 		const expectedResult = [
 			["Return on equity", "−1.9%"],
 			["Return on assets", "−0.6%"],
+			["Return on tangible equity", "−2.3%"],
 			["Net income", "−$2.7B"],
 			["Equity", "$146.0B"],
 			["Assets", "$462.7B"],
+			["Goodwill", "$20.3B"],
+			["Intangible assets", "$6.1B"],
 		];
 
 		const result = await returnsIn(canvasElement, "FY2022");
@@ -408,6 +506,38 @@ export const ReturnPastTheBound: Story = {
 		const expectedResult = "Above 200%";
 
 		const result = (await within(card).findByText("Above 200%")).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** A company without goodwill and intangible assets at 1280 px. In card 1.8, the return on tangible equity covers the return on equity. */
+export const ReturnsWithoutGoodwill: Story = {
+	args: { file: withoutGoodwill },
+	globals: { ...desktop, theme: "light" },
+};
+
+/**
+ * Play test: Meta at 390 px, in the light theme. A press on "Return on
+ * tangible equity" in the legend of card 1.8 focuses its line.
+ */
+export const PicksTheReturnOnTangibleEquity: Story = {
+	args: { file: metaPlatforms },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(
+			within(canvasElement).getByRole("region", {
+				name: "1.8 Return on Equity and Assets",
+			}),
+		);
+		const entry = card.getByRole("button", {
+			name: "Return on tangible equity",
+		});
+
+		const expectedResult = "true";
+
+		await userEvent.click(entry);
+		const result = entry.getAttribute("aria-pressed");
 
 		await expect(result).toBe(expectedResult);
 	},

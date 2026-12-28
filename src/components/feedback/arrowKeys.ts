@@ -4,8 +4,8 @@ import { isField } from "@/lib/feedback/keys";
 
 /**
  * Moves the focus between the buttons of a row with the left and right arrow keys, and from the
- * last button back to the first. It is the `onKeyDown` handler of the row. A disabled button is
- * skipped, and an arrow key in a field moves the text cursor as usual.
+ * last button back to the first. It is the `onKeyDown` handler of the row. A button that
+ * cannot take the focus is skipped. An arrow key in a field moves the text cursor as usual.
  */
 export function moveFocusByArrow(event: KeyboardEvent<HTMLElement>): void {
 	const step =

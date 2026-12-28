@@ -1,10 +1,14 @@
 import { createContext, type ReactNode, useContext } from "react";
 
-import { fileCompanySource } from "../lib/company/fileCompanySource";
+import {
+	fileCompanySource,
+	LISTED_COMPANIES_FILE,
+} from "../lib/company/fileCompanySource";
 import type {
 	CompanyListSource,
 	CompanySource,
 	StatementLayoutSource,
+	ValueOriginSource,
 } from "../lib/company/source";
 
 const CompanySourceContext = createContext<CompanySource | undefined>(
@@ -15,9 +19,17 @@ const CompanyListSourceContext = createContext<CompanyListSource | undefined>(
 	undefined,
 );
 
+const ListedCompanySourceContext = createContext<CompanyListSource | undefined>(
+	undefined,
+);
+
 const StatementLayoutSourceContext = createContext<
 	StatementLayoutSource | undefined
 >(undefined);
+
+const ValueOriginSourceContext = createContext<ValueOriginSource | undefined>(
+	undefined,
+);
 
 /**
  * The default source, which reads the gold files that the site serves. The
@@ -26,14 +38,22 @@ const StatementLayoutSourceContext = createContext<
  */
 const defaultSource = fileCompanySource();
 
+/** The default source of the page `/companies`, which reads only the active companies with a ticker. */
+const defaultListedSource: CompanyListSource = fileCompanySource({
+	listFile: LISTED_COMPANIES_FILE,
+});
+
 /**
- * Gives its subtree one {@link CompanySource}, one
- * {@link CompanyListSource}, and one {@link StatementLayoutSource}. `useCompanyFile` reads the company file through
+ * Gives its subtree one {@link CompanySource}, two of
+ * {@link CompanyListSource}, one {@link StatementLayoutSource}, and one
+ * {@link ValueOriginSource}. `useCompanyFile` reads the company file through
  * the source, and `useHasCompanyPage` asks it whether a company has a page.
- * `useCompanyList` reads the list of companies through the list source, and
+ * `useCompanyList` reads the list of every company through the first list source, and
  * `useStatementLayouts` reads the statement rows through the layout source.
+ * `useValueOrigins` reads the filed facts through the origin source. With `listedOnly`,
+ * `useCompanyList` reads the second list source, which holds the active companies with a ticker.
  *
- * A test passes named fakes through the `source`, `list`, and `layouts` props, so no test
+ * A test passes named fakes through the `source`, `list`, `listed`, `layouts`, and `origins` props, so no test
  * needs `vi.mock`. Without a prop, the provider uses the file adapter. Pass
  * the same objects on every render: the hooks tie each load to the instance,
  * so a new instance starts every load again.
@@ -42,19 +62,27 @@ export function CompanySourceProvider({
 	children,
 	source = defaultSource,
 	list = defaultSource,
+	listed = defaultListedSource,
 	layouts = defaultSource,
+	origins = defaultSource,
 }: {
 	children: ReactNode;
 	source?: CompanySource;
 	list?: CompanyListSource;
+	listed?: CompanyListSource;
 	layouts?: StatementLayoutSource;
+	origins?: ValueOriginSource;
 }) {
 	return (
 		<CompanySourceContext.Provider value={source}>
 			<CompanyListSourceContext.Provider value={list}>
-				<StatementLayoutSourceContext.Provider value={layouts}>
-					{children}
-				</StatementLayoutSourceContext.Provider>
+				<ListedCompanySourceContext.Provider value={listed}>
+					<StatementLayoutSourceContext.Provider value={layouts}>
+						<ValueOriginSourceContext.Provider value={origins}>
+							{children}
+						</ValueOriginSourceContext.Provider>
+					</StatementLayoutSourceContext.Provider>
+				</ListedCompanySourceContext.Provider>
 			</CompanyListSourceContext.Provider>
 		</CompanySourceContext.Provider>
 	);
@@ -76,12 +104,15 @@ export function useCompanySource(): CompanySource {
 }
 
 /**
- * Returns the list source of the nearest {@link CompanySourceProvider}.
+ * Returns the list source of the nearest {@link CompanySourceProvider}. With `listedOnly`, it is the
+ * source that holds only the active companies with a ticker.
  *
  * @throws Error when used outside a `CompanySourceProvider`.
  */
-export function useCompanyListSource(): CompanyListSource {
-	const list = useContext(CompanyListSourceContext);
+export function useCompanyListSource(listedOnly = false): CompanyListSource {
+	const list = useContext(
+		listedOnly ? ListedCompanySourceContext : CompanyListSourceContext,
+	);
 	if (list === undefined) {
 		throw new Error(
 			"useCompanyListSource must be used within a CompanySourceProvider",
@@ -103,4 +134,19 @@ export function useStatementLayoutSource(): StatementLayoutSource {
 		);
 	}
 	return layouts;
+}
+
+/**
+ * Returns the origin source of the nearest {@link CompanySourceProvider}.
+ *
+ * @throws Error when used outside a `CompanySourceProvider`.
+ */
+export function useValueOriginSource(): ValueOriginSource {
+	const origins = useContext(ValueOriginSourceContext);
+	if (origins === undefined) {
+		throw new Error(
+			"useValueOriginSource must be used within a CompanySourceProvider",
+		);
+	}
+	return origins;
 }

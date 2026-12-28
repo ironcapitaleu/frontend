@@ -118,7 +118,7 @@ describe("maturityLadderCard", () => {
 
 		const expectedResult = "After Jan 2031";
 
-		const result = maturityLadderCard(file)?.data.periods[5].months;
+		const result = maturityLadderCard(file)?.data.periods[5].detail;
 
 		expect(result).toBe(expectedResult);
 	});

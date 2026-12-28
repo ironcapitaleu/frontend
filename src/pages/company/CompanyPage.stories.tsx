@@ -1,15 +1,27 @@
-import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
+import { type ReactNode, useState } from "react";
 import { MemoryRouter, Route, Routes } from "react-router";
-import { expect, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CompanySourceProvider } from "../../contexts/CompanySourceContext";
-import type { CompanySource } from "../../lib/company/source";
+import { PageTravelContext } from "../../contexts/PageTravelContext";
+import type {
+	CompanySource,
+	StatementLayoutSource,
+} from "../../lib/company/source";
 import { alwaysFailingCompanySource } from "../../test/fixtures/company/always-failing";
 import {
 	alwaysLoadedCompanySource,
 	alwaysLoadedStatementLayoutSource,
 } from "../../test/fixtures/company/always-loaded";
 import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
+import { alwaysStillPage } from "../../test/fixtures/travel/always-still";
+import { alwaysTravelingPage } from "../../test/fixtures/travel/always-traveling";
+import {
+	hitsAboveAndBelow,
+	pinnedHeaders,
+} from "../../test/financialsPanelStories";
+import { ON_A_WIDE_TOUCH_SCREEN } from "../../test/touchScreens";
 import CompanyPage from "./CompanyPage";
 
 /** A source that never answers, so the page stays in its loading state. */
@@ -41,12 +53,13 @@ const meta: Meta<typeof CompanyPage> = {
 		layout: "fullscreen",
 		companySource: loadedSource,
 		path: "/companies/AAPL",
+		statementLayouts: loadedLayouts,
 	},
 	decorators: [
 		(Story, { parameters }) => (
 			<CompanySourceProvider
 				source={parameters.companySource}
-				layouts={loadedLayouts}
+				layouts={parameters.statementLayouts}
 			>
 				<MemoryRouter initialEntries={[parameters.path]}>
 					<div className="min-h-screen flex flex-col">
@@ -73,6 +86,203 @@ export const AppleOverview: Story = {
 export const AppleFinancialsQuarterly: Story = {
 	parameters: { path: "/companies/AAPL/financials?period=quarterly" },
 	globals: { ...desktop, theme: "light" },
+};
+
+/** The top padding of the bar with the switch, in pixels: 0.5rem at the root size of 18 px. */
+const BAR_PADDING = 9;
+
+/** The top of the Annual / Quarterly switch in the window, in pixels, after a scroll far down the cards. */
+async function switchTopAfterScroll(canvasElement: HTMLElement, top = 1200) {
+	const group = await within(canvasElement).findByRole("group", {
+		name: "Period",
+	});
+	// The page grows when the cards load, so each try scrolls again.
+	await waitFor(() => {
+		window.scrollTo({ top, behavior: "instant" });
+		expect(window.scrollY).toBe(top);
+	});
+	return group.getBoundingClientRect().top;
+}
+
+/**
+ * Presses "Quarterly" after a scroll to `top`. Returns the pressed state, and
+ * how far the card under the bar moved in the window, in pixels.
+ */
+async function pressAt(canvasElement: HTMLElement, top: number) {
+	await switchTopAfterScroll(canvasElement, top);
+	const page = within(canvasElement);
+	const cardTops = () =>
+		page
+			.getAllByRole("region", { name: /^\d/ })
+			.map((card) => card.getBoundingClientRect().top);
+	const before = cardTops();
+	const index = before.filter((cardTop) => cardTop <= 0).length - 1;
+	const quarterly = page.getByRole("button", { name: "Quarterly" });
+	await userEvent.click(quarterly);
+	await waitFor(() =>
+		expect(quarterly).toHaveAttribute("aria-pressed", "true"),
+	);
+	// Scroll anchoring can move the page in a later frame.
+	await new Promise((resolve) => setTimeout(resolve, 200));
+	return {
+		pressed: quarterly.getAttribute("aria-pressed"),
+		moved: Math.round(Math.abs(cardTops()[index] - before[index])),
+	};
+}
+
+/**
+ * Play test: Apple's Overview at 1280 px. The reader scrolls down the cards.
+ * The Annual / Quarterly switch stays at the top of the window.
+ */
+export const SwitchStaysInView: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = BAR_PADDING;
+
+		const result = await switchTopAfterScroll(canvasElement);
+
+		await expect(result).toBeCloseTo(expectedResult, 0);
+	},
+};
+
+/** Play test: NVIDIA's Financials at 320 px, in the dark theme. The switch stays at the top of the window here too. */
+export const SwitchStaysInViewOnPhone: Story = {
+	parameters: { path: "/companies/NVDA/financials" },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = BAR_PADDING;
+
+		const result = await switchTopAfterScroll(canvasElement);
+
+		await expect(result).toBeCloseTo(expectedResult, 0);
+	},
+};
+
+/**
+ * Play test: Apple's Overview, scrolled far down. A press on "Quarterly" sets
+ * the quarterly view, and the card under the switch keeps its place.
+ */
+export const SwitchKeepsThePlace: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = { pressed: "true", moved: 0 };
+
+		const result = await pressAt(canvasElement, 1200);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the same press in the statement table of Apple's Financials. The
+ * card keeps its place. The table gets a note at its end, so the cards below it
+ * move down by the height of that note.
+ */
+export const SwitchKeepsThePlaceOnFinancials: Story = {
+	parameters: { path: "/companies/AAPL/financials" },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = { pressed: "true", moved: 0 };
+
+		const result = await pressAt(canvasElement, 600);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on a touch screen, each item of the switch has a tap target 44 px tall. */
+export const SwitchHasTallTapTargets: Story = {
+	...ON_A_WIDE_TOUCH_SCREEN,
+	parameters: {
+		...ON_A_WIDE_TOUCH_SCREEN.parameters,
+		path: "/companies/AAPL",
+	},
+	play: async ({ canvasElement }) => {
+		const group = await within(canvasElement).findByRole("group", {
+			name: "Period",
+		});
+
+		const expectedResult = [true, true];
+
+		const result = within(group).getAllByRole("button").map(hitsAboveAndBelow);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's Financials with FY2025 pinned. The reader presses
+ * "Quarterly" and "Annual". Escape clears the pin while the focus is still on
+ * the switch.
+ */
+export const EscapeOnTheSwitchClearsThePin: Story = {
+	parameters: { path: "/companies/AAPL/financials" },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement);
+		await userEvent.click(await page.findByRole("button", { name: /^FY2025/ }));
+		await userEvent.click(page.getByRole("button", { name: "Quarterly" }));
+		await userEvent.click(page.getByRole("button", { name: "Annual" }));
+		await page.findByRole("button", { name: /^FY2025/ });
+		const pinned = pinnedHeaders(canvasElement).length;
+
+		const expectedResult = { pinned: 1, afterEscape: 0 };
+
+		await userEvent.keyboard("{Escape}");
+		const result = {
+			pinned,
+			afterEscape: pinnedHeaders(canvasElement).length,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple's Financials with FY2025 pinned. Escape on a link outside the tab leaves the pin. */
+export const EscapeOutsideTheTabKeepsThePin: Story = {
+	parameters: { path: "/companies/AAPL/financials" },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const page = within(canvasElement);
+		await userEvent.click(await page.findByRole("button", { name: /^FY2025/ }));
+		page.getByRole("link", { name: "Overview" }).focus();
+
+		const expectedResult = 1;
+
+		await userEvent.keyboard("{Escape}");
+		const result = pinnedHeaders(canvasElement).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: a "Data" button under the switch takes the focus. The page
+ * scrolls until the switch no longer covers it (WCAG 2.4.11, Focus Not
+ * Obscured).
+ */
+export const FocusClearsTheSwitch: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await switchTopAfterScroll(canvasElement);
+		const bar = within(canvasElement).getByRole("group", { name: "Period" })
+			.parentElement as HTMLElement;
+		const covered = within(canvasElement).getAllByRole("button", {
+			name: /data/i,
+		})[2];
+		window.scrollBy({
+			top: covered.getBoundingClientRect().top - 5,
+			behavior: "instant",
+		});
+
+		const expectedResult = true;
+
+		covered.focus();
+		const result =
+			covered.getBoundingClientRect().top >= bar.getBoundingClientRect().bottom;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** Apple's Segments at 1280 px, in the light theme. Segments shows no switch. */
@@ -151,9 +361,139 @@ export const NvidiaOverview: Story = {
 	globals: { ...desktop, theme: "light" },
 };
 
-/** The company file is still loading. */
+/** A source that never answers, so Financials stays in its loading state. */
+const neverAnsweringLayouts: StatementLayoutSource = {
+	layouts: () => new Promise(() => {}),
+};
+
+/** Holds the room of the footer, so a state that fills only the free space is shorter than the window. */
+const withFooterRoom: Decorator = (Story) => (
+	<>
+		<Story />
+		<div className="h-32 shrink-0" />
+	</>
+);
+
+/** Returns whether the loading state is at least as tall as the window. */
+function loadingFillsTheWindow(canvasElement: HTMLElement): boolean {
+	const state = within(canvasElement).getByRole("status").parentElement;
+	return (
+		(state?.getBoundingClientRect().height ?? 0) >=
+		document.documentElement.clientHeight
+	);
+}
+
+/**
+ * The company file is still loading, and no mark travels. The state is as tall as the window,
+ * so the footer of the site starts below it and does not jump when the company shows.
+ */
 export const Loading: Story = {
 	parameters: { companySource: neverAnsweringSource },
+	decorators: [withFooterRoom],
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const result = loadingFillsTheWindow(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The company file is still loading, at 320 px in the dark theme. */
+export const LoadingOnPhone: Story = {
+	...Loading,
+	globals: { ...phone, theme: "dark" },
+};
+
+/**
+ * The company file is still loading while the mark travels from the home page. The state fills only the
+ * free space, so the travel measures the footer where the visitor sees it.
+ */
+export const LoadingWhileTraveling: Story = {
+	parameters: { companySource: neverAnsweringSource },
+	decorators: [
+		withFooterRoom,
+		(Story) => (
+			<PageTravelContext value={alwaysTravelingPage()}>
+				<Story />
+			</PageTravelContext>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = false;
+
+		const result = loadingFillsTheWindow(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Starts with a running travel, and ends it on a press. */
+function EndingTravel({ children }: { children: ReactNode }) {
+	const [travel, setTravel] = useState(alwaysTravelingPage);
+	return (
+		<PageTravelContext value={travel}>
+			<button type="button" onClick={() => setTravel(alwaysStillPage())}>
+				End the travel
+			</button>
+			{children}
+		</PageTravelContext>
+	);
+}
+
+/**
+ * The company file is still loading after the travel of the mark ends. The state keeps its height, so
+ * the mark stays where it landed.
+ */
+export const LoadingAfterTravel: Story = {
+	parameters: { companySource: neverAnsweringSource },
+	decorators: [
+		withFooterRoom,
+		(Story) => (
+			<EndingTravel>
+				<Story />
+			</EndingTravel>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const end = within(canvasElement).getByRole("button", {
+			name: "End the travel",
+		});
+
+		const expectedResult = false;
+
+		await userEvent.click(end);
+		const result = loadingFillsTheWindow(canvasElement);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * The company is there, and the statements of Financials still load. The page stays as tall as the
+ * window, so the footer of the site does not show for a moment and jump away.
+ */
+export const LoadingStatements: Story = {
+	parameters: {
+		path: "/companies/AAPL/financials",
+		statementLayouts: neverAnsweringLayouts,
+	},
+	globals: desktop,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await canvas.findByRole("status", { name: "Loading statements" });
+		const page = canvas.getByRole("region", {
+			name: "Financials",
+		}).parentElement;
+
+		const expectedResult = true;
+
+		const result =
+			(page?.getBoundingClientRect().height ?? 0) >=
+			document.documentElement.clientHeight;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** `companies.json` does not list the ticker. */
@@ -165,6 +505,23 @@ export const Missing: Story = {
 export const MissingOnPhone: Story = {
 	parameters: { companySource: missingSource },
 	globals: phone,
+};
+
+/** A title that wraps on a phone has room between its lines. */
+export const WrappedTitleHasRoom: Story = {
+	parameters: { companySource: missingSource },
+	globals: phone,
+	play: async ({ canvasElement }) => {
+		const expectedResult = 1.25;
+
+		const title = await within(canvasElement).findByRole("heading", {
+			level: 1,
+		});
+		const { lineHeight, fontSize } = getComputedStyle(title);
+		const result = Number.parseFloat(lineHeight) / Number.parseFloat(fontSize);
+
+		await expect(result).toBeCloseTo(expectedResult);
+	},
 };
 
 /** The symbol is not a valid ticker, so the page shows the missing state without a load. */

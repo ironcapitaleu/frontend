@@ -44,6 +44,36 @@ chose the words of the link.
 - **Consequence:** the table of one axis can have fewer columns than the table of another. The titles of
   the view say "Business Line".
 
+## Amendment 2: One Entry per Product
+
+Date: 2026-12-27. Decided by: the agent that built the filed facts of the segments
+([STA-1159](https://linear.app/state-machine/issue/STA-1159), accessed 2026-12-27).
+
+- **Reason:** a company can file a product for the whole company, and again inside each business
+  segment. The two lists overlap, so a chart of both counts revenue twice. In the gold release of
+  2026-12-27, 1,128 companies file both kinds.
+- **Decision:** in a year in which a product of the whole company holds a revenue, the page shows only
+  those products. In another year, a product is the sum over the business segments. A zero is no
+  revenue here, because a company can file one zero for the whole company and its real products inside
+  the segments. If no segment files a value in that year, not even a zero, a zero of the whole company
+  stays. This replaces the "flat list" under "Consequences".
+- **Consequence:** a product that a company files only inside a segment does not show in a year with
+  products of the whole company. The company file still holds it.
+- **Not covered:** in 1,957 years, the products add up to less than the revenue, against 1,048 with every
+  entry. 53 of these years matched the revenue with every entry. In 892 years, the products still add up
+  to more than the revenue.
+
+The table compares the sum of the products with the revenue of the company. It covers the 8,095 fiscal
+years of these companies with a value of a product and a revenue. A sum matches if it is within 1 %.
+
+| Rule | Match | Above | Below | No product revenue |
+| ---- | ----: | ----: | ----: | -----------------: |
+| Every entry | 1,972 | 5,062 | 1,048 | 13 |
+| Drop an entry of a segment if the whole company has the same product | 4,327 | 1,827 | 1,767 | 174 |
+| Drop each entry of a segment | 4,900 | 818 | 1,559 | 818 |
+| Choose the products by member and by year | 4,486 | 2,212 | 1,384 | 13 |
+| **Choose the products by year (chosen)** | 5,233 | 892 | 1,957 | 13 |
+
 ## Options Considered
 
 Drawn on a canvas of options on 2026-12-09, in the look of the Apple story of Segments.

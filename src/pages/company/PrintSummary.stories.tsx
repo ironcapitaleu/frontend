@@ -15,12 +15,16 @@ import { useCompany } from "../../hooks/useCompany";
 import { sampleCompanyGateway } from "../../lib/company/sampleCompanyGateway";
 import { Ticker } from "../../lib/domain/ticker";
 import { alwaysUnauthenticatedAuth } from "../../test/fixtures/auth/always-unauthenticated";
-import { alwaysLoadedCompanyListSource } from "../../test/fixtures/company/always-loaded";
+import {
+	alwaysLoadedCompanyListSource,
+	alwaysLoadedCompanySource,
+} from "../../test/fixtures/company/always-loaded";
 import { PrintSummary, usePrintSections } from "./PrintSummary";
 
 const signedOut = alwaysUnauthenticatedAuth();
 const gateway = sampleCompanyGateway();
 const companyList = alwaysLoadedCompanyListSource();
+const companySource = alwaysLoadedCompanySource();
 const MERIDIAN = Ticker.parse("MRDN");
 
 /** The printed summary of MRDN, with the masthead and the sections it loads. */
@@ -70,7 +74,7 @@ const meta: Meta<typeof PrintSummary> = {
 			<ThemeProvider>
 				<AuthProvider gateway={signedOut}>
 					<CompanyGatewayProvider gateway={gateway}>
-						<CompanySourceProvider list={companyList}>
+						<CompanySourceProvider source={companySource} list={companyList}>
 							<MemoryRouter initialEntries={["/companies/MRDN"]}>
 								<Routes>
 									<Route element={<Layout errorFallback={() => null} />}>

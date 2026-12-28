@@ -262,6 +262,14 @@ export function describeActiveFilters(
 	return [...search, ...ranges];
 }
 
+/** Counts the active filters. The companies that stopped filing count as one. */
+export function countActiveFilters(
+	filters: FilterState,
+	includeStoppedFilers: boolean,
+): number {
+	return describeActiveFilters(filters).length + (includeStoppedFilers ? 1 : 0);
+}
+
 /**
  * The active filters whose removal brings companies back, each with the number
  * it brings back. If every company fails two filters or more, the list is empty.

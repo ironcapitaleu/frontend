@@ -1,10 +1,10 @@
+import type { ItemName } from "../domain/itemName";
 import type {
 	ApiKeyFailure,
 	ExceededKeyLimit,
 	MissingApiAccess,
 	UnknownApiKey,
 } from "./errors";
-import type { KeyName } from "./keyName";
 
 /** An API key of the account, without the secret. */
 export interface ApiKey {
@@ -24,6 +24,8 @@ export interface CreatedApiKey {
 	name: string;
 	/** The full key. Show it once, and never store or log it. */
 	secret: string;
+	/** The address of the MCP server that accepts the key. */
+	mcpUrl: string;
 }
 
 /** The keys of the account. */
@@ -32,8 +34,7 @@ export interface ApiKeyList {
 	keys: readonly ApiKey[];
 	/**
 	 * How many active keys the account can hold, or `null` if the backend does
-	 * not say. The number comes from the backend, because this repository is
-	 * public and holds no limit of a plan.
+	 * not say. The backend sends the number.
 	 */
 	maxActive: number | null;
 }
@@ -53,7 +54,7 @@ export interface ApiKeyGateway {
 	 * Rejects with {@link ExceededKeyLimit} when the account can hold no more
 	 * active keys.
 	 */
-	createKey(name: KeyName): Promise<CreatedApiKey>;
+	createKey(name: ItemName): Promise<CreatedApiKey>;
 	/**
 	 * Revokes the key `id` for good. The API can accept the key for 60 more
 	 * seconds. Rejects with {@link UnknownApiKey} when the account has no key with

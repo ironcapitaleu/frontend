@@ -2,7 +2,7 @@ import * as React from "react";
 
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
-import { CardHeading, ChartCard } from "../../../components/company/ChartCard";
+import { CardHeading } from "../../../components/company/ChartCard";
 import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { formatInUnit } from "../../../components/company/format";
@@ -17,8 +17,10 @@ import {
 	CardDescription,
 	CardHeader,
 } from "../../../components/ui/card";
+import type { CompanyFile } from "../../../lib/company/companyFile";
 import { BridgeTable } from "./CashFlowCards";
 import { formatPercentTick } from "./chartSeries";
+import { ChartFactsCard, FactsCard } from "./FactsCard";
 import type { TabPanelProps } from "./index";
 import { latestYearStart, shareBridge, shareBridgeAxis } from "./shareBridge";
 import { type ShareChoice, shareChoices } from "./shareChoices";
@@ -29,6 +31,7 @@ import {
 	shareholderReturnsCards,
 	signed,
 } from "./shareholderReturnsCards";
+import { shareFacts } from "./shareFacts";
 import {
 	bridgeRowColor,
 	CHANGE_COLORS,
@@ -67,6 +70,8 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
 			<ShareCount
 				card={cards.shareCount}
+				file={file}
+				choice={choice}
 				range={range}
 				onRange={setRange}
 				keepRangeOn={keepers}
@@ -85,13 +90,11 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 				}
 			/>
 			<ShareBridge ref={bridge} card={cards.shareBridge} range={range} />
-			<ChartCard
-				number={returns.number}
-				title={returns.title}
-				caption={returns.caption}
-				data={returns.data}
-				className="min-w-0"
-				chart={
+			<FactsCard
+				card={{ ...returns, form: "lines" }}
+				file={file}
+				view="annual"
+				chart={() => (
 					<PeriodLineChart
 						periods={returns.data.periods}
 						series={returns.data.series}
@@ -100,9 +103,9 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 						tintsGap
 						readout
 					/>
-				}
+				)}
 			/>
-			<CashReturned card={cards.cashReturned} />
+			<CashReturned card={cards.cashReturned} file={file} />
 		</div>
 	);
 }
@@ -112,16 +115,22 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
  * `primary`, over the change against the quarter before. A hover on a change
  * lights its quarter and the quarter before it in the bars above. A drag
  * across the shares picks a range: a readout above the bars states its
- * change, and the changes outside it fade.
+ * change, and the changes outside it fade. Only the "Facts" button opens the
+ * filed facts.
  */
 function ShareCount({
 	card,
+	file,
+	choice,
 	range,
 	onRange,
 	keepRangeOn,
 	picker,
 }: {
 	card: ShareCountCard;
+	file: CompanyFile;
+	/** The count that the reader picked, or `undefined` when the company files a total for the latest quarter. */
+	choice: ShareChoice | undefined;
 	range: PeriodRange | null;
 	onRange: (range: PeriodRange | null) => void;
 	/** Card 4.2, where a click keeps the range. */
@@ -138,13 +147,17 @@ function ShareCount({
 	const slots = rangeSlots(card.levels.periods, range);
 	const change = slots && rangeChange(card, slots.first, slots.last);
 	return (
-		<ChartCard
-			number={card.number}
-			title={card.title}
-			caption={card.caption}
-			data={card.data}
-			className="min-w-0 lg:col-span-2"
-			chart={
+		<ChartFactsCard
+			card={{
+				...card,
+				data: card.levels,
+				tableSeries: card.changes.series,
+			}}
+			opensOnBarClick={false}
+			file={file}
+			factsOf={(known, _, end) => shareFacts(file, known, end, choice)}
+			className="lg:col-span-2"
+			chart={() => (
 				<div className="flex flex-col gap-2">
 					{picker}
 					<RangeReadout card={card} change={change} />
@@ -173,7 +186,7 @@ function ShareCount({
 						short
 					/>
 				</div>
-			}
+			)}
 		/>
 	);
 }
@@ -255,7 +268,7 @@ function RangeReadout({
 			</span>
 			{change === null ? (
 				<>
-					<span className="font-monospace text-3xl">
+					<span className="font-sans-serif text-3xl tabular-nums">
 						{count === null ? "—" : formatInUnit(count, "shares")}
 					</span>
 					<span className="text-muted-foreground">
@@ -341,17 +354,22 @@ function ShareBridge({
 
 /**
  * Card 4.4: the share of free cash flow returned in the latest year, in large
- * mono figures, over free cash flow and cash returned as two lines.
+ * mono figures, over free cash flow and cash returned as two lines. The "Facts"
+ * button opens the filed facts of each value of the lines.
  */
-function CashReturned({ card }: { card: CashReturnedCard }) {
+function CashReturned({
+	card,
+	file,
+}: {
+	card: CashReturnedCard;
+	file: CompanyFile;
+}) {
 	return (
-		<ChartCard
-			number={card.number}
-			title={card.title}
-			caption={card.caption}
-			data={card.data}
-			className="min-w-0"
-			chart={
+		<FactsCard
+			card={{ ...card, form: "lines" }}
+			file={file}
+			view="annual"
+			chart={() => (
 				<div className="flex flex-col gap-4">
 					<p className="flex flex-wrap items-baseline gap-x-3 border-y py-2 text-left">
 						<span className="font-monospace text-3xl">
@@ -369,7 +387,7 @@ function CashReturned({ card }: { card: CashReturnedCard }) {
 						label={card.label}
 					/>
 				</div>
-			}
+			)}
 		/>
 	);
 }

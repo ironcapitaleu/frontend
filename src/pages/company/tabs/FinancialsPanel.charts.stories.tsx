@@ -95,6 +95,68 @@ export const BridgeOfChosenPeriod: Story = {
 };
 
 /**
+ * Play test: Apple's cash flow at 1280 px. A click on a row of card 2.3 opens
+ * the filed facts of that row in the period of the bridge. The "Facts" button
+ * opens the first row.
+ */
+export const BridgeRowOpensFacts: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		await userEvent.click(canvas.getByRole("button", { name: /^FY2025/ }));
+		const card = within(canvas.getByRole("region", { name: /^2\.3 / }));
+		const titleOfView = async () =>
+			within(await page.findByRole("dialog")).getByRole("heading", {
+				level: 2,
+			}).textContent;
+
+		const expectedResult = {
+			row: "All other financing, FY2025",
+			button: "Net income, FY2025",
+		};
+
+		await userEvent.click(
+			card.getByRole("rowheader", { name: "All other financing" }),
+		);
+		const row = await titleOfView();
+		await userEvent.keyboard("{Escape}");
+		await waitFor(() => expect(page.queryByRole("dialog")).toBeNull());
+		await userEvent.click(card.getByRole("button", { name: "Facts" }));
+		const result = { row, button: await titleOfView() };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple's cash flow at 390 px. Each row and each control of card 2.3 is at least 44 px tall. */
+export const BridgeTapTargetsOnPhone: Story = {
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		const card = within(canvas.getByRole("region", { name: /^2\.3 / }));
+		const targets = [
+			card.getByRole("combobox", { name: "Period of the bridge" }),
+			card.getByRole("button", { name: "Facts" }),
+			...card
+				.getAllByRole("rowheader")
+				.filter((header) => header.getAttribute("scope") === "row")
+				.map((header) => header.closest("tr") as HTMLElement),
+		];
+
+		const expectedResult: string[] = [];
+
+		const result = targets
+			.filter((target) => target.getBoundingClientRect().height < 44)
+			.map((target) => target.textContent ?? "");
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
  * Play test: Apple's income statement at 1280 px. Choosing FY2025 in the
  * select of card 2.3 draws the bridge of that year, which ends on its net
  * income, and card 2.4 draws one line per cost.
@@ -148,12 +210,14 @@ export const IncomeBridgeOnPhone: Story = {
 		const result = within(bridge)
 			.getAllByRole("cell")
 			.filter((cell) => {
-				const style = getComputedStyle(cell);
-				const text =
-					cell.getBoundingClientRect().height -
-					Number.parseFloat(style.paddingTop) -
-					Number.parseFloat(style.paddingBottom);
-				return text / Number.parseFloat(style.lineHeight) > 1.5;
+				// The row is taller than its text, so a finger can tap it.
+				const text = document.createRange();
+				text.selectNodeContents(cell);
+				const { lineHeight } = getComputedStyle(cell);
+				return (
+					text.getBoundingClientRect().height / Number.parseFloat(lineHeight) >
+					1.5
+				);
 			})
 			.map((cell) => cell.textContent ?? "");
 
@@ -183,6 +247,96 @@ export const FreeCashFlowAgainstDebt: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the "Facts" button of card 2.4 opens the free cash flow of the
+ * pinned period. After a press on "Net of SBC", the select of the view offers
+ * the lines of that comparison.
+ */
+export const FreeCashFlowOpensFacts: Story = {
+	globals: { ...WIDTHS.desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		await userEvent.click(canvas.getByRole("button", { name: /^FY2025/ }));
+		await userEvent.click(canvas.getByRole("button", { name: "Net of SBC" }));
+		const card = within(canvas.getByRole("region", { name: /^2\.4 / }));
+
+		const expectedResult = {
+			title: "Free cash flow, FY2025",
+			lines: [
+				"Free cash flow",
+				"Free cash flow minus share-based compensation",
+			],
+		};
+
+		await userEvent.click(card.getByRole("button", { name: "Facts" }));
+		const view = within(await page.findByRole("dialog"));
+		const title = view.getByRole("heading", { level: 2 }).textContent;
+		await userEvent.click(view.getByRole("combobox", { name: "Figure" }));
+		const options = await page.findAllByRole("option");
+		const result = {
+			title,
+			lines: options.map(({ textContent }) => textContent),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Apple's income statement at 390 px. A tap on "SG&A and other" of the
+ * income bridge opens its filed facts.
+ */
+export const IncomeBridgeRowOpensFacts: Story = {
+	globals: { ...WIDTHS.phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		const card = within(canvas.getByRole("region", { name: /^2\.3 / }));
+
+		const expectedResult = "SG&A and other, FY2026";
+
+		await userEvent.click(
+			card.getByRole("rowheader", { name: "SG&A and other" }),
+		);
+		const view = within(await page.findByRole("dialog"));
+		const result = view.getByRole("heading", { level: 2 }).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: NVIDIA has no free cash flow in Q1 FY2023, because its file lacks the
+ * capital expenditures. So the "Facts" button of card 2.4 opens the net income of
+ * that quarter, and not the free cash flow of a later one.
+ */
+export const FactsOfAPeriodWithoutFreeCashFlow: Story = {
+	args: { file: nvidia, period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const page = within(canvasElement.ownerDocument.body);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		await userEvent.click(
+			canvas.getByRole("combobox", { name: "Period of the bridge" }),
+		);
+		await userEvent.click(
+			await page.findByRole("option", { name: "Q1 FY2023" }),
+		);
+		const card = within(canvas.getByRole("region", { name: /^2\.4 / }));
+
+		const expectedResult = "Net income, Q1 FY2023";
+
+		await userEvent.click(card.getByRole("button", { name: "Facts" }));
+		const view = within(await page.findByRole("dialog"));
+		const result = view.getByRole("heading", { level: 2 }).textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
@@ -399,8 +553,8 @@ export const TrailingTwelveMonths: Story = {
 
 /**
  * Play test: a file without the balance sheet lines of card 2.1 at 1280 px.
- * Card 2.1 says that the file holds none of its lines, and draws no table
- * and no span chips.
+ * Card 2.1 says that the file holds none of its lines, and draws no table,
+ * no span chips, and no "Facts" button.
  */
 export const EmptyStatement: Story = {
 	args: { file: appleWithoutBalance },
@@ -414,7 +568,12 @@ export const EmptyStatement: Story = {
 			canvas.getByRole("region", { name: "2.1 Balance Sheet" }),
 		);
 
-		const expectedResult = { message: true, table: false, chips: false };
+		const expectedResult = {
+			message: true,
+			table: false,
+			chips: false,
+			facts: false,
+		};
 
 		const result = {
 			message:
@@ -423,6 +582,7 @@ export const EmptyStatement: Story = {
 				) !== null,
 			table: card.queryByRole("table") !== null,
 			chips: card.queryByRole("group", { name: "Periods shown" }) !== null,
+			facts: card.queryByRole("button", { name: "Facts" }) !== null,
 		};
 
 		await expect(result).toEqual(expectedResult);

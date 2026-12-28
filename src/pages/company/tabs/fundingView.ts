@@ -229,6 +229,27 @@ export function fundingRing(
 	};
 }
 
+/**
+ * Returns the closed sides that the ring at `year` leaves out while it can
+ * list a part of them, in the order of the ring. The ring leaves out a side
+ * with no total or a total of zero, so card 5.3 opens it with a button.
+ */
+export function sidesWithoutTotal(
+	file: CompanyFile,
+	opened: readonly FundingSide[],
+	year: number,
+): FundingSide[] {
+	const total = fundingView(file, "total");
+	const isListed = ({ points }: FundingPart) =>
+		(points[year]?.value ?? 0) !== 0;
+	return FUNDING_SIDES.filter(
+		(side) =>
+			!opened.includes(side) &&
+			!total.series.some((part) => part.key === side && isListed(part)) &&
+			fundingView(file, side).series.some(isListed),
+	);
+}
+
 /** Returns `opened` with `side` open too, in the order of the ring. */
 export function openSide(
 	opened: readonly FundingSide[],

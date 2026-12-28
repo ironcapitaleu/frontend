@@ -1,8 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, within } from "storybook/test";
 
 import { AuthProvider } from "../../contexts/AuthContext";
+import type { AuthGateway } from "../../lib/auth/gateway";
+import { failSlowly } from "../../test/failSlowly";
 import { alwaysUnauthenticatedAuth } from "../../test/fixtures/auth/always-unauthenticated";
 import AuthConfirmPage from "./AuthConfirmPage";
 
@@ -12,7 +14,8 @@ const signedOut = alwaysUnauthenticatedAuth();
  * The page that the link in the sign-in mail opens. It checks the token hash
  * only after the visitor clicks the button, so a mail scanner that opens the
  * link uses up nothing. Each story sets the URL through the `url` parameter.
- * The gateway rejects every link, so a click shows the Supabase error.
+ * The default gateway rejects every link, so a click shows the Supabase error. A
+ * story sets another one through the `gateway` parameter.
  */
 const meta: Meta<typeof AuthConfirmPage> = {
 	title: "Pages/AuthConfirmPage",
@@ -20,11 +23,12 @@ const meta: Meta<typeof AuthConfirmPage> = {
 	tags: ["autodocs"],
 	parameters: {
 		layout: "fullscreen",
+		gateway: signedOut,
 		url: "/auth/confirm?token_hash=abc123&type=email",
 	},
 	decorators: [
 		(Story, { parameters }) => (
-			<AuthProvider gateway={signedOut}>
+			<AuthProvider gateway={parameters.gateway as AuthGateway}>
 				<MemoryRouter initialEntries={[parameters.url as string]}>
 					<div className="min-h-screen flex flex-col">
 						<Story />
@@ -57,5 +61,23 @@ export const WrongLink: Story = {
 		const result = await canvas.findByRole("alert");
 
 		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
+const failingRequest = fn(() => failSlowly());
+
+/** The request fails, and "Sign in" still has the focus. */
+export const KeepsFocusAfterFailure: Story = {
+	parameters: { gateway: { ...signedOut, verifySignInLink: failingRequest } },
+	play: async ({ canvasElement }) => {
+		failingRequest.mockClear();
+		const canvas = within(canvasElement);
+
+		await userEvent.click(canvas.getByRole("button", { name: "Sign in" }));
+		await failingRequest.mock.results[0].value.catch(() => {});
+		await canvas.findByRole("alert");
+		const result = canvas.getByRole("button", { name: "Sign in" });
+
+		await expect(result).toHaveFocus();
 	},
 };

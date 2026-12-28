@@ -18,17 +18,26 @@ import type {
 	CompanyFile,
 	FinancialsBlock,
 } from "../../../lib/company/companyFile";
-import type { StatementLayouts } from "../../../lib/company/statementLayouts";
+import type {
+	StatementLayout,
+	StatementLayouts,
+} from "../../../lib/company/statementLayouts";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { saveCsvFile } from "../../../lib/saveCsvFile";
+import { cn } from "../../../lib/utils";
 import { ChangeInAYearCard, OwnsAndOwesCard } from "./BalanceCards";
 import { changeInAYear, ownsAndOwes } from "./balanceCards";
 import { BridgeCard, FcfComparisonCard } from "./CashFlowCards";
 import { cashBridge } from "./cashBridge";
+import { cashBridgeFigures } from "./cashBridgeFacts";
 import { amountFormat, formatPercentTick, windowStart } from "./chartSeries";
 import { type ComparisonKey, fcfComparisons } from "./fcfComparison";
+import { incomeBridgeFigures } from "./incomeBridgeFacts";
 import { costShares, incomeBridge } from "./incomeCards";
 import type { TabPanelProps } from "./index";
+import { isBankOrInsurer } from "./industryFlow";
+import { layoutCostShares } from "./layoutCosts";
+import { layoutBridge } from "./layoutIncome";
 import { statementCsv, statementCsvName } from "./statementCsv";
 import {
 	BRIDGE_ROWS,
@@ -54,6 +63,8 @@ import {
 	statementColumns,
 	statementTree,
 } from "./statementTree";
+import { useFactsSheet } from "./useFactsSheet";
+import { valueFacts } from "./valueFacts";
 
 /**
  * The panel of Financials (DESIGN.md §8 "Financials"). It loads the statement
@@ -83,20 +94,18 @@ export function FinancialsPanel(props: TabPanelProps) {
 /**
  * The cards of Financials for loaded `layouts`. The statement switch
  * sits above the cards. Card 2.1 shows the statement as a table whose totals
- * roll up their lines, with the Annual / Quarterly switch, the span chips,
- * and the "Download all periods (CSV)" button. Card 2.2 charts the rows
- * ticked in the table, over the periods the table shows. The income
- * statement adds the bridge from revenue to net income and the cost
- * structure. The cash flow adds the cash bridge and free cash flow against
- * another measure. The cards share
- * the pinned periods and one lit period: a period header or a bar pins its
- * period, the pointer lights a period in every card, and Escape clears the
- * pin.
+ * roll up their lines, with the span chips and the "Download all periods
+ * (CSV)" button. Card 2.2 charts the rows ticked in the table, over the periods
+ * the table shows. The income statement adds the bridge from revenue to net
+ * income and the cost structure. The cash flow adds the cash bridge and free
+ * cash flow against another measure. The cards share the pinned periods and one
+ * lit period: a period header or a bar pins its period, and the pointer lights a
+ * period in every card. Escape clears the pin, from any control of the
+ * `<section>` around the cards.
  */
 export function FinancialsCards({
 	file,
 	period,
-	periodSwitch,
 	layouts,
 }: TabPanelProps & { readonly layouts: StatementLayouts }) {
 	const phone = usePhone();
@@ -159,24 +168,30 @@ export function FinancialsCards({
 			statementCsvName(tickers[0] ?? cik, statement, period),
 			statementCsv(csvTable, currency),
 		);
+	const cards = React.useRef<HTMLDivElement>(null);
+	React.useEffect(() => {
+		if (pins.length === 0) return;
+		const clearPins = (event: KeyboardEvent) => {
+			// The section of the tab also holds the period switch, which sits above the cards.
+			const tab = cards.current?.closest("section") ?? cards.current;
+			if (event.key !== "Escape" || !tab?.contains(event.target as Node)) {
+				return;
+			}
+			// The pin uses the key, so it does not also leave a paused feedback mode.
+			event.preventDefault();
+			setPinsByView((views) => ({ ...views, [period]: [] }));
+		};
+		document.addEventListener("keydown", clearPins);
+		return () => document.removeEventListener("keydown", clearPins);
+	}, [pins, period]);
 	return (
-		// Escape bubbles here from any control of the tab. Each control keeps its own keyboard path.
-		// biome-ignore lint/a11y/noStaticElementInteractions: the panel only listens for Escape, which clears the pin.
-		<div
-			className="flex flex-col gap-6"
-			onKeyDown={(event) => {
-				if (event.key === "Escape" && pins.length > 0) {
-					// The pin uses the key, so it does not also leave a paused feedback mode.
-					event.preventDefault();
-					setPins([]);
-				}
-			}}
-		>
+		<div ref={cards} className="flex flex-col gap-6">
 			<StatementSwitch value={statement} onChange={setStatement} />
 			<StatementTreeCard
 				key={statement}
 				number="2.1"
 				title={title}
+				file={file}
 				statement={statement}
 				nodes={nodes}
 				view={period}
@@ -184,7 +199,6 @@ export function FinancialsCards({
 				shown={shown}
 				span={span}
 				onSpan={(next) => setSpans({ ...spans, [period]: next })}
-				periodSwitch={periodSwitch}
 				shows={shows}
 				onShows={setShows}
 				currency={currency}
@@ -238,6 +252,7 @@ export function FinancialsCards({
 			{statement === "income" && (
 				<IncomePair
 					file={file}
+					layout={layout}
 					view={period}
 					phone={phone}
 					pins={pins}
@@ -413,6 +428,16 @@ function CashFlowPair({
 		() => fcfComparisons(file, view, phone),
 		[file, view, phone],
 	);
+	const choices = React.useMemo(
+		() => cashBridgeFigures(block, view, periods),
+		[block, view, periods],
+	);
+	const facts = useFactsSheet({
+		file,
+		factsOf: ({ values }, figure, end) =>
+			valueFacts(file, values, view, figure, end),
+		...choices,
+	});
 	if (chosen === undefined) return null;
 	const { currency } = file.company;
 	return (
@@ -426,29 +451,35 @@ function CashFlowPair({
 				chosen={chosen}
 				onChoose={onChoose}
 				onLightRow={onLightRow}
+				onFacts={(row) => facts.show(row, chosen)}
 				format={amountFormat(currency)}
 				currency={currency}
 			/>
 			<FcfComparisonCard
 				number="2.4"
+				file={file}
+				view={view}
 				comparisons={comparisons}
 				chosen={comparison}
 				onChoose={setComparison}
 				period={chosen}
 				caption={currency}
 			/>
+			{facts.sheet}
 		</div>
 	);
 }
 
 /**
- * Cards 2.3 and 2.4 of the income statement, side by side on a desktop. The
- * bridge states the newest pinned period that its select lists, or the
- * latest period. Its select pins its period alone. The cost structure draws
- * every period of the window.
+ * Cards 2.3 and 2.4 of the income statement, side by side on a desktop. For a
+ * bank and an insurer, both follow `layout`. The bridge states the newest
+ * pinned period that its select lists, or the latest period. The select pins
+ * its period alone. The cost structure draws every period of the window. When
+ * no cost has a share there, the bridge stands alone.
  */
 function IncomePair({
 	file,
+	layout,
 	view,
 	phone,
 	pins,
@@ -456,6 +487,7 @@ function IncomePair({
 	onLightRow,
 }: {
 	file: CompanyFile;
+	layout: StatementLayout;
 	view: PeriodView;
 	phone: boolean;
 	pins: readonly string[];
@@ -464,41 +496,77 @@ function IncomePair({
 }) {
 	const block = file.financials[view];
 	const { periods, chosen, index } = useBridgePeriod(block, view, phone, pins);
+	const followsLayout = isBankOrInsurer(file.company.template);
 	const shares = React.useMemo(
-		() => costShares(block, view, phone),
-		[block, view, phone],
+		() =>
+			followsLayout
+				? layoutCostShares(block, layout.income, view, phone)
+				: costShares(block, view, phone),
+		[block, layout, followsLayout, view, phone],
 	);
+	const { figureAt, ...choices } = React.useMemo(
+		() =>
+			incomeBridgeFigures({
+				block,
+				rows: layout.income,
+				followsLayout,
+				view,
+				periods,
+			}),
+		[block, layout, followsLayout, view, periods],
+	);
+	const facts = useFactsSheet({
+		file,
+		factsOf: ({ values }, { key }, end) => {
+			const figure = figureAt(key, end);
+			const shown = figure && valueFacts(file, values, view, figure, end);
+			return shown && { ...shown, name: figure.label };
+		},
+		...choices,
+	});
 	if (chosen === undefined) return null;
 	const { currency } = file.company;
+	const hasCosts = shares.series.length > 0;
+	const onlyCost = shares.series.length === 1 ? shares.series[0].name : null;
 	return (
-		<div className="grid gap-6 md:grid-cols-2 md:items-start">
+		<div
+			className={cn("grid gap-6 md:items-start", hasCosts && "md:grid-cols-2")}
+		>
 			<BridgeCard
 				number="2.3"
 				title="Revenue to Net Income"
 				description="Where the revenue of the period goes"
-				bridge={incomeBridge(block, view, index)}
+				bridge={
+					followsLayout
+						? layoutBridge(block, layout.income, view, index)
+						: incomeBridge(block, view, index)
+				}
 				periods={periods}
 				chosen={chosen}
 				onChoose={onChoose}
 				onLightRow={onLightRow}
+				onFacts={(row) => facts.show(row, chosen)}
 				format={amountFormat(currency)}
 				currency={currency}
 			/>
-			<ChartCard
-				number="2.4"
-				title="Cost Structure"
-				caption="Each cost as a share of revenue · percent"
-				data={shares}
-				className="min-w-0"
-				chart={
-					<PeriodLineChart
-						periods={shares.periods}
-						series={shares.series}
-						label="Costs as a share of revenue"
-						formatTick={formatPercentTick}
-					/>
-				}
-			/>
+			{hasCosts && (
+				<ChartCard
+					number="2.4"
+					title="Cost Structure"
+					caption={`${onlyCost ?? "Each cost"} as a share of revenue · percent`}
+					data={shares}
+					className="min-w-0"
+					chart={
+						<PeriodLineChart
+							periods={shares.periods}
+							series={shares.series}
+							label={`${onlyCost ?? "Costs"} as a share of revenue`}
+							formatTick={formatPercentTick}
+						/>
+					}
+				/>
+			)}
+			{facts.sheet}
 		</div>
 	);
 }

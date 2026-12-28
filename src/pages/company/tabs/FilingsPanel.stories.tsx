@@ -75,7 +75,6 @@ const meta: Meta<typeof FilingsPanel> = {
 		tab: filingsTab,
 		file: apple,
 		period: "annual",
-		periodSwitch: null,
 	},
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [

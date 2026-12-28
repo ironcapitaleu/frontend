@@ -38,6 +38,12 @@ export const APEX_STEP_PARTS: readonly ApexPart[] = [
 	},
 ];
 
+/** The size of the name beside the mark, relative to the width of the mark. */
+export const INLINE_NAME_SCALE = 0.62;
+
+/** The gap between the mark and the name beside it, relative to the width of the mark. */
+export const INLINE_GAP_SCALE = 0.3;
+
 /** The view box of the mark with its steps. */
 export const APEX_VIEW_BOX = { x: -5, y: 2, width: 146, height: 124 } as const;
 

@@ -5,6 +5,9 @@ import { fakeActiveKey, fakeRevokedKey } from "./keys";
 /** The full key that {@link inMemoryApiKeys} returns. It is no real key. */
 export const FAKE_SECRET = "ak_live_SAMPLE-this-is-not-a-real-key";
 
+/** The address of the MCP server that {@link inMemoryApiKeys} returns. It is made up. */
+export const FAKE_MCP_URL = "https://api.example.com/mcp";
+
 /**
  * An {@link ApiKeyGateway} fake that holds `keys` in memory, so a created key
  * joins the list and a revoked key stays in it. Use it to arrange an account
@@ -33,7 +36,7 @@ export function inMemoryApiKeys(
 				revokedAt: null,
 			};
 			held = [created, ...held];
-			return { name: name.value, secret: FAKE_SECRET };
+			return { name: name.value, secret: FAKE_SECRET, mcpUrl: FAKE_MCP_URL };
 		},
 		revokeKey: async (id) => {
 			if (!held.some((key) => key.id === id)) throw new UnknownApiKey();

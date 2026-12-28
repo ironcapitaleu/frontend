@@ -3,8 +3,8 @@ import { Link, Navigate, useSearchParams } from "react-router";
 
 import { AuthErrorAlert } from "@/components/auth/AuthErrorAlert";
 import { AuthPanel } from "@/components/auth/AuthPanel";
-import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
+import { PendingButton } from "@/components/ui/pending-button";
 import { Text, TextLink } from "@/components/ui/text";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { usePageTravel } from "../../contexts/PageTravelContext";
@@ -25,7 +25,7 @@ export default function AuthConfirmPage() {
 	const tokenHash = searchParams.get("token_hash");
 	const { verifySignInLink } = useAuthContext();
 	const { pending, error, run } = useAuthAction();
-	const { returnPath } = useSignInReturn();
+	const { returnPath, saving } = useSignInReturn();
 	const { isTraveling } = usePageTravel();
 	const [isSignedIn, setIsSignedIn] = useState(false);
 
@@ -39,8 +39,8 @@ export default function AuthConfirmPage() {
 	// page. A redirect from it pulls the visitor off the home page.
 	if (isSignedIn && !isTraveling) {
 		// The tab where the sign-in started signs in at the same moment and removes
-		// the stored path, so this tab carries the path it read when it opened.
-		return <Navigate to="/login" replace state={{ returnPath }} />;
+		// the stored values, so this tab carries what it read when it opened.
+		return <Navigate to="/login" replace state={{ returnPath, saving }} />;
 	}
 
 	return (
@@ -56,13 +56,15 @@ export default function AuthConfirmPage() {
 				<TextLink render={<Link to="/login" />}>sign-in page</TextLink>.
 			</Text>
 			<AuthErrorAlert message={error} />
-			<Button
-				className="w-full py-5 btn-tactile"
+			<PendingButton
+				className="w-full py-5"
 				disabled={!tokenHash || pending}
+				// Without a token, Tab skips the button.
+				focusableWhenDisabled={pending}
 				onClick={confirm}
 			>
 				Sign in
-			</Button>
+			</PendingButton>
 		</AuthPanel>
 	);
 }

@@ -34,6 +34,36 @@ In this ADR, the **house example** is the one company these places name. The
    The search still finds BRK-B when a person types `brk.b`, because it reads a
    dot in a ticker as a dash.
 
+## Amendment 1: The About Page Shows a Figure of Apple
+
+Date: 2026-12-25. Decided by the owner, in the chat
+([ironcapitaleu/frontend#835](https://github.com/ironcapitaleu/frontend/pull/835), accessed
+2026-12-25).
+
+**Context.** The About page takes one real figure back to its report. The design showed the free
+cash flow of Apple for the fiscal year 2026: 136.056 billion USD, from an operating cash flow of
+145.097 billion USD and capital expenditures of 9.041 billion USD. Both come from the annual report
+that Apple filed on 2026-11-03. The owner was not sure about the example, and said: "let's keep it
+like that for now".
+
+**Decision.** The worked example of the About page names Apple. Every other place that shows an
+example company keeps decision 1.
+
+**Consequences.**
+
+- The product shows two example companies. The one on the About page is a fact with its source, not
+  a hint of what to type.
+- The figure belongs to one fiscal year and names it, so it stays true after the next report.
+- The owner can change the example. The new example needs its figures from the gold file, and
+  its tags and its filing from the SEC.
+
+**Source.** The file `/data/companies/0000320193.json` of arkadic.com, read on 2026-12-25 (`as_of`
+2026-12-24): `lines.OperatingCashFlow`, `lines.CapitalExpenditures`, and
+`metrics.free_cash_flow` for the period that ended on 2026-09-26. The tags under the two values,
+the filing `0000320193-26-000026`, and its date come from the SEC, read on 2026-12-25:
+`https://data.sec.gov/api/xbrl/companyconcept/CIK0000320193/us-gaap/<tag>.json`, with the tag
+`NetCashProvidedByUsedInOperatingActivities` or `PaymentsToAcquirePropertyPlantAndEquipment`.
+
 ## Options Considered
 
 Read on 2026-12-13 from the gold file `companies.json` (schema version 2,

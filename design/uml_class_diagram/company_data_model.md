@@ -155,10 +155,17 @@ STA-224 writes the errors in `src/lib/company/errors.ts`, on the model of
 `CompanySource` is a second port. `load` returns the sections of
 `CompanyFile`
 ([ADR 0005](../../docs/adr/0005-company-page-on-the-company-file.md)).
-The `CompanyListSource` port has `list`, which returns one `CompanyListing`
-per company of `companies.json`, for the home search and the Side by Side
-page. The `StatementLayoutSource` port has `layouts`, which returns the rows of
-the three statements for each industry template, from `layouts.json`.
+The `CompanyListSource` port has `list`, which returns one `FiledListing`
+per company of its file. The provider holds two of these sources. One reads
+`companies.json`, for the home search, the Side by Side page, and the title of a
+company page. The other reads `listed-companies.json`, which holds only the active
+companies with a ticker, each with the one ticker of its address, for the page
+`/companies`
+([ADR 0084](../../docs/adr/0084-one-page-links-every-company.md)). The `StatementLayoutSource` port has `layouts`, which returns the rows of
+the three statements for each industry template, from `layouts.json`. The
+`ValueOriginSource` port has `origins`, which returns the filed facts and the rules
+behind the values of one company
+([ADR 0081](../../docs/adr/0081-the-filed-facts-load-on-a-click.md)).
 
 ```mermaid
 classDiagram
@@ -168,20 +175,28 @@ classDiagram
     }
     class CompanyListSource {
         <<interface>>
-        +list() Promise~CompanyListing[]~
+        +list() Promise~FiledListing[]~
     }
     class StatementLayoutSource {
         <<interface>>
         +layouts() Promise~StatementLayouts~
+    }
+    class ValueOriginSource {
+        <<interface>>
+        +origins(file: CompanyFile) Promise~CompanyOrigins~
     }
     class CompanyListing {
         +cik: string
         +name: string
         +tickers: string[]
     }
+    class FiledListing {
+        +filedName: string
+    }
     class fileCompanySource {
         <<adapter>>
         +baseUrl: string
+        +listFile: string
         +fetchFile: FetchFile
     }
     class InvalidCompanyList {
@@ -202,8 +217,10 @@ classDiagram
     CompanySource <|.. fileCompanySource
     CompanyListSource <|.. fileCompanySource
     StatementLayoutSource <|.. fileCompanySource
+    ValueOriginSource <|.. fileCompanySource
     CompanySource ..> Ticker : takes
-    CompanyListSource ..> CompanyListing : lists
+    CompanyListing <|-- FiledListing
+    CompanyListSource ..> FiledListing : lists
     CompanySource ..> MissingCompany : rejects with
     CompanySource ..> FailedCompanyRequest : rejects with
     CompanySource ..> InvalidCompanyList : rejects with
@@ -212,6 +229,9 @@ classDiagram
     CompanySource ..> UnequalColumnLengths : rejects with
     StatementLayoutSource ..> FailedCompanyRequest : rejects with
     StatementLayoutSource ..> InvalidStatementLayouts : rejects with
+    ValueOriginSource ..> FailedCompanyRequest : rejects with
+    ValueOriginSource ..> InvalidCompanyFile : rejects with
+    ValueOriginSource ..> UnequalColumnLengths : rejects with
 ```
 
 `fileCompanySource` resolves the ticker or the CIK to a CIK through
@@ -219,10 +239,11 @@ classDiagram
 ([ADR 0018](../../docs/adr/0018-company-page-by-cik.md)), then parses `companies/{cik}.json` with `parseCompanyFile`.
 `companies.json` is at schema version 2. The company file is at schema version 2,
 3, or 4. The source rejects any other version.
-It requests `companies.json` once per source, for `load` and `list` alike.
+It requests `listFile` once per source, for `load` and `list` alike. The default
+is `companies.json`.
 It requests `layouts.json` once per source too, and reads schema version 1.
-`useCompanyList` reads the list for `HomeSearch`, and
-`matchCompanies` in `src/lib/company/search.ts` picks the matches.
+`useCompanyList` reads the list for `HomeSearch`, the Side by Side page, the page
+`/companies`, and `DocumentHead`, which names the company in the title of its page. In `HomeSearch`, `matchCompanies` in `src/lib/company/search.ts` picks the matches.
 `useStatementLayouts` reads the statement rows for the Financials tab.
 `useCompanyFile` reads through the source of `CompanySourceProvider` and maps
 the rejection to the same page states as `useCompany`.

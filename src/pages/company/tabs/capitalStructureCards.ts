@@ -209,7 +209,7 @@ function bucketColumn(
 		return {
 			label,
 			end: OPEN_END,
-			months: `After ${lastMonth(yearsAfter(yearEnd, DATED_YEARS))}`,
+			detail: `After ${lastMonth(yearsAfter(yearEnd, DATED_YEARS))}`,
 		};
 	return { label, end: yearsAfter(yearEnd, bucket.years) };
 }
@@ -422,7 +422,10 @@ function amountSeries(
 }
 
 /** Returns `cash` over `interest`, or `null` when a value is missing or the interest is not above zero. */
-function coverage(cash: number | null, interest: number | null): number | null {
+export function coverage(
+	cash: number | null,
+	interest: number | null,
+): number | null {
 	if (cash === null || interest === null || interest <= 0) return null;
 	return cash / interest;
 }

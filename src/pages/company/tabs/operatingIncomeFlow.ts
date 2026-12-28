@@ -163,7 +163,6 @@ export function operatingIncomeFlowCard(
 	const lowerNoun = noun.toLowerCase();
 	const currency = file.company.currency;
 	return {
-		number: "3.5",
 		title: `Operating Income Flow by ${noun}`,
 		caption: `${period.label} · ${currency}`,
 		label: `Operating income flow by ${lowerNoun}, ${period.label}`,

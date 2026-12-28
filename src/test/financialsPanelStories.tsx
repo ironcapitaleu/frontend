@@ -6,7 +6,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { type ReactNode, useLayoutEffect, useRef } from "react";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import { PeriodSwitch } from "../components/company/PeriodSwitch";
+import { CompanySourceProvider } from "../contexts/CompanySourceContext";
 import type { CompanyFile, FinancialsBlock } from "../lib/company/companyFile";
 import { parseCompanyFile } from "../lib/company/parseCompanyFile";
 import { COMPANY_TABS, type PeriodView } from "../lib/company/tabs";
@@ -21,6 +21,7 @@ import {
 import { allNodes, statementTree } from "../pages/company/tabs/statementTree";
 import { goldCompanyFiles } from "./fixtures/company/gold-company-files";
 import { statementLayouts } from "./fixtures/company/gold-statement-layouts";
+import { provenanceCompanyFile } from "./fixtures/company/provenance-company-file";
 import {
 	jpmorganCompanyFile,
 	travelersCompanyFile,
@@ -38,6 +39,9 @@ export const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 
 /** The gold company file of NVIDIA. */
 export const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
+
+/** The cash flow of Snowflake, whose FY2026 and fourth quarter name their filed facts. */
+export const snowflake = parseCompanyFile(provenanceCompanyFile());
 
 /** The gold company file of JPMorgan Chase, with the template `bank`. */
 export const jpmorgan = parseCompanyFile(jpmorganCompanyFile);
@@ -60,18 +64,14 @@ export const WIDTHS = {
 export const FINANCIALS_PANEL_META: Meta<typeof FinancialsPanel> = {
 	args: { tab: COMPANY_TABS[1], file: apple, period: "annual" },
 	parameters: { viewport: { options: VIEWPORTS } },
-	render: (args) => (
-		<FinancialsCards
-			{...args}
-			layouts={statementLayouts}
-			periodSwitch={<PeriodSwitch value={args.period} onChange={() => {}} />}
-		/>
-	),
+	render: (args) => <FinancialsCards {...args} layouts={statementLayouts} />,
 	decorators: [
 		(Story) => (
-			<div className="p-4">
-				<Story />
-			</div>
+			<CompanySourceProvider>
+				<div className="p-4">
+					<Story />
+				</div>
+			</CompanySourceProvider>
 		),
 	],
 };
@@ -462,6 +462,54 @@ export function firstRowsStory(
 				.getAllByRole("rowheader")
 				.slice(0, expectedResult.length)
 				.map((row) => row.getAttribute("aria-label"));
+
+			await expect(result).toEqual(expectedResult);
+		},
+	};
+}
+
+/** A story of the income statement of `file` at 1280 px. Its play test checks the rows of the bridge in card 2.3. */
+export function bridgeRowsStory(
+	file: CompanyFile,
+	expectedResult: readonly string[],
+): Story {
+	return {
+		args: { file },
+		globals: { ...WIDTHS.desktop, theme: "light" },
+		play: async ({ canvasElement }) => {
+			const bridge = within(canvasElement).getByRole("table", {
+				name: "2.3 Revenue to Net Income",
+			});
+
+			const result = within(bridge)
+				.getAllByRole("rowheader")
+				.map((row) => row.textContent);
+
+			await expect(result).toEqual(expectedResult);
+		},
+	};
+}
+
+/** A story of the income statement of `file` at 1280 px. Its play test checks the caption and the legend of card 2.4. */
+export function costStructureStory(
+	file: CompanyFile,
+	expectedResult: { readonly caption: string; readonly legend: string[] },
+): Story {
+	return {
+		args: { file },
+		globals: { ...WIDTHS.desktop, theme: "light" },
+		play: async ({ canvasElement }) => {
+			const card = within(canvasElement).getByRole("region", {
+				name: "2.4 Cost Structure",
+			});
+
+			const result = {
+				caption: card.querySelector('[data-slot="card-description"]')
+					?.textContent,
+				legend: within(card)
+					.queryAllByRole("listitem")
+					.map((item) => item.textContent),
+			};
 
 			await expect(result).toEqual(expectedResult);
 		},

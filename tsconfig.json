@@ -6,6 +6,9 @@
 		{ "path": "./tsconfig.scripts.json" }
 	],
 	"compilerOptions": {
+		// Wrangler bundles `functions/` and reads only this file. Without this line, the summary of a
+		// company page fails with "React is not defined".
+		"jsx": "react-jsx",
 		"paths": {
 			"@/*": ["./src/*"]
 		}

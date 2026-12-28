@@ -23,8 +23,9 @@ export const NO_VALUES = "The company file holds no values for this chart.";
 const QUARTER_LABEL = /^Q[1-4] (FY\d{4})$/;
 
 /**
- * Returns the color of the series at `index` in the legend. The fifth series
- * and later take `chart-5`, the color of the "Other" group of DESIGN.md §3.
+ * Returns the color of the series at `index` among all series of the chart,
+ * also those that the legend leaves out. The fifth series and later take
+ * `chart-5`, the color of the "Other" group of DESIGN.md §3.
  */
 export function seriesColor(index: number): string {
 	return CHART_COLORS[Math.min(index, CHART_COLORS.length - 1)];
@@ -48,6 +49,29 @@ export function oldestFirst({
 			points: order.map(({ index }) => one.points[index] ?? { value: null }),
 		})),
 	};
+}
+
+/** Returns `true` when a point of the series has a value, so the chart draws a mark for it. */
+export function hasValue({ points }: ChartSeries): boolean {
+	return points.some(({ value }) => value !== null);
+}
+
+/** The series that a chart draws, and the place of each one among all its series. */
+export interface DrawnSeries extends ChartSeriesProps {
+	/** `places[i]` is the index of `series[i]` in the series that the chart got. */
+	readonly places: readonly number[];
+}
+
+/**
+ * Returns the periods oldest first, and the series that have a value in them.
+ * A series without a value draws no mark, so the legend and the tooltip must
+ * not name it. The color of a series comes from its place among all series,
+ * so it stays when another series has no value.
+ */
+export function drawnSeries(data: ChartSeriesProps): DrawnSeries {
+	const { periods, series } = oldestFirst(data);
+	const places = series.flatMap((one, index) => (hasValue(one) ? [index] : []));
+	return { periods, series: places.map((place) => series[place]), places };
 }
 
 /** Returns `true` when a point of any series is derived and has a value. */
@@ -189,14 +213,14 @@ function raiseToFloor(
 }
 
 /**
- * Names the months that a period covers, such as `Oct 2024 – Sep 2025` for a
- * fiscal year or `Oct – Dec 2024` for a quarter. A label such as `Q1 FY2025`
- * marks a quarter, and any other label a year. A period that names its
- * `months` keeps them.
+ * Writes the text after the label of a period. It is the `detail` of the period,
+ * if there is one. Otherwise it names the months that the period covers, such as
+ * `Oct 2024 – Sep 2025` for a fiscal year or `Oct – Dec 2024` for a quarter. A
+ * label such as `Q1 FY2025` marks a quarter, and any other label a year.
  */
-export function periodMonths({ label, end, months }: ChartPeriod): string {
+export function periodDetail({ label, end, detail }: ChartPeriod): string {
 	return (
-		months ?? monthSpan(end as IsoDate, QUARTER_LABEL.test(label) ? 3 : 12)
+		detail ?? monthSpan(end as IsoDate, QUARTER_LABEL.test(label) ? 3 : 12)
 	);
 }
 

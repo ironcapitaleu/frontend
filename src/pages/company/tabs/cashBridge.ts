@@ -45,6 +45,8 @@ export interface BridgeSection {
  */
 export interface Bridge {
 	readonly period: FiscalPeriod;
+	/** Says which total the card computes, because the file lacks it. */
+	readonly note?: string;
 	/** `true` when a line that the bridge reads is a derived quarter in the period. */
 	readonly derived: boolean;
 	readonly sections: readonly BridgeSection[];

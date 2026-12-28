@@ -1,4 +1,4 @@
-import { readableName } from "./name";
+import { readableName, untaggedName } from "./name";
 import { isCik } from "../domain/cik";
 import type { Ticker } from "../domain/ticker";
 import type { FetchFile } from "../screener/fileScreenerSource";
@@ -8,54 +8,78 @@ import {
 	InvalidCompanyList,
 	MissingCompany,
 } from "./errors";
-import { parseCompanyFile } from "./parseCompanyFile";
+import { parseCompanyFile, parseFactsFile } from "./parseCompanyFile";
 import { parseStatementLayouts } from "./parseStatementLayouts";
 import type {
 	CompanyListSource,
-	CompanyListing,
+	FiledListing,
 	CompanySource,
 	StatementLayoutSource,
+	ValueOriginSource,
 } from "./source";
 
 /** The path under which the site serves the gold files. */
 export const GOLD_FILES_URL = "/data";
+
+/** The file with the companies of the page `/companies`. The build writes it in the schema of `companies.json`. */
+export const LISTED_COMPANIES_FILE = "listed-companies.json";
 
 /** The schema version of `companies.json` that the adapter reads. */
 const SCHEMA_VERSION = 2;
 
 /** Where {@link fileCompanySource} reads the files, and how. */
 export interface FileCompanySourceOptions {
-	/** The URL that holds `companies.json`, `layouts.json`, and `companies/`. {@link GOLD_FILES_URL} is the default. */
+	/** The URL that holds `companies.json`, `layouts.json`, `companies/`, and the facts files. {@link GOLD_FILES_URL} is the default. */
 	readonly baseUrl?: string;
+	/** The file with the list of companies. The default is `companies.json`. */
+	readonly listFile?: string;
 	/** The function that requests a file. The browser's `fetch` is the default. */
 	readonly fetchFile?: FetchFile;
 }
 
 /**
- * The {@link CompanySource}, {@link CompanyListSource}, and
- * {@link StatementLayoutSource} that read the gold files. It lists the
- * companies of `companies.json`, and loads a company by resolving its ticker or
+ * The {@link CompanySource}, {@link CompanyListSource},
+ * {@link StatementLayoutSource}, and {@link ValueOriginSource} that read the gold files. It lists the
+ * companies of `listFile`, and loads a company by resolving its ticker or
  * its CIK to a CIK there, then reading `companies/{cik}.json`. It reads the
- * statement rows from `layouts.json`.
+ * statement rows from `layouts.json`, and the origins of values from the
+ * company file or from the facts file that it names.
  *
- * One source requests `companies.json` once and `layouts.json` once, and keeps
- * each for every later load. A failed request keeps nothing, so the next load
- * asks again.
+ * One source requests `listFile` once and `layouts.json` once, and keeps
+ * each for every later load. It also keeps the last company file, so the page and
+ * the head of the document share one request. It keeps the origins of the last
+ * company file too, so the cards of a page share one request. A failed request keeps nothing, so
+ * the next load asks again.
  * Create one source per page load, at module scope.
  */
 export function fileCompanySource({
 	baseUrl = GOLD_FILES_URL,
+	listFile = "companies.json",
 	fetchFile = (input) => fetch(input),
 }: FileCompanySourceOptions = {}): CompanySource &
 	CompanyListSource &
-	StatementLayoutSource {
+	StatementLayoutSource &
+	ValueOriginSource {
 	const loadCompanyList = keptOnSuccess(async () =>
-		readListedFile(await requestJson(`${baseUrl}/companies.json`, fetchFile)),
+		readListedFile(await requestJson(`${baseUrl}/${listFile}`, fetchFile)),
 	);
 	const loadLayouts = keptOnSuccess(async () =>
 		parseStatementLayouts(
 			await requestJson(`${baseUrl}/layouts.json`, fetchFile),
 		),
+	);
+	const loadCompany = keptForLast(async (cik: string) =>
+		parseCompanyFile(
+			await requestJson(`${baseUrl}/companies/${cik}.json`, fetchFile),
+		),
+	);
+	const loadOrigins = keptForLast(async ({ company, facts }: CompanyFile) =>
+		facts.kind === "included"
+			? facts.origins
+			: parseFactsFile(
+					await requestJson(`${baseUrl}/${facts.path}`, fetchFile),
+					company.cik,
+				),
 	);
 	return {
 		list: async () => (await loadCompanyList()).listings,
@@ -64,11 +88,10 @@ export function fileCompanySource({
 			if (cik === undefined) {
 				throw new MissingCompany(ticker);
 			}
-			return parseCompanyFile(
-				await requestJson(`${baseUrl}/companies/${cik}.json`, fetchFile),
-			);
+			return loadCompany(cik);
 		},
 		layouts: loadLayouts,
+		origins: loadOrigins,
 	};
 }
 
@@ -86,13 +109,29 @@ function keptOnSuccess<T>(load: () => Promise<T>): () => Promise<T> {
 	};
 }
 
+/**
+ * Returns `load` with its first success kept for the last key, so a call with
+ * another key loads again. A failure is not kept.
+ */
+function keptForLast<Key, T>(
+	load: (key: Key) => Promise<T>,
+): (key: Key) => Promise<T> {
+	let last: { key: Key; load: () => Promise<T> } | null = null;
+	return (key) => {
+		if (last === null || last.key !== key) {
+			last = { key, load: keptOnSuccess(() => load(key)) };
+		}
+		return last.load();
+	};
+}
+
 /** The CIK of each company, by every ticker of the company in upper case and by the CIK itself. */
 type CompanyList = ReadonlyMap<string, string>;
 
 /** `companies.json` as the adapter keeps it: the CIKs by ticker, and the listings. */
 interface ListedFile {
 	readonly ciks: CompanyList;
-	readonly listings: readonly CompanyListing[];
+	readonly listings: readonly FiledListing[];
 }
 
 /**
@@ -109,11 +148,11 @@ export function parseCompanyList(json: unknown): CompanyList {
 /**
  * Reads the `cik`, `name` and `tickers` columns of a parsed `companies.json`, schema
  * version 2, into one listing per company. The tickers turn upper case, and the
- * name takes the form of `readableName`.
+ * name takes the forms of `readableName` and `untaggedName`.
  *
  * @throws InvalidCompanyList when the file does not match its schema.
  */
-export function parseCompanyListings(json: unknown): CompanyListing[] {
+export function parseCompanyListings(json: unknown): FiledListing[] {
 	return [...readListedFile(json).listings];
 }
 
@@ -144,7 +183,12 @@ function readListedFile(json: unknown): ListedFile {
 		for (const ticker of upper) {
 			list.set(ticker, cik);
 		}
-		return { cik, name: readableName(names[index]), tickers: upper };
+		return {
+			cik,
+			name: readableName(names[index]),
+			filedName: untaggedName(names[index]),
+			tickers: upper,
+		};
 	});
 	return { ciks: list, listings };
 }

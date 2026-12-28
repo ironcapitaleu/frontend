@@ -2,6 +2,7 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 
+import { AlphaTag } from "./AlphaTag";
 import { AccountMenu } from "./auth/AccountMenu";
 import { Logo } from "./ui/logo";
 import { ThemeToggle } from "./ui/theme-toggle";
@@ -36,10 +37,11 @@ const mobileLinkClass = ({ isActive }: { isActive: boolean }) =>
 	}`;
 
 /**
- * The site header: the brand mark, the links, the theme picker, and the account. Signed out, the
- * account is the link "Sign in". Signed in, it is the {@link AccountMenu}. While the first lookup
- * of the user runs, the header shows neither and keeps the room of the link, so a signed-in user
- * never sees "Sign in" flash. "Sign in" carries the current page, so the visitor returns to it.
+ * The site header: the brand mark, the tag "Alpha", the links, the theme picker, and the account.
+ * Signed out, the account is the link "Sign in". Signed in, it is the {@link AccountMenu}. While the
+ * first lookup of the user runs, the header shows neither and keeps the room of the link, so a
+ * signed-in user never sees "Sign in" flash. "Sign in" carries the current page, so the visitor
+ * returns to it. If the site has no accounts, the header shows no account.
  *
  * Below 768 px the links, the account, and the theme picker fold into a menu under the header. The
  * "Close menu" button, a link, "Sign out", or a tap outside the header closes the menu.
@@ -50,13 +52,15 @@ function Header() {
 	const location = useLocation();
 	const { pathname } = location;
 	const { choice, setChoice } = useThemeContext();
-	const { user, loading } = useAuthContext();
+	const { user, loading, hasAccounts } = useAuthContext();
 	const { signOut } = useSignOut();
-	const isSignedOut = !loading && user === null;
-	const links: readonly HeaderLink[] = isSignedOut
+	const canSignIn = hasAccounts && !loading && user === null;
+	const links: readonly HeaderLink[] = canSignIn
 		? [...NAV_LINKS, { ...SIGN_IN_LINK, state: signInState(location) }]
 		: NAV_LINKS;
 	const header = useRef<HTMLElement>(null);
+	/** Closes the menu soon after a press on one of its links. `clearTimeout` takes no `null`. */
+	const closeTimer = useRef<number>(undefined);
 
 	useEffect(() => {
 		const mediaQuery = window.matchMedia("(min-width: 768px)");
@@ -93,6 +97,7 @@ function Header() {
 		return () => {
 			window.removeEventListener("pointerdown", noteThemeMenu, true);
 			document.removeEventListener("click", closeOnTapOutside);
+			window.clearTimeout(closeTimer.current);
 		};
 	}, [isMenuOpen]);
 
@@ -102,7 +107,10 @@ function Header() {
 		const isTraveling = isTravel(pathname, to) && canTravelNow();
 		setClosesAtOnce(isTraveling);
 		if (isTraveling) setIsMenuOpen(false);
-		else setTimeout(() => setIsMenuOpen(false), 300);
+		else {
+			window.clearTimeout(closeTimer.current);
+			closeTimer.current = window.setTimeout(() => setIsMenuOpen(false), 300);
+		}
 	};
 
 	const signOutFromMenu = () => {
@@ -117,14 +125,17 @@ function Header() {
 					aria-label="Main navigation"
 					className="flex items-center justify-between h-16"
 				>
-					<Link
-						to="/"
-						aria-label="Arkadic home"
-						data-travel="small-mark"
-						className="rounded-md"
-					>
-						<Logo size={36} motion="hover" />
-					</Link>
+					<div className="flex items-center gap-2.5">
+						<Link
+							to="/"
+							aria-label="Arkadic home"
+							data-travel="small-mark"
+							className="rounded-md"
+						>
+							<Logo size={36} motion="hover" />
+						</Link>
+						<AlphaTag />
+					</div>
 
 					<div className="flex items-center gap-6">
 						{/* Desktop nav */}

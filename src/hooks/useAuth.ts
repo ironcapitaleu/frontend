@@ -10,6 +10,7 @@ export type AuthActions = Pick<
 	| "verifySignInLink"
 	| "signInWithProvider"
 	| "signOut"
+	| "signOutEverywhere"
 >;
 
 /** The current user, whether the first lookup still runs, and the auth actions. */
@@ -60,5 +61,6 @@ export function useAuth(gateway: AuthGateway): AuthState {
 		verifySignInLink: gateway.verifySignInLink,
 		signInWithProvider: gateway.signInWithProvider,
 		signOut: gateway.signOut,
+		signOutEverywhere: gateway.signOutEverywhere,
 	};
 }

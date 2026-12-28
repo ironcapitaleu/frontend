@@ -3,6 +3,7 @@ import { seriesColor } from "../../../components/company/periodChart";
 import type {
 	CompanyFile,
 	FiscalPeriod,
+	IndustryTemplate,
 } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
 import { toChartPeriod } from "./chartSeries";
@@ -18,6 +19,7 @@ import {
 	partLinks,
 	UNASSIGNED_NAME,
 } from "./flowLinks";
+import type { LineReader } from "./incomeCards";
 import type { SegmentFlowCard } from "./segmentFlow";
 
 /** A line of the income statement that joins the revenue or leaves it. */
@@ -104,7 +106,6 @@ export function revenueSourcesCard(
 		...(total.note === undefined ? [] : [total.note]),
 	];
 	return {
-		number: "3.5",
 		title: "Revenue Flow by Source",
 		caption: `${period.label} · ${file.company.currency}`,
 		label: `Revenue flow by source, ${period.label}`,
@@ -122,7 +123,12 @@ export function revenueSourcesCard(
 
 /** Whether card 3.5 can show the revenue sources of the company, because its template is a bank or an insurer. */
 export function hasRevenueSources({ company }: CompanyFile): boolean {
-	return company.template === "bank" || company.template === "insurer";
+	return isBankOrInsurer(company.template);
+}
+
+/** Whether `template` is that of a bank or an insurer. Their layouts hold no operating income, so cards 2.3, 2.4, and 3.5 draw their statements by other rules. */
+export function isBankOrInsurer(template: Nullable<IndustryTemplate>): boolean {
+	return template === "bank" || template === "insurer";
 }
 
 /**
@@ -333,7 +339,8 @@ export function sourcesLeft(total: IndustryTotal, compact = false): LeftSide {
  * `null` when the revenue is missing or not above zero.
  *
  * - Some banks report a revenue before the interest expense. The interest
- *   income is then the source, and the interest expense is a cost.
+ *   income is then the source, and the interest expense is a cost. When the
+ *   file lacks that expense, the rest of the costs holds it.
  * - When the file lacks the net interest income, it is the interest income less
  *   the interest expense.
  * - When the file lacks the income before tax, it is the net income plus the
@@ -369,31 +376,68 @@ export function industryTotalOf(
 	};
 }
 
-type Amount = (concept: string) => Nullable<number>;
 type Statement = Pick<
 	IndustryTotal,
 	"name" | "sources" | "interestExpense" | "costs" | "computesNetInterest"
 >;
 
-function bankLines(amount: Amount, revenue: number): Statement {
+/**
+ * Whether the interest expense of a bank is a cost: the revenue holds the
+ * interest income, and the file has an interest expense above zero. For the
+ * name of the revenue, use {@link holdsInterestIncome}.
+ */
+export function isRevenueBeforeInterest(amount: LineReader): boolean {
+	const paid = amount("OperatingInterestExpense");
+	return paid !== null && paid > 0 && holdsInterestIncome(amount);
+}
+
+/** Whether a bank reports a revenue before the interest expense, but the file lacks that expense. */
+export function lacksInterestExpense(amount: LineReader): boolean {
+	return (
+		amount("OperatingInterestExpense") === null && holdsInterestIncome(amount)
+	);
+}
+
+/**
+ * Whether the revenue of a bank holds the interest income: it is the interest
+ * income plus the noninterest income, and not the net interest income plus the
+ * noninterest income. The file can lack the interest expense.
+ */
+export function holdsInterestIncome(amount: LineReader): boolean {
+	const revenue = amount("Revenue");
+	const earned = amount("OperatingInterestIncome");
+	if (revenue === null || earned === null) return false;
+	const paid = amount("OperatingInterestExpense");
+	const net =
+		amount("NetInterestIncome") ?? (paid === null ? null : earned - paid);
+	const other = amount("NoninterestIncome") ?? 0;
+	return (
+		(net === null || !isNear(revenue, net + other, revenue)) &&
+		isNear(revenue, earned + other, revenue)
+	);
+}
+
+/** Whether two amounts are equal but for rounding, relative to the revenue. */
+function isNear(one: number, two: number, revenue: number): boolean {
+	return Math.abs(one - two) <= Math.abs(revenue) * MAX_ROUNDING_SHARE;
+}
+
+function bankLines(amount: LineReader, revenue: number): Statement {
 	const earned = amount("OperatingInterestIncome");
 	const paid = amount("OperatingInterestExpense");
 	const hasInterest = earned !== null && paid !== null && paid > 0;
 	const filedNet = amount("NetInterestIncome");
 	const net = filedNet ?? (hasInterest ? earned - paid : null);
-	const other = amount("NoninterestIncome") ?? 0;
-	const isNear = (one: number, two: number) =>
-		Math.abs(one - two) <= revenue * MAX_ROUNDING_SHARE;
-	const isBeforeInterest =
-		hasInterest &&
-		!isNear(revenue, (net ?? 0) + other) &&
-		isNear(revenue, earned + other);
+	const holdsInterest = holdsInterestIncome(amount);
 	const splits =
-		hasInterest && net !== null && net > 0 && isNear(earned - paid, net);
+		hasInterest &&
+		net !== null &&
+		net > 0 &&
+		isNear(earned - paid, net, revenue);
 	return {
-		name: isBeforeInterest ? "Total revenue" : "Net revenue",
+		name: holdsInterest ? "Total revenue" : "Net revenue",
 		sources: held([
-			isBeforeInterest
+			holdsInterest
 				? [
 						INTEREST_INCOME,
 						"Interest income",
@@ -413,14 +457,14 @@ function bankLines(amount: Amount, revenue: number): Statement {
 				amount("NoninterestIncome"),
 			],
 		]),
-		interestExpense: splits && !isBeforeInterest ? paid : null,
-		computesNetInterest: filedNet === null && net !== null && !isBeforeInterest,
+		interestExpense: splits && !holdsInterest ? paid : null,
+		computesNetInterest: filedNet === null && net !== null && !holdsInterest,
 		costs: held([
 			[
 				INTEREST_EXPENSE,
 				"Interest expense",
 				"Negative interest expense",
-				isBeforeInterest ? paid : null,
+				isRevenueBeforeInterest(amount) ? paid : null,
 			],
 			[
 				"__provision",
@@ -438,7 +482,7 @@ function bankLines(amount: Amount, revenue: number): Statement {
 	};
 }
 
-function insurerLines(amount: Amount): Statement {
+function insurerLines(amount: LineReader): Statement {
 	return {
 		name: "Total revenue",
 		sources: held([

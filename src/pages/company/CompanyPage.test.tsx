@@ -163,17 +163,13 @@ describe("CompanyPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show the period switch in the statement table when the tab is Financials", async () => {
+	it("should show one period switch when the tab is Financials", async () => {
 		render(<App />, { initialEntries: ["/companies/AAPL/financials"] });
 
-		const expectedResult = true;
+		const expectedResult = 1;
 
-		const table = await screen.findByRole("region", {
-			name: "2.1 Income Statement",
-		});
-		const result = table.contains(
-			screen.getByRole("group", { name: "Period" }),
-		);
+		await screen.findByRole("region", { name: "2.1 Income Statement" });
+		const result = screen.getAllByRole("group", { name: "Period" }).length;
 
 		expect(result).toBe(expectedResult);
 	});

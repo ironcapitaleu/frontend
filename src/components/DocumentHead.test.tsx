@@ -2,22 +2,27 @@ import userEvent from "@testing-library/user-event";
 import { Link } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { CompanySource } from "../lib/company/source";
+import { alwaysFailingCompanySource } from "../test/fixtures/company/always-failing";
 import { alwaysLoadedCompanyListSource } from "../test/fixtures/company/always-loaded";
-import { render, screen, waitFor } from "../test/render";
+import { act, render, screen, waitFor } from "../test/render";
 import { DocumentHead } from "./DocumentHead";
 
-const APPLE_TITLE = "APPLE INC. (AAPL) Financials and SEC Filings | Arkadic";
+const APPLE_TITLE =
+	"Apple Inc. (AAPL) Financials: Revenue, Profit, and Free Cash Flow | Arkadic";
 
 function renderAt(
 	path: string,
 	companyListSource = alwaysLoadedCompanyListSource(),
+	companySource?: CompanySource,
 ) {
 	return render(
 		<>
 			<DocumentHead />
 			<Link to="/no-such-page">Broken link</Link>
+			<Link to="/companies/MSFT">Microsoft</Link>
 		</>,
-		{ initialEntries: [path], companyListSource },
+		{ initialEntries: [path], companyListSource, companySource },
 	);
 }
 
@@ -37,6 +42,18 @@ function headParts() {
 		robots: read('meta[name="robots"]', "content"),
 	};
 }
+
+/** Puts the head that the host writes for Apple into the document, with `title`. */
+function serveAppleHead(title = APPLE_TITLE) {
+	document.title = title;
+	document.head.insertAdjacentHTML(
+		"beforeend",
+		`<meta property="og:title" content="${title}"><link rel="canonical" href="https://arkadic.com/companies/AAPL">`,
+	);
+}
+
+/** A list of companies that never loads. */
+const pendingListSource = { list: () => new Promise<never>(() => {}) };
 
 describe("DocumentHead", () => {
 	afterEach(() => {
@@ -58,7 +75,7 @@ describe("DocumentHead", () => {
 		renderAt("/contact");
 
 		const expectedResult = {
-			description: "Send a message to Arkadic.",
+			description: "Arkadic is based in Zürich, Switzerland.",
 			canonical: "https://arkadic.com/contact",
 			robots: null,
 		};
@@ -83,6 +100,98 @@ describe("DocumentHead", () => {
 		const result = headParts();
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should load no company file when the tab is unknown", async () => {
+		const load = vi.fn<CompanySource["load"]>();
+		renderAt("/companies/AAPL/nope", undefined, { load });
+
+		const expectedResult = 0;
+
+		await titleIs("Page Not Found | Arkadic");
+		const result = load.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the head of the host when the list of companies has not loaded", () => {
+		serveAppleHead();
+		renderAt("/companies/AAPL", pendingListSource);
+
+		const expectedResult = {
+			title: APPLE_TITLE,
+			canonical: "https://arkadic.com/companies/AAPL",
+		};
+
+		const result = {
+			title: document.title,
+			canonical: headParts().canonical,
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the head of the host when the name of the company has spaces in a row", () => {
+		serveAppleHead("Apple     Inc. (AAPL) | Arkadic");
+		renderAt("/companies/AAPL", pendingListSource);
+
+		const expectedResult = "https://arkadic.com/companies/AAPL";
+
+		const result = headParts().canonical;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the tab in general words when the company file fails", async () => {
+		renderAt("/companies/AAPL", undefined, alwaysFailingCompanySource());
+
+		const expectedResult =
+			"Apple Inc. (AAPL) Financials and SEC Filings | Arkadic";
+
+		await titleIs(expectedResult);
+		const result = document.title;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the head of the host when the company file fails", async () => {
+		serveAppleHead();
+		const list = vi.fn(alwaysLoadedCompanyListSource().list);
+		renderAt("/companies/AAPL", { list }, alwaysFailingCompanySource());
+
+		const expectedResult = APPLE_TITLE;
+
+		await waitFor(() => {
+			if (list.mock.calls.length === 0) throw new Error("no load");
+		});
+		await act(async () => {});
+		const result = document.title;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should write its own head when the host left the title of app.html", () => {
+		serveAppleHead("Arkadic");
+		renderAt("/companies/AAPL", pendingListSource);
+
+		const expectedResult = "AAPL | Arkadic";
+
+		const result = document.title;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should replace the head of the host when the visitor opens another company before the list loads", async () => {
+		serveAppleHead();
+		renderAt("/companies/AAPL", pendingListSource);
+		const user = userEvent.setup();
+
+		const expectedResult = "MSFT | Arkadic";
+
+		await user.click(screen.getByRole("link", { name: "Microsoft" }));
+		const result = document.title;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should not load the list of companies when the address is not a company page", () => {

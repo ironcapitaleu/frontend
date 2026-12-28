@@ -9,7 +9,7 @@ export interface DebtLine {
 }
 
 /** The long-term debt without the part due within a year. */
-const LONG_TERM_PART: DebtLine = {
+export const LONG_TERM_PART: DebtLine = {
 	key: "longTermDebt",
 	name: "Long-term debt",
 	line: "LongTermDebt",

@@ -1,14 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
+import { expect } from "storybook/test";
 
 import AboutPage from "./AboutPage";
 
 /**
- * The About page: the product's classical voice, stated in stacked sections
- * (the opening statement, then Timeless Principles, Security Analysis, and Our
- * Method). It holds no state and takes no props, so its single meaningful state
- * is the rendered document — captured here for the visual (Layer 2) record.
- * Wrapped in a `MemoryRouter` for parity with the app's provider tree.
+ * The About page: what Arkadic gives a visitor, and what is still missing. A
+ * router backs its links.
  */
 const meta: Meta<typeof AboutPage> = {
 	title: "Pages/AboutPage",
@@ -31,3 +29,17 @@ type Story = StoryObj<typeof AboutPage>;
 
 /** The full About page with every section. */
 export const Default: Story = {};
+
+/** On a phone, each title stands above its content, and the long tags break to fit. */
+export const Phone: Story = {
+	globals: { viewport: { value: "mobile1", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const page = canvasElement.ownerDocument.documentElement;
+
+		const expectedResult = 0;
+
+		const result = page.scrollWidth - page.clientWidth;
+
+		await expect(result).toBe(expectedResult);
+	},
+};

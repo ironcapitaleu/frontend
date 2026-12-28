@@ -1,67 +1,50 @@
 import * as React from "react";
 
-import { ChartCard } from "../../../components/company/ChartCard";
-import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
-import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { cn } from "../../../lib/utils";
+import { ChartFactsCard, FactsCard } from "./FactsCard";
 import type { TabPanelProps } from "./index";
-import { type OverviewCard, overviewCards } from "./overviewCards";
+import { OverviewChart } from "./OverviewChart";
+import { overviewCards } from "./overviewCards";
+import { shareFacts } from "./shareFacts";
 
 /**
  * The panel of Overview (DESIGN.md §8 "Overview"): cards 1.1 to 1.8 on the
  * company file, in the view of the Annual / Quarterly switch above them. Card
  * 1.6 shows every balance sheet date in either view, and card 1.8 every fiscal
  * year. On a desktop the cards fill two columns, and cards 1.1 and 1.8 take
- * both. Below
- * 1024 px they stack in the order of their numbers.
+ * both. Below 1024 px they stack in the order of their numbers. Each value
+ * opens its filed facts.
  */
-export function OverviewPanel({ file, period, periodSwitch }: TabPanelProps) {
+export function OverviewPanel({ file, period }: TabPanelProps) {
 	const cards = React.useMemo(
 		() => overviewCards(file, period),
 		[file, period],
 	);
 	return (
-		<div className="flex flex-col gap-6">
-			{periodSwitch}
-			<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-				{cards.map((card) => (
-					<ChartCard
+		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
+			{cards.map((card) =>
+				card.number === "1.6" ? (
+					<ChartFactsCard
 						key={card.number}
-						number={card.number}
-						title={card.title}
-						caption={card.caption}
-						note={card.note}
-						data={{
-							periods: card.data.periods,
-							series: [...card.data.series, ...card.tableSeries],
-						}}
-						chart={<OverviewChart card={card} />}
-						className={cn("min-w-0", card.span === 2 && "lg:col-span-2")}
+						card={card}
+						opensOnBarClick={false}
+						chart={() => <OverviewChart card={card} />}
+						file={file}
+						factsOf={(known, _, end) => shareFacts(file, known, end)}
 					/>
-				))}
-			</div>
+				) : (
+					<FactsCard
+						key={card.number}
+						card={card}
+						chart={(onBarClick) => (
+							<OverviewChart card={card} onBarClick={onBarClick} />
+						)}
+						file={file}
+						view={card.isAnnualOnly ? "annual" : period}
+						className={cn(card.span === 2 && "lg:col-span-2")}
+					/>
+				),
+			)}
 		</div>
-	);
-}
-
-function OverviewChart({ card }: { card: OverviewCard }) {
-	const { periods, series } = card.data;
-	return card.form === "lines" ? (
-		<PeriodLineChart
-			periods={periods}
-			series={series}
-			label={card.label}
-			holdsZero={card.holdsZero}
-			formatTick={card.formatTick}
-			bounds={card.bounds}
-		/>
-	) : (
-		<PeriodBarChart
-			periods={periods}
-			series={series}
-			label={card.label}
-			emphasizeLatest={card.emphasizesLatest}
-			formatTick={card.formatTick}
-		/>
 	);
 }

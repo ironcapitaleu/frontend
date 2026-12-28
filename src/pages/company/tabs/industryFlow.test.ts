@@ -13,7 +13,7 @@ import {
 	unbalancedNodes,
 	writtenLinks,
 } from "../../../test/flowText";
-import { revenueSourcesCard } from "./industryFlow";
+import { isBankOrInsurer, revenueSourcesCard } from "./industryFlow";
 import { type SegmentFlowCard, segmentFlowCard } from "./segmentFlow";
 
 const bank = parseCompanyFile(jpmorganCompanyFile);
@@ -247,6 +247,45 @@ describe("revenueSourcesCard", () => {
 				"Total revenue → Interest expense: 40",
 				"Total revenue → Provision for credit losses: 10",
 				"Total revenue → Noninterest expense: 50",
+				"Income before tax → Income tax: 10",
+				"Income before tax → Net income: 30",
+			],
+		],
+		[
+			"the revenue of the bank is before an interest expense that the file lacks",
+			bank,
+			{
+				...BANK_LINES,
+				Revenue: 140,
+				OperatingInterestExpense: null,
+				NetInterestIncome: null,
+			},
+			[
+				"Interest income → Total revenue: 100",
+				"Noninterest income → Total revenue: 40",
+				"Total revenue → Income before tax: 40",
+				"Total revenue → Provision for credit losses: 10",
+				"Total revenue → Noninterest expense: 50",
+				"Total revenue → Other expenses: 40",
+				"Income before tax → Income tax: 10",
+				"Income before tax → Net income: 30",
+			],
+		],
+		[
+			"the revenue of the bank is before an interest expense that the file lacks, next to a net interest income",
+			bank,
+			{
+				...BANK_LINES,
+				Revenue: 140,
+				OperatingInterestExpense: null,
+			},
+			[
+				"Interest income → Total revenue: 100",
+				"Noninterest income → Total revenue: 40",
+				"Total revenue → Income before tax: 40",
+				"Total revenue → Provision for credit losses: 10",
+				"Total revenue → Noninterest expense: 50",
+				"Total revenue → Other expenses: 40",
 				"Income before tax → Income tax: 10",
 				"Income before tax → Net income: 30",
 			],
@@ -545,4 +584,22 @@ describe("segmentFlowCard", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+});
+
+describe("isBankOrInsurer", () => {
+	it.each([
+		[true, "bank"],
+		[true, "insurer"],
+		[false, "industrial"],
+		[false, "broker_dealer"],
+		[false, "real_estate"],
+		[false, null],
+	] as const)(
+		"should return %s when the template is %s",
+		(expectedResult, template) => {
+			const result = isBankOrInsurer(template);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });

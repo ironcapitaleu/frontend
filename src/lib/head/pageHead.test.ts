@@ -1,10 +1,9 @@
-import { readFileSync } from "node:fs";
-
 import { describe, expect, it } from "vitest";
 
 import { SITEMAP_MEMBERS } from "../../pages/public/sitemap";
-import { PROFILE_PATH } from "../account/paths";
-import type { CompanyListing } from "../company/source";
+import { appRoutes } from "../../test/routeTable";
+import { API_KEYS_PATH, PROFILE_PATH } from "../account/paths";
+import type { FiledListing } from "../company/source";
 import {
 	companyAddress,
 	companyHead,
@@ -13,37 +12,29 @@ import {
 	pageHead,
 } from "./pageHead";
 
-const ALPHABET: CompanyListing = {
+const ALPHABET: FiledListing = {
 	cik: "0001652044",
 	name: "ALPHABET INC.",
+	filedName: "Alphabet Inc.",
 	tickers: ["GOOGL", "GOOG"],
 };
-const NO_TICKER: CompanyListing = {
+const NO_TICKER: FiledListing = {
 	cik: "0000002034",
 	name: "OLD MILL CORP",
+	filedName: "OLD MILL CORP",
 	tickers: [],
 };
 const LISTINGS = [ALPHABET, NO_TICKER];
 
-/** The path constants that `src/App.tsx` uses, by name. */
-const PATH_CONSTANTS: Readonly<Record<string, string>> = { PROFILE_PATH };
-
 /**
- * The fixed addresses of the route table in `src/App.tsx` that show a page. A
- * route that only redirects has no head of its own. A constant that
- * `PATH_CONSTANTS` lacks stays in the list as its name, so the test fails and
- * names it.
+ * The fixed addresses that show a page. A route that only redirects has no head
+ * of its own.
  */
-function routePaths(): string[] {
-	const source = readFileSync("src/App.tsx", "utf8");
-	return [
-		...source.matchAll(
-			/<Route\s+path=(?:"([^"]+)"|\{(\w+)\})\s+element=\{\s*<(\w+)/g,
-		),
-	]
-		.filter(([, , , element]) => element !== "Navigate")
-		.map(([, path, name]) => path ?? PATH_CONSTANTS[name] ?? `{${name}}`)
-		.filter((path) => path !== "*" && !path.startsWith("/companies/:symbol"));
+function pagePaths(): string[] {
+	return appRoutes()
+		.filter(({ element }) => element !== "Navigate")
+		.map(({ path }) => path)
+		.filter((path) => !path.startsWith("/companies/:symbol"));
 }
 
 describe("pageHead", () => {
@@ -66,7 +57,7 @@ describe("pageHead", () => {
 	});
 
 	it("should have a title for exactly the routes of the app when the paths come from the route table", () => {
-		const expectedResult = routePaths().sort();
+		const expectedResult = pagePaths().sort();
 
 		const result = [
 			...Object.keys(PUBLIC_PAGE_TEXTS),
@@ -99,6 +90,7 @@ describe("pageHead", () => {
 		"/login",
 		"/auth/confirm",
 		PROFILE_PATH,
+		API_KEYS_PATH,
 		"/no-such-page",
 		"/constructor",
 	])("should hide the page from search engines when the path is %s", (path) => {
@@ -150,14 +142,14 @@ describe("companyAddress", () => {
 describe("companyHead", () => {
 	it("should name the company, its first ticker, and the tab when the list holds the symbol", () => {
 		const expectedResult = {
-			title: "ALPHABET INC. (GOOGL) Dividends and Buybacks | Arkadic",
+			title: "Alphabet Inc. (GOOGL) Shareholder Returns | Arkadic",
 			description:
-				"Dividends, share buybacks, and share count of ALPHABET INC. (GOOGL), from its filings with the SEC.",
+				"Dividends, share buybacks, and share count of Alphabet Inc. (GOOGL), from its filings with the SEC.",
 			canonical: "https://arkadic.com/companies/GOOGL/returns",
 			indexable: true,
 		};
 
-		const result = companyHead("GOOGL", "returns", LISTINGS);
+		const result = companyHead("GOOGL", "returns", LISTINGS, null);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -167,7 +159,7 @@ describe("companyHead", () => {
 		(symbol) => {
 			const expectedResult = "https://arkadic.com/companies/GOOGL";
 
-			const result = companyHead(symbol, undefined, LISTINGS).canonical;
+			const result = companyHead(symbol, undefined, LISTINGS, null).canonical;
 
 			expect(result).toBe(expectedResult);
 		},
@@ -177,31 +169,37 @@ describe("companyHead", () => {
 		const expectedResult =
 			"OLD MILL CORP (CIK 0000002034) SEC Filings | Arkadic";
 
-		const result = companyHead("0000002034", "filings", LISTINGS).title;
+		const result = companyHead("0000002034", "filings", LISTINGS, null).title;
 
 		expect(result).toBe(expectedResult);
 	});
 
 	it("should not repeat the SEC filings when the tab lists the filings", () => {
 		const expectedResult =
-			"The SEC filings of ALPHABET INC. (GOOGL) that Arkadic reads.";
+			"The SEC filings of Alphabet Inc. (GOOGL) that Arkadic reads.";
 
-		const result = companyHead("GOOGL", "filings", LISTINGS).description;
+		const result = companyHead("GOOGL", "filings", LISTINGS, null).description;
 
 		expect(result).toBe(expectedResult);
 	});
 
 	it("should name the last company when two companies list one ticker", () => {
-		const other: CompanyListing = {
+		const other: FiledListing = {
 			cik: "0000000099",
 			name: "OTHER CORP",
+			filedName: "OTHER CORP",
 			tickers: ["GOOGL"],
 		};
 
 		const expectedResult =
 			"OTHER CORP (GOOGL) Financials and SEC Filings | Arkadic";
 
-		const result = companyHead("GOOGL", undefined, [...LISTINGS, other]).title;
+		const result = companyHead(
+			"GOOGL",
+			undefined,
+			[...LISTINGS, other],
+			null,
+		).title;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -214,7 +212,7 @@ describe("companyHead", () => {
 			indexable: true,
 		};
 
-		const result = companyHead("aapl", undefined, null);
+		const result = companyHead("aapl", undefined, null, null);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -233,7 +231,7 @@ describe("companyHead", () => {
 				indexable: false,
 			};
 
-			const result = companyHead(symbol, segment, LISTINGS);
+			const result = companyHead(symbol, segment, LISTINGS, null);
 
 			expect(result).toEqual(expectedResult);
 		},

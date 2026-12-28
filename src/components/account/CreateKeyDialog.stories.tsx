@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import {
 	expect,
+	fn,
 	screen,
 	spyOn,
 	userEvent,
@@ -69,6 +70,26 @@ export const NameRefused: Story = {
 	},
 };
 
+const createKey = fn(inMemoryApiKeys().createKey);
+
+/** The user cancels and presses Enter while the dialog closes. No key is created. */
+export const EnterIgnoredAfterCancel: Story = {
+	args: { onCreate: createKey },
+	play: async ({ canvasElement }) => {
+		createKey.mockClear();
+		const expectedResult = { fieldFocused: true, requests: 0 };
+		const dialog = await open(canvasElement);
+		const field = dialog.getByRole("textbox");
+
+		await userEvent.type(field, "Data export{Escape}");
+		const fieldFocused = document.activeElement === field;
+		await userEvent.keyboard("{Enter}");
+		const result = { fieldFocused, requests: createKey.mock.calls.length };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** The creation runs, so nothing closes the dialog. */
 export const Creating: Story = {
 	args: { onCreate: () => new Promise(() => {}) },
@@ -77,7 +98,7 @@ export const Creating: Story = {
 
 		const result = await dialog.findByRole("button", { name: "Creating…" });
 
-		await expect(result).toBeDisabled();
+		await expect(result).toHaveAttribute("aria-disabled", "true");
 	},
 };
 
@@ -94,7 +115,7 @@ export const CreationFailed: Story = {
 	},
 };
 
-/** The second step shows the full key once. */
+/** The second step shows the full key once, and the command that connects Claude Code. */
 export const KeyShown: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = "Your new key: Data export";
@@ -138,6 +159,32 @@ export const KeyShownOnPhone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 };
 
+/** The user copies the command, and the button of the key stays as it is. */
+export const CommandCopied: Story = {
+	beforeEach: () => {
+		const accepted = spyOn(
+			navigator.clipboard,
+			"writeText",
+		).mockResolvedValue();
+		return () => accepted.mockRestore();
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["Copy key", "Download .env file", "Copied"];
+
+		const dialog = await submitName(canvasElement, "Data export");
+		await userEvent.click(
+			await dialog.findByRole("button", { name: "Copy command" }),
+		);
+		await dialog.findByRole("button", { name: "Copied" });
+		const result = dialog
+			.getAllByRole("button")
+			.map((button) => button.textContent)
+			.slice(0, 3);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** The browser refuses the clipboard, so the user copies the key by hand. */
 export const CopyFailed: Story = {
 	beforeEach: () => {
@@ -178,7 +225,10 @@ export const CopyFailedOnShortScreen: Story = {
 		await userEvent.click(
 			await dialog.findByRole("button", { name: "Copy key" }),
 		);
-		await dialog.findByRole("alert");
+		await userEvent.click(dialog.getByRole("button", { name: "Copy command" }));
+		await waitFor(() => {
+			if (dialog.getAllByRole("alert").length < 2) throw new Error("one alert");
+		});
 
 		const button = await dialog.findByRole("button", {
 			name: "I stored the key",

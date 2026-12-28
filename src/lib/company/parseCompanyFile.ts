@@ -1,21 +1,34 @@
-import { readableName } from "./name";
+import { isCik } from "../domain/cik";
+import { readableName, untaggedName } from "./name";
 import type {
+	CompanyFacts,
 	CompanyFile,
+	CompanyOrigins,
 	CompanyProfile,
+	DependentCompanies,
+	FactDimension,
+	FiledFact,
 	FiledReport,
 	FiledShareCount,
+	FiledShareCountOrigin,
 	FinancialMetrics,
 	FinancialsBlock,
 	FiscalPeriod,
 	IndustryTemplate,
+	LargeCustomer,
+	LeftOutReason,
 	ReportForm,
 	ReportPeriod,
 	SegmentAxis,
+	SegmentOrigin,
 	SegmentsHistory,
 	ShareClass,
 	ShareKind,
 	ShareMeasure,
 	SharePlace,
+	SharesOrigin,
+	ValueOrigin,
+	ValueRule,
 } from "./companyFile";
 import {
 	InvalidCompanyFile,
@@ -28,6 +41,7 @@ import {
 	fiscalYearLabel,
 	labelYearEndMonth,
 } from "./periodLabels";
+import type { PeriodView } from "./tabs";
 import type { IsoDate, Nullable } from "./types";
 
 /** The schema versions of the company file that this parser reads. */
@@ -77,6 +91,9 @@ const SEGMENT_AXES: Readonly<Record<SchemaVersion, readonly SegmentAxis[]>> = {
 	4: ALL_SEGMENT_AXES,
 };
 
+/** The measures of a segment, as `provenance.segments` names them. */
+const SEGMENT_MEASURES = ["revenue", "operating_income"] as const;
+
 const SHARE_KINDS: readonly ShareKind[] = [
 	"common",
 	"preferred",
@@ -96,11 +113,30 @@ const SHARE_MEASURES: readonly ShareMeasure[] = [
 
 const SHARE_PLACES: readonly SharePlace[] = ["company", "class", "component"];
 
+const PERIOD_VIEWS: readonly PeriodView[] = ["annual", "quarterly"];
+
+const LEFT_OUT_REASONS: readonly LeftOutReason[] = [
+	"zero",
+	"part_of_counted_fact",
+	"not_capital_expenditure",
+	"part_of_operating_cash_flow",
+	"covers_other_flows",
+	"other_element_counts",
+];
+
 /**
  * The days by which the period of report of an annual report can differ from
  * the end of its annual period. `gold/DESIGN.md` in `arkad` sets it.
  */
 const ANNUAL_REPORT_WINDOW_DAYS = 7;
+
+/** The origins of a company whose facts are not known. */
+export const NO_ORIGINS: CompanyOrigins = {
+	values: [],
+	segments: [],
+	shares: [],
+	shareCounts: [],
+};
 
 /** A metric that the file holds. */
 type FiledMetric = Exclude<keyof FinancialMetrics, "pretaxMargin">;
@@ -122,17 +158,20 @@ type Labeler = (endsOn: IsoDate) => string;
 
 /**
  * Parses a company file, `companies/{cik}.json` of schema version 2, 3, or 4, into
- * its sections. It keeps every `null` as `null`. A file without
- * `shares.classes` holds no share class, and a file without `share_counts`
- * holds no filed share count and no split. A file of version 3 or 4 can
- * also hold the segment axes `product` and `subsegment`, and each of its
- * segments holds a `parent_member`. A file of version 4 also holds the industry
- * template of the company, which can be `null`. The parser ignores the template
- * of a segment.
+ * its sections. It keeps every `null` as `null`. A file without `shares.classes`
+ * holds no share class, and a file without `share_counts` holds no filed share
+ * count and no split. A file of version 3 or 4 can also hold the segment axes
+ * `product` and `subsegment`, and each of its segments holds a `parent_member`. A
+ * file of version 4 also holds the industry template of the company, which can be
+ * `null`. The parser ignores the template of a segment. A file without
+ * `large_customers` holds no large customer. A file without `dependent_companies`
+ * names no dependent company. The filed facts are in `provenance`, or in the file
+ * that `provenance_path` names. A file with neither key holds no facts.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
  * @throws UnequalColumnLengths when two columns of one table differ in length.
- * @throws InvalidCompanyFile when a field is missing or has the wrong type.
+ * @throws InvalidCompanyFile when a field is missing or has the wrong type, or
+ * when an origin names a rule or a fact that the file does not hold.
  */
 export function parseCompanyFile(json: unknown): CompanyFile {
 	const file = readObject(json, "file");
@@ -166,7 +205,10 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 		...readShares(file.shares, quarterLabel),
 		...readShareCounts(file.share_counts),
 		segments: readSegments(file.segments, version),
+		largeCustomers: readLargeCustomers(file.large_customers),
+		dependentCompanies: readDependentCompanies(file.dependent_companies),
 		filings,
+		facts: readFactsPlace(file),
 	};
 }
 
@@ -239,9 +281,11 @@ function readCompany(
 	version: SchemaVersion,
 ): CompanyProfile {
 	const company = readObject(file.company, "company");
+	const name = readString(company.name, "company.name");
 	return {
 		cik: readString(company.cik, "company.cik"),
-		name: readableName(readString(company.name, "company.name")),
+		name: readableName(name),
+		filedName: untaggedName(name),
 		tickers: readArray(company.tickers, "company.tickers", readString),
 		currency: readCurrencyCode(company.currency, "company.currency"),
 		fiscalYearEndMonth: nullable(readMonth)(
@@ -521,6 +565,70 @@ function readSegments(value: unknown, version: SchemaVersion): SegmentsHistory {
 	};
 }
 
+function readCik(value: unknown, path: string): string {
+	if (!isCik(value)) {
+		throw new InvalidCompanyFile(path, "a CIK of ten digits");
+	}
+	return value;
+}
+
+/** Reads the large customers. The key is optional, so a missing value gives an empty list. */
+function readLargeCustomers(value: unknown): readonly LargeCustomer[] {
+	if (value === undefined) return [];
+	return readArray(value, "large_customers", (entry, path) => {
+		const customer = readObject(entry, path);
+		return {
+			member: readString(customer.member, `${path}.member`),
+			name: readString(customer.name, `${path}.name`),
+			customerCik: nullable(readCik)(
+				customer.customer_cik,
+				`${path}.customer_cik`,
+			),
+			// A customer without the key is a single customer.
+			isGroup:
+				customer.is_group !== undefined &&
+				readBoolean(customer.is_group, `${path}.is_group`),
+			...readYearShare(customer, path),
+		};
+	});
+}
+
+/** Reads the companies that name this one. The key is optional, so a missing value gives an empty list. */
+function readDependentCompanies(value: unknown): DependentCompanies {
+	if (value === undefined) return { count: 0, companies: [] };
+	const section = readObject(value, "dependent_companies");
+	return {
+		count: readNumber(section.count, "dependent_companies.count"),
+		companies: readArray(
+			section.companies,
+			"dependent_companies.companies",
+			(entry, path) => {
+				const company = readObject(entry, path);
+				const name = readString(company.name, `${path}.name`);
+				return {
+					cik: readCik(company.cik, `${path}.cik`),
+					name: readableName(name),
+					filedName: untaggedName(name),
+					...readYearShare(company, path),
+				};
+			},
+		),
+	};
+}
+
+/** Reads the share of a customer in one fiscal year, and the annual report that holds it. */
+function readYearShare(entry: Record<string, unknown>, path: string) {
+	const endsOn = readDate(entry.fiscal_year_end, `${path}.fiscal_year_end`);
+	return {
+		fiscalYear: { endsOn, label: fiscalYearLabel(endsOn) },
+		share: readNumber(entry.share, `${path}.share`),
+		accessionNumber: readString(
+			entry.accession_number,
+			`${path}.accession_number`,
+		),
+	};
+}
+
 function readFilings(value: unknown): readonly FiledReport[] {
 	const filings = readObject(value, "filings");
 	const accessionNumbers = readArray(
@@ -549,6 +657,280 @@ function readFilings(value: unknown): readonly FiledReport[] {
 		fiscalYear: fiscalYears[index],
 		fiscalPeriod: fiscalPeriods[index],
 	}));
+}
+
+/** Reads where the filed facts are. `provenance_path` wins over `provenance`. */
+function readFactsPlace(file: Record<string, unknown>): CompanyFacts {
+	if (file.provenance_path !== undefined) {
+		const path = readString(file.provenance_path, "provenance_path");
+		return { kind: "separate", path };
+	}
+	return {
+		kind: "included",
+		origins:
+			file.provenance === undefined
+				? NO_ORIGINS
+				: parseCompanyOrigins(file.provenance),
+	};
+}
+
+/**
+ * Parses a facts file into the origins of the company `cik`. The file holds the
+ * section `provenance` of several companies, each under its CIK.
+ *
+ * @throws InvalidCompanyFile when the file does not hold the company, or when
+ * {@link parseCompanyOrigins} rejects its section.
+ * @throws UnequalColumnLengths when two columns of a table differ in length.
+ */
+export function parseFactsFile(json: unknown, cik: string): CompanyOrigins {
+	return parseCompanyOrigins(readObject(json, "facts file")[cik]);
+}
+
+/**
+ * Parses the section `provenance` of a company, as gold writes it, into the
+ * origins of its values. The section always holds `values`. Each other
+ * list is empty if the section does not hold it.
+ *
+ * @throws InvalidCompanyFile when a field is missing or has the wrong type,
+ * when an origin names a rule or a fact that the section does not hold, or when
+ * a filed share count has only one of an axis and a member.
+ * @throws UnequalColumnLengths when two columns of a table differ in length.
+ */
+export function parseCompanyOrigins(json: unknown): CompanyOrigins {
+	const section = readObject(json, "provenance");
+	const readRule = ruleReader(section);
+	return {
+		values: readValueOrigins(section, readRule),
+		segments:
+			section.segments === undefined
+				? []
+				: readSegmentOrigins(section.segments, readRule),
+		shares:
+			section.shares === undefined
+				? []
+				: readSharesOrigins(section.shares, readRule),
+		shareCounts:
+			section.share_counts === undefined
+				? []
+				: readShareCountOrigins(section.share_counts),
+	};
+}
+
+/**
+ * Reads the list `values` of `section` into the origin of each value of a line. It
+ * puts the rules and the facts that an entry names in place of their keys and
+ * positions.
+ */
+function readValueOrigins(
+	section: Record<string, unknown>,
+	readRule: RuleReader,
+): readonly ValueOrigin[] {
+	const facts = readFacts(section.facts);
+	const readFact = (entry: unknown, path: string): FiledFact =>
+		found(facts[readNumber(entry, path)], path, "the position of a fact");
+	return readArray(section.values, "provenance.values", (entry, path) => {
+		const origin = readObject(entry, path);
+		return {
+			concept: readString(origin.concept, `${path}.concept`),
+			view: readOneOf(PERIOD_VIEWS)(origin.block, `${path}.block`),
+			endsOn: readDate(origin.period_end, `${path}.period_end`),
+			rules: readArray(origin.rules, `${path}.rules`, readRule),
+			add: readArray(origin.add, `${path}.add`, readFact),
+			subtract: readArray(origin.subtract, `${path}.subtract`, readFact),
+			leftOut: readArray(
+				origin.left_out,
+				`${path}.left_out`,
+				(item, itemPath) => {
+					const leftOut = readObject(item, itemPath);
+					const reason = readString(leftOut.reason, `${itemPath}.reason`);
+					return {
+						fact: readFact(leftOut.fact, `${itemPath}.fact`),
+						reason: LEFT_OUT_REASONS.find((known) => known === reason) ?? null,
+					};
+				},
+			),
+		};
+	});
+}
+
+/** Reads the entry of a table or a list that names a rule by its key. */
+type RuleReader = (entry: unknown, path: string) => ValueRule;
+
+/** Reads `provenance.rules`, and returns the reader that puts a rule in place of its key. */
+function ruleReader(section: Record<string, unknown>): RuleReader {
+	const rules = new Map(
+		readArray(section.rules, "provenance.rules", (entry, path) => {
+			const rule = readObject(entry, path);
+			return [
+				readString(rule.rule, `${path}.rule`),
+				{
+					formula: readString(rule.formula, `${path}.formula`),
+					reason: readString(rule.reason, `${path}.reason`),
+				},
+			] as const;
+		}),
+	);
+	return (entry, path) =>
+		found(rules.get(readString(entry, path)), path, "a rule of the file");
+}
+
+/** Reads `provenance.segments`, a table with one row per value of a segment. */
+function readSegmentOrigins(
+	value: unknown,
+	readRule: RuleReader,
+): readonly SegmentOrigin[] {
+	const { count, column } = readTable(value, "provenance.segments", "axis");
+	const axes = column("axis", readOneOf(ALL_SEGMENT_AXES));
+	const parentMembers = column("parent_member", nullable(readString));
+	const members = column("member", readString);
+	const measures = column("measure", readOneOf(SEGMENT_MEASURES));
+	const yearEnds = column("fiscal_year_end", readDate);
+	const rules = column("rule", readRule);
+	const elements = column("element", readString);
+	const values = column("value", readNumber);
+	const starts = column("period_start", nullable(readDate));
+	const ends = column("period_end", readDate);
+	const accessionNumbers = column("accession_number", readString);
+	const dimensions = column("dimensions", readDimensions);
+	return Array.from({ length: count }, (_, row) => ({
+		axis: axes[row],
+		parentMember: parentMembers[row],
+		member: members[row],
+		measure: measures[row] === "revenue" ? "revenue" : "operatingIncome",
+		yearEnd: yearEnds[row],
+		rule: rules[row],
+		fact: {
+			element: elements[row],
+			value: values[row],
+			startsOn: starts[row],
+			endsOn: ends[row],
+			accessionNumber: accessionNumbers[row],
+			dimensions: dimensions[row],
+		},
+	}));
+}
+
+/** Reads `provenance.shares`, a table with one row per count of shares. */
+function readSharesOrigins(
+	value: unknown,
+	readRule: RuleReader,
+): readonly SharesOrigin[] {
+	const { count, column } = readTable(value, "provenance.shares", "period_end");
+	const ends = column("period_end", readDate);
+	const members = column("member", nullable(readString));
+	const rules = column("rule", readRule);
+	const elements = column("element", readString);
+	const values = column("value", readNumber);
+	const laterSplits = column("later_splits", readNumber);
+	const accessionNumbers = column("accession_number", readString);
+	const dimensions = column("dimensions", readDimensions);
+	return Array.from({ length: count }, (_, row) => ({
+		endsOn: ends[row],
+		member: members[row],
+		rule: rules[row],
+		laterSplits: laterSplits[row],
+		fact: {
+			element: elements[row],
+			value: values[row],
+			startsOn: null,
+			endsOn: ends[row],
+			accessionNumber: accessionNumbers[row],
+			dimensions: dimensions[row],
+		},
+	}));
+}
+
+/**
+ * Reads `provenance.share_counts`. Each entry names one element and holds one
+ * filing per period.
+ */
+function readShareCountOrigins(
+	value: unknown,
+): readonly FiledShareCountOrigin[] {
+	return readArray(value, "provenance.share_counts", (entry, path) => {
+		const { count, column, table } = readTable(entry, path, "period_ends");
+		const member = nullable(readString)(table.member, `${path}.member`);
+		const axis = nullable(readString)(table.axis, `${path}.axis`);
+		if ((axis === null) !== (member === null)) {
+			throw new InvalidCompanyFile(
+				`${path}.axis`,
+				"consistent with the member",
+			);
+		}
+		const key = {
+			concept: readString(table.concept, `${path}.concept`),
+			place: readOneOf(SHARE_PLACES)(table.place, `${path}.place`),
+			member,
+		};
+		const element = readString(table.element, `${path}.element`);
+		const starts = column("period_starts", nullable(readDate));
+		const ends = column("period_ends", readDate);
+		const accessionNumbers = column("accession_numbers", readString);
+		return Array.from({ length: count }, (_, row) => ({
+			...key,
+			fact: {
+				element,
+				startsOn: starts[row],
+				endsOn: ends[row],
+				accessionNumber: accessionNumbers[row],
+				dimensions: axis === null || member === null ? [] : [{ axis, member }],
+			},
+		}));
+	}).flat();
+}
+
+/** Reads the axes and the members of one fact. */
+function readDimensions(
+	value: unknown,
+	path: string,
+): readonly FactDimension[] {
+	return readArray(value, path, (entry, entryPath) => {
+		const dimension = readObject(entry, entryPath);
+		return {
+			axis: readString(dimension.axis, `${entryPath}.axis`),
+			member: readString(dimension.member, `${entryPath}.member`),
+		};
+	});
+}
+
+/**
+ * Reads the object `value` as a table. `column` reads one column, and checks
+ * that it is as long as the column `first`.
+ */
+function readTable(value: unknown, path: string, first: string) {
+	const table = readObject(value, path);
+	const count = readArray(table[first], `${path}.${first}`, () => null).length;
+	return {
+		table,
+		count,
+		column: <T>(
+			key: string,
+			read: (entry: unknown, path: string) => T,
+		): readonly T[] => readColumn(table[key], `${path}.${key}`, count, read),
+	};
+}
+
+/** Reads `provenance.facts`, a table with one row per filed fact. */
+function readFacts(value: unknown): readonly FiledFact[] {
+	const { column } = readTable(value, "provenance.facts", "element");
+	const elements = column("element", readString);
+	const values = column("value", readNumber);
+	const starts = column("period_start", nullable(readDate));
+	const ends = column("period_end", readDate);
+	const accessionNumbers = column("accession_number", readString);
+	return elements.map((element, index) => ({
+		element,
+		value: values[index],
+		startsOn: starts[index],
+		endsOn: ends[index],
+		accessionNumber: accessionNumbers[index],
+	}));
+}
+
+/** Returns `entry`, or throws when the file names an entry that it does not hold. */
+function found<T>(entry: T | undefined, path: string, expected: string): T {
+	if (entry === undefined) throw new InvalidCompanyFile(path, expected);
+	return entry;
 }
 
 function readPeriods(

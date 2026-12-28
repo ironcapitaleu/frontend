@@ -7,7 +7,7 @@ describe("InvalidSignInCode", () => {
 		const failure = new InvalidSignInCode();
 
 		const expectedResult =
-			"[InvalidSignInCode] The sign-in code or link was not accepted";
+			"[InvalidSignInCode] The code or link was not accepted";
 
 		const result = failure.message;
 
@@ -18,7 +18,7 @@ describe("InvalidSignInCode", () => {
 		const failure = new InvalidSignInCode("Token has expired or is invalid");
 
 		const expectedResult =
-			"[InvalidSignInCode] The sign-in code or link was not accepted, Reason: 'Token has expired or is invalid'";
+			"[InvalidSignInCode] The code or link was not accepted, Reason: 'Token has expired or is invalid'";
 
 		const result = failure.message;
 

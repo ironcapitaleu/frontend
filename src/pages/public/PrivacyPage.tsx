@@ -12,7 +12,7 @@ function HeroSection() {
 					Privacy Policy
 				</Heading>
 				<Text font="sans" size="sm">
-					Last updated: 22 December 2026
+					Last updated: 25 December 2026
 				</Text>
 			</Container>
 		</Section>
@@ -44,9 +44,10 @@ function DataWeCollectSection() {
 			<Container className="flex flex-col gap-6">
 				<Heading variant="section">Data We Collect</Heading>
 				<Text>
-					When you submit our{" "}
-					<TextLink render={<Link to="/contact" />}>contact form</TextLink>, we
-					collect the following personal data:
+					Our <TextLink render={<Link to="/contact" />}>contact form</TextLink>{" "}
+					takes no messages at the moment. Everything this policy says about the
+					form applies from the day it takes messages. From that day, we collect
+					the following personal data from it:
 				</Text>
 				<Text render={<ul />} className="list-disc pl-5 flex flex-col gap-2">
 					<li>
@@ -67,6 +68,7 @@ function DataWeCollectSection() {
 					</li>
 				</Text>
 				<FeedbackReportData />
+				<VisitData />
 				<Text>
 					We collect no other personal data through this website unless you
 					explicitly provide it.
@@ -122,6 +124,35 @@ function FeedbackReportData() {
 	);
 }
 
+/** What Cloudflare Web Analytics records. A setting of the Cloudflare dashboard adds its script. */
+function VisitData() {
+	return (
+		<>
+			<Text>
+				We also count the visits to this website. For each page view, Cloudflare
+				Web Analytics records the following data:
+			</Text>
+			<Text
+				render={<ul aria-label="Data of a page view" />}
+				className="list-disc pl-5 flex flex-col gap-2"
+			>
+				<li>
+					the address of the page and of the first page of your visit, without
+					the part after a question mark
+				</li>
+				<li>the page that led you here</li>
+				<li>your country</li>
+				<li>your browser, your operating system, and your type of device</li>
+				<li>
+					how fast the page loaded and reacted to you, how much its layout
+					moved, and which parts of the page caused a delay or a movement
+				</li>
+				<li>how much memory the page used in your browser</li>
+			</Text>
+		</>
+	);
+}
+
 function PurposeSection() {
 	return (
 		<Section divider="top">
@@ -146,6 +177,11 @@ function PurposeSection() {
 					The legal basis is our legitimate interest in a website that works
 					(Art. 6(1)(f) GDPR and nDSG Art. 31).
 				</Text>
+				<Text>
+					We count visits to learn which pages people use and how fast they
+					load. The legal basis is our legitimate interest in improving this
+					website (Art. 6(1)(f) GDPR and nDSG Art. 31).
+				</Text>
 			</Container>
 		</Section>
 	);
@@ -158,7 +194,7 @@ function ThirdPartyProcessorsSection() {
 				<Heading variant="section">Third-Party Processors</Heading>
 				<Text>
 					We use the following third-party services to operate the contact form
-					and the feedback reports:
+					and the feedback reports, and to count visits:
 				</Text>
 				<div className="flex flex-col gap-5">
 					<div className="flex flex-col gap-2">
@@ -242,6 +278,36 @@ function ThirdPartyProcessorsSection() {
 							, which we do not control.
 						</Text>
 					</div>
+					<div className="flex flex-col gap-2">
+						<Heading level={3} variant="subsection">
+							Cloudflare Web Analytics
+						</Heading>
+						<Text size="sm">
+							We use{" "}
+							<TextLink
+								href="https://developers.cloudflare.com/web-analytics/about/"
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								Cloudflare Web Analytics
+							</TextLink>{" "}
+							to count the visits to this website. Your browser loads a script
+							from Cloudflare and sends the data of each page view to
+							Cloudflare. Cloudflare receives your IP address with these
+							requests, as every server does. According to Cloudflare, it does
+							not store the address, and the script stores nothing on your
+							device and reads no cookies. Cloudflare can process the data in
+							another country. See the{" "}
+							<TextLink
+								href="https://www.cloudflare.com/privacypolicy/"
+								target="_blank"
+								rel="noopener noreferrer"
+							>
+								Cloudflare Privacy Policy
+							</TextLink>{" "}
+							for full details.
+						</Text>
+					</div>
 				</div>
 			</Container>
 		</Section>
@@ -267,6 +333,10 @@ function RetentionSection() {
 					<strong className="text-foreground font-medium">12 months</strong>{" "}
 					from the date you send it. After this period, we delete it. Linear
 					removes a deleted report for good within 30 days.
+				</Text>
+				<Text>
+					We can see the visit statistics of the last{" "}
+					<strong className="text-foreground font-medium">6 months</strong>.
 				</Text>
 			</Container>
 		</Section>

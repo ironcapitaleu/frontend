@@ -61,8 +61,10 @@ crisp, fast tool.
 example company, such as in a hint, a legend, a placeholder, or an empty state,
 it names Berkshire Hathaway: the ticker `brk-b`, as SEC writes it, the CIK
 `1067983`, or the name `berkshire`. Each example is written as a person types
-it into the search. [ADR 0032](./docs/adr/0032-berkshire-hathaway-house-example.md)
-records why.
+it into the search. One place names another company: the worked example of the
+About page takes a real figure of Apple back to its report.
+[ADR 0032](./docs/adr/0032-berkshire-hathaway-house-example.md)
+and its Amendment 1 record why.
 
 ### The brand mark
 
@@ -99,8 +101,8 @@ three colors, the way a club has a home, an away and a third kit:
 - **The mark over the name,** without its steps: the name takes the place of
   the base.
 - **The mark beside the name,** with its steps. The chart watermark uses it.
-  The header shows the mark alone at every width. The home hero, the sign-in
-  panel, and the emails name the brand.
+  The header shows the mark without the name at every width. The home hero,
+  the sign-in panel, and the emails name the brand.
 
 The name is Arkadic in `font-classic` (Playfair Display), weight 500, as typed:
 a capital A, lower case after it, and no added letter spacing. It takes the ink
@@ -130,6 +132,17 @@ least 120 px wide.
   printed deck uses the light tokens on paper, so dark slides print light. The title
   slide uses the mark over the name, and content slides carry the small mark
   beside the name in the top corner.
+
+- **Search result:** `public/search-icon.png` shows the mark alone, with its
+  steps, in stone on a clear background, 96 by 96 px. Google does not list SVG
+  as an icon format, and recommends more than 48 by 48 px
+  ([Define a favicon](https://developers.google.com/search/docs/appearance/favicon-in-search),
+  accessed 2026-12-25). `npm run brand:search-icon` draws it from the shape of
+  the mark.
+
+- **Link preview:** `public/link-preview.png` shows the mark beside the name,
+  with its steps, paper on dark, 1200 by 630 px. It shows no figure.
+  `npm run brand:link-preview` draws it from the shape of the mark.
 
 **Motion.** The mark moves in four ways, and stays still when the visitor asks
 for reduced motion:
@@ -181,12 +194,20 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
 - **Playfair Display (`font-classic`) is the brand voice — use it when we speak
   about who we are and what we believe.** This is the classical pole doing its
   job: statements of principle and values. It is used most deliberately on the
-  About page (our philosophy and method) and belongs on hero statements and
-  section headings across About, Privacy, Sitemap, Contact, and Login. Example
-  from `AboutPage.tsx`:
-  `className="font-classic text-5xl md:text-7xl font-medium leading-tight"`.
+  About page and belongs on hero statements and section headings across About,
+  Privacy, Sitemap, Contact, and Login. An example is the statement at the top of
+  `AboutPage.tsx`: a `Heading` with the variant `hero` (`font-classic text-5xl
+  font-medium`), at `text-60` from 768 px. The sentence under it, and a
+  statement that opens a section of the About page, are in `font-classic` too.
+  A plain fact that opens a section, as in "What is still missing", is not.
+  The facts and the running text of the page are in `font-sans-serif`, with a
+  straight left edge and an open right one, because its short paragraphs leave
+  wide gaps when justified.
   Reserve it for voice — don't sprinkle it on working UI, where it dilutes the
   contrast that makes the classical moments feel significant.
+  The title of a working page, such as Account, and the title of an error state
+  on the company page are in `font-classic` too. The section headings of a
+  working page stay in `font-serif`.
 - **The base layer** already sets `h1`→`font-serif text-36`, `h2`→`text-24`,
   `h3`→`text-18`, so plain headings render as classical serif without extra
   classes. Add `font-classic` when you want the Playfair display voice instead.
@@ -195,6 +216,12 @@ next letter follows. In a field, a colon between digits (`12:30`) and an arrow
   measure cap on running prose.
 - **Numbers and tickers** in the screener/tables should use `font-monospace`
   for column alignment.
+- **A large number that stands alone** is in `font-sans-serif`, such as the
+  company count above the screener table, the API calls on Account, the latest
+  share count of card 4.1 on a company page, and the amount at the top of
+  `ValueFactsSheet`. It needs no column alignment, and in
+  the mono face its comma is as wide as a digit and splits the number.
+  `tabular-nums` keeps the digits at one width while the count changes.
 
 ### Type scales
 
@@ -349,19 +376,22 @@ Recharts cannot draw gets a ticket that compares other libraries first.
   zero. A negative part in a stack still draws below the zero line.
   [ADR 0010](./docs/adr/0010-stack-only-parts-that-cannot-be-negative.md)
   records why.
-- **The parts of one whole at one date can also be a ring,** beside the bars
-  of the same parts over time, such as Capital structure card 5.3. The whole
-  stands in the hole, and a legend lists each part, its value and its share
-  of that whole. A ring with no whole given takes the shares of the ring, and a
-  whole that is missing for the date gives no shares. A part at or below zero draws no slice, and its swatch in the
-  legend is hollow. The pointer on a slice or a legend row reads that part:
-  its slice moves 6 px out of the ring, the others fade to 40%, and the hole
-  names the part, its value and its share. On a touch screen the first tap
-  reads a part. A second tap opens it, if the part opens. A click or a tap on
-  a part that does not open pins it, and a second click unpins it. Several
-  parts can be pinned at once, as the chips of Side by Side focus several
-  companies. The pinned parts stay lit and the others stay faded. The hole
-  names one pinned part, or the count, the sum and the share of several.
+- **The parts of one whole at one date can also be a ring,** beside the bars of
+  the same parts over time, such as Capital structure card 5.3. The whole
+  stands in the hole, and a legend lists each part, its value and its share of
+  that whole. A ring with no whole given takes the shares of the ring, and a
+  whole that is missing for the date gives no shares. A part with no value or a
+  value of zero draws nothing, and the legend leaves it out. A part below zero
+  draws no slice either, but it changes the whole, so the legend lists it with
+  a hollow swatch. If the listed parts do not add up to the whole, a line under
+  the legend names the parts with no value. The pointer on a slice or a legend
+  row reads that part: its slice moves 6 px out of the ring, the others fade to
+  40%, and the hole names the part, its value and its share. On a touch screen
+  the first tap reads a part. A second tap opens it, if the part opens. A click
+  or a tap on a part that does not open pins it, and a second click unpins it.
+  Several parts can be pinned at once, as the chips of Side by Side focus
+  several companies. The pinned parts stay lit and the others stay faded. The
+  hole names one pinned part, or the count, the sum and the share of several.
   When several pins hold every part that does not open, no part is pinned.
   [ADR 0022](./docs/adr/0022-parts-of-one-date-as-a-ring.md) records why.
 
@@ -424,7 +454,9 @@ Berkshire Hathaway. Drawn to scale, the small value is a fraction of a pixel.
 chart raises such a value to a floor rather than changing its form. The
 distribution of a screener column (§7, "Columns") and the bars of the ratio
 strip (§8, "Capital Structure") each have their own floor, no note, and no
-figure for each bar.
+figure for each bar. The bar of a meter, such as the API calls of today, draws at
+least 8 px for a value other than zero. It has no note, because the exact value
+stands above it.
 
 - **No value that is not zero vanishes.** A bar or a part of a stack that
   holds a value other than zero always draws a mark the reader sees.
@@ -492,6 +524,14 @@ reasons.
 - **A legend sits above the plot** when a chart has two or more series. It is
   left-aligned, in `muted-foreground`, in the order of the series. A swatch
   mirrors its mark: a square for a bar, a short line for a line.
+- **A legend names only what the chart draws.** A series with no value in the
+  periods of the chart has no legend entry, no tooltip row, and no bar slot.
+  The other series keep their colors. If one of several series remains, the
+  legend names it, and the entry focuses nothing. A reported zero draws a mark,
+  so its series stays. The "Data" table keeps every series, and a series with
+  no value reads `—` there.
+  [ADR 0082](./docs/adr/0082-a-legend-names-only-what-the-chart-draws.md)
+  records why.
 - **One series takes no legend.** The card title names it. If the title is
   general, such as "Margins", the caption names it. The "Derived quarter" entry
   still shows when a derived value shows.
@@ -501,8 +541,8 @@ reasons.
   so a label never sits beside a period the line does not reach. The labels
   show only when they take at most a third of the chart width. A
   chart card in one column of a desktop, about 540 px wide, shows them, and
-  a phone does not. The legend still names every line of a chart of two or
-  more. A chart never prints a number on every bar.
+  a phone does not. The legend still names every drawn line of a chart
+  of two or more. A chart never prints a number on every bar.
 
 **Tooltip.**
 
@@ -520,7 +560,7 @@ reasons.
   the series name in `muted-foreground`, and a short line in the series color.
   A missing value reads "no value". A derived value adds "derived". A quiet line
   under the rows, in `muted-foreground` at the size of a row, names the period
-  and its months, such as `Q3 FY2025 · Apr – Jun 2025`.
+  and its months, such as `Q3 FY2025 · Apr – Jun 2025`, or the day and its weekday.
 - **The tooltip is a floating surface.** It takes the `popover` fill and the
   shadow of §4. It never covers the period under the pointer.
 - **A keyboard reaches every value.** The plot is one tab stop. Focus shows
@@ -537,6 +577,9 @@ reasons.
   underline. A row label wraps at 208 px, and at 320 px from 1024 px up.
 - **The button is a toggle.** It carries `aria-pressed`. The choice holds for
   that card until the page reloads.
+- **Each control in a card header has a tap target at least 44 px tall** on a
+  phone and on each touch screen. "Data", "Facts", and the select of a period
+  are that tall. The "?" keeps its small circle inside a larger hit area.
 
 **Focus.** [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md)
 records why the legend focuses a series by fading the others.
@@ -548,7 +591,8 @@ a card gets its own `focus` or `onFocusChange`. A hover on an entry in one such
 card then fades the other series in every card.
 
 - **Each legend entry is a toggle button** with `aria-pressed`. A click,
-  `Enter`, or `Space` changes the focus.
+  `Enter`, or `Space` changes the focus. If one of several series remains, its
+  entry is plain text.
 - **The first click focuses one series.** Each later click adds a series to the
   focus or takes it out. A focus that holds no series, or every series, clears
   itself.
@@ -585,8 +629,8 @@ card then fades the other series in every card.
   keyboard user leaves a focus without a pointer.
 - **The fade takes 150 ms** on `opacity` alone. With `prefers-reduced-motion`,
   it takes none.
-- **The tooltip and the "Data" table keep every series.** The rows of a faded
-  series take `muted-foreground`.
+- **The tooltip keeps every drawn series, and the "Data" table every series.**
+  The rows of a faded series take `muted-foreground`.
 - **The focus holds for that card** until the page reloads. Side by Side (§9)
   keeps it in the URL instead.
 
@@ -612,8 +656,8 @@ brand colors:
 
 - A black band (`#0D0D0D`) with the white logo: the mark beside the name Arkadic.
 - A white body with a Playfair title at 26px, Inter text at 14px, and a note at 12px.
-- The 6-digit sign-in code in a monospace face at 30px, on a field of the page color.
-- One ink button (`#181613`) with white text, at a contrast above 4.5:1.
+- An optional 6-digit code in a monospace face at 30px, on a field of the page color.
+- An optional ink button (`#181613`) with white text, at a contrast above 4.5:1.
 - A footer at 11px, signed with the small ink mark.
 
 Email apps do not show SVG or gradients, so the logo and the mark are PNG files in
@@ -639,9 +683,10 @@ boxes do not.**
   (5.63 px) to three times it (33.75 px). Controls take `rounded-lg`, the base.
   Prefer the `rounded-*` utilities over pixel radii. Pills (`rounded-full`)
   stay for avatars and status dots only. A control 22.5 px tall, such as the
-  switch, reaches a pill shape at the base. The centered toast is an
-  exception, a pill as wide as its text.
-  [ADR 0003, Amendments 1 and 3](./docs/adr/0003-broadsheet-composition.md)
+  switch, reaches a pill shape at the base. Two exceptions are pills: the
+  centered toast, as wide as its text, and the `AlphaTag` beside the mark in
+  the header.
+  [ADR 0003, Amendments 1, 3, and 5](./docs/adr/0003-broadsheet-composition.md)
   record why.
 - **Rules, not boxes.** A section (`Card`) opens with a 2 px rule in
   `foreground` ink, with its serif title under the rule. A section has no fill
@@ -655,7 +700,7 @@ boxes do not.**
   take the `popover` fill and a shadow. Inline content never casts a shadow.
 - **Page margins.** A wide page, such as the screener (§7) or Side by Side (§9), fills
   up to 90 rem. Its margins are 36 px (`md:px-8`) from 768 px up, and 18 px (`px-4`)
-  below. The header and the company page share a column of 72 rem (`max-w-6xl`) with
+  below. The header, the About page, and the company page share a column of 72 rem (`max-w-6xl`) with
   margins of 18 px, so their edges line up.
 
 ---
@@ -683,6 +728,10 @@ purposeful, never decorative for its own sake. The named utilities live in
 Follow the collapse/expand and mobile-nav conventions in AGENTS.md — animate
 height via `grid-template-rows` (`0fr` → `1fr`), never `display` toggles or the
 `max-height` trick.
+
+A link to another page opens it at its top, or at the part that its `#` names, without a scroll
+motion. On Back and Forward, the browser restores the place. If the address has a `#`, the page
+returns to that part. A change of the company tab keeps the place.
 
 > **Exploratory, not canonical:** `.animate-glow-once` and the `.glow-nav*`
 > utilities (the `GlowNavBar`) were brought in to explore an effect and do **not**
@@ -797,7 +846,8 @@ generates each new piece with its full file set.
   readers of `companies.json`, of a company file, and of `screener.json` write
   the filed name in capitals and drop its state tag, such as ` /DE/`, so the
   search, the masthead, the chips, and the screener show one name, such as
-  `JPMORGAN CHASE & CO` ([ADR 0034](./docs/adr/0034-company-names-in-capitals.md)).
+  `JPMORGAN CHASE & CO` ([ADR 0034](./docs/adr/0034-company-names-in-capitals.md)). The title of the
+  document and the text for search engines keep the case of the filed name, such as `Apple Inc.`.
 - **Company search.** The home search, the search of the screener, and the search of Side by Side
   share one listbox. The screener adds a last entry (§7 "Search"). The matches sit in two groups under small `muted-foreground`
   labels: "Identifiers" (a ticker or the CIK) and then "Names". A hairline
@@ -931,7 +981,7 @@ The page has these regions, from top to bottom:
 
 1. **Masthead.** "The Screener" in `font-classic`, one line of muted copy, and the search. Nothing in
    it waits for the file, so it holds still while the file loads.
-2. **Count.** The number of matches out of the companies the screener shows, large and in mono,
+2. **Count.** The number of matches out of the companies the screener shows, large and in Inter (§2),
    with "Clear all filters" beside it. From 768 px, the "Columns" button sits at the right end.
    The line below gives the number of companies that lack a value for one or more filters and meet
    all the others.
@@ -1005,6 +1055,9 @@ because it always shows.
   column needs 105 px more. The page holds at most 12 number columns. On a narrower screen, or with
   more columns, the table scrolls sideways, and its head scrolls away with the page.
 - **The choice holds until the reader leaves the page.** The preview and the phone list do not follow it.
+- **A saved screen sets the start.** If the reader opens one, the page starts with its filters, sort,
+  and columns, and with its switch for companies that stopped filing. A figure that sorts always
+  shows as a column. From there, the link "Screener" in the header starts the usual screener.
 
 **The table opens in the order of the names, A to Z,** so the page favors no company by size or by
 result ([ADR 0057](./docs/adr/0057-screener-opens-in-alphabetical-order.md)). A press on the name of
@@ -1121,6 +1174,8 @@ header, a link, or the Back button.
 - **The footer steps aside for a long page.** It fades out as the page arrives, and fades in on the
   way back. On a page that fits the window, it stays and moves to its place. A page that still loads
   counts by the height of its loading state, so its footer leaves the window when the data shows.
+  Without a travel, the loading state of a company page is as tall as the window. So the footer waits
+  below and does not jump when the data shows. Each loaded company page is at least that tall.
 - **The page the visitor left keeps its address** until the travel ends, so it neither changes nor
   redirects on the way.
 - **On a phone, the menu closes first.** A press on a link in the menu closes it at once, without
@@ -1183,8 +1238,8 @@ These parts stay off the page until their data exists.
 > the page shows what the company file holds. The page in
 > `src/pages/company/` has the masthead, the six tabs, and the Annual /
 > Quarterly switch of this section. Overview draws cards 1.1 to 1.8.
-> Financials draws cards 2.1 to 2.4 for each statement. Segments draws cards
-> 3.1 to 3.5. Capital structure draws cards 5.1 to 5.6. Filings draws card
+> Financials draws up to four cards, 2.1 to 2.4, for each statement. Segments
+> draws cards 3.1 to 3.7. Capital structure draws cards 5.1 to 5.6. Filings draws card
 > 6.1. Each other tab shows an empty panel until the build ticket of the tab
 > in the "Company page" milestone of the MVP Integration epic draws its cards.
 
@@ -1199,7 +1254,7 @@ top to bottom and then left to right.
 
 The page reads one gold file per company, `companies/{cik}.json`.
 [`gold/DESIGN.md`](https://github.com/ironcapitaleu/arkad/blob/main/gold/DESIGN.md)
-in `ironcapitaleu/arkad` (accessed 2026-12-22) defines every field of schema version 3.
+in `ironcapitaleu/arkad` (accessed 2026-12-25) defines every field.
 The page reads schema versions 2, 3, and 4. Version 4 adds the industry template
 of the company, which the masthead shows, and of each segment, which the page does
 not show. A file with another `schema_version` renders the failed state with no
@@ -1217,6 +1272,17 @@ sorted by `member`, with its `name` and one count per date of
 `shares.period_ends`, or `null` where that date has no count of the class. A
 file without `classes` holds no class.
 
+A file of version 4 can hold the list `large_customers`. Each entry has the filed member and name of a
+customer, its share of the total revenue of one fiscal year, and the accession number of the
+annual report. `customer_cik` names the listed company behind the name, or is `null`. `is_group` is
+true for several customers together, such as `Ten Largest Customers`. An entry without the key is one
+customer. A file without the list holds no large customer.
+
+The object `dependent_companies` of a file of version 4 holds the other direction: the companies
+that name this company as a large customer in their latest annual report. `companies` holds the 10
+with the largest shares, and `count` is the number of all that gold finds. A file without the key
+has no such company.
+
 A file of version 3 or 4 can hold the section `share_counts`. Its list `counts`
 has one entry per concept, place, and member. An entry covers common,
 preferred, redeemable, or treasury shares, or the shares bought back over a
@@ -1224,6 +1290,16 @@ period. The values are as filed, not adjusted for splits. Its list `splits`
 names each stock split. Two counts can hold the same share, such as Class A
 and "Class A and Class B", so a sum of counts can be wrong. A file without the section holds no
 filed count and no split.
+
+A file of version 4 can hold the section `provenance`: the filed facts and the
+rules behind the values of 17 lines of the statements, such as the revenue. It can
+also name the filed facts of the segments and of the share counts. A file without
+the section, or a value without an entry in it, has no known origin. In place of
+the section, the file can hold `provenance_path`,
+the path of a facts file. That file holds the section of several companies, each
+under its CIK. The `ValueOriginSource` port serves the
+origins from either place, and the page asks it only after a reader opens the facts
+([ADR 0081](./docs/adr/0081-the-filed-facts-load-on-a-click.md)).
 
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
 Injection & Ports"). The company page reads it. The file adapter, `fileCompanySource`,
@@ -1240,7 +1316,10 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Shares | `shares`, with `shares.classes` | Overview, Shareholder returns, Capital structure |
 | Filed share counts | `share_counts` | Overview, Shareholder returns, Capital structure |
 | Segments | `segments` | Segments |
+| Large customers | `large_customers` | Segments |
+| Dependent companies | `dependent_companies` | Segments |
 | Filings | `filings` | Filings |
+| Facts | `provenance` or `provenance_path` | Overview, Financials, Segments, Shareholder returns, Capital structure |
 
 The `StatementLayoutSource` port serves the rows of the three statements for each
 industry template, from `layouts.json` of schema version 1. `fileCompanySource`
@@ -1281,14 +1360,37 @@ The `:tab` segment matches without regard to case. A segment in another
 spelling redirects, with `replace`, to the tab's own URL. The URLs of the tabs
 that wait for data (see "Waits for Data" below) redirect to Overview the same
 way. Any other unknown tab renders the no-such-tab state, which links to
-Overview. Company pages are routes with a parameter, so the sitemap does not
-list them.
+Overview. Company pages are routes with a parameter, so `public/sitemap.xml`
+does not list them. For each active company with a ticker, the build writes the
+Overview address and the address of each tab with figures of its own to
+`sitemap-companies.xml`.
 
 The title of the document names the company, its first ticker, and the content
-of the tab. A company without a ticker shows its CIK there. Every ticker of a
-company has the same canonical link. `src/lib/head/pageHead.ts` holds the titles
-and descriptions of all pages, and one component writes them
-([ADR 0064](docs/adr/0064-one-component-writes-the-head.md)).
+of the tab. The name keeps the case of the filing, such as `Apple Inc.`, while the
+masthead of the app shows capitals. The title names only what the company reports, so "Region" stands in the
+title of Segments only if the company reports its revenue by region. Without the
+company file, or without a figure for the tab, it names the tab in general words.
+`src/lib/head/tabTexts.ts` holds these rules. A company without a ticker shows its
+CIK there. Every ticker of a company has the same canonical link.
+`src/lib/head/pageHead.ts` holds the titles and descriptions of all pages, and one
+component writes them
+([ADR 0064](docs/adr/0064-one-component-writes-the-head.md)). For a company page,
+a function of the host also writes them into the HTML, so a link preview shows the
+company ([ADR 0069](docs/adr/0069-a-function-answers-the-company-pages.md)). An
+unknown company or tab answers with the status 404.
+
+**Without JavaScript**, the page shows a summary from the HTML (`CompanySummary`). Overview and
+Filings show the masthead, the key figures of the last fiscal year (revenue, net income, net
+margin, and free cash flow), and the five newest filings. Each other tab shows the masthead and
+its main figures over five fiscal years at most, a sample of the data
+([ADR 0080](docs/adr/0080-the-html-shows-a-sample-of-the-data.md)). Segments shows seven tables at most:
+the revenue by segment, by region, and by product, the operating income by segment and by region,
+the large customers of the newest fiscal year that has one, and the 5 largest shares of card 3.7.
+Financials, Shareholder returns, and Capital structure show one table each. A tab without figures
+shows the same as Overview. Each section opens with the 2 px rule of §4. A key figure or a line
+without any value is left out. A single missing year reads a dimmed `—`. The summary serves
+crawlers and AI agents. Under the masthead, links lead to the six tabs. A visitor with JavaScript
+never sees the summary: the page opens with its loader.
 
 ### Rules for the Company Page
 
@@ -1300,7 +1402,10 @@ and descriptions of all pages, and one component writes them
 - **Charts follow §3 "Charts".** This section adds the form and the series of
   each chart.
 - **The Annual / Quarterly switch** sits above the cards of Overview and
-  Financials and sets every chart and table of the tab. Annual is the default.
+  Financials and sets every chart and table of the tab. It stays at the top of
+  the window while the reader scrolls the cards, on a bar in the page color.
+  The bar is opaque, so no text shows through it. A control that takes the
+  focus scrolls clear of the bar. Annual is the default.
   Quarterly adds `?period=quarterly` to the URL, so a link keeps the choice,
   and the choice holds when the reader moves between the two tabs. Segments,
   Shareholder returns, and Capital structure show no switch and are annual
@@ -1382,9 +1487,7 @@ Every tab shares these regions, from top to bottom:
 2. **Tab strip.** The six tabs in one row below the masthead, above a
    hairline.
 3. **Controls.** The switches of the tab, such as the Annual / Quarterly
-   switch. Controls are not a card and carry no number. On Financials, the
-   Annual / Quarterly switch sits in the toolbar of card 2.1 and sets the
-   periods of every card of the tab.
+   switch. Controls are not a card and carry no number.
 4. **Cards.** Each card opens with the 2 px rule of §4, its numbered serif
    title, and a muted caption that names the periods and the unit. The
    "Data" button sits at the right of the title. A card can close with a
@@ -1405,10 +1508,35 @@ On a phone:
 - The site navigation folds into a menu button, and a "← Screener" link
   replaces the breadcrumb.
 - The masthead shows the first ticker, the industry, and the currency only.
-- The tab strip scrolls sideways. The switches stay above the cards, except
-  the Annual / Quarterly switch of Financials, which stays in card 2.1.
+- The tab strip scrolls sideways. The switches stay above the cards.
 - The cards stack in one column, in the order of their numbers. A chart keeps
   every period and fits the width of the card.
+
+### The Filed Facts of a Value
+
+`ValueFactsSheet` shows what a value rests on, so that a user can check it at the
+SEC. It is a sheet at the right, and at the bottom on a phone.
+It keeps two parts apart, each under the 2 px rule of §4:
+
+- **Filed facts** lists each fact as the company filed it: the element in words
+  and as filed, the amount, the period, and a link to the filing. A fact of a part of
+  the company also names its axes and members, such as "Business segments: Cloud".
+- **Our calculation** shows how the lines of the value give its result. For each line
+  it shows the formula, the reason of the formula, the facts that count, and the
+  facts that do not count with the reason. A ratio divides by its last line. A
+  growth divides by the same line a year before and subtracts 100%. If the data has
+  no value for that year, the view says so. A return divides by the average of a
+  balance at the start and at the end of the year, and shows both balances. A
+  derived quarter shows each period that it adds or subtracts. A line that the
+  filing does not report shows "None reported" and the reason, and no facts that
+  count.
+
+Amounts print in full, such as `$1,221,942,000`, so that they match the filing. A
+value or a line whose facts are not known says so. The view opens with the title
+and the value, and two selects change the figure and the period in place. While
+the facts load, placeholders stand in for both parts. If the load fails, the view
+says so and offers "Try again".
+[ADR 0078](./docs/adr/0078-filed-facts-in-a-side-view.md) records why.
 
 ### Overview
 
@@ -1421,7 +1549,7 @@ On a phone:
 | 1.5 Cash and Investments Against Long-Term Debt | Bars, two series, at each period end | `metrics.cash_and_investments`, `lines.LongTermDebt` or the total (see "The debt line") |
 | 1.6 Common Shares Outstanding | Line, one series, at every balance sheet date | `shares.shares_outstanding`, `shares.split_factor` |
 | 1.7 Research and Development | Line, one series, as a share of revenue | `metrics.research_development_share` |
-| 1.8 Return on Equity and Assets | Lines, two series in percent, one value per fiscal year, both columns | `lines.NetIncome` over the average of `lines.Equity`, and over the average of `lines.Assets`, at the start and the end of the year |
+| 1.8 Return on Equity and Assets | Lines, three series in percent, one value per fiscal year, both columns | `lines.NetIncome` over the average of `lines.Equity`, of `lines.Assets`, and of the tangible equity, at the start and the end of the year |
 
 The `metrics.*` and `lines.*` fields come from `financials.annual` or
 `financials.quarterly`, as the switch says. Card 1.6 ignores the switch,
@@ -1430,6 +1558,20 @@ under the chart names each split that `split_factor` shows, such as
 "Values before the 4-for-1 split of 2020 are restated on the new basis." The
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
+
+**The filed facts.** Each card opens "The Filed Facts of a Value".
+A click or a tap on a bar opens it for the value of the bar. A line chart opens it
+only with the button, because a click on one of several lines sets that line apart. A
+hint under a bar chart of two or more series names the click. Card 1.3 has no hint.
+With the hint, its row grows in the quarterly view and the page moves. The "Facts"
+button beside "Data" opens it for the latest value of the first series. If the first
+series has no value, the button takes the next series that has one. An example is a
+bank, which has no free cash flow. The selects of the view reach every other value.
+The view of the
+return on tangible equity shows the goodwill and the intangible assets that it
+subtracts, and says that their filed facts are not known. The view of card 1.6 shows the
+number of shares as filed, times the stock splits after the filing. If the result is not a
+whole number, the view says that the card rounds it.
 
 **The debt line.** Card 1.5, "Free Cash Flow vs Debt", and "Change in a Year" draw
 `lines.LongTermDebt`, the long-term debt without the part due within a year.
@@ -1446,11 +1588,19 @@ return, and neither has the first one after a move of the year end. A return
 reads a dimmed `—` when an input is missing or the average balance is not above
 zero.
 
+Tangible equity is `lines.Equity` less `lines.Goodwill` and
+`lines.IntangibleAssets`. Goodwill or intangible assets that the file does not
+hold count as zero, so a company without them still has the line. A year whose
+average tangible equity is not above zero has no value, such as when goodwill is
+above the equity. The note under the chart names the years with a missing line,
+and the years that have a return on equity but none on tangible equity
+([ADR 0076](./docs/adr/0076-missing-goodwill-counts-as-zero.md)).
+
 The chart of card 1.8 draws returns to scale between −200% and 200%, and a
 return past a bound draws on the bound as §3 says. A very small equity gives
 such a return. [ADR 0052](./docs/adr/0052-bound-the-axis-of-returns-on-capital.md)
 records why. A loss draws below the zero line. The "Data" table adds the net
-income, the equity, and the assets.
+income, the equity, the assets, the goodwill, and the intangible assets.
 
 Card 1.2 of a bank leaves out a margin that has no value in any period, unless
 neither margin has one. The caption names a margin that stands alone, such as
@@ -1459,7 +1609,8 @@ neither margin has one. The caption names a margin that stands alone, such as
 ### Financials
 
 The statement switch (Income statement, Balance sheet, Cash flow) sits above
-the cards. Each statement shows four cards.
+the cards. Each statement shows four cards. If no cost has a share of revenue,
+the income statement shows three.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
@@ -1529,28 +1680,28 @@ margin for a company with the template `bank`. It shows the pretax margin,
 `PretaxIncome` over `Revenue`, which the app computes
 ([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md)).
 
-The toolbar of the card holds the Annual / Quarterly switch, the span chips
-(3Y, 5Y, 10Y, or All, and 1Y, 2Y, or 3Y of quarters in the quarterly view),
-"Expand all", and "Download all periods (CSV)". From 768 px it is one line:
-the switches at the left and the two actions at the right, as outline
-buttons. The switches carry no label there, since their items name
-themselves. On a phone each switch fills a row of its own, beside a small
-label: "Periods", "Span", and "Show" for the "Figures | Trends" switch. The
-items of a row share its width, so three chips fill the same row as four,
-and a change of view moves no control. The items keep the height they have
-from 768 px and take the text size of the line names, so the switches stay in
-scale with the title and the table. An invisible layer centred on each item makes its tap
-target 44 px tall. The two actions sit on one line under the table, as
-underlined links in the text size of the hint. Each chip reads its label and
-its full name to a screen reader, such as "3Y, 12 quarters". A desktop opens with 5Y or 2Y, and
-a phone with the shortest span. The columns run from the oldest period on the left to the
-newest on the right, like the charts, and the table opens scrolled to the newest period. In the
-annual view, a TTM column comes last when the latest quarter ends after the
-latest fiscal year ([ADR 0021](./docs/adr/0021-open-the-annual-table-with-ttm.md)).
-It sums the latest four quarters. The cash at the end of the period is a balance,
-so it takes the latest quarter. On the balance sheet the column reads "Latest" and
-holds the latest quarter. A rule divides it from the fiscal years. Each
-column header names its period and the month it ends.
+The toolbar of the card holds the span chips (3Y, 5Y, 10Y, or All, and 1Y, 2Y,
+or 3Y of quarters in the quarterly view), "Expand all", and "Download all
+periods (CSV)". From 768 px it is one line: the span chips at the left and the
+two actions at the right, as outline buttons. The chips carry no label
+there, since they name themselves. On a phone each switch fills a row of
+its own, beside a small label: "Span" and "Show" for the "Figures | Trends"
+switch. The items of a row share its width, so three chips fill the same row as
+four, and a change of view moves no control. The items keep the height they
+have from 768 px and take the text size of the line names, so the switches stay
+in scale with the title and the table. An invisible layer centred on each item
+makes its tap target 44 px tall. The two actions sit on one line under the
+table, as underlined links in the text size of the hint. Each chip reads its
+label and its full name to a screen reader, such as "3Y, 12 quarters". A
+desktop opens with 5Y or 2Y, and a phone with the shortest span. The columns
+run from the oldest period on the left to the newest on the right, like the
+charts, and the table opens scrolled to the newest period. In the annual view,
+a TTM column comes last when the latest quarter ends after the latest fiscal
+year ([ADR 0021](./docs/adr/0021-open-the-annual-table-with-ttm.md)). It sums
+the latest four quarters. The cash at the end of the period is a balance, so it
+takes the latest quarter. On the balance sheet the column reads "Latest" and
+holds the latest quarter. A rule divides it from the fiscal years. Each column
+header names its period and the month it ends.
 
 A cell shows the amount in the unit of the caption, such as `346.4` under
 "USD billions". The unit is billions when the largest amount of the columns
@@ -1575,6 +1726,23 @@ opens on Figures, holds across the three statements, and from 768 px it hides.
 On a phone the trend is 96 px wide, so that it fits beside the line names.
 In Trends a screen reader hears each shown period and its figure in the trend
 cell, since the period columns hide and the trend is a picture.
+
+**The filed facts of a cell.** A click or a tap on a value opens "The
+Filed Facts of a Value" for its row and its period. The hint
+under the table says so. The "Facts" button in the header of the card opens the
+newest period, at the first row that has a value there. The selects of the view
+reach every other row and period, also a row inside a closed total, so the
+keyboard opens every value. The view prints an amount with the sign of the
+company file. For example, a capital expenditure stands in parentheses in the
+table and reads above zero in the view. An amount per share stays split-adjusted,
+so it can differ from the filing. A value without known facts says so. The view
+of a TTM value shows the four quarters that it adds, each with its own facts. A
+TTM margin divides the sum of its line by the sum of the revenue. A line that
+states a moment, such as each line of the "Latest" column of the balance sheet,
+shows the latest quarter alone. The view of an "other" row shows its total, less
+each line that the table takes out of it. It names the lines without a value,
+because the row can still hold their amounts or a part of them. On a phone each
+row is at least 44 px tall. A drag that selects a figure opens no view.
 
 "Download all periods (CSV)" saves the statement in the chosen period view,
 every period but TTM, newest first. It holds each row of the table, open or
@@ -1633,10 +1801,57 @@ file lacks both tax and pretax income. It takes a row only when the
 rest is not zero. It lights the row "Other items after tax" of card 2.1. Gross profit and cost of revenue each fill in from the
 other. A line that the file lacks takes no row.
 Without revenue or net income, the card says that the file lacks a line of the
-bridge. Card 2.4, "Cost Structure", draws cost of revenue, R&D, and SG&A and
+bridge.
+
+A click or a tap on a row of this bridge opens "The Filed Facts of a Value", and
+the "Facts" button opens the first row. The calculation adds and subtracts the
+lines that give the row in that period. "SG&A and other" is operating income plus
+R&D minus gross profit, so it has the sign of the bar. If the file lacks a line
+that the row can still hold, a note names the line. "Other items" of zero takes no
+row, but the view shows its zero. If the bridge computes the pretax income
+from the net income, the lines of that zero can cancel out. The view then has no
+value.
+
+The bridge of a bank or an insurer opens its facts in the same way. "Other
+income" of zero also takes no row there. If the label of a row differs between
+periods, the select of the view has one name for it, such as "Other income and
+expenses". The title of the view has the label of the row
+in the chosen period.
+
+For a bank and an insurer, card 2.3 follows the income statement of the layout
+([ADR 0056](./docs/adr/0056-statement-rows-by-industry-template.md), Amendment
+4). Each line takes its label from the layout. It runs from `Revenue`, minus
+each cost between the revenue and the income before tax, to `PretaxIncome`,
+minus `IncomeTaxExpense`, to `NetIncome`. It never shows a cost of revenue or a
+gross profit. If a cost has no value, its parts stand in for it, such as the
+benefits and claims of an insurer. If the revenue of a bank holds the interest
+income, the interest expense is a cost, as on card 3.5, and the revenue reads
+"Total revenue". One row before `PretaxIncome` holds what the costs leave open:
+"Other income" above zero, "Other expenses" below zero, or "Costs and expenses"
+when the file has no cost. If the file lacks the income before tax, the bridge
+adds the income tax to the net income, and a line under the bridge says so. If
+it lacks the income tax, the row after tax reads "Income tax and other items".
+If it lacks both, that row reads "Costs, income tax and other items".
+
+Card 2.4, "Cost Structure", draws cost of revenue, R&D, and SG&A and
 other as a share of revenue, as lines over the periods of the window. A share
 is missing where revenue is not above zero. A cost with no share in the window
-takes no line.
+takes no line. If one line remains, the caption names it. If none remains, the
+page leaves out card 2.4, and card 2.3 takes the full width.
+
+For a bank and an insurer, card 2.4 draws the costs of the layout that card 2.3
+subtracts (ADR 0056, Amendment 5). The parts of a cost take its place, such as
+the salaries and the occupancy of a bank, and one more line holds the rest of
+the cost. A part takes a line if more than half of the periods with the cost or
+a part hold it. A part of fewer periods stays in the rest. If the file holds no
+total, there is no rest, so each part takes a line. If no part takes a line, the
+cost itself does. The window of a desktop decides this, so a phone draws the
+same lines. A drawn part without a value in the periods of a phone takes no line
+there, and the rest holds what the other parts leave. If no drawn part has a
+value there, the cost itself takes the line. The rest differs from the rest of
+card 2.1 in two cases. In a period that lacks a part with a line, card 2.4 shows
+no rest, and card 2.1 counts the part as zero. In a period with a part of too
+few periods, card 2.1 shows that part in its own row, so its rest is smaller.
 
 **The cash bridge.** Card 2.3 runs from net income to the net change in cash
 for one period: the newest pinned period that its select lists, or else the
@@ -1662,15 +1877,23 @@ has no legend: each row names its line and its signed amount. A missing line
 takes no row, and the "other" row of its section holds its amount. Without net
 income or a roll-up, the card says that the file lacks a line of the bridge.
 The bridge is derived when a line that it reads is a derived quarter. It then
-draws hatched bars, and a line under the bridge says why.
+draws hatched bars on the color of the row, and a line under the bridge says why.
 
 The zero line sits where zero falls on the axis. When the running total falls
 below zero, a faint `stripe` tint covers the part of each row below zero. Each
 step draws a dashed `muted-foreground` mark where it starts, so a step that
 crosses zero never reads as a bar from zero. The axis reaches at most twice the
 largest bar from zero on each side of zero. A step past that bound draws to the
-bound and ends in a break mark in the page color, and its amount keeps the full
+bound and ends in a break mark in the color of the row, and its amount keeps the full
 value ([ADR 0020](./docs/adr/0020-bound-the-axis-of-the-cash-bridge.md)).
+
+A click or a tap on a row opens "The Filed Facts of a Value" for that row in the
+period of the bridge. The "Facts" button in the header opens the first row, and
+the selects of the view reach every other row and period. The view keeps the
+sign of the row, so a capital expenditure reads below zero. An "other" row shows
+its total and each line that the bridge takes out of it. The net change in cash
+names the exchange rate effect when the file lacks it, because the sum leaves it
+out. On a phone each row is at least 44 px tall.
 
 **Free cash flow against another measure.** Card 2.4 sets free cash flow
 against one measure, which a switch picks: net income, capital expenditures,
@@ -1681,6 +1904,14 @@ long-term debt, then draws the lines. Against debt, the quarterly view sums the
 free cash flow of the latest four quarters. A ratio whose divisor is not above
 zero is a `—`. The caption names the currency, or `percent` for the margin. A
 measure with no value in the window stays off the switch.
+
+The "Facts" button of card 2.4 opens "The Filed Facts of a Value" for the first
+line with a value in the period of the bridge. If no line has a value there, the
+button opens the latest value. The selects of the view reach each other value of
+the lines. A sum of four quarters lists the lines of each quarter. The margin
+first writes the free cash flow with its formula, then divides it by the revenue.
+The stated ratio has no view of its own.
+
 Free cash flow against payouts is card 1.4 on Overview and card 4.4 on
 Shareholder returns, so card 2.4 does not repeat it.
 
@@ -1799,7 +2030,7 @@ header.
 
 ### Segments
 
-Segments reads `segments` and is annual only.
+Segments reads `segments`, `large_customers`, and `dependent_companies`, and is annual only.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
@@ -1808,6 +2039,12 @@ Segments reads `segments` and is annual only.
 | 3.3 Latest Fiscal Year by Segment | A table: revenue, operating income, operating margin | `segments[].revenue`, `segments[].operating_income` |
 | 3.4 Operating Margin by Segment | Lines, one per segment | `segments[].operating_income` over `segments[].revenue` |
 | 3.5 Revenue Flow by Segment | A Sankey chart of one fiscal year, from the segments to the net income. A switch shows "Operating Income Flow by Segment" in its place, and for a bank or an insurer "Revenue Flow by Source" | `segments[].revenue`, `segments[].operating_income`, `financials.annual` |
+| 3.6 Large Customers | A table of one fiscal year: customer, share of revenue, annual report | `large_customers` |
+| 3.7 Companies That Rely on [the company] | A table: company, share of its revenue, annual report | `dependent_companies` |
+
+The numbers follow the cards that the tab shows, so a card that does not show leaves no gap. For
+example, card 3.7 is 3.6 for a company without large customers in its file. For a company without
+segments, the first card is 3.1. The text below names the cards by the numbers of the table.
 
 A segment shows its `full_name`, or its `name` if the file holds no `full_name`.
 A segment that a company renamed or stopped
@@ -1834,7 +2071,18 @@ On the Product axis, the titles name a product, such as "3.1 Revenue by
 Product", and the first column of card 3.3 reads "Product". Companies report
 revenue only per product, so cards 3.2 and 3.4 show no values. A muted note
 under cards 3.2, 3.3, and 3.4 says "Companies report no operating income per
-product."
+product." A company can file a product for the whole company, and again inside each
+business segment. In a year in which a product of the whole company holds a revenue other than
+zero, the cards show only those products. In another year, a product is the sum over the business
+segments. If no segment holds a revenue in that year, a zero of the whole company stays.
+
+**The filed facts.** Cards 3.1, 3.2, and 3.4 open "The Filed Facts of a Value". A click
+or a tap on a bar of cards 3.1 and 3.2 opens it for the value of the bar. With two or more
+segments, a hint under the chart says so. The "Facts" button opens it for the latest value of
+the first segment that has one. A
+margin shows the operating income and the revenue that divides it. "Other" shows each
+segment that it adds. If only business segments
+file a product, the view shows the amount of each segment.
 
 Card 3.3 shows a figure column only if one of its rows holds a value. So a
 company that reports no operating income per segment gets the column "Revenue"
@@ -1953,7 +2201,37 @@ with no segments shows this card under the line that says so.
   net interest income is the interest income less the interest expense, and a
   note in the view of the sources says so.
 - **A revenue before the interest expense,** as some banks report it, starts at
-  the interest income, and the interest expense is a cost.
+  the interest income, and the interest expense is a cost. If the file lacks that
+  expense, the node for the rest of the costs holds it, and the revenue still reads
+  "Total revenue".
+
+Card 3.6 lists the large customers that the annual report of one fiscal year names, with the largest
+share first. The share is a share of the total revenue of that year. The card opens with the newest
+fiscal year that has a customer. If there are more years, a picker lists them, newest first. The
+card prints the name as filed, such as `Customer A`, and never says who is behind it. If the list of
+companies holds the customer, the name links to its page by its first ticker, or by its CIK if it
+has no ticker. Any other name stays text. Each row links to the annual report on SEC EDGAR with the
+word "Report", so all three columns fit on a phone. A group of customers, such as `Ten Largest
+Customers`, is no single customer. So the groups follow the single customers, under a row "Groups of
+customers". A "?" after the title opens a text. It says what the card shows, and that a company does
+not have to name its customers. A note says that `Customer A` can stand for another customer in
+another year, and that shares can overlap. The card gives no sum. If the last fiscal year has no
+large customer, the caption of the newest year says "none in our data after" that year. It does not
+say that the company has none, because a report can state a share that the file does not hold. The
+card spans both columns. It does not follow the switch, and the view of the parts of one segment
+does not show it. A company with customers and no segments shows it under the line that says so. A
+file without customers shows no card.
+
+Card 3.7 lists the companies that name this company as a large customer, with the largest share
+first. Its title names the company, such as "Companies That Rely on WALMART INC.". A "?" after the
+title opens a text that says what the card shows. The share is a share of the revenue of the company
+in the row. The text of the link to the annual report is its fiscal year, because the years of the
+rows can differ. The file holds 10 companies at most. If there are more, the caption gives the
+count, such as "the 10 largest of 21 shares". The note says that the real number can be higher. As
+in card 3.6, a name links to its page only if the list of companies holds it. The name is in
+capitals, as on every other page. The card spans both columns and does not follow the switch. The
+view of the parts of one segment does not show it. A company without segments shows it under the
+line that says so. A file without such companies shows no card.
 
 ### Shareholder Returns
 
@@ -1985,7 +2263,7 @@ line marks each end. The bars outside the range fade, and so do the changes
 outside it. A line above the bars states the change in large mono figures, in
 the color of its sign: the percent, the shares, and the range, such as
 `−11.5%  −1.9B shares  Q4 FY2021 → Q4 FY2026`. Without a range it states the
-latest count. A click on the plot, a click outside it, or `Escape` clears the
+latest count in Inter (§2). A click on the plot, a click outside it, or `Escape` clears the
 range. Only a chart of levels takes a range, and a chart that pins periods
 takes none ([ADR 0026](./docs/adr/0026-pick-a-range-on-charts-of-levels.md)).
 
@@ -2001,6 +2279,11 @@ for splits, and the card calculates no sum of the classes
 the picked class too. Card 1.6 then reads "The company files no
 total for the latest quarter, only its classes." under its chart.
 
+The "Facts" button of card 4.1 opens "The Filed Facts of a Value" for the latest quarter, and
+its select reaches the others. The view shows the total, or the class that the reader picked.
+It calculates the count as the view of card 1.6 does. A bar opens nothing, because a drag on
+the bars picks the range. Card 4.2 steps between the same counts, so it has no button of its own.
+
 **Card 4.2.** The bridge covers the range of card 4.1, or the latest four
 quarters without one. It starts at the first count, steps by each change, and
 ends at the last count. A range of up to eight quarters takes a step per
@@ -2014,12 +2297,16 @@ each count ends in a break mark.
 **Card 4.3.** A faint tint fills the room between the lines, in the color of
 the line on top. Under the legend focus, a piece of the tint fades with the
 line on top of it. The legend states the latest value of each line in large
-mono figures, and a year with no value reads `—`.
+mono figures, and a year with no value reads `—`. The "Facts" button opens "The Filed
+Facts of a Value" for the latest repurchases, and its selects reach the stock-based
+compensation and every other year.
 
 **Card 4.4.** The card states the share of free cash flow returned in the
 latest year that has one, in large mono figures, such as `75.1%` of free cash
 flow returned. A year whose free cash flow is missing or not above zero has no
-share. The tooltip of cash returned adds the share of that year.
+share. The tooltip of cash returned adds the share of that year. The "Facts" button
+opens "The Filed Facts of a Value" for the latest free cash flow, and its selects
+reach the cash returned and every other year. The stated share has no view of its own.
 
 ### Capital Structure
 
@@ -2107,7 +2394,9 @@ draws no chart.
 Cards 5.2 and 5.3 open on the total: the liabilities and the equity. On
 card 5.2 a switch above the chart, or a click on a bar of a side, shows the
 parts of that side. Card 5.3 has no switch: a click on the slice or the
-legend entry of a side shows its parts. The parts of the liabilities are the
+legend entry of a side shows its parts. A side with parts but no
+total, or a total of zero, has neither, so a button under the ring, such as
+"Show the parts of liabilities", opens it. The parts of the liabilities are the
 accounts payable, the debt due within a year, the other current liabilities,
 the long-term debt, and the other non-current liabilities. The parts of the
 equity are the paid-in capital and other, the retained earnings, and the
@@ -2143,6 +2432,9 @@ Card 5.5 draws the operating income and the free cash flow over the interest
 expense side by side. A multiple reads a dimmed `—` when an input is
 missing, or when the interest expense is not above zero. Its "Data" table
 adds the three amounts under the multiples.
+A click or a tap on a bar of card 5.4 or 5.5 opens "The Filed Facts of a Value".
+The "Facts" button opens the chosen fiscal year, or the latest year with a value if
+the chosen one has none.
 Card 5.6 gives one row to each share count that the company files, at the
 latest six fiscal year ends. It calculates no sum, because two counts can hold
 the same share, such as Class A and "Class A and Class B"
@@ -2177,6 +2469,10 @@ exact count.
   no count of its concept on the company or a class reaches the latest year.
   Its name ends in "from the equity statement". A component stays out when
   another component holds all its values.
+- **The filed facts.** A click or a tap on a bar opens "The Filed Facts of a Value" for the
+  value of the bar, and a hint under the rows says so. The "Facts" button opens the first row
+  with a value at the chosen fiscal year. If no row has one, it opens the latest value of the
+  first row. The selects reach every row and year, including a row behind "Show N more".
 
 For a file with no filed share counts, card 5.6 stacks the shares outstanding
 of each class at each balance sheet date of `shares`. The counts are adjusted
@@ -2514,7 +2810,28 @@ desktop and fewer on a narrow window.
 
 ---
 
-## 10. Quick reference for contributors
+## 10. Companies from A to Z
+
+The page `/companies` links to each active company that has a ticker. It gives a search engine a
+path to every company page, and a reader a list to browse
+([ADR 0084](./docs/adr/0084-one-page-links-every-company.md)). The sitemap page and the footer of every page link to it.
+
+- **Only the ticker and the name.** The page shows no figure and no count.
+- **The masthead** is the one of the Sitemap page: a classical title over a double rule.
+- **The row of letters** wraps and does not scroll. Each letter is a bordered link of at least 44 px,
+  and a press moves the view and the focus to its section. The address stays, so Back from a company
+  returns to the place in the list. If the visitor opened an address with a `#`, such as
+  `/companies#m`, Back returns to that letter. A letter without a company has no link. "0–9" comes last.
+- **Each section** opens with the letter in Playfair over a 2 px ink rule. "All letters" at the right
+  leads back to the row.
+- **The rows** are links of at least 44 px over a hairline: the ticker in Roboto Mono, then the name
+  in capitals. They read from left to right in three columns from 1024 px, two from 640 px, and one below.
+- **While the list loads,** the brand loader stands in its place. After a failure, one line and
+  "Retry" do.
+
+---
+
+## 11. Quick reference for contributors
 
 - **Hold the dual mandate:** classical foundation, modern spark. Ask of any
   screen — does it feel _timeless AND modern, trustworthy AND elegant_? If it's
@@ -2523,8 +2840,9 @@ desktop and fewer on a narrow window.
   and black-on-white when we speak about who we are. Crisp sans, fast motion,
   and the data colors when the user is doing work.
 - Style with **semantic tokens**, never raw colors — keep dark mode working.
-- **Playfair (`font-classic`)** for statements of principle and brand display;
-  serif base headings otherwise; **Inter** for UI; **Roboto Mono** for numbers.
+- **Playfair (`font-classic`)** for statements of principle, brand display, and
+  page titles; serif base headings otherwise; **Inter** for UI and for a
+  large number that stands alone; **Roboto Mono** for other numbers.
 - Keep running prose in a **justified, `65ch`, 1.6-leading** column.
 - Buttons get **`.btn-tactile`**; animate height with **`grid-template-rows`**.
 - Reach for a **shadcn/ui primitive** first; add a **Storybook story** for new

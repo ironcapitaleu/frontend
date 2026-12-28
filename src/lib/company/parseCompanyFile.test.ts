@@ -5,18 +5,29 @@ import {
 	minimalCompanyFile,
 	minimalMetrics,
 } from "../../test/fixtures/company/minimal-company-file";
+import { provenanceCompanyFile } from "../../test/fixtures/company/provenance-company-file";
 import { shareClassesCompanyFile } from "../../test/fixtures/company/share-classes-company-file";
 import {
 	exampleShareCounts,
 	shareCountsCompanyFile,
 } from "../../test/fixtures/company/share-counts-company-file";
-import type { FiledShareCount, ShareClass, ShareSplit } from "./companyFile";
+import {
+	dependentCompanies,
+	largeCustomers,
+} from "../../test/fixtures/company/with-large-customers";
+import type {
+	FiledShareCount,
+	LargeCustomer,
+	ShareClass,
+	ShareSplit,
+	ValueOrigin,
+} from "./companyFile";
 import {
 	InvalidCompanyFile,
 	UnequalColumnLengths,
 	UnexpectedSchemaVersion,
 } from "./errors";
-import { parseCompanyFile } from "./parseCompanyFile";
+import { parseCompanyFile, parseCompanyOrigins } from "./parseCompanyFile";
 
 /** The company files that the build serves under `/data/companies/`, as text, by path. */
 const servedCompanyFiles = import.meta.glob<string>(
@@ -156,6 +167,7 @@ describe("parseCompanyFile on a made-up file", () => {
 		const expectedResult = {
 			cik: "0000000001",
 			name: "EXAMPLE CORP",
+			filedName: "EXAMPLE CORP",
 			tickers: ["EXMP"],
 			currency: "USD",
 			fiscalYearEndMonth: 1,
@@ -370,6 +382,132 @@ describe("parseCompanyFile on a made-up file", () => {
 		const result = parseCompanyFile(file).filedShareCounts;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return no dependent company when the file has no dependent_companies", () => {
+		const expectedResult = { count: 0, companies: [] };
+
+		const result = parseCompanyFile(minimalCompanyFile()).dependentCompanies;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read the count and each company when the file holds dependent_companies", () => {
+		const file = {
+			...minimalCompanyFile(),
+			dependent_companies: dependentCompanies(
+				[["2025-12-31", "Example Supplier Corp /DE/", 0.41, "0000000003"]],
+				21,
+			),
+		};
+
+		const expectedResult = {
+			count: 21,
+			companies: [
+				{
+					cik: "0000000003",
+					name: "EXAMPLE SUPPLIER CORP",
+					filedName: "Example Supplier Corp",
+					fiscalYear: { endsOn: "2025-12-31", label: "FY2025" },
+					share: 0.41,
+					accessionNumber: "0000000003-26-000001",
+				},
+			],
+		};
+
+		const result = parseCompanyFile(file).dependentCompanies;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should return no large customer when the file has no large_customers", () => {
+		const expectedResult: LargeCustomer[] = [];
+
+		const result = parseCompanyFile(minimalCompanyFile()).largeCustomers;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read each large customer when the file holds large_customers", () => {
+		const file = {
+			...minimalCompanyFile(),
+			large_customers: largeCustomers([
+				["2026-01-25", "Example Stores Inc.", 0.29, "0000000002"],
+			]),
+		};
+
+		const expectedResult = [
+			{
+				fiscalYear: { endsOn: "2026-01-25", label: "FY2026" },
+				member: "ExampleStoresInc",
+				name: "Example Stores Inc.",
+				share: 0.29,
+				customerCik: "0000000002",
+				isGroup: false,
+				accessionNumber: "0000000001-26-000001",
+			},
+		];
+
+		const result = parseCompanyFile(file).largeCustomers;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should mark a group when the file says that the member is one", () => {
+		const file = {
+			...minimalCompanyFile(),
+			large_customers: largeCustomers([
+				["2026-01-25", "Ten Largest Customers", 0.73, null, true],
+			]),
+		};
+
+		const expectedResult = true;
+
+		const result = parseCompanyFile(file).largeCustomers[0].isGroup;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep a customer without a CIK when no listed company is known", () => {
+		const file = {
+			...minimalCompanyFile(),
+			large_customers: largeCustomers([["2026-01-25", "Customer A", 0.1]]),
+		};
+
+		const expectedResult = null;
+
+		const result = parseCompanyFile(file).largeCustomers[0].customerCik;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the CIK when a large customer holds one without its leading zeros", () => {
+		const file = {
+			...minimalCompanyFile(),
+			large_customers: largeCustomers([
+				["2026-01-25", "Example Stores Inc.", 0.29, "2"],
+			]),
+		};
+
+		const expectedResult = /large_customers\[0\]\.customer_cik/;
+
+		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should name the share when a large customer holds a text there", () => {
+		const [customer] = largeCustomers();
+		const file = {
+			...minimalCompanyFile(),
+			large_customers: [{ ...customer, share: "29%" }],
+		};
+
+		const expectedResult = /large_customers\[0\]\.share/;
+
+		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
 	});
 
 	it("should keep a segment loss, a zero, and a null when the file is valid", () => {
@@ -1209,6 +1347,443 @@ describe("parseCompanyFile errors", () => {
 		const expectedResult = InvalidCompanyFile;
 
 		const result = () => parseCompanyFile(file);
+
+		expect(result).toThrow(expectedResult);
+	});
+});
+
+/** The dates and the filing of each fact of FY2026. */
+const fiscalYear2026 = {
+	startsOn: "2025-02-01",
+	endsOn: "2026-01-31",
+	accessionNumber: "0001640147-26-000008",
+};
+
+describe("parseCompanyFile on the place of the facts", () => {
+	it("should hold no origin when the file names no facts", () => {
+		const file = minimalCompanyFile();
+
+		const expectedResult = {
+			kind: "included",
+			origins: { values: [], segments: [], shares: [], shareCounts: [] },
+		};
+
+		const result = parseCompanyFile(file).facts;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should hold the origins when the file has the section provenance", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = {
+			kind: "included",
+			origins: parseCompanyOrigins(file.provenance),
+		};
+
+		const result = parseCompanyFile(file).facts;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the facts file when the file has a path and the facts", () => {
+		const path = "facts/147.json";
+		const file = { ...provenanceCompanyFile(), provenance_path: path };
+
+		const expectedResult = { kind: "separate", path };
+
+		const result = parseCompanyFile(file).facts;
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("the values of parseCompanyOrigins", () => {
+	it("should join the rules and the facts of a value when the file names them", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = {
+			concept: "CapitalExpenditures",
+			view: "annual",
+			endsOn: "2026-01-31",
+			rules: [
+				{
+					formula:
+						"Payments for property, plant, and equipment + software + equipment to lease to others + mineral rights + other productive assets",
+					reason:
+						"The filing reports no total, so its lines add up. Purchased intangible assets and crypto assets do not count.",
+				},
+			],
+			add: [
+				{
+					element: "PaymentsToAcquirePropertyPlantAndEquipment",
+					value: 101628000,
+					...fiscalYear2026,
+				},
+				{ element: "PaymentsToDevelopSoftware", value: 0, ...fiscalYear2026 },
+			],
+			subtract: [],
+			leftOut: [
+				{
+					fact: {
+						element: "PaymentsToAcquireIntangibleAssets",
+						value: 3101000,
+						...fiscalYear2026,
+					},
+					reason: "not_capital_expenditure",
+				},
+			],
+		} as unknown as ValueOrigin;
+
+		const result = parseCompanyOrigins(file.provenance).values[0];
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read the subtracted facts when a quarter is derived", () => {
+		const file = provenanceCompanyFile();
+
+		const expectedResult = [440788000];
+
+		const result = parseCompanyOrigins(file.provenance).values[3]?.subtract.map(
+			({ value }) => value,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep null when a fact has no first day", () => {
+		const file = provenanceCompanyFile();
+		file.provenance.facts.period_start[0] = null;
+
+		const expectedResult = null;
+
+		const result = parseCompanyOrigins(file.provenance).values[2]?.add[0]
+			?.startsOn;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each([
+		["zero", "zero"],
+		["part_of_counted_fact", "part_of_counted_fact"],
+		["not_capital_expenditure", "not_capital_expenditure"],
+		["part_of_operating_cash_flow", "part_of_operating_cash_flow"],
+		["covers_other_flows", "covers_other_flows"],
+		["other_element_counts", "other_element_counts"],
+		["a_later_reason", null],
+	] as const)(
+		"should read the reason %s as %s when a fact does not count",
+		(reason, expectedResult) => {
+			const file = provenanceCompanyFile();
+			file.provenance.values[0].left_out[0].reason = reason;
+
+			const result = parseCompanyOrigins(file.provenance).values[0]?.leftOut[0]
+				?.reason;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each([
+		{ what: "is past the end of the facts", position: 7 },
+		{ what: "is below zero", position: -1 },
+		{ what: "is not a whole number", position: 0.5 },
+	])(
+		"should throw InvalidCompanyFile when a position $what",
+		({ position }) => {
+			const file = provenanceCompanyFile();
+			file.provenance.values[0].add = [position];
+
+			const expectedResult = InvalidCompanyFile;
+
+			const result = () => parseCompanyOrigins(file.provenance).values;
+
+			expect(result).toThrow(expectedResult);
+		},
+	);
+
+	it("should throw InvalidCompanyFile when a value names a rule that the file does not hold", () => {
+		const file = provenanceCompanyFile();
+		file.provenance.values[0].rules = ["us-gaap/unknown@1"];
+
+		const expectedResult = InvalidCompanyFile;
+
+		const result = () => parseCompanyOrigins(file.provenance).values;
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw UnequalColumnLengths when a column of the facts is short", () => {
+		const file = provenanceCompanyFile();
+		file.provenance.facts.value.pop();
+
+		const expectedResult = UnequalColumnLengths;
+
+		const result = () => parseCompanyOrigins(file.provenance).values;
+
+		expect(result).toThrow(expectedResult);
+	});
+});
+
+describe("parseCompanyOrigins", () => {
+	const filing = "0001652044-26-000018";
+	const rule = {
+		rule: "us-gaap/alias/revenue@1",
+		formula: "Revenue as filed",
+		reason: "The filing reports the total.",
+	};
+	const { rule: _, ...ruleText } = rule;
+
+	/** A section that names one fact of a segment, one of the shares, and three of the filed share counts. */
+	const section = () => ({
+		rules: [rule],
+		facts: {
+			element: [],
+			value: [],
+			period_start: [],
+			period_end: [],
+			accession_number: [],
+		},
+		values: [],
+		segments: {
+			axis: ["subsegment"],
+			parent_member: ["GoogleServices"],
+			member: ["YouTubeAds"],
+			measure: ["operating_income"],
+			fiscal_year_end: ["2025-12-31"],
+			rule: [rule.rule],
+			element: ["OperatingIncomeLoss"],
+			value: [40],
+			period_start: ["2025-01-01"],
+			period_end: ["2025-12-31"],
+			accession_number: [filing],
+			dimensions: [[{ axis: "ProductOrService", member: "YouTubeAds" }]],
+		},
+		shares: {
+			period_end: ["2025-12-31"],
+			member: [null],
+			rule: [rule.rule],
+			element: ["CommonStockSharesOutstanding"],
+			value: [600],
+			later_splits: [20],
+			accession_number: [filing],
+			dimensions: [[]],
+		},
+		share_counts: [
+			{
+				concept: "SharesOutstanding",
+				place: "class",
+				member: "CommonClassA",
+				axis: "ClassOfStock",
+				element: "CommonStockSharesOutstanding",
+				period_starts: [null, null],
+				period_ends: ["2024-12-31", "2025-12-31"],
+				accession_numbers: [filing, filing],
+			},
+			{
+				concept: "SharesBoughtBack",
+				place: "company",
+				member: null,
+				axis: null,
+				element: "StockRepurchasedDuringPeriodShares",
+				period_starts: ["2025-01-01"],
+				period_ends: ["2025-12-31"],
+				accession_numbers: [filing],
+			},
+		],
+	});
+
+	it("should keep the parent, the measure, and the fact of each row when the section names two", () => {
+		const { segments, ...rest } = section();
+		const twoRows = Object.fromEntries(
+			Object.entries(segments).map(([key, column]) => [
+				key,
+				[...column, ...column],
+			]),
+		);
+		const json = {
+			...rest,
+			segments: {
+				...twoRows,
+				parent_member: [null, "GoogleServices"],
+				measure: ["revenue", "operating_income"],
+				value: [100, 40],
+			},
+		};
+
+		const expectedResult = [
+			[null, "revenue", 100],
+			["GoogleServices", "operatingIncome", 40],
+		];
+
+		const result = parseCompanyOrigins(json).segments.map(
+			({ parentMember, measure, fact }) => [parentMember, measure, fact.value],
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should join the rule and the fact of a segment when the section names them", () => {
+		const json = section();
+
+		const expectedResult = [
+			{
+				axis: "subsegment",
+				parentMember: "GoogleServices",
+				member: "YouTubeAds",
+				measure: "operatingIncome",
+				yearEnd: "2025-12-31",
+				rule: ruleText,
+				fact: {
+					element: "OperatingIncomeLoss",
+					value: 40,
+					startsOn: "2025-01-01",
+					endsOn: "2025-12-31",
+					accessionNumber: filing,
+					dimensions: [{ axis: "ProductOrService", member: "YouTubeAds" }],
+				},
+			},
+		];
+
+		const result = parseCompanyOrigins(json).segments;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should hold the filed count and the later splits when the section names the shares", () => {
+		const json = section();
+
+		const expectedResult = [
+			{
+				endsOn: "2025-12-31",
+				member: null,
+				rule: ruleText,
+				laterSplits: 20,
+				fact: {
+					element: "CommonStockSharesOutstanding",
+					value: 600,
+					startsOn: null,
+					endsOn: "2025-12-31",
+					accessionNumber: filing,
+					dimensions: [],
+				},
+			},
+		];
+
+		const result = parseCompanyOrigins(json).shares;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should hold one origin per period when an entry of the share counts names two", () => {
+		const json = section();
+		const ofClassA = {
+			concept: "SharesOutstanding",
+			place: "class",
+			member: "CommonClassA",
+		};
+		const classFact = {
+			element: "CommonStockSharesOutstanding",
+			startsOn: null,
+			accessionNumber: filing,
+			dimensions: [{ axis: "ClassOfStock", member: "CommonClassA" }],
+		};
+
+		const expectedResult = [
+			{ ...ofClassA, fact: { ...classFact, endsOn: "2024-12-31" } },
+			{ ...ofClassA, fact: { ...classFact, endsOn: "2025-12-31" } },
+			{
+				concept: "SharesBoughtBack",
+				place: "company",
+				member: null,
+				fact: {
+					element: "StockRepurchasedDuringPeriodShares",
+					startsOn: "2025-01-01",
+					endsOn: "2025-12-31",
+					accessionNumber: filing,
+					dimensions: [],
+				},
+			},
+		];
+
+		const result = parseCompanyOrigins(json).shareCounts;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should keep the class and its dimensions when a count of the shares names a class", () => {
+		const { shares, ...rest } = section();
+		const dimensions = [{ axis: "ClassOfStock", member: "CommonClassA" }];
+		const json = {
+			...rest,
+			shares: { ...shares, member: ["CommonClassA"], dimensions: [dimensions] },
+		};
+
+		const expectedResult = [["CommonClassA", dimensions]];
+
+		const result = parseCompanyOrigins(json).shares.map(({ member, fact }) => [
+			member,
+			fact.dimensions,
+		]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each(["segments", "shares", "shareCounts"] as const)(
+		"should give an empty list of %s when the section holds none",
+		(list) => {
+			const { provenance } = provenanceCompanyFile();
+
+			const expectedResult: readonly unknown[] = [];
+
+			const result = parseCompanyOrigins(provenance)[list];
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each([
+		{
+			what: "a fact of a segment names a rule that the section does not hold",
+			change: { segments: { ...section().segments, rule: ["unknown@1"] } },
+			expectedResult: InvalidCompanyFile,
+		},
+		{
+			what: "a column of the segments is short",
+			change: { segments: { ...section().segments, value: [] } },
+			expectedResult: UnequalColumnLengths,
+		},
+		{
+			what: "a column of the shares is short",
+			change: { shares: { ...section().shares, later_splits: [] } },
+			expectedResult: UnequalColumnLengths,
+		},
+		{
+			what: "a share count has fewer filings than periods",
+			change: {
+				share_counts: [
+					{ ...section().share_counts[0], accession_numbers: [filing] },
+				],
+			},
+			expectedResult: UnequalColumnLengths,
+		},
+		{
+			what: "a share count has a member and no axis",
+			change: { share_counts: [{ ...section().share_counts[0], axis: null }] },
+			expectedResult: InvalidCompanyFile,
+		},
+		{
+			what: "a share count has an axis and no member",
+			change: {
+				share_counts: [{ ...section().share_counts[0], member: null }],
+			},
+			expectedResult: InvalidCompanyFile,
+		},
+	])("should throw when $what", ({ change, expectedResult }) => {
+		const json = { ...section(), ...change };
+
+		const result = () => parseCompanyOrigins(json);
 
 		expect(result).toThrow(expectedResult);
 	});

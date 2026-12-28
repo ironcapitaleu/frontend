@@ -20,6 +20,9 @@ if (typeof window !== "undefined") {
 	Element.prototype.releasePointerCapture = vi.fn();
 	Element.prototype.scrollIntoView = vi.fn();
 
+	// jsdom does not implement window.scrollTo.
+	window.scrollTo = vi.fn();
+
 	// jsdom does not implement window.matchMedia — provide a no-op stub
 	Object.defineProperty(window, "matchMedia", {
 		writable: true,

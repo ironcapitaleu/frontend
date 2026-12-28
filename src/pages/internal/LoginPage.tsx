@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Field, FieldLabel, FieldSeparator } from "@/components/ui/field";
 import { Heading } from "@/components/ui/heading";
 import { Input } from "@/components/ui/input";
+import { PendingButton } from "@/components/ui/pending-button";
 import { Text, TextLink } from "@/components/ui/text";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { usePageTravel } from "../../contexts/PageTravelContext";
@@ -15,6 +16,7 @@ import { useSignInReturn } from "../../hooks/useSignInReturn";
 import type { OAuthProvider } from "../../lib/auth/gateway";
 import { parseSignInCode } from "../../lib/auth/signInCode";
 import { Email } from "../../lib/domain/email";
+import type { PendingSave } from "../../lib/savedItems/pendingSave";
 
 const PROVIDERS: { id: OAuthProvider; label: string }[] = [
 	{ id: "google", label: "Google" },
@@ -26,32 +28,56 @@ const PROVIDERS: { id: OAuthProvider; label: string }[] = [
  *
  * A known email signs in and a new email creates the account, through the same
  * form. After the email step, the page asks for the 6-digit code from the mail.
- * After the sign-in, the visitor returns to the page they came from. A signed-in
+ * After the sign-in, the visitor returns to the page they came from. If the
+ * visitor asked to save an item, the first step says so. A signed-in
  * visitor who opens the page directly sees the email and a sign-out button.
  * While the first lookup of the user runs, the page shows no step.
  */
 export default function LoginPage() {
 	const { user, loading } = useAuthContext();
-	const { returnPath, keep, forget } = useSignInReturn();
+	const { returnPath, saving, keep, forget } = useSignInReturn();
 	const [sentTo, setSentTo] = useState<Email | null>(null);
 
 	return (
 		<AuthPanel>
 			{loading ? null : user && returnPath ? (
-				<ReturnStep to={returnPath} onReturn={forget} />
+				<ReturnStep to={returnPath} saving={saving} onReturn={forget} />
 			) : user ? (
 				<SignedInStep email={user.email} />
 			) : sentTo ? (
 				<CodeStep email={sentTo} onExit={() => setSentTo(null)} />
 			) : (
-				<EmailStep onSent={setSentTo} onStart={keep} />
+				<EmailStep
+					// The line promises a return, so it needs a page to return to.
+					promise={returnPath && saving ? promiseOf(saving) : null}
+					onSent={setSentTo}
+					onStart={keep}
+				/>
 			)}
 		</AuthPanel>
 	);
 }
 
-/** Leads to the page `to` and shows nothing. Calls `onReturn` on the way. */
-function ReturnStep({ to, onReturn }: { to: string; onReturn: () => void }) {
+/** Says what the site does with the item `saving` after the sign-in. */
+function promiseOf(saving: PendingSave): string {
+	return "screen" in saving
+		? "Then we bring you back to your screen, and you can save it."
+		: `Then we save ${saving.name} and bring you back to its page.`;
+}
+
+/**
+ * Leads to the page `to` and shows nothing. Calls `onReturn` on the way. The
+ * router state carries a screen in `saving`, so no other tab can take it.
+ */
+function ReturnStep({
+	to,
+	saving,
+	onReturn,
+}: {
+	to: string;
+	saving: PendingSave | null;
+	onReturn: () => void;
+}) {
 	const navigate = useNavigate();
 	const { isTraveling } = usePageTravel();
 
@@ -61,7 +87,8 @@ function ReturnStep({ to, onReturn }: { to: string; onReturn: () => void }) {
 		// page. A return from it pulls the visitor off the home page.
 		if (isTraveling) return;
 		onReturn();
-		navigate(to, { replace: true });
+		const state = saving && "screen" in saving ? { saving } : null;
+		navigate(to, { replace: true, state });
 	}, [isTraveling]);
 
 	return null;
@@ -69,9 +96,12 @@ function ReturnStep({ to, onReturn }: { to: string; onReturn: () => void }) {
 
 /** Offers the ways to sign in. Calls `onStart` before each of them. */
 function EmailStep({
+	promise,
 	onSent,
 	onStart,
 }: {
+	/** What happens after the sign-in, or `null` for no line about it. */
+	promise: string | null;
 	onSent: (email: Email) => void;
 	onStart: () => void;
 }) {
@@ -98,12 +128,17 @@ function EmailStep({
 			<Heading level={1} variant="section" className="text-center">
 				Sign in or create an account
 			</Heading>
+			{promise && (
+				<Text font="sans" size="lg" className="text-center wrap-anywhere">
+					{promise}
+				</Text>
+			)}
 			<div className="flex flex-col gap-3">
 				{PROVIDERS.map((provider) => (
-					<Button
+					<PendingButton
 						key={provider.id}
 						variant="outline"
-						className="w-full py-5 btn-tactile"
+						className="w-full py-5"
 						disabled={pending}
 						onClick={() => {
 							onStart();
@@ -111,7 +146,7 @@ function EmailStep({
 						}}
 					>
 						Continue with {provider.label}
-					</Button>
+					</PendingButton>
 				))}
 			</div>
 			<FieldSeparator>or</FieldSeparator>
@@ -128,13 +163,9 @@ function EmailStep({
 					/>
 				</Field>
 				<AuthErrorAlert message={error} />
-				<Button
-					type="submit"
-					className="w-full py-5 btn-tactile"
-					disabled={pending}
-				>
+				<PendingButton type="submit" className="w-full py-5" disabled={pending}>
 					Continue with email
-				</Button>
+				</PendingButton>
 			</form>
 			<Text font="sans" size="sm" className="text-center">
 				By continuing, you agree to the terms of service and the{" "}
@@ -184,13 +215,9 @@ function CodeStep({ email, onExit }: { email: Email; onExit: () => void }) {
 					/>
 				</Field>
 				<AuthErrorAlert message={error} />
-				<Button
-					type="submit"
-					className="w-full py-5 btn-tactile"
-					disabled={pending}
-				>
+				<PendingButton type="submit" className="w-full py-5" disabled={pending}>
 					Sign in
-				</Button>
+				</PendingButton>
 			</form>
 			<Button variant="link" onClick={onExit}>
 				Use a different email
@@ -214,14 +241,14 @@ function SignedInStep({ email }: { email: string | null }) {
 				</Text>
 			)}
 			<AuthErrorAlert message={error} />
-			<Button
+			<PendingButton
 				variant="outline"
-				className="w-full py-5 btn-tactile"
+				className="w-full py-5"
 				disabled={pending}
 				onClick={() => run(signOut)}
 			>
 				Sign out
-			</Button>
+			</PendingButton>
 		</>
 	);
 }

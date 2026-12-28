@@ -9,6 +9,7 @@ A modern React + Vite application for Arkadic's investment partnership website (
   app craft (elegant motion, an accent spark); see [DESIGN.md](./DESIGN.md)
 - **Stock Screener** - Filter and sort companies by the fundamentals of their filings
 - **Company Search** - Find a company by name, ticker, or CIK from the home page or the screener
+- **Companies from A to Z** - Browse each active company with a ticker at `/companies`
 - **Responsive Design** - Optimized for all device sizes
 - **TypeScript** - Full type safety and better developer experience
 
@@ -77,7 +78,11 @@ link to `/auth/confirm`. The same form signs in a known email and creates the
 account for a new email.
 
 A signed-in user finds the account page at `/account/profile`. A signed-out
-visitor who opens it goes to `/login` and returns after the sign-in.
+visitor who opens it goes to `/login` and returns after the sign-in. The tab at
+`/account/api-keys` creates, lists, and revokes API keys through the Arkadic API
+at `VITE_API_URL`. Without this variable, the site hides the tab. With a new key, the
+tab also shows the command that connects Claude Code to the MCP server, at the path
+`/mcp` of the same address.
 [ADR 0061](./docs/adr/0061-reading-needs-no-account.md) says what needs a
 sign-in, [ADR 0062](./docs/adr/0062-account-area-under-account.md) says where a
 screen of the account lives, and
@@ -111,12 +116,75 @@ This application is configured for Cloudflare Pages deployment:
 
 - Build command: `npm run build`
 - Publish directory: `dist`
-- SPA redirects are handled automatically by Cloudflare Pages for SPAs.
-- `public/robots.txt` allows every crawler and names the sitemap.
+- `VITE_ACCOUNTS=off` builds the site without accounts. The header then shows no "Sign in", and the
+  sign-in and account pages lead to the home page. `wrangler.toml` sets it for production
+- Cloudflare Web Analytics counts the visits to arkadic.com. A setting in the Cloudflare dashboard adds
+  its script, so no file of this repository does. If you change the setting, also change
+  `src/pages/public/PrivacyPage.tsx`, which says what the script records.
+  [ADR 0083](./docs/adr/0083-cloudflare-counts-the-visits.md) says why
+- `scripts/public-pages.mjs`, a step of the build, writes a file for each page of the sitemap, such
+  as `about.html`. The file holds the title and the text of the page, so a crawler reads both without
+  JavaScript. A visitor with JavaScript never sees this copy of the text. The file of the home page
+  also holds the structured data of the site. The file of `/companies` holds a link to each company
+  of `sitemap-companies.xml`. `npm run dev` does not write the files
+- `public/_redirects` holds the rules of every other route of `src/App.tsx`. The route answers with
+  `app.html`, the HTML of the app without the text of a page, and the status 200. Each address with a
+  slash at the end leads to the one without it. `src/redirects.test.ts` fails if a route has no rules
+- The build also writes `404.html`, the same HTML as `app.html`. Any other address answers with
+  this file and the status 404, and the app shows its "not found" page
+  ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/),
+  accessed 2026-12-24). [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md)
+  says why
+- `functions/companies/[[path]].ts` answers the company pages. It adds the title, the
+  description, the canonical link, the link preview, and the structured data of the company to the
+  HTML of the app. The name keeps the case of the filing, such as `Apple Inc.`. The function also
+  writes the component `CompanySummary` into the body: the name, and a
+  sample of the main figures of the tab. Overview and Filings get the key figures of the last fiscal
+  year and the newest filings. The summary also links to the six tabs. A crawler reads all of it
+  without JavaScript, and a visitor with JavaScript never sees the summary. An unknown company or tab
+  answers 404. If the head fails, the page opens without any of these parts. If only the summary
+  fails, the page keeps the rest. If the company file fails, the title also names the tab in general
+  words. Each failure writes a line `company_page_failure` to the log.
+  Above the CPU limit of Cloudflare, the visitor gets Error 1102, and the log has no such line.
+  Set the project to "Fail open" under Settings > Runtime. Above the daily requests of Cloudflare,
+  the page then opens without any of these parts
+  ([Routing](https://developers.cloudflare.com/pages/functions/routing/), accessed 2026-12-25).
+  [ADR 0069](./docs/adr/0069-a-function-answers-the-company-pages.md) says why. `npm run dev`
+  does not run the function. Use `npm run build && npx wrangler pages dev`
+- `public/robots.txt` refuses six names that stand for the training of AI models:
+  `GPTBot`, `ClaudeBot`, `CCBot`, `meta-externalagent`, `Applebot-Extended`, and `Bytespider`. It
+  also refuses four crawlers of companies that sell SEO data: `AhrefsBot`, `SemrushBot`, `MJ12bot`, and
+  `DotBot`. It allows every other crawler. It names both sitemaps: `sitemap.xml`
+  with the fixed pages, and `sitemap-companies.xml` with the company pages.
 - `public/_headers` sends `X-Robots-Tag: noindex` on `arkadic.dev` and on every
   `pages.dev` host. The header asks search engines to list only `arkadic.com`
   ([Headers](https://developers.cloudflare.com/pages/configuration/headers/),
-  accessed 2026-12-24).
+  accessed 2026-12-25).
+  The file also removes `Access-Control-Allow-Origin` from every answer except the font of the
+  emails. So a browser does not let other websites read the pages and the data files. A script on a
+  server can still download them.
+
+### Search Engines and AI Tools
+
+This table names each part that a search engine or an AI tool reads, its source, and the ADR that
+says why. "Deployment" above says how most parts work.
+
+| Part | Source | Decision |
+| ---- | ------ | -------- |
+| Title, description, and canonical link of each page, and `noindex` for a page that stays out of search | `src/lib/head/pageHead.ts` | [ADR 0064](./docs/adr/0064-one-component-writes-the-head.md) |
+| Link preview | `index.html`, `src/lib/head/server/headHtml.ts` | [ADR 0064](./docs/adr/0064-one-component-writes-the-head.md), Amendments 1 to 3 |
+| Structured data (schema.org) of the home page and the company pages | `src/lib/head/server/structuredData.ts` | None |
+| Text of the public pages, written by the build | `scripts/public-pages.mjs` | [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md), Amendment 2 |
+| Text of the company pages, written for each request | `functions/companies/[[path]].ts` | [ADR 0069](./docs/adr/0069-a-function-answers-the-company-pages.md) |
+| How many figures the HTML of a company page shows | `src/components/company/TabFigures.logic.ts` | [ADR 0080](./docs/adr/0080-the-html-shows-a-sample-of-the-data.md) |
+| Status 404 for an address without a page | `404.html` from `scripts/public-pages.mjs`, `functions/companies/[[path]].ts` | [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md) |
+| Link to each company page, at `/companies` | `src/pages/public/CompaniesPage.tsx`, `scripts/gold-files/listedFile.mjs` | [ADR 0084](./docs/adr/0084-one-page-links-every-company.md) |
+| Address of a company page | `src/lib/company/search.ts` | [ADR 0018](./docs/adr/0018-company-page-by-cik.md) |
+| Lists of the pages | `public/sitemap.xml`, `scripts/gold-files/sitemap.mjs` | None |
+| Notice to Bing about changed pages, every three hours | `.github/workflows/index-now.yaml`, `scripts/index-now/` | [ADR 0074](./docs/adr/0074-a-scheduled-job-tells-indexnow.md) |
+| Which crawlers can read the site | `public/robots.txt` | [ADR 0072](./docs/adr/0072-every-crawler-can-read-arkadic-com.md), Amendments 2 and 3 |
+| Which websites can read the files in a browser | `public/_headers` | [ADR 0072](./docs/adr/0072-every-crawler-can-read-arkadic-com.md), Amendment 1 |
+| Which host belongs in search | `public/_headers` | [ADR 0073](./docs/adr/0073-only-arkadic-com-belongs-in-search.md) |
 
 ### Gold Files
 
@@ -139,14 +207,53 @@ each file. Company files and `screener.json` can have schema version 2, 3, or 4.
 `companies.json` must have version 2. `layouts.json` must have
 version 1. It lists the rows of the statements for each industry template. The
 Financials tab needs it. The fixtures in `scripts/gold-files/fixtures/` are a copy of
-`gold/fixtures/` of `arkad`. After `vite build`, `scripts/gold-files/count.mjs`
+`gold/fixtures/` of `arkad`.
+
+Then `fetch.mjs` moves the section `provenance` of each company file into
+`/data/facts/<n>.json`, so a page downloads the filed facts only when a reader
+opens them. `<n>` is the CIK modulo 2,000. A facts file holds the sections of its
+companies by CIK, and the company file names it in `provenance_path`. If a section
+names no value, the step drops it. If the parser of the page rejects a section, the
+section stays in its company file. If the sitemap lists that company, the sitemap step
+logs it
+([ADR 0081](./docs/adr/0081-the-filed-facts-load-on-a-click.md)).
+
+Last, `fetch.mjs` writes `/data/listed-companies.json` for the page `/companies`. The file holds the
+active companies with a ticker, each with its CIK, its name, and the ticker of its address, in the
+schema of `companies.json`.
+
+After `vite build`, `scripts/gold-files/sitemap.mjs` writes `dist/sitemap-companies.xml`. The file
+lists each active company with a ticker, at the address with its first valid ticker. It also lists
+each tab of the company whose HTML shows figures of its own. Filings shows the same text as Overview
+in the HTML, so the sitemap leaves it out. `lastmod` holds the filing date of the newest report of
+the company. The site shows a report only after the next build, so the date can be earlier than the
+change of the page. A `screener.json` of schema
+version 2, such as the fixture, has no filing date, so its addresses carry no `lastmod`.
+`sitemap.mjs` fails the build in these cases:
+
+- The file holds no address, or more than 50,000. A company takes five addresses at most.
+- The app can read no company file. If it cannot read some of them, the sitemap lists these companies
+  without their tabs, and the log names each one.
+- `screener.json` has a schema version later than 2, and no column `active` or no column
+  `latest_filed`.
+
+Then `scripts/gold-files/listings.mjs` splits `companies.json` into the small files
+`dist/data/listings/<n>.json`, so the function of the company pages finds a company without the
+whole list. Last, `scripts/gold-files/count.mjs`
 counts the files of `dist/` and fails the build above 20,000 files, the limit of
-Cloudflare Pages. To build with the latest release of development, run
+Cloudflare Pages. It also fails the build if `dist/app.html`, `dist/404.html`, or the file of a page of the sitemap is missing. To build with the latest release of development, run
 `CF_PAGES_BRANCH=dev npm run build`.
 
 The daily run of `arkad` starts a build of `dev` only. A build of `main` takes
-the latest gold release at that time. `arkadic.com` keeps this data until the
-next build of `main`.
+the latest gold release at that time. The workflow
+`.github/workflows/production-data.yaml` compares the date of the data on both
+sites three times a day. If arkadic.dev is newer, it starts a build of `main`
+and waits for the new data on arkadic.com. It needs the deploy hook of `main` in
+the GitHub secret `PRODUCTION_DEPLOY_HOOK_URL`. Without the secret, the workflow does nothing, and
+arkadic.com gets new data only when a build of `main` runs, such as at a release
+([ADR 0075](./docs/adr/0075-a-scheduled-job-updates-the-data-of-arkadic-com.md)).
+After a rollback in Cloudflare Pages, turn this workflow off until `main` holds
+the fix. Otherwise the next build puts the bad commit back.
 
 If the gold files have a schema version or a kind of file that the commit does
 not know, a build of `main` or `dev` fails. A preview copies the fixtures
@@ -166,7 +273,11 @@ into sections. It reads schema versions 2, 3, and 4 of the company file. The com
 port, the screener preview asks it whether a company has a page, and the home
 search lists the companies of `companies.json` through it. `fileCompanySource` also reads
 `/data/layouts.json` behind the `StatementLayoutSource` port, in schema version 1.
-The Financials tab of the company page reads that port.
+The Financials tab of the company page reads that port. `fileCompanySource` also
+implements the `ValueOriginSource` port. It returns the filed facts of a company
+from its company file, or from the facts file that `provenance_path` names. The tabs
+Overview, Financials, Segments, Shareholder returns, and Capital structure read that port
+when a reader opens the facts.
 
 ### Project Structure
 

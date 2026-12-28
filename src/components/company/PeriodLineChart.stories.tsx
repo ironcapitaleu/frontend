@@ -1156,3 +1156,15 @@ export const LongTicksLight: Story = {
 	...LongTicks,
 	globals: { theme: "light" },
 };
+
+/** Card 1.2 of an insurer: only the net margin has values, so the legend names it alone. */
+export const OneLineWithValues: Story = {
+	args: {
+		...APPLE_MARGINS,
+		series: APPLE_MARGINS.series.map((one) =>
+			one.key === "net"
+				? one
+				: { ...one, points: one.points.map(() => ({ value: null })) },
+		),
+	},
+};

@@ -1,6 +1,15 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
+import {
+	expect,
+	fireEvent,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from "storybook/test";
 
+import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
+import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
@@ -15,6 +24,7 @@ import {
 	shareClassesCompanyFile,
 	sixShareClasses,
 } from "../../../test/fixtures/company/share-classes-company-file";
+import { classShareOrigins } from "../../../test/fixtures/company/share-origins";
 import { CapitalStructurePanel } from "./CapitalStructurePanel";
 import { capitalRatios } from "./capitalRatios";
 import { COST_OF_DEBT_TEXT, noLadderLine } from "./capitalStructureCards";
@@ -30,6 +40,20 @@ const LADDER_LABELS = [
 ];
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
+/** Apple without its total liabilities, so card 5.3 opens their parts with a button. */
+const withoutLiabilities: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) =>
+				concept === "Liabilities"
+					? apple.financials.annual.periods.map(() => null)
+					: apple.financials.annual.line(concept),
+		},
+	},
+};
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
 const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 /** A made-up company with three share classes, one of them without a count on one date. */
@@ -59,6 +83,19 @@ const smallCounts = parseCompanyFile(
 		],
 		[{ filed: "2025-08-01", ratio: 10 }],
 	),
+);
+/** A made-up company whose only class ends in FY2022, and which still files treasury shares. */
+const endedClass = parseCompanyFile(
+	filedSharesCompanyFile([
+		["SharesOutstanding", "Class A", [5, 5, 5, null, null, null]],
+		["TreasurySharesHeld", null, [1, 1, 1, 1, 1, 1]],
+	]),
+);
+/** A made-up company with no count after FY2022. */
+const endedCounts = parseCompanyFile(
+	filedSharesCompanyFile([
+		["SharesOutstanding", "Class A", [null, 5, 6, null, null, null]],
+	]),
 );
 
 /** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
@@ -93,20 +130,30 @@ const meta: Meta<typeof CapitalStructurePanel> = {
 		tab: COMPANY_TABS.find(({ key }) => key === "capitalStructure"),
 		file: apple,
 		period: "annual",
-		periodSwitch: null,
 	},
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
-			<div className="p-4">
-				<Story />
-			</div>
+			<CompanySourceProvider>
+				<div className="p-4">
+					<Story />
+				</div>
+			</CompanySourceProvider>
 		),
 	],
 };
 
 export default meta;
 type Story = StoryObj<typeof CapitalStructurePanel>;
+
+/** Waits for the view of the filed facts, and returns its title and its value. */
+async function openFacts() {
+	const dialog = await screen.findByRole("dialog");
+	return [
+		within(dialog).getByRole("heading", { level: 2 }).textContent,
+		dialog.querySelector('[aria-live="polite"]')?.textContent,
+	];
+}
 
 /** Play test: Apple at 1280 px, in the light theme. The card titles are those of DESIGN.md §8. */
 export const Apple: Story = {
@@ -867,6 +914,49 @@ export const AppleCoverageSeries: Story = {
 	},
 };
 
+/** Play test: Apple at 1280 px. "Facts" of card 5.4 opens the cost of debt of the chosen fiscal year. */
+export const AppleCostOfDebtFacts: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const card = canvas.getByRole("region", { name: "5.4 Cost of Debt" });
+
+		const expectedResult = ["Interest over average debt, FY2022", "2.6%"];
+
+		await userEvent.click(canvas.getByRole("button", { name: "FY2022" }));
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 390 px, in the dark theme. A tap on a bar of card 5.5 opens its multiple. */
+export const AppleCoverageFactsOnPhoneDark: Story = {
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.5 Interest Coverage",
+		});
+
+		const expectedResult = ["Free cash flow over interest, FY2023", "25.3×"];
+
+		const bar = await waitFor(() => {
+			const { periods } = apple.financials.annual;
+			const at = periods.findIndex(({ label }) => label === "FY2023");
+			const mark = card.querySelector(
+				`[data-mark][data-series="1"][data-period="${at}"]`,
+			);
+			if (!mark) throw new Error("The bar has not drawn yet");
+			return mark;
+		});
+		pointerAtMiddle(bar, "click");
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: NVIDIA at 1280 px, in the light theme. Card 5.1 says that the file holds no ladder. */
 export const NoLadder: Story = {
 	args: { file: nvidia },
@@ -1093,6 +1183,103 @@ export const FiledSharesOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
+const classBFacts = {
+	origins: async () => classShareOrigins("Class B", "2023-12-31"),
+};
+
+/** Play test: at 390 px in the dark theme, "Facts" of card 5.6 opens the first row at the chosen fiscal year. */
+export const FactsOfTheFiledSharesOnPhoneDark: Story = {
+	args: { file: berkshire },
+	globals: { ...phone, theme: "dark" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={classBFacts}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const card = filedSharesRegion(canvasElement);
+
+		const expectedResult = [
+			"Common shares: Class B, FY2023",
+			"1,310,561,508",
+			"Statement class of stock: Class B",
+		];
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "FY2023" }),
+		);
+		await userEvent.click(card.getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const result = [
+			within(dialog).getByRole("heading", { level: 2 }).textContent,
+			dialog.querySelector('[aria-live="polite"]')?.textContent,
+			(await within(dialog).findByText(/^Statement class/)).textContent,
+		];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a click on a bar of the shares bought back opens the count of that row and year, at 1280 px. */
+export const FactsOfABuybackBar: Story = {
+	args: { file: berkshire },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const bought = within(
+			filedSharesRegion(canvasElement).getByRole("region", {
+				name: /Bought back/,
+			}),
+		);
+
+		const expectedResult = [
+			"Bought back in the year: Class A, FY2021",
+			"14,196",
+		];
+
+		await userEvent.click(bought.getByText("FY2021: 14,196"));
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the first row has no count at the chosen fiscal year, so "Facts" of card 5.6 opens the next row that has one, at 1280 px. */
+export const FactsOfALaterRow: Story = {
+	args: { file: endedClass },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"Held by the company: All treasury shares, FY2025",
+			"1",
+		];
+
+		await userEvent.click(
+			filedSharesRegion(canvasElement).getByRole("button", { name: "Facts" }),
+		);
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: no row has a count at the chosen fiscal year, so "Facts" of card 5.6 opens the latest count of the first row, at 1280 px. */
+export const FactsOfAnEarlierYear: Story = {
+	args: { file: endedCounts },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["Common shares: Class A, FY2022", "6"];
+
+		await userEvent.click(
+			filedSharesRegion(canvasElement).getByRole("button", { name: "Facts" }),
+		);
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: the counts of JPMorgan Chase at 1280 px. "Show 19 more" opens the other preferred series. */
 export const FiledSharesShowsMore: Story = {
 	args: { file: jpmorgan },
@@ -1204,6 +1391,7 @@ export const FiledSharesNotes: Story = {
 	globals: { ...desktop, theme: "dark" },
 	play: async ({ canvasElement }) => {
 		const expectedResult = [
+			"Click or tap a bar to see the filed facts behind its value.",
 			"Small parts draw taller than their value.",
 			"Counts filed before 1 Aug 2025 are on the basis before the 10-for-1 split.",
 		];
@@ -1258,7 +1446,7 @@ export const FiledSharesReplaceTheStack: Story = {
 	},
 };
 
-/** Play test: a tap on a bar of JPMorgan Chase at 390 px. The tooltip stays after the finger lifts, and inside the page. */
+/** Play test: a tap on a bar of JPMorgan Chase at 390 px. The tooltip stays after the finger lifts, and inside the page. The tap also opens the filed facts. */
 export const FiledSharesTapOnPhone: Story = {
 	args: { file: jpmorgan },
 	globals: { ...phone, theme: "light" },
@@ -1283,4 +1471,42 @@ export const FiledSharesTapOnPhone: Story = {
 
 		await expect(result).toBe(expectedResult);
 	},
+};
+
+/**
+ * Play test: Apple at 390 px, without its total liabilities. The button under
+ * the ring of card 5.3 opens their parts.
+ */
+export const RingWithoutLiabilitiesOnPhone: Story = {
+	args: { file: withoutLiabilities },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.3 Liabilities and Equity in One Year",
+		});
+
+		const expectedResult = [
+			"Accounts payable",
+			"Debt due within a year",
+			"Other current liabilities",
+			"Long-term debt",
+			"Other non-current liabilities",
+			"Equity",
+		];
+
+		await userEvent.click(
+			within(card).getByRole("button", {
+				name: "Show the parts of liabilities",
+			}),
+		);
+		const result = ringNames(card);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** The same file at 1280 px in the dark theme, with the button under the ring. */
+export const RingWithoutLiabilitiesDark: Story = {
+	args: { file: withoutLiabilities },
+	globals: { ...desktop, theme: "dark" },
 };

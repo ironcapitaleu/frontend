@@ -67,9 +67,8 @@ describe("ApiKeysSection", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should ask for another plan when the plan has no API calls", async () => {
-		const expectedResult =
-			"Your plan has no API calls. Choose a plan with API calls to create a key.";
+	it("should show the missing access and no retry when the plan has no API calls", async () => {
+		const expectedResult = "Your plan has no API calls.";
 
 		render(
 			<ApiKeysSection gateway={alwaysFailingApiKeys(new MissingApiAccess())} />,
@@ -170,11 +169,11 @@ describe("ApiKeysSection", () => {
 		);
 		await user.click(screen.getByRole("button", { name: "Revoke key" }));
 
-		const expectedResult = true;
+		const expectedResult = "true";
 
 		await user.click(await screen.findByRole("button", { name: "Try again" }));
 		const button = await screen.findByRole("button", { name: "Loading…" });
-		const result = button.hasAttribute("disabled");
+		const result = button.getAttribute("aria-disabled");
 
 		expect(result).toBe(expectedResult);
 	});

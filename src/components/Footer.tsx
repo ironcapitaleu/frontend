@@ -6,7 +6,7 @@ export interface FooterProps {
 	onSendFeedback: () => void;
 }
 
-/** The site footer: the copyright, the legal links, and the button that opens the feedback panel. */
+/** The site footer: the copyright, the links to pages, and the button that opens the feedback panel. */
 function Footer({ onSendFeedback }: FooterProps) {
 	return (
 		<footer
@@ -17,6 +17,12 @@ function Footer({ onSendFeedback }: FooterProps) {
 				<span className="text-sm text-muted-foreground text-center">
 					© {new Date().getFullYear()} Arkadic. All rights reserved.
 				</span>
+				<Link
+					to="/companies"
+					className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+				>
+					Companies
+				</Link>
 				<Link
 					to="/privacy"
 					className="text-sm text-muted-foreground hover:text-foreground transition-colors"

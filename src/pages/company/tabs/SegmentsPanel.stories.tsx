@@ -1,19 +1,39 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, waitFor, within } from "storybook/test";
+import { MemoryRouter } from "react-router";
+import {
+	expect,
+	fireEvent,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from "storybook/test";
 
+import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
+import { tapHeights } from "../../../test/cardControls";
 import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import { appleSegmentOriginSource } from "../../../test/fixtures/company/segment-origins";
 import {
 	jpmorganCompanyFile,
 	jpmorganWithSegments,
 	travelersCompanyFile,
 } from "../../../test/fixtures/company/template-company-files";
+import {
+	customerListSource,
+	manyLargeCustomers,
+	onlyDependentCompanies,
+	onlyLargeCustomers,
+	withDependentCompanies,
+	withLargeCustomers,
+} from "../../../test/fixtures/company/with-large-customers";
 import { clippedLabels, overlappingLabels } from "../../../test/flowLabels";
+import { ON_A_WIDE_TOUCH_SCREEN } from "../../../test/touchScreens";
 import { NO_PRODUCT_INCOME } from "./segmentCards";
 import { BACK_TO_SEGMENTS, NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
 
@@ -70,10 +90,10 @@ const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
 /**
- * Segments cards 3.1 to 3.5 on the gold company files. Apple reports five
- * regions, Meta and Alphabet report segments that lose money, and NVIDIA and
- * Alphabet renamed their segments. Each company shows in both themes at
- * 1280 px and at 390 px.
+ * Segments cards 3.1 to 3.5 on the gold company files, and cards 3.6 and 3.7 on made-up
+ * customers. Apple reports five regions, Meta and Alphabet report segments that
+ * lose money, and NVIDIA and Alphabet renamed their segments. Each company
+ * shows in both themes at 1280 px and at 390 px.
  */
 const meta: Meta<typeof SegmentsPanel> = {
 	title: "Pages/CompanyPage/SegmentsPanel",
@@ -83,14 +103,17 @@ const meta: Meta<typeof SegmentsPanel> = {
 		tab: COMPANY_TABS[2],
 		file: apple,
 		period: "annual",
-		periodSwitch: null,
 	},
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (
-			<div className="p-4">
-				<Story />
-			</div>
+			<CompanySourceProvider list={customerListSource}>
+				<MemoryRouter>
+					<div className="p-4">
+						<Story />
+					</div>
+				</MemoryRouter>
+			</CompanySourceProvider>
 		),
 	],
 };
@@ -162,6 +185,234 @@ export const AppleDark: Story = {
 	},
 };
 
+const appleFacts = appleSegmentOriginSource();
+const withAppleFacts: Story["decorators"] = [
+	(Story) => (
+		<CompanySourceProvider list={customerListSource} origins={appleFacts}>
+			<Story />
+		</CompanySourceProvider>
+	),
+];
+
+/** Returns the value at the top of the view of the filed facts. */
+function valueIn(sheet: HTMLElement) {
+	return sheet.querySelector('[aria-live="polite"]')?.textContent;
+}
+
+/** Play test: a click on a bar of card 3.1 opens the filed fact of that segment and year, at 1280 px. */
+export const FactsOfABar: Story = {
+	globals: { ...desktop, theme: "light" },
+	decorators: withAppleFacts,
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "3.1 Revenue by Segment",
+		});
+		const lastYear = apple.segments.fiscalYears.length - 1;
+
+		const expectedResult = [
+			"Business segments: Americas, Consolidation items: OperatingSegments",
+			"$198,083,000,000",
+		];
+
+		const bar = await waitFor(() => {
+			const mark = card.querySelector(
+				`[data-mark][data-series="0"][data-period="${lastYear}"]`,
+			);
+			if (!mark) throw new Error("The bar has not drawn yet");
+			return mark;
+		});
+		const { left, top, width, height } = bar.getBoundingClientRect();
+		fireEvent.click(bar, {
+			clientX: left + width / 2,
+			clientY: top + height / 2,
+		});
+		const sheet = await screen.findByRole("dialog");
+		const segment = await within(sheet).findByText(/^Business segments/);
+		const result = [segment.textContent, valueIn(sheet)];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the "Facts" button of card 3.4 opens the latest margin of the first segment, at 390 px in the dark theme. */
+export const FactsOfAMarginOnPhoneDark: Story = {
+	globals: { ...phone, theme: "dark" },
+	decorators: withAppleFacts,
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "3.4 Operating Margin by Segment",
+		});
+
+		const expectedResult = ["Americas, FY2026", "43.4%"];
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const sheet = await screen.findByRole("dialog");
+		await within(sheet).findAllByText("Facts that count");
+		const title = within(sheet).getByRole("heading", { level: 2 });
+		const result = [title.textContent, valueIn(sheet)];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: after a press on "Geographic", "Facts" of card 3.1 opens the latest revenue of the first geographic segment, at 1280 px. */
+export const FactsOfAGeographicSegment: Story = {
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = ["Other Countries, FY2026", "$228,710,000,000"];
+
+		await userEvent.click(canvas.getByRole("button", { name: "Geographic" }));
+		const card = canvas.getByRole("region", {
+			name: "3.1 Revenue by Segment",
+		});
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const sheet = await screen.findByRole("dialog");
+		const title = within(sheet).getByRole("heading", { level: 2 });
+		const result = [title.textContent, valueIn(sheet)];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: "Facts" of card 3.1 opens the latest revenue of the first business line of Google Services, at 1280 px. */
+export const FactsOfABusinessLine: Story = {
+	args: { file: alphabetWithParts() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = "$220,000,000,000";
+
+		await userEvent.click(
+			canvas.getByRole("button", {
+				name: "4 business lines of Google Services",
+			}),
+		);
+		const card = canvas.getByRole("region", {
+			name: "3.1 Revenue by Business Line",
+		});
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const result = valueIn(await screen.findByRole("dialog"));
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: Meta with made-up customers at 1280 px, in the light theme. Card 3.6 follows the flow. */
+export const LargeCustomers: Story = {
+	args: { file: manyLargeCustomers() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "3.6 Large Customers";
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.at(-1)?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a company with a flow and without large customers, at 1280 px. The numbers have no gap. */
+export const DependentCompaniesWithoutCustomers: Story = {
+	args: { file: withDependentCompanies() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"3.5 Revenue Flow by Segment",
+			"3.6 Companies That Rely on EXAMPLE CORP",
+		];
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.slice(-2)
+			.map((heading) => heading.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a bank with made-up customers and no segments, at 1280 px. The customers follow the flow. */
+export const BankWithCustomers: Story = {
+	args: {
+		file: { ...bank, largeCustomers: withLargeCustomers().largeCustomers },
+	},
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = [
+			"3.1 Revenue Flow by Source",
+			"3.2 Large Customers",
+		];
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.map((heading) => heading.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a segment with an operating income alone and made-up customers, at 1280 px. It has no flow, so the customers are card 3.5. */
+export const CustomersWithoutFlow: Story = {
+	args: {
+		file: {
+			...withLargeCustomers(),
+			segments: {
+				...apple.segments,
+				segments: apple.segments.segments
+					.filter(({ axis }) => axis === "business")
+					.slice(0, 1)
+					.map((segment) => ({
+						...segment,
+						revenue: segment.revenue.map(() => null),
+					})),
+			},
+		},
+	},
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "3.5 Large Customers";
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.at(-1)?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: made-up companies that name a company without segments, at 1280 px. Their card is the first one. */
+export const DependentCompaniesWithoutSegments: Story = {
+	args: { file: onlyDependentCompanies() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["3.1 Companies That Rely on EXAMPLE CORP"];
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.map((heading) => heading.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a company with made-up customers and no segments at 390 px, in the dark theme. */
+export const LargeCustomersWithoutSegmentsDark: Story = {
+	args: { file: onlyLargeCustomers() },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["3.1 Large Customers"];
+
+		const result = within(canvasElement)
+			.getAllByRole("heading", { level: 2 })
+			.map((heading) => heading.textContent);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /**
  * Play test: Apple with made-up products at 1280 px, in the light theme.
  * "Product" titles the cards by product, and cards 3.2, 3.3, and 3.4 note that
@@ -219,10 +470,16 @@ export const AppleProductsOnPhoneDark: Story = {
 /**
  * Play test: Alphabet with made-up parts of Google Services at 1280 px, in the
  * light theme. "4 business lines" in card 3.3 opens the cards of the parts of Google
- * Services, and the back button returns to the business segments.
+ * Services without cards 3.6 and 3.7, and the back button returns to the business segments.
  */
 export const AlphabetParts: Story = {
-	args: { file: alphabetWithParts() },
+	args: {
+		file: {
+			...alphabetWithParts(),
+			largeCustomers: withLargeCustomers().largeCustomers,
+			dependentCompanies: withDependentCompanies().dependentCompanies,
+		},
+	},
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement, step }) => {
 		const canvas = within(canvasElement);
@@ -261,15 +518,21 @@ export const AlphabetParts: Story = {
 		});
 
 		await step("return to the business segments", async () => {
-			const expectedResult = "3.1 Revenue by Segment";
+			const expectedResult = [
+				"3.1 Revenue by Segment",
+				"3.6 Large Customers",
+				"3.7 Companies That Rely on ALPHABET INC.",
+			];
 
 			await userEvent.click(
 				canvas.getByRole("button", { name: BACK_TO_SEGMENTS }),
 			);
-			const result = canvas.getAllByRole("heading", { level: 2 })[0]
-				.textContent;
+			const headings = canvas
+				.getAllByRole("heading", { level: 2 })
+				.map((heading) => heading.textContent);
+			const result = [headings[0], ...headings.slice(-2)];
 
-			await expect(result).toBe(expectedResult);
+			await expect(result).toEqual(expectedResult);
 		});
 
 		await step("focus the button of the segment that was left", async () => {
@@ -401,6 +664,22 @@ export const AppleSortedByMargin: Story = {
 /** Apple at 390 px, in the light theme. */
 export const AppleOnPhone: Story = {
 	globals: { ...phone, theme: "light" },
+};
+
+/** Play test: the picker of the fiscal year is at least 44 px tall at 390 px. */
+export const PickerOnPhone: Story = {
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const picker = await within(canvasElement).findByRole("combobox", {
+			name: "Fiscal year of the flow",
+		});
+
+		const expectedResult = true;
+
+		const result = picker.getBoundingClientRect().height >= 44;
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** Play test: a long segment name, at 390 px. The row label of card 3.3 wraps, so it leaves room for the figures. */
@@ -595,14 +874,14 @@ export const AlphabetOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
-/** Waits until card 3.5 draws its flow, and returns the card. */
+/** Waits until the card of the flow draws it, and returns the card. */
 function flowCard(canvasElement: HTMLElement): Promise<HTMLElement> {
 	return waitFor(() => {
 		const card = within(canvasElement).getByRole("region", {
-			name: /^3\.5 /,
+			name: /^3\.\d .*Flow /,
 		});
 		if (card.querySelector("[data-flow-item]") === null) {
-			throw new Error("Card 3.5 has not drawn its flow");
+			throw new Error("The card of the flow has not drawn it");
 		}
 		return card;
 	});
@@ -1117,7 +1396,7 @@ export const NoSegments: Story = {
 
 /**
  * Play test: JPMorgan Chase, a bank, at 1280 px. The file of this story holds
- * no segments, so the tab shows card 3.5 alone, from the interest income to
+ * no segments, so the tab shows the flow alone, as card 3.1, from the interest income to
  * the net income. No two labels overlap, and none runs past the plot.
  */
 export const Bank: Story = {
@@ -1127,7 +1406,7 @@ export const Bank: Story = {
 		const card = await flowCard(canvasElement);
 
 		const expectedResult = {
-			title: "3.5 Revenue Flow by Source",
+			title: "3.1 Revenue Flow by Source",
 			drawsProvision: true,
 			overlaps: [],
 			clipped: [],
@@ -1189,7 +1468,7 @@ export const Insurer: Story = {
 		const card = await flowCard(canvasElement);
 
 		const expectedResult = {
-			title: "3.5 Revenue Flow by Source",
+			title: "3.1 Revenue Flow by Source",
 			drawsPremiums: true,
 			overlaps: [],
 			clipped: [],
@@ -1347,6 +1626,32 @@ export const BankWithThreeFlowsOnPhone: Story = {
 				.filter((option) => option.getBoundingClientRect().right > edge + 1)
 				.map((option) => option.textContent),
 		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on a wide touch screen, the button back to the segments and the select of card 3.5 are at least 44 px tall. */
+export const TallControlsOnTouchScreen: Story = {
+	...ON_A_WIDE_TOUCH_SCREEN,
+	args: { file: alphabetWithParts() },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(
+			await canvas.findByRole("button", {
+				name: "4 business lines of Google Services",
+			}),
+		);
+
+		const expectedResult = [
+			{ name: BACK_TO_SEGMENTS, isTall: true },
+			{ name: "Fiscal year of the flow", isTall: true },
+		];
+
+		const result = tapHeights(canvasElement).filter(
+			({ name }) =>
+				name === BACK_TO_SEGMENTS || name === "Fiscal year of the flow",
+		);
 
 		await expect(result).toEqual(expectedResult);
 	},

@@ -3,6 +3,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { markName } from "@/lib/feedback/marks";
 import { cn } from "@/lib/utils";
+import { TALL_BUTTON } from "../../../components/company/cardControls";
 import { CardNote, ChartCard } from "../../../components/company/ChartCard";
 import { barBoxes } from "../../../components/company/MiniBarChart";
 import { PeriodTooltip } from "../../../components/company/PeriodTooltip";
@@ -11,6 +12,7 @@ import {
 	RAISED_NOTE,
 } from "../../../components/company/periodChart";
 import { MISSING, MISSING_INK } from "../../../components/screener/format";
+import type { CompanyFile } from "../../../lib/company/companyFile";
 import { FULL_COUNT, toChartPeriod } from "./chartSeries";
 import type {
 	FiledShareGroup,
@@ -18,6 +20,8 @@ import type {
 	FiledSharesCardData,
 } from "./filedShares";
 import { SHORT_COUNT } from "./shareClasses";
+import { filedShareFacts } from "./shareFacts";
+import { useFactsSheet } from "./useFactsSheet";
 
 /** The columns of a row: the name, the bars, and the value. On a phone the bars take their own line. */
 const ROW_COLUMNS =
@@ -43,9 +47,18 @@ const FILED_SHARES_TEXT =
  * per fiscal year. A row gives the value at the chosen year and its change on
  * the year before. The bar of the chosen year is full and the others fade. A
  * line says when a small count draws taller than its value. A group with many
- * rows folds the smaller ones behind "Show N more".
+ * rows folds the smaller ones behind "Show N more". A click or a tap on a bar opens
+ * the filed fact of its value. The "Facts" button opens the first row with a
+ * value at the chosen year. If no row has one, the button opens the latest value
+ * of the first row. The selects of the view reach every row and year.
  */
-export function FiledSharesCard({ card }: { card: FiledSharesCardData }) {
+export function FiledSharesCard({
+	card,
+	file,
+}: {
+	card: FiledSharesCardData;
+	file: CompanyFile;
+}) {
 	const [open, setOpen] = React.useState<ReadonlySet<string>>(new Set());
 	const groups = card.groups.map((group) => ({
 		group,
@@ -58,54 +71,100 @@ export function FiledSharesCard({ card }: { card: FiledSharesCardData }) {
 			if (!after.delete(key)) after.add(key);
 			return after;
 		});
+	const figures = card.groups.flatMap(({ key, rows, rest }) =>
+		[...rows, ...rest].map((row) => ({ ...row, key: `${key}-${row.key}` })),
+	);
+	const { show, sheet } = useFactsSheet({
+		file,
+		factsOf: (known, { count, found }, end) => {
+			const value = found.find((one) => one?.endsOn === end) ?? null;
+			return value && filedShareFacts(file, known, count, value);
+		},
+		figures,
+		names: card.data.series.map(({ key, name }) => ({ key, label: name })),
+		periods: card.periods
+			.filter((_, index) => figures.some(({ found }) => found[index] !== null))
+			.map(({ endsOn, label }) => ({ key: endsOn, label }))
+			.reverse(),
+	});
+	const openFacts = () => {
+		const { key, found } =
+			figures.find(({ value }) => value !== null) ?? figures[0];
+		const value =
+			found[card.chosen] ?? [...found].reverse().find((one) => one !== null);
+		if (value) show(key, value.endsOn);
+	};
 	return (
-		<ChartCard
-			number="5.6"
-			title="Shares by Kind and Class"
-			caption="As filed, at each fiscal year end · each row has its own scale · classes can overlap, so the card gives no sum"
-			explainer={FILED_SHARES_TEXT}
-			data={card.data}
-			note={card.note}
-			className="min-w-0 lg:col-span-2"
-			chart={
-				<div className="flex flex-col gap-6">
-					<div
-						aria-hidden="true"
-						className={cn(
-							ROW_COLUMNS,
-							"-mb-4 font-monospace text-xs text-muted-foreground",
-						)}
+		<>
+			<ChartCard
+				number="5.6"
+				title="Shares by Kind and Class"
+				caption="As filed, at each fiscal year end · each row has its own scale · classes can overlap, so the card gives no sum"
+				explainer={FILED_SHARES_TEXT}
+				data={card.data}
+				note={card.note}
+				className="min-w-0 lg:col-span-2"
+				actions={
+					<Button
+						variant="outline"
+						size="sm"
+						className={cn("btn-tactile print:hidden", TALL_BUTTON)}
+						aria-haspopup="dialog"
+						onClick={openFacts}
 					>
-						<span className="hidden sm:block" />
-						<div className={BARS_CELL}>
-							{card.periods.map(({ label, endsOn }) => (
-								<span key={endsOn} className="flex-1 text-center">
-									{axisLabelText(label)}
-								</span>
-							))}
+						Facts
+					</Button>
+				}
+				chart={
+					<div className="flex flex-col gap-6">
+						<div
+							aria-hidden="true"
+							className={cn(
+								ROW_COLUMNS,
+								"-mb-4 font-monospace text-xs text-muted-foreground",
+							)}
+						>
+							<span className="hidden sm:block" />
+							<div className={BARS_CELL}>
+								{card.periods.map(({ label, endsOn }) => (
+									<span key={endsOn} className="flex-1 text-center">
+										{axisLabelText(label)}
+									</span>
+								))}
+							</div>
+							<span className="hidden text-right sm:block">
+								{card.chosenLabel}
+							</span>
 						</div>
-						<span className="hidden text-right sm:block">
-							{card.chosenLabel}
-						</span>
-					</div>
-					{groups.map(({ group, rows, isOpen }) => (
-						<ShareGroup
-							key={group.key}
-							group={group}
-							rows={rows}
-							isOpen={isOpen}
-							onToggle={() => toggle(group.key)}
-							card={card}
+						{groups.map(({ group, rows, isOpen }) => (
+							<ShareGroup
+								key={group.key}
+								group={group}
+								rows={rows}
+								isOpen={isOpen}
+								onToggle={() => toggle(group.key)}
+								onBarClick={(row, end) => show(`${group.key}-${row.key}`, end)}
+								card={card}
+							/>
+						))}
+						<CardNote
+							note={
+								<span className="print:hidden">
+									Click or tap a bar to see the filed facts behind its value.
+								</span>
+							}
 						/>
-					))}
-					<CardNote
-						note={
-							groups.some(({ rows }) => rows.some(hasRaisedBar)) && RAISED_NOTE
-						}
-					/>
-				</div>
-			}
-		/>
+						<CardNote
+							note={
+								groups.some(({ rows }) => rows.some(hasRaisedBar)) &&
+								RAISED_NOTE
+							}
+						/>
+					</div>
+				}
+			/>
+			{sheet}
+		</>
 	);
 }
 
@@ -114,6 +173,7 @@ function ShareGroup({
 	rows,
 	isOpen,
 	onToggle,
+	onBarClick,
 	card,
 }: {
 	group: FiledShareGroup;
@@ -121,6 +181,8 @@ function ShareGroup({
 	rows: readonly FiledShareRow[];
 	isOpen: boolean;
 	onToggle: () => void;
+	/** Runs on a click on the bar of `row` at the fiscal year that ends on `end`. */
+	onBarClick: (row: FiledShareRow, end: string) => void;
 	card: FiledSharesCardData;
 }) {
 	const titleId = React.useId();
@@ -143,7 +205,13 @@ function ShareGroup({
 			</h3>
 			<ul id={listId}>
 				{rows.map((row) => (
-					<ShareRow key={row.key} row={row} color={group.color} card={card} />
+					<ShareRow
+						key={row.key}
+						row={row}
+						color={group.color}
+						card={card}
+						onBarClick={(end) => onBarClick(row, end)}
+					/>
 				))}
 			</ul>
 			{group.rest.length > 0 && (
@@ -165,10 +233,13 @@ function ShareRow({
 	row,
 	color,
 	card,
+	onBarClick,
 }: {
 	row: FiledShareRow;
 	color: string;
 	card: FiledSharesCardData;
+	/** Runs on a click on the bar of the fiscal year that ends on `end`. */
+	onBarClick: (end: string) => void;
 }) {
 	const [hovered, setHovered] = React.useState<number | null>(null);
 	const plot = React.useRef<HTMLOListElement>(null);
@@ -204,9 +275,14 @@ function ShareRow({
 					const { label, endsOn } = card.periods[index];
 					const text = value === null ? "no value" : FULL_COUNT.format(value);
 					return (
+						// biome-ignore lint/a11y/useKeyWithClickEvents: The "Facts" button and the selects of its view reach each value from the keyboard.
 						<li
 							key={endsOn}
-							className="relative h-full flex-1"
+							className={cn(
+								"relative h-full flex-1",
+								value !== null && "cursor-pointer",
+							)}
+							onClick={() => value !== null && onBarClick(endsOn)}
 							onPointerEnter={() => setHovered(index)}
 							onPointerLeave={(event) => {
 								// A finger that lifts also leaves, and the tooltip then stays.

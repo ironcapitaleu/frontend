@@ -83,3 +83,30 @@ export class ExcessiveFileCount extends GoldFilesFailure {
 		);
 	}
 }
+
+/**
+ * The sitemap of the company pages holds no address or too many, its data lacks a
+ * column that the sitemap needs, or the app can read no company file.
+ */
+export class InvalidCompanySitemap extends GoldFilesFailure {
+	/** @param {string} reason What is wrong, such as the number of addresses or the missing column. */
+	constructor(reason) {
+		super(
+			"InvalidCompanySitemap",
+			"The sitemap of the company pages is not valid",
+			reason,
+		);
+	}
+}
+
+/** The build output lacks an HTML file that an address needs. */
+export class MissingPageFile extends GoldFilesFailure {
+	/** @param {string} path The path of the missing file. */
+	constructor(path) {
+		super(
+			"MissingPageFile",
+			"An address has no HTML file",
+			`${path} does not exist`,
+		);
+	}
+}

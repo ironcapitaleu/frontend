@@ -40,8 +40,6 @@ export interface ShareCountCard extends CardHead {
 	readonly changes: ChartSeriesProps;
 	/** Names the chart of the changes for a screen reader. */
 	readonly changeLabel: string;
-	/** Both series, for the "Data" table. */
-	readonly data: ChartSeriesProps;
 }
 
 /** Card 4.2: the change in shares over a range of quarters that the reader picks on card 4.1. */
@@ -164,7 +162,6 @@ function shareCountCard(
 		levels: { periods, series: [levels] },
 		changes: { periods, series: [change] },
 		changeLabel: `Change against the quarter before. ${text.label}`,
-		data: { periods, series: [levels, change] },
 	};
 }
 
@@ -191,7 +188,7 @@ function cashReturnedCard(
 			),
 			{
 				...series(
-					"cashReturned",
+					"shareholderReturns",
 					"Cash returned",
 					block.metrics.shareholderReturns,
 					amount,

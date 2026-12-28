@@ -1,13 +1,14 @@
-import { useCallback, useEffect, useEffectEvent, useState } from "react";
+import { useCallback } from "react";
 
 import { useCompanyListSource } from "../contexts/CompanySourceContext";
 import { usePageTravel } from "../contexts/PageTravelContext";
-import type { CompanyListSource, CompanyListing } from "../lib/company/source";
+import type { FiledListing } from "../lib/company/source";
+import { useLoad } from "./useLoad";
 
 /** The state of one load of the list of companies. */
 export type CompanyListState =
 	| { readonly status: "loading" }
-	| { readonly status: "loaded"; readonly listings: readonly CompanyListing[] }
+	| { readonly status: "loaded"; readonly listings: readonly FiledListing[] }
 	| { readonly status: "failed"; readonly error: unknown };
 
 /** What `useCompanyList` returns: the state, and a way to load again. */
@@ -25,14 +26,14 @@ export interface CompanyListOptions {
 	 * can search at once. The default is `false`.
 	 */
 	readonly afterTravel?: boolean;
+	/**
+	 * Whether to load only the active companies with a ticker, each with the one ticker of its
+	 * address. The file is smaller. The default is `false`.
+	 */
+	readonly listedOnly?: boolean;
 }
 
-/** A finished load, with the source and the attempt that started it. */
-interface Settled {
-	readonly source: CompanyListSource;
-	readonly attempt: number;
-	readonly state: CompanyListState;
-}
+const LOADING: CompanyListState = { status: "loading" };
 
 /**
  * Loads the list of companies from the list source of the nearest
@@ -48,38 +49,18 @@ interface Settled {
  */
 export function useCompanyList({
 	afterTravel = false,
+	listedOnly = false,
 }: CompanyListOptions = {}): CompanyListLoad {
-	const source = useCompanyListSource();
+	const source = useCompanyListSource(listedOnly);
 	const { whenStill } = usePageTravel();
-	const [attempt, setAttempt] = useState(0);
-	const [settled, setSettled] = useState<Settled | null>(null);
+	const load = useCallback(async (): Promise<CompanyListState> => {
+		try {
+			return { status: "loaded", listings: await source.list() };
+		} catch (error) {
+			return { status: "failed", error };
+		}
+	}, [source]);
 
-	// The wait is no reason to load, so a new wait does not start a new load.
-	const waitForStill = useEffectEvent(async () => {
-		if (afterTravel) await whenStill();
-	});
-
-	useEffect(() => {
-		let current = true;
-		const finish = async (state: CompanyListState) => {
-			await waitForStill();
-			if (current) setSettled({ source, attempt, state });
-		};
-		// Deviation from `async`/`await`: an effect callback cannot be `async`,
-		// and `.then` with two handlers leaves no rejection unhandled.
-		source.list().then(
-			(listings) => finish({ status: "loaded", listings }),
-			(error: unknown) => finish({ status: "failed", error }),
-		);
-		return () => {
-			current = false;
-		};
-	}, [source, attempt]);
-
-	const retry = useCallback(() => setAttempt((previous) => previous + 1), []);
-	const isCurrent =
-		settled !== null &&
-		settled.source === source &&
-		settled.attempt === attempt;
-	return { state: isCurrent ? settled.state : { status: "loading" }, retry };
+	const { state, retry } = useLoad(load, afterTravel ? whenStill : undefined);
+	return { state: state ?? LOADING, retry };
 }

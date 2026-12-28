@@ -1,8 +1,8 @@
-import { useEffect, useState } from "react";
+import { useCallback } from "react";
 
 import { useStatementLayoutSource } from "../contexts/CompanySourceContext";
-import type { StatementLayoutSource } from "../lib/company/source";
 import type { StatementLayouts } from "../lib/company/statementLayouts";
+import { useLoad } from "./useLoad";
 
 /** The state of one load of the statement layouts. */
 export type StatementLayoutsState =
@@ -10,11 +10,7 @@ export type StatementLayoutsState =
 	| { readonly status: "loaded"; readonly layouts: StatementLayouts }
 	| { readonly status: "failed"; readonly error: unknown };
 
-/** A finished load, with the source that started it. */
-interface Settled {
-	readonly source: StatementLayoutSource;
-	readonly state: StatementLayoutsState;
-}
+const LOADING: StatementLayoutsState = { status: "loading" };
 
 /**
  * Loads the statement layouts from the layout source of the nearest
@@ -29,23 +25,13 @@ interface Settled {
  */
 export function useStatementLayouts(): StatementLayoutsState {
 	const source = useStatementLayoutSource();
-	const [settled, setSettled] = useState<Settled | null>(null);
-
-	useEffect(() => {
-		let current = true;
-		const finish = (state: StatementLayoutsState) => {
-			if (current) setSettled({ source, state });
-		};
-		// Deviation from `async`/`await`: an effect callback cannot be `async`,
-		// and `.then` with two handlers leaves no rejection unhandled.
-		source.layouts().then(
-			(layouts) => finish({ status: "loaded", layouts }),
-			(error: unknown) => finish({ status: "failed", error }),
-		);
-		return () => {
-			current = false;
-		};
+	const load = useCallback(async (): Promise<StatementLayoutsState> => {
+		try {
+			return { status: "loaded", layouts: await source.layouts() };
+		} catch (error) {
+			return { status: "failed", error };
+		}
 	}, [source]);
 
-	return settled?.source === source ? settled.state : { status: "loading" };
+	return useLoad(load).state ?? LOADING;
 }

@@ -61,6 +61,44 @@ that opens the link first breaks the sign-in. The code holds at commit `154c46e`
 accessed 2026-12-12): the template variables `{{ .Token }}`, `{{ .TokenHash }}`, and
 `{{ .SiteURL }}`.
 
+## Amendment 2: Two Emails for a Change of the Address
+
+Date: 2026-12-25. Decided by the agent of
+([STA-1032](https://linear.app/state-machine/issue/STA-1032), accessed 2026-12-25).
+
+**Reason.** Amendment 1 says that the export holds two emails, and that each email has a code and
+a button. In the approved design of STA-1032, a user can change the email of the account with a
+code from an email to the new address. The old address then gets a notice. Supabase sends both
+emails from their own templates.
+
+**Decision.**
+
+1. **The export also holds the change email and the notice.** The files are `change-email.html` and
+   `email-changed.html`.
+2. **The code and the button of the frame are optional.** The change email shows `{{ .Token }}` and
+   no button. The user enters the code in the dialog that is still open, and the page
+   `/auth/confirm` verifies only sign-in links.
+3. **The notice has a button and no code.** It shows `{{ .Email }}`, the new address. Its button
+   opens an email to `contact@ironcapital.eu`. It does not open the contact page, because the form
+   on that page sent nothing on 2026-12-25.
+
+**Consequences.**
+
+- The notice tells the old address which address the account now uses.
+- Supabase sends the notice only if the project turns on "Email address changed".
+- The project must turn off `double_confirm_changes`, as
+  [ADR 0077](0077-the-new-address-alone-confirms-an-email-change.md) decides. If it is on, Supabase
+  also sends the change email to the old address, and the change needs both codes.
+
+**Sources.** ([Supabase: Email Templates](https://supabase.com/docs/guides/auth/auth-email-templates),
+accessed 2026-12-25): the two templates, the example text of the notice, which puts the new address
+in `{{ .Email }}`, and the setting that turns the notice on. `stubSendMessage` in
+[`src/pages/public/ContactPage.tsx` at `9e8958d`](https://github.com/ironcapitaleu/frontend/blob/9e8958d8a194e884176aab4af8ad0e47fcc04ca9/src/pages/public/ContactPage.tsx),
+accessed 2026-12-25: the contact form waits and sends nothing.
+([Supabase Auth, `templatemailer.go`](https://github.com/supabase/auth/blob/513f51435e080d9c41b2844ff1ed007a2b198192/internal/mailer/templatemailer/templatemailer.go),
+accessed 2026-12-25): `EmailChangeMail` also sends the change email to the current address if
+`double_confirm_changes` is on.
+
 ## Options Considered
 
 Measured on 2026-12-12 with `npm view` and `npm install` on branch `feat/auth-emails`.

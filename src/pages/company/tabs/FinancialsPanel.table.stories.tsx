@@ -1,5 +1,12 @@
 import type { Meta } from "@storybook/react-vite";
-import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
+import {
+	expect,
+	fireEvent,
+	screen,
+	userEvent,
+	waitFor,
+	within,
+} from "storybook/test";
 
 import {
 	FINANCIALS_PANEL_META,
@@ -16,10 +23,12 @@ import {
 	jpmorgan,
 	lastPeriodHead,
 	lastPeriodInView,
+	microsoft,
 	newestCell,
 	nextFrames,
 	pinnedHeaders,
 	scrollAndSettle,
+	snowflake,
 	spokenPeriods,
 	statementTableOf,
 	trendsFitStory,
@@ -475,7 +484,7 @@ export const ToolbarRowsOnPhone: Story = {
 	args: { period: "quarterly" },
 	globals: { ...WIDTHS.phone, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const boxes = ["Period", "Periods shown", "Columns shown"].map((name) =>
+		const boxes = ["Periods shown", "Columns shown"].map((name) =>
 			incomeSwitchBox(canvasElement, name),
 		);
 
@@ -570,16 +579,14 @@ export const ToolbarActionsUnderTableOnPhone: Story = {
 };
 
 /**
- * Play test: Apple's income statement at 1280 px. The period switch, the span
- * chips, "Expand all", and "Download all periods (CSV)" share one line above
- * the table.
+ * Play test: Apple's income statement at 1280 px. The span chips, "Expand all",
+ * and "Download all periods (CSV)" share one line above the table.
  */
 export const ToolbarOneLineOnDesktop: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const card = incomeTable(canvasElement);
 		const centers = [
-			incomeSwitchBox(canvasElement, "Period"),
 			incomeSwitchBox(canvasElement, "Periods shown"),
 			card.getByRole("button", { name: "Expand all" }).getBoundingClientRect(),
 			card
@@ -775,6 +782,121 @@ export const NoFiguresSwitchOnDesktop: Story = {
 			...incomeColumnsShown(canvasElement),
 			switch: incomeShowsSwitch(canvasElement).checkVisibility(),
 		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Opens the cash flow of the story, and returns its table. */
+async function cashFlowTable(canvasElement: HTMLElement) {
+	await userEvent.click(
+		within(canvasElement).getByRole("button", { name: "Cash flow" }),
+	);
+	return within(canvasElement).getByRole("table", { name: "2.1 Cash Flow" });
+}
+
+/** Returns the TTM cell of the row `name` in the income statement. */
+function ttmCellOf(canvasElement: HTMLElement, name: string) {
+	const row = incomeTable(canvasElement)
+		.getByRole("rowheader", { name })
+		.closest("tr") as HTMLElement;
+	return [...row.querySelectorAll("td")].slice(-2)[0];
+}
+
+/** The title and the value of the open view of the filed facts. */
+async function openFacts() {
+	const dialog = await screen.findByRole("dialog");
+	return [
+		within(dialog).getByRole("heading", { level: 2 }).textContent,
+		dialog.querySelector('[aria-live="polite"]')?.textContent,
+	];
+}
+
+/**
+ * Play test: the quarterly cash flow of Snowflake at 390 px. A press on the
+ * capital expenditures of Q4 FY2026 opens the facts of that value.
+ */
+export const CellOpensFacts: Story = {
+	args: { file: snowflake, period: "quarterly" },
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const table = within(await cashFlowTable(canvasElement));
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Expand all" }),
+		);
+		const row = table
+			.getByRole("rowheader", { name: "Capital expenditures" })
+			.closest("tr") as HTMLElement;
+
+		const expectedResult = ["Capital expenditures, Q4 FY2026", "$16,069,000"];
+
+		await userEvent.click(
+			row.querySelector("td:nth-last-child(2)") as HTMLElement,
+		);
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the annual cash flow of Snowflake at 1280 px, by keyboard. "Facts"
+ * opens the newest value of the first row.
+ */
+export const FactsByKeyboard: Story = {
+	args: { file: snowflake },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await cashFlowTable(canvasElement);
+		const card = within(canvasElement).getByRole("region", { name: /^2\.1 / });
+
+		const expectedResult = ["Operating cash flow, FY2026", "$1,221,942,000"];
+
+		within(card).getByRole("button", { name: "Facts" }).focus();
+		await userEvent.keyboard("{Enter}");
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: Microsoft's annual income statement at 1280 px. A click on a
+ * selected figure opens no view. A click on the TTM revenue opens the sum of
+ * four quarters.
+ */
+export const TtmCellOpensFacts: Story = {
+	args: { file: microsoft },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const ttm = ttmCellOf(canvasElement, "Total revenue");
+
+		const expectedResult = {
+			selected: false,
+			ttm: ["Total revenue, TTM", "$346,445,000,000"],
+		};
+
+		window.getSelection()?.selectAllChildren(ttm);
+		fireEvent.click(ttm);
+		await nextFrames(2);
+		const opensWhenSelected = screen.queryByRole("dialog") !== null;
+		window.getSelection()?.removeAllRanges();
+		fireEvent.click(ttm);
+		const result = { selected: opensWhenSelected, ttm: await openFacts() };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Microsoft's annual income statement at 1280 px. A click on "Other income" opens the lines behind the row. */
+export const OtherRowOpensFacts: Story = {
+	args: { file: microsoft },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["Other income, TTM", "$17,618,000,000"];
+
+		fireEvent.click(ttmCellOf(canvasElement, "Other income"));
+		const result = await openFacts();
 
 		await expect(result).toEqual(expectedResult);
 	},

@@ -12,6 +12,7 @@ import {
 	PeriodBarChart,
 } from "../../../components/company/PeriodBarChart";
 import { MISSING, MISSING_INK } from "../../../components/screener/format";
+import type { CompanyFile } from "../../../lib/company/companyFile";
 import { capitalRatios } from "./capitalRatios";
 import { CapitalRatioStrip } from "./CapitalRatioStrip";
 import type { TabPanelProps } from "./index";
@@ -28,6 +29,7 @@ import {
 	pinnedYear,
 	switchYears,
 } from "./capitalStructureCards";
+import { FactsCard } from "./FactsCard";
 import { FiledSharesCard } from "./FiledSharesCard";
 import { filedSharesCard } from "./filedShares";
 import { FiscalYearSwitch } from "./FiscalYearSwitch";
@@ -105,9 +107,14 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 			)}
 			<FundingBarsCard file={file} pinned={pins} />
 			<FundingDonutCard file={file} year={year} />
-			<CapitalChart card={cost} explainer={COST_OF_DEBT_TEXT} pinned={pins} />
-			<CapitalChart card={coverage} pinned={pins} />
-			{filedShares && <FiledSharesCard card={filedShares} />}
+			<InterestChart
+				card={cost}
+				file={file}
+				explainer={COST_OF_DEBT_TEXT}
+				pinned={pins}
+			/>
+			<InterestChart card={coverage} file={file} pinned={pins} />
+			{filedShares && <FiledSharesCard card={filedShares} file={file} />}
 			{filedShares === null && classes && (
 				<CapitalChart
 					card={classes}
@@ -117,6 +124,40 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 				/>
 			)}
 		</div>
+	);
+}
+
+/** Card 5.4 or 5.5, whose bars open their filed facts. "Facts" opens the chosen fiscal year. */
+function InterestChart({
+	card,
+	file,
+	explainer,
+	pinned,
+}: {
+	card: CapitalCard;
+	file: CompanyFile;
+	explainer?: React.ReactNode;
+	pinned: readonly string[];
+}) {
+	return (
+		<FactsCard
+			card={{ ...card, form: "bars" }}
+			file={file}
+			view="annual"
+			period={pinned[0]}
+			explainer={explainer}
+			chart={(onBarClick) => (
+				<PeriodBarChart
+					periods={card.data.periods}
+					series={card.data.series}
+					label={card.label}
+					layout={card.layout}
+					formatTick={card.formatTick}
+					pinned={pinned}
+					onBarClick={onBarClick}
+				/>
+			)}
+		/>
 	);
 }
 

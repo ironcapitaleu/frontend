@@ -61,6 +61,12 @@ export const SITEMAP_MEMBERS: SitemapMember[] = [
 		label: "Side by Side",
 		group: "Tools",
 	},
+	{
+		module: "CompaniesPage",
+		path: "/companies",
+		label: "Companies from A to Z",
+		group: "Tools",
+	},
 	{ module: "SitemapPage", path: "/sitemap", label: "Sitemap", group: "More" },
 ];
 

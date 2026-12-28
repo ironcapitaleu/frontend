@@ -9,6 +9,7 @@ import {
 	companiesShown,
 	DEFAULT_SORT,
 	countLeftOut,
+	countActiveFilters,
 	describeActiveFilters,
 	EMPTY_FILTERS,
 	type FilterDescription,
@@ -320,6 +321,21 @@ describe("sortRows", () => {
 		const result = ciks(input);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("countActiveFilters", () => {
+	it("should count the stopped filers as a filter when they are included", () => {
+		const filters = {
+			search: "bank",
+			ranges: { equity: { min: 1, max: null } },
+		};
+
+		const expectedResult = 3;
+
+		const result = countActiveFilters(filters, true);
+
+		expect(result).toBe(expectedResult);
 	});
 });
 

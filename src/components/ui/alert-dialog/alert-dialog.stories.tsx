@@ -234,6 +234,40 @@ export const ScrollsOnShortScreen: Story = {
 	},
 };
 
+/**
+ * Play test: on a narrow phone, a margin stays between the dialog and the edges of the screen.
+ */
+export const NarrowPhone: Story = {
+	parameters: {
+		controls: { disable: true },
+		// The story mounts open. Inline, its dialog covers the docs page.
+		docs: { story: { inline: false, iframeHeight: 740 } },
+		viewport: {
+			options: {
+				narrow: {
+					name: "Narrow phone",
+					styles: { width: "360px", height: "740px" },
+				},
+			},
+		},
+	},
+	globals: { viewport: { value: "narrow", isRotated: false } },
+	render: renderDialog,
+	args: { defaultOpen: true },
+	play: async () => {
+		const expectedResult = 16;
+
+		const dialog = await screen.findByRole("alertdialog");
+		// The dialog grows while it opens, so its left edge moves until the animation ends.
+		await Promise.all(
+			dialog.getAnimations().map((animation) => animation.finished),
+		);
+		const result = dialog.getBoundingClientRect().left;
+
+		await expect(result).toBeGreaterThanOrEqual(expectedResult);
+	},
+};
+
 // ==========================================
 // ADDITIONAL EXAMPLES
 // ==========================================

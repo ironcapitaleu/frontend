@@ -1,0 +1,48 @@
+name: IndexNow
+
+# Tells Bing and the other search engines of IndexNow which pages of arkadic.com
+# changed. The site changes only at a build of `main`, so most runs send nothing.
+# The cache holds the sitemaps of the last comparison. Without it, one notice
+# names every page.
+
+on:
+  schedule:
+    - cron: "23 */3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: index-now
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    # `main` cannot read a cache that another branch saves. After a run on another
+    # branch, `main` sends the same notice again.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-22.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Read the last sitemaps
+        uses: actions/cache/restore@v6
+        with:
+          path: last-sitemaps.xml
+          key: index-now-${{ github.run_id }}
+          restore-keys: index-now-
+
+      - name: Send the notice
+        run: node scripts/index-now/send.mjs last-sitemaps.xml
+
+      - name: Keep the sitemaps
+        uses: actions/cache/save@v6
+        with:
+          path: last-sitemaps.xml
+          key: index-now-${{ github.run_id }}

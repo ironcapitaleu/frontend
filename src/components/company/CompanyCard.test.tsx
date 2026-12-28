@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { CompanyCard } from "./CompanyCard";
@@ -10,6 +11,7 @@ function renderCard() {
 			position={3}
 			title="Diluted Earnings per Share"
 			caption="FY2016–FY2025 · USD · 10-K"
+			explainer="The net income per share."
 			actions={<button type="button">Data</button>}
 		>
 			Chart
@@ -48,6 +50,22 @@ describe("CompanyCard", () => {
 			.querySelector('[data-slot="card-description"]');
 
 		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should open the explainer when the reader presses the question mark", async () => {
+		renderCard();
+		const toggle = screen.getByRole("button", {
+			name: "What Diluted Earnings per Share shows",
+		});
+
+		const expectedResult = null;
+
+		await userEvent.click(toggle);
+		const result = screen
+			.getByText("The net income per share.")
+			.closest("[inert]");
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should put the actions in the card header when actions are given", () => {

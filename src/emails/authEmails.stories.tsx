@@ -3,7 +3,12 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { render } from "@react-email/render";
 import { expect, waitFor, within } from "storybook/test";
 
-import { ConfirmSignUpEmail, MagicLinkEmail } from "./authEmails";
+import {
+	ChangeEmailEmail,
+	ConfirmSignUpEmail,
+	EmailChangedEmail,
+	MagicLinkEmail,
+} from "./authEmails";
 
 /** The rendered HTML of one email, as an email app receives it. */
 interface EmailPreviewProps {
@@ -25,9 +30,9 @@ const STORYBOOK_EXAMPLE_CODE = "482913";
 
 /**
  * Each story renders an email to HTML and shows it in a frame, as an email app
- * shows it. The pictures come from `public/email/`. The button opens an example
- * address and shows an example code, where the exported file holds the Supabase
- * template variables.
+ * shows it. The pictures come from `public/email/`. The code, the
+ * sign-in link, and the address are examples, where the exported file holds the
+ * Supabase template variables.
  */
 const meta: Meta<typeof EmailPreview> = {
 	title: "Emails/Auth",
@@ -85,4 +90,53 @@ export const MagicLink: Story = {
 			/>,
 		),
 	],
+};
+
+/** The email with the code that Supabase sends to the new address of an account. */
+export const ChangeEmail: Story = {
+	loaders: [
+		loadEmail(
+			"Change email",
+			<ChangeEmailEmail code={STORYBOOK_EXAMPLE_CODE} assetOrigin="" />,
+		),
+	],
+};
+
+/** The notice that Supabase sends to the old address after a change. */
+export const EmailChanged: Story = {
+	loaders: [
+		loadEmail(
+			"Email changed notice",
+			<EmailChangedEmail newEmail="ada.new@example.com" assetOrigin="" />,
+		),
+	],
+};
+
+/** The notice with a long address, which wraps on a phone. */
+export const EmailChangedLongAddress: Story = {
+	globals: { viewport: { value: "mobile1" } },
+	loaders: [
+		loadEmail(
+			"Email changed notice with a long address",
+			<EmailChangedEmail
+				newEmail="firstname.lastname@subsidiary.of.a.long.company.example.com"
+				assetOrigin=""
+			/>,
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		const frame = within(canvasElement).getByTitle<HTMLIFrameElement>(
+			"Email changed notice with a long address",
+		);
+
+		await waitFor(() => {
+			const page = frame.contentDocument?.documentElement;
+			const result =
+				page?.querySelector("h1") != null &&
+				page.scrollWidth <= page.clientWidth;
+			expect(result).toBe(expectedResult);
+		});
+	},
 };

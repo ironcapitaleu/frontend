@@ -4,7 +4,13 @@ import { type AuthState, useAuth } from "../hooks/useAuth";
 import type { AuthGateway } from "../lib/auth/gateway";
 import { supabaseAuthGateway } from "../lib/auth/supabaseAuthGateway";
 
-const AuthContext = createContext<AuthState | undefined>(undefined);
+/** The auth state, and whether this build of the site has accounts. */
+interface AuthContextValue extends AuthState {
+	/** `false` hides the sign-in and the account pages. */
+	hasAccounts: boolean;
+}
+
+const AuthContext = createContext<AuthContextValue | undefined>(undefined);
 
 /**
  * The production auth gateway, created once so the `useAuth` subscription stays
@@ -17,17 +23,26 @@ const defaultGateway = supabaseAuthGateway();
  *
  * Why the `gateway` prop? Production uses the real Supabase adapter (the
  * default); tests pass a fake so no test touches the network.
+ *
+ * `VITE_ACCOUNTS=off` builds the site without accounts, and `wrangler.toml` sets
+ * it per environment. Every visitor then counts as signed out, even if the
+ * browser still holds a session.
  */
 export function AuthProvider({
 	children,
 	gateway = defaultGateway,
+	hasAccounts = import.meta.env.VITE_ACCOUNTS !== "off",
 }: {
 	children: ReactNode;
 	gateway?: AuthGateway;
+	hasAccounts?: boolean;
 }) {
 	const auth = useAuth(gateway);
+	const value = hasAccounts
+		? { ...auth, hasAccounts }
+		: { ...auth, hasAccounts, user: null, loading: false };
 
-	return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
+	return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 /**

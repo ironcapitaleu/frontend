@@ -1,3 +1,4 @@
+import type { PeriodView } from "./tabs";
 import type { IsoDate, Nullable } from "./types";
 
 /**
@@ -21,8 +22,23 @@ export interface CompanyFile {
 	/** The stock splits, oldest filing first. Empty when the file holds none. */
 	readonly shareSplits: readonly ShareSplit[];
 	readonly segments: SegmentsHistory;
+	/** The large customers as the company files them, by fiscal year. Empty when the file holds none. */
+	readonly largeCustomers: readonly LargeCustomer[];
+	/** The companies that name this company as a large customer. */
+	readonly dependentCompanies: DependentCompanies;
 	readonly filings: readonly FiledReport[];
+	readonly facts: CompanyFacts;
 }
+
+/**
+ * Where the filed facts behind the values of the company file are. A value without an
+ * origin has no known facts.
+ */
+export type CompanyFacts =
+	/** The company file holds the origins. Each list is empty when it names no facts. */
+	| { readonly kind: "included"; readonly origins: CompanyOrigins }
+	/** A facts file holds the origins of several companies, at `path` under the folder of the gold files. */
+	| { readonly kind: "separate"; readonly path: string };
 
 /**
  * The industry template of a company. It says which layout its statements
@@ -38,6 +54,8 @@ export interface CompanyProfile {
 	readonly cik: string;
 	/** The name in the form of `readableName`, such as `APPLOVIN CORP` for the filed `AppLovin Corp`. */
 	readonly name: string;
+	/** The name in the form of `untaggedName`, such as `AppLovin Corp`. */
+	readonly filedName: string;
 	/** The tickers of the company, the main ticker first. */
 	readonly tickers: readonly string[];
 	/** The currency of every amount, such as `USD`. */
@@ -227,6 +245,46 @@ export interface Segment {
 	readonly operatingIncome: readonly Nullable<number>[];
 }
 
+/** The share of one large customer in the total revenue of one fiscal year, from the annual report of that year. */
+export interface LargeCustomer {
+	readonly fiscalYear: FiscalPeriod;
+	/** The member as filed, such as `WalmartInc` or `CustomerA`. */
+	readonly member: string;
+	/** The name that the page prints, such as `Walmart Inc.` or `Customer A`. */
+	readonly name: string;
+	/** A fraction of the total revenue, such as `0.29`. */
+	readonly share: number;
+	/** The CIK of the listed company that the name stands for, or `null` when gold does not know one. */
+	readonly customerCik: Nullable<string>;
+	/** Whether the member is several customers together, such as `Ten Largest Customers`. */
+	readonly isGroup: boolean;
+	/** The annual report that holds the share. */
+	readonly accessionNumber: string;
+}
+
+/** The companies that name this company as a large customer in their latest annual report. */
+export interface DependentCompanies {
+	/** The number of all companies that gold finds. The file holds only some of them, and the real number can be higher. */
+	readonly count: number;
+	/** The companies with the largest shares, largest first. */
+	readonly companies: readonly DependentCompany[];
+}
+
+/** A company that names another one as a large customer. */
+export interface DependentCompany {
+	readonly cik: string;
+	/** The name in the form of `readableName`, such as `APPLOVIN CORP`. */
+	readonly name: string;
+	/** The name in the form of `untaggedName`, such as `AppLovin Corp`. */
+	readonly filedName: string;
+	/** The fiscal year of the share. */
+	readonly fiscalYear: FiscalPeriod;
+	/** The share of the customer in the total revenue of this company, a fraction such as `0.29`. */
+	readonly share: number;
+	/** The annual report that holds the share. */
+	readonly accessionNumber: string;
+}
+
 /** The form of a periodic report: a 10-K, a 10-Q, a transition report, or an amendment. */
 export type ReportForm =
 	| "10-K"
@@ -255,3 +313,126 @@ export interface FiledReport {
 	readonly fiscalYear: Nullable<number>;
 	readonly fiscalPeriod: Nullable<ReportPeriod>;
 }
+
+/**
+ * The filed facts behind the values of one company, one list per section of the
+ * company file. A list is empty when the facts of its section are not known.
+ */
+export interface CompanyOrigins {
+	readonly values: readonly ValueOrigin[];
+	readonly segments: readonly SegmentOrigin[];
+	readonly shares: readonly SharesOrigin[];
+	readonly shareCounts: readonly FiledShareCountOrigin[];
+}
+
+/** The filed fact that a value of a segment copies. */
+export interface SegmentOrigin {
+	readonly axis: SegmentAxis;
+	/** The business segment that holds the entry, as in {@link Segment}. */
+	readonly parentMember: Nullable<string>;
+	readonly member: string;
+	readonly measure: "revenue" | "operatingIncome";
+	/** The end of the fiscal year of the value. */
+	readonly yearEnd: IsoDate;
+	readonly rule: ValueRule;
+	readonly fact: DimensionalFact;
+}
+
+/** The filed fact behind a count of `CompanyFile.shares`. */
+export interface SharesOrigin {
+	/** The date of the count. */
+	readonly endsOn: IsoDate;
+	/** The class of the count, or `null` for the total of the date. */
+	readonly member: Nullable<string>;
+	readonly rule: ValueRule;
+	readonly fact: DimensionalFact;
+	/** The ratio of the splits after the filing. The fact times this ratio, rounded to a whole share, gives the count. */
+	readonly laterSplits: number;
+}
+
+/** The filed fact that a count of `CompanyFile.filedShareCounts` copies. */
+export interface FiledShareCountOrigin {
+	/** The standard concept, such as `CommonTreasurySharesHeld`. */
+	readonly concept: string;
+	readonly place: SharePlace;
+	/** `null` for the place `company`. */
+	readonly member: Nullable<string>;
+	/** The fact without its value, which the count holds. */
+	readonly fact: Omit<DimensionalFact, "value">;
+}
+
+/** A filed fact that can cover a part of the company. */
+export interface DimensionalFact extends FiledFact {
+	/** Each axis and member of the fact. Empty for a fact of the whole company. */
+	readonly dimensions: readonly FactDimension[];
+}
+
+/** One axis of a fact and its member, such as `BusinessSegments` and `Cloud`. */
+export interface FactDimension {
+	readonly axis: string;
+	readonly member: string;
+}
+
+/**
+ * The origin of one value of a line in `financials`: the filed facts and the
+ * rules behind it. The facts of `add` minus the facts of `subtract` give the
+ * value. `gold/DESIGN.md` in `arkad`, "`provenance`", defines it.
+ */
+export interface ValueOrigin {
+	/** The standard concept of the line, such as `OperatingCashFlow`. */
+	readonly concept: string;
+	/** The block of `financials` that holds the value. */
+	readonly view: PeriodView;
+	/** The end of the period of the value. */
+	readonly endsOn: IsoDate;
+	readonly rules: readonly ValueRule[];
+	readonly add: readonly FiledFact[];
+	readonly subtract: readonly FiledFact[];
+	/** The facts of the same filings and periods that do not count. */
+	readonly leftOut: readonly LeftOutFact[];
+}
+
+/** One rule of a calculation, in words. */
+export interface ValueRule {
+	/** Such as `Full year - first nine months`. */
+	readonly formula: string;
+	/** One sentence that says why the rule holds. */
+	readonly reason: string;
+}
+
+/**
+ * One amount as the company filed it: money in the currency of the company, or
+ * a number of shares.
+ */
+export interface FiledFact {
+	/** The element, of US GAAP or of the company, such as `NetCashProvidedByUsedInOperatingActivities`. */
+	readonly element: string;
+	readonly value: number;
+	/** The first day of the period. `null` for a balance at `endsOn`, and where the filing gives none. */
+	readonly startsOn: Nullable<IsoDate>;
+	readonly endsOn: IsoDate;
+	/** The filing that holds the fact. */
+	readonly accessionNumber: string;
+}
+
+/** A filed fact that does not count, with the reason. */
+export interface LeftOutFact {
+	readonly fact: FiledFact;
+	/** `null` when the app does not know the reason of the file. */
+	readonly reason: Nullable<LeftOutReason>;
+}
+
+/** Why a filed fact does not count. */
+export type LeftOutReason =
+	/** Its amount is zero. */
+	| "zero"
+	/** A counted fact already holds its amount. */
+	| "part_of_counted_fact"
+	/** It buys intangible or crypto assets. */
+	| "not_capital_expenditure"
+	/** It covers only a part of the operating cash flow. */
+	| "part_of_operating_cash_flow"
+	/** It also covers investing and financing cash flows. */
+	| "covers_other_flows"
+	/** Another element counts for the line. */
+	| "other_element_counts";

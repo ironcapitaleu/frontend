@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 
 import { CompanyMasthead } from "@/components/company/CompanyMasthead";
@@ -8,6 +8,8 @@ import { BrandLoader } from "@/components/ui/brand-loader";
 import { Button } from "@/components/ui/button";
 import { Heading } from "@/components/ui/heading";
 import { Text } from "@/components/ui/text";
+import { cn } from "@/lib/utils";
+import { usePageTravel } from "../../contexts/PageTravelContext";
 import { useCompanyFile } from "../../hooks/useCompanyFile";
 import type { CompanyFile } from "../../lib/company/companyFile";
 import { companyRoute } from "../../lib/company/companyRoute";
@@ -65,11 +67,7 @@ function CompanyContent({
 
 	switch (state.status) {
 		case "loading":
-			return (
-				<div className="flex-1 flex items-center justify-center px-4">
-					<BrandLoader label="Loading company" />
-				</div>
-			);
+			return <LoadingCompanyState />;
 		case "missing":
 			return <MissingCompanyState />;
 		case "failed":
@@ -92,9 +90,11 @@ function CompanyContent({
 
 /**
  * The regions of a loaded company, top to bottom: the masthead, the tab
- * strip, and the panel of the tab. The panel places the switches of the tab
- * above its cards. A tab without the period switch passes the annual view
- * and no switch to its panel.
+ * strip, and the panel of the tab. On a tab with the period switch, the
+ * switch sits above the cards and stays at the top of the window while the
+ * reader scrolls them. A tab without it passes the annual view to its panel.
+ * The page is at least as tall as the window, so the footer stays below it while
+ * a panel, such as Financials, still loads.
  */
 function LoadedCompany({
 	ticker,
@@ -112,23 +112,50 @@ function LoadedCompany({
 	const view = tab.hasPeriodSwitch ? period : "annual";
 	const changePeriod = (next: PeriodView) => setSearch(periodQuery(next));
 	return (
-		<div className="w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">
+		<div className="w-full min-h-svh max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">
 			<div className="flex flex-col">
 				<CompanyMasthead company={file.company} />
 				<CompanyTabs symbol={ticker.value} activeTab={tab.key} period={view} />
 			</div>
-			<section aria-label={tab.label}>
-				<Panel
-					tab={tab}
-					file={file}
-					period={view}
-					periodSwitch={
-						tab.hasPeriodSwitch ? (
-							<PeriodSwitch value={period} onChange={changePeriod} />
-						) : null
-					}
-				/>
+			<section aria-label={tab.label} className="flex flex-col gap-4">
+				{tab.hasPeriodSwitch && (
+					<div className="sticky top-0 z-20 -mx-4 bg-background px-4 py-2 print:static">
+						<PeriodSwitch value={period} onChange={changePeriod} />
+					</div>
+				)}
+				{/* A focused control of a card scrolls clear of the bar (WCAG 2.4.11, Focus Not Obscured). */}
+				<div
+					className={cn(
+						tab.hasPeriodSwitch &&
+							"[&_:is(a,button,input,[tabindex])]:scroll-mt-16",
+					)}
+				>
+					<Panel tab={tab} file={file} period={view} />
+				</div>
 			</section>
+		</div>
+	);
+}
+
+/**
+ * The mark in the middle of the page while the company file loads.
+ *
+ * The state is as tall as the window, so the footer starts below it. The company does not push the
+ * footer away when it shows. The padding keeps the mark near the middle of the window. On a page that
+ * the mark travels to, the state fills only the free space, because the travel measures the footer
+ * against it. The state keeps that height after the travel, so the mark stays where it landed.
+ */
+function LoadingCompanyState() {
+	const { isTraveling } = usePageTravel();
+	const [cameByTravel] = useState(isTraveling);
+	return (
+		<div
+			className={cn(
+				"flex-1 flex items-center justify-center px-4",
+				!cameByTravel && "min-h-svh pb-48",
+			)}
+		>
+			<BrandLoader label="Loading company" />
 		</div>
 	);
 }
@@ -167,7 +194,7 @@ function PageState({
 	return (
 		<div className="flex-1 flex items-center justify-center px-4 py-16">
 			<section className="flex flex-col items-center text-center max-w-2xl mx-auto">
-				<Heading level={1} variant="hero" className="mb-4">
+				<Heading level={1} variant="hero" className="mb-4 leading-tight">
 					{title}
 				</Heading>
 				<Text font="sans" size="lg" className="mb-8">

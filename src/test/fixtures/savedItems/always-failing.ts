@@ -9,5 +9,13 @@ export function alwaysFailingSavedItems(): SavedItemsGateway {
 	const fail = async () => {
 		throw new FailedSavedItemsRequest("HTTP status 503");
 	};
-	return { listCompanies: fail, saveCompany: fail, removeCompany: fail };
+	return {
+		listCompanies: fail,
+		saveCompany: fail,
+		removeCompany: fail,
+		listScreens: fail,
+		saveScreen: fail,
+		renameScreen: fail,
+		removeScreen: fail,
+	};
 }

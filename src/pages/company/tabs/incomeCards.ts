@@ -11,7 +11,7 @@ import { type Bridge, Running } from "./cashBridge";
 import { toChartPeriod, windowStart } from "./chartSeries";
 
 /** Reads the value of a line in one period, or `null` when the period lacks it. */
-type LineReader = (line: string) => Nullable<number>;
+export type LineReader = (line: string) => Nullable<number>;
 
 /**
  * The parts of the income statement of one period that cards 2.3 and 2.4
@@ -101,8 +101,7 @@ export function incomeParts(read: LineReader): IncomeParts | null {
  * holds the rest, and takes a row only when the rest is not zero. A part that
  * the file lacks takes no row, and so does a total that it lacks. The key of
  * each row is the key of its row in card 2.1, and "SG&A and other" lights
- * the row of SG&A. A row that the table does not show, such as the gross
- * profit of a bank, lights nothing.
+ * the row of SG&A. A row that the table does not show lights nothing.
  */
 export function incomeBridge(
 	block: FinancialsBlock,
@@ -220,6 +219,6 @@ function share(
  * Whether `value` is zero but for the error of float sums, relative to
  * `scale`, so that a rest of zero takes no row.
  */
-function roundsToZero(value: number, scale: number): boolean {
+export function roundsToZero(value: number, scale: number): boolean {
 	return Math.abs(value) <= Math.abs(scale) * 1e-9;
 }

@@ -10,7 +10,7 @@ import type {
 	ApiKeyList,
 	CreatedApiKey,
 } from "../lib/apiKeys/gateway";
-import type { KeyName } from "../lib/apiKeys/keyName";
+import type { ItemName } from "../lib/domain/itemName";
 
 /** What is known about the keys of the account. */
 export type ApiKeysState =
@@ -85,7 +85,7 @@ export function useApiKeys(gateway: ApiKeyGateway) {
 		};
 	}, [gateway, load]);
 
-	const create = async (name: KeyName): Promise<CreatedApiKey> => {
+	const create = async (name: ItemName): Promise<CreatedApiKey> => {
 		try {
 			return await gateway.createKey(name);
 		} catch (error) {

@@ -2,6 +2,7 @@ import type * as React from "react";
 
 import { cn } from "@/lib/utils";
 import { ApexMark } from "./apex-mark";
+import { INLINE_GAP_SCALE, INLINE_NAME_SCALE } from "./geometry";
 import { Wordmark } from "./wordmark";
 
 /**
@@ -44,7 +45,7 @@ const WORDMARK_SCALE: Readonly<
 	Record<Exclude<LogoArrangement, "mark">, number>
 > = {
 	stacked: 0.3,
-	inline: 0.62,
+	inline: INLINE_NAME_SCALE,
 };
 
 /**
@@ -61,7 +62,9 @@ function arrangementGap(
 	if (arrangement === "mark") {
 		return undefined;
 	}
-	return Math.round(size * (arrangement === "stacked" ? 0.14 : 0.3));
+	return Math.round(
+		size * (arrangement === "stacked" ? 0.14 : INLINE_GAP_SCALE),
+	);
 }
 
 /**
