@@ -530,9 +530,11 @@ export const HeaderControlsOnTouchScreen: Story = {
 		const expectedResult = [
 			{ name: "Facts", isTall: true },
 			{ name: "Data", isTall: true },
+			{ name: "Save as image", isTall: true },
 			{ name: "Facts", isTall: true },
 			{ name: "Period of the bridge", isTall: true },
 			{ name: "Data", isTall: true },
+			{ name: "Save as image", isTall: true },
 		];
 
 		const result = headerControls(canvasElement);
