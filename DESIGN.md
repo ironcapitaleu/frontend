@@ -583,10 +583,10 @@ reasons.
 **Save as image.** [ADR 0086](./docs/adr/0086-a-saved-chart-draws-again-off-the-screen.md)
 records how the browser makes the image. Cards 3.1, 3.2, and 3.4 of a company have the button.
 
-- **The button shows only with the table.** After a click on "Data",
-  `SaveImageButton` stands left of "Chart" as an outline button. The chart view
-  gets no extra button. On a phone, the button takes a line below, so "Chart"
-  stays where "Data" was.
+- **The button stands with the chart.** `SaveImageButton` is an outline button
+  left of "Data". It stays there while the card shows its table. A chart
+  without a value has no button. On a narrow card, the button takes a line
+  below, so the title keeps its room.
 - **The picture is `ChartImage`.** From top to bottom it holds the name of the
   company in `font-classic` with the ticker in mono, the title with the periods
   and the unit, the legend, the chart, a hairline, and the foot. The large mark of
