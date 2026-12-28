@@ -2722,8 +2722,8 @@ The page has these regions, from top to bottom:
    legend of every chart of the page. A chip is two buttons side by side: its
    body, a toggle with `aria-pressed`, and its ×. A hover on the body previews
    the focus, and a click sets it, as on a legend entry (§3 "Focus"). The ×
-   removes the company. A chip with no line (an unknown ticker, a failed file,
-   or another currency) takes no focus, and its body is not a toggle. An
+   removes the company. A chip of an unknown ticker, a failed file, or
+   another currency takes no focus, and its body is not a toggle. An
    unknown ticker leaves `focus` when the page cleans it. A failed file or
    another currency keeps its ticker in `focus`, so the focus returns when the
    company draws. While the focus names no loaded company in the

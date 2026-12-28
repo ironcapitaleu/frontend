@@ -45,13 +45,13 @@ export function removeCompany(
 
 /**
  * The focus after the chips or the chart ask for `next`. A ticker of `focus`
- * that draws no line, such as a failed file or another currency, stays after
- * `next`, so it returns to the focus when it draws. An empty `next` clears
- * the focus, with those tickers too.
+ * that cannot take the focus now, such as a failed file or another currency,
+ * stays after `next`, so it returns to the focus when it can. An empty `next`
+ * clears the focus, with those tickers too.
  *
  * @param focus - The focus of the view.
- * @param next - The tickers that draw a line and take the focus.
- * @param drawing - The tickers of the companies that draw a line.
+ * @param next - The tickers that take the focus.
+ * @param drawing - The tickers of the loaded companies in the currency of the chart.
  */
 export function nextFocus(
 	focus: readonly string[],
