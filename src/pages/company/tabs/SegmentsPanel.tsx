@@ -479,7 +479,12 @@ function SegmentFlow({
 									: undefined
 							}
 							chart={<FlowChart {...wideFlow} isWide />}
-							sources={drawsCalculated(wideFlow.flow) ? SOME_CALCULATED : []}
+							sources={
+								wideCard.content.kind === "flow" &&
+								drawsCalculated(wideCard.content)
+									? SOME_CALCULATED
+									: []
+							}
 						/>
 					)}
 				</>

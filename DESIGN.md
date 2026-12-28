@@ -604,7 +604,8 @@ records how the browser makes the image. Each chart of a company has the button.
 - **The size is the same on every screen.** The picture is 800 px wide and saves
   at two pixels per CSS pixel. It follows the theme of the reader. It shows every
   series in its full color, also while the legend focuses one. A chart that draws fewer
-  periods on a phone also saves fewer there, and the title names them.
+  periods on a phone also saves fewer there, and the title names them. The flow of the segments saves its
+  desktop layout on every screen.
 - **A failure says so.** If the browser cannot make the image, a toast reads "The
   image did not save. Try again." If only the filed facts fail, the image saves
   with "Source: SEC filings".

@@ -141,18 +141,44 @@ export function node(kind: keyof typeof FLOW_KEYS, name: string) {
 	return { key: FLOW_KEYS[kind], name, color: NODE_COLORS[kind] };
 }
 
+/** The keys of the nodes that hold an amount of the filing. The keys from `__interestIncome` on are those of a bank or an insurer in `industryFlow.ts`. */
+const FILED_KEYS: ReadonlySet<string> = new Set([
+	FLOW_KEYS.revenue,
+	FLOW_KEYS.operatingIncome,
+	FLOW_KEYS.operatingLoss,
+	FLOW_KEYS.research,
+	FLOW_KEYS.admin,
+	FLOW_KEYS.tax,
+	FLOW_KEYS.taxBenefit,
+	FLOW_KEYS.netIncome,
+	FLOW_KEYS.netLoss,
+	"__interestIncome",
+	"__interestExpense",
+	"__netInterestIncome",
+	"__noninterestIncome",
+	"__provision",
+	"__noninterestExpense",
+	"__premiums",
+	"__investmentIncome",
+	"__benefits",
+]);
+
 /**
- * Whether `flow` draws an amount that we calculate, such as the gross profit
- * or the operating expenses. A flow that only joins its parts into the revenue
- * draws none.
+ * Whether a flow draws an amount that we calculate, such as the gross profit
+ * or an unassigned revenue. A flow that only joins its parts into the revenue
+ * draws none, and neither does the flow of a bank whose filed lines add up. A
+ * `note` of card 3.5 names an amount that the chart calculates.
  */
 export function drawsCalculated({
-	nodes,
+	flow,
+	note,
 }: {
-	readonly nodes: readonly Pick<FlowNode, "key">[];
+	readonly flow: { readonly nodes: readonly Pick<FlowNode, "key">[] };
+	readonly note?: string;
 }): boolean {
-	return nodes.some(
-		({ key }) => key !== FLOW_KEYS.revenue && key.startsWith("__"),
+	return (
+		note !== undefined ||
+		flow.nodes.some(({ key }) => key.startsWith("__") && !FILED_KEYS.has(key))
 	);
 }
 

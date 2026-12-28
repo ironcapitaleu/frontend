@@ -1590,3 +1590,25 @@ export const SavedImageOfTheFiledShares: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+/** Play test: card 5.1 and the closed ring of card 5.3 name the fiscal year in the file name, and say that we calculated values. */
+export const SavedImagesOfOneYear: Story = {
+	args: { file: apple },
+	play: async ({ canvasElement }) => {
+		const calculated =
+			"Arkadic calculated some of the values from the filings.";
+		const expectedResult = [
+			{ name: "AAPL-debt-maturity-ladder-fy2026.png", note: calculated },
+			{
+				name: "AAPL-liabilities-and-equity-in-one-year-fy2026.png",
+				note: calculated,
+			},
+		];
+
+		const ladder = await savedImage(canvasElement, /^5\.1/);
+		const ring = await savedImage(canvasElement, /^5\.3/);
+		const result = [ladder, ring].map(({ name, note }) => ({ name, note }));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};

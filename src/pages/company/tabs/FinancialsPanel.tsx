@@ -34,7 +34,6 @@ import { changeInAYear, ownsAndOwes } from "./balanceCards";
 import { BridgeCard, FcfComparisonCard } from "./CashFlowCards";
 import { cashBridge } from "./cashBridge";
 import { cashBridgeFigures } from "./cashBridgeFacts";
-import { chartSources } from "./chartSources";
 import {
 	amountFormat,
 	formatPercentTick,
@@ -42,6 +41,7 @@ import {
 	periodSpan,
 	windowStart,
 } from "./chartSeries";
+import { chartSources } from "./chartSources";
 import { type ComparisonKey, fcfComparisons } from "./fcfComparison";
 import { incomeBridgeFigures } from "./incomeBridgeFacts";
 import { costShares, incomeBridge } from "./incomeCards";
