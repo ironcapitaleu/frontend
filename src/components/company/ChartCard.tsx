@@ -218,7 +218,7 @@ export function ChartCard({
 					className={cn(
 						"flex items-center gap-2",
 						// On a narrow card the extra controls take a line below, so the title keeps its room.
-						// The title of card 3.2 and three buttons need about 510 px on one line.
+						// "3.2 Operating Income by Business Line" and three buttons need 551 px on one line.
 						leadingActions &&
 							"@max-[560px]/card-header:max-w-36 @max-[560px]/card-header:flex-wrap-reverse @max-[560px]/card-header:justify-end",
 					)}
