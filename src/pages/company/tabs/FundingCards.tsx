@@ -14,6 +14,7 @@ import {
 } from "../../../components/ui/filter-chip";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { yearCaption } from "./capitalStructureCards";
+import { hasValues } from "./chartSeries";
 import {
 	closeSide,
 	FUNDING_LEVELS,
@@ -29,15 +30,8 @@ import {
 	shadeColor,
 	sidesWithoutTotal,
 } from "./fundingView";
-import { hasValues } from "./chartSeries";
 import { SaveChartButton } from "./SaveChartButton";
-import type { DrawnSource } from "./sourceLines";
-
-/** What the parts of a side rest on. We calculate some of them, such as "Other current liabilities". */
-const PART_SOURCES: readonly DrawnSource[] = [
-	{ filings: null, isCalculated: true },
-	{ filings: null, isCalculated: false },
-];
+import { SOME_CALCULATED } from "./sourceLines";
 
 /**
  * Card 5.2: liabilities and equity at each fiscal year end, as bars. The
@@ -96,7 +90,8 @@ export function FundingBarsCard({
 						title={levelName(level)}
 						caption={view.caption}
 						chart={bars()}
-						sources={level === "total" ? [] : PART_SOURCES}
+						// We calculate some of the parts, such as "Other current liabilities".
+						sources={level === "total" ? [] : SOME_CALCULATED}
 					/>
 				)
 			}
@@ -198,8 +193,10 @@ export function FundingDonutCard({
 								: ringName(opened)
 						}
 						caption={caption}
+						period={period?.label}
 						chart={donut()}
-						sources={opened.length === 0 ? [] : PART_SOURCES}
+						// The hole of the ring adds the liabilities and the equity.
+						sources={SOME_CALCULATED}
 					/>
 				)
 			}

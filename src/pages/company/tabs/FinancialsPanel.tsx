@@ -33,7 +33,6 @@ import { changeInAYear, ownsAndOwes } from "./balanceCards";
 import { BridgeCard, FcfComparisonCard } from "./CashFlowCards";
 import { cashBridge } from "./cashBridge";
 import { cashBridgeFigures } from "./cashBridgeFacts";
-import { SaveChartButton } from "./SaveChartButton";
 import { chartSources } from "./chartSources";
 import {
 	amountFormat,
@@ -49,6 +48,7 @@ import type { TabPanelProps } from "./index";
 import { isBankOrInsurer } from "./industryFlow";
 import { layoutCostShares } from "./layoutCosts";
 import { layoutBridge } from "./layoutIncome";
+import { SaveChartButton } from "./SaveChartButton";
 import { statementCsv, statementCsvName } from "./statementCsv";
 import {
 	BRIDGE_ROWS,
@@ -75,7 +75,7 @@ import {
 	statementTree,
 } from "./statementTree";
 import { useFactsSheet } from "./useFactsSheet";
-import { statementFigures, valueFacts } from "./valueFacts";
+import { rowFigure, valueFacts } from "./valueFacts";
 
 /**
  * The panel of Financials (DESIGN.md §8 "Financials"). It loads the statement
@@ -169,10 +169,6 @@ export function FinancialsCards({
 	const chart = React.useMemo(
 		() => tickedChart(ticked, shown, amountFormat(currency)),
 		[ticked, shown, currency],
-	);
-	const { figures } = React.useMemo(
-		() => statementFigures(nodes, columns),
-		[nodes, columns],
 	);
 	const chartTitle =
 		ticked.length === 0
@@ -274,9 +270,9 @@ export function FinancialsCards({
 							chart={bars()}
 							sources={({ values }) =>
 								chartSources(file, chart, (key, end) => {
-									const figure = figures.find((one) => one.key === key);
-									return figure
-										? valueFacts(file, values, period, figure, end)
+									const row = ticked.find(({ node }) => node.key === key);
+									return row
+										? valueFacts(file, values, period, rowFigure(row.node), end)
 										: null;
 								})
 							}

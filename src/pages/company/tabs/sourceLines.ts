@@ -9,6 +9,12 @@ export interface DrawnSource {
 	readonly isCalculated: boolean;
 }
 
+/** The sources of a chart that draws both filed and calculated values, whose filings the page does not know. */
+export const SOME_CALCULATED: readonly DrawnSource[] = [
+	{ filings: null, isCalculated: true },
+	{ filings: null, isCalculated: false },
+];
+
 /** The lines at the foot of a saved chart that say where its numbers come from. */
 export interface SourceLines {
 	/** Names the filings, such as `Source: 10 annual reports (10-K) filed with the SEC, 2017 to 2026`. */
