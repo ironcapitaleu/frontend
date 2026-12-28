@@ -193,6 +193,21 @@ describe("httpUsageGateway", () => {
 			{ ...USAGE, sources: [{ ...USAGE.sources[0], name: null }] },
 			"name",
 		],
+		[
+			"a key does not say if it is revoked",
+			{ ...USAGE, sources: [{ ...USAGE.sources[0], is_revoked: undefined }] },
+			"is_revoked",
+		],
+		[
+			"a source has an unknown kind",
+			{ ...USAGE, sources: [{ ...USAGE.sources[0], kind: "website" }] },
+			"kind",
+		],
+		[
+			"the first day of the sources is missing",
+			{ ...USAGE, sources_since: undefined },
+			"sources_since",
+		],
 		["the reset is not a time", { ...USAGE, resets_at: "soon" }, "resets_at"],
 	])("should name the field when %s", async (_condition, data, field) => {
 		const send = answering(Response.json({ data }));

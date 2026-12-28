@@ -20,16 +20,15 @@ const NUMBER = new Intl.NumberFormat("en-US");
  * today and in the last 30 days, and how often each limit refused a call. Below 640 px,
  * the refused calls stand under the name.
  *
- * If the account made calls before the first day of the counts per key, the text names
- * that day. An account without a key and without a connected app gets no table.
+ * If the calls per key add up to less than the calls of the account, the text says from
+ * which day on the API counts per key. An account without a key and without a connected
+ * app gets no table.
  */
 export function UsageBySource({ usage }: { usage: ApiUsage }) {
-	const { days, sources, sourcesSince } = usage;
+	const { dailyLimit, days, sources, sourcesSince } = usage;
 	if (sources.length === 0) return null;
 
-	const hasEarlierCalls =
-		sourcesSince !== null &&
-		days.some(({ day, calls }) => day < sourcesSince && calls > 0);
+	const hasUncountedCalls = totalCalls(days) > totalCalls(sources);
 
 	return (
 		<Card>
@@ -38,10 +37,13 @@ export function UsageBySource({ usage }: { usage: ApiUsage }) {
 			</CardHeader>
 			<CardContent className="flex flex-col gap-4">
 				<p className="text-left text-sm text-muted-foreground">
-					All keys and connected apps share the limits of your plan. A limit hit
-					is a call that the API refused in the last 30 days.
-					{hasEarlierCalls &&
-						` The counts per key start on ${formatDate(sourcesSince)}.`}
+					{dailyLimit !== null &&
+						"All keys and connected apps share the limits of your plan. "}
+					A limit hit is a call of the last 30 days that a limit refused.
+					{hasUncountedCalls &&
+						(sourcesSince === null
+							? " Your calls so far have no count per key."
+							: ` The counts per key start on ${formatDate(sourcesSince)}, so earlier calls are not in the list.`)}
 				</p>
 				<Table aria-label="Calls per key">
 					<TableHeader>
@@ -83,9 +85,12 @@ function SourceRow({ source }: { source: SourceUsage }) {
 			<TableHead scope="row" className="py-2 whitespace-normal wrap-anywhere">
 				{key ? key.name : "Connected apps"}
 				{key?.isRevoked && (
-					<Badge variant="outline" className="ml-2">
-						Revoked
-					</Badge>
+					<>
+						{" "}
+						<Badge variant="outline" className="ml-1">
+							Revoked
+						</Badge>
+					</>
 				)}
 				{refusedByDailyLimit + refusedByMinuteLimit > 0 && (
 					<div className="text-xs font-normal text-muted-foreground sm:hidden">
@@ -105,12 +110,19 @@ function SourceRow({ source }: { source: SourceUsage }) {
 function HitsCell({ hits }: { hits: number }) {
 	return (
 		<TableCell
-			className={cn(NUMBER_CELL, WIDE_NUMBER, hits > 0 && "text-destructive")}
+			className={cn(
+				NUMBER_CELL,
+				WIDE_NUMBER,
+				hits > 0 ? "font-semibold" : "text-muted-foreground",
+			)}
 		>
 			{NUMBER.format(hits)}
 		</TableCell>
 	);
 }
+
+const totalCalls = (counts: readonly { readonly calls: number }[]): number =>
+	counts.reduce((sum, { calls }) => sum + calls, 0);
 
 const NUMBER_CELL = "text-right font-monospace tabular-nums";
 

@@ -1,6 +1,7 @@
 import {
 	readCount,
 	readDate,
+	readFlag,
 	readList,
 	readObject,
 	readText,
@@ -71,18 +72,23 @@ function toDayUsage(entry: unknown): DayUsage {
 function toSourceUsage(entry: unknown): SourceUsage {
 	const source = readObject(entry);
 	return {
-		key:
-			readText(source, "kind") === "api_key"
-				? {
-						id: readText(source, "key_id"),
-						name: readText(source, "name"),
-						isRevoked: source.is_revoked === true,
-					}
-				: null,
+		key: toKey(source),
 		callsToday: readCount(source, "calls_today"),
 		calls: readCount(source, "calls"),
 		refusedByDailyLimit: readCount(source, "rejected_by_daily_limit"),
 		refusedByMinuteLimit: readCount(source, "rejected_by_minute_limit"),
+	};
+}
+
+/** Returns the API key of `source`, or `null` for the connected apps. */
+function toKey(source: Record<string, unknown>): SourceUsage["key"] {
+	const kind = readText(source, "kind");
+	if (kind === "connected_apps") return null;
+	if (kind !== "api_key") throw new Error("the answer has no valid kind");
+	return {
+		id: readText(source, "key_id"),
+		name: readText(source, "name"),
+		isRevoked: readFlag(source, "is_revoked"),
 	};
 }
 

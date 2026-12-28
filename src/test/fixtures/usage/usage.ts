@@ -54,5 +54,5 @@ export const fakeUsage: ApiUsage = {
 			refusedByMinuteLimit: 0,
 		},
 	],
-	sourcesSince: "2026-12-20" as IsoDate,
+	sourcesSince: "2026-12-19" as IsoDate,
 };
