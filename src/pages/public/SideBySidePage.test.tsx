@@ -110,20 +110,24 @@ function microsoftInEuroSource(): CompanySource {
 	};
 }
 
-/** The options that add a company in US dollars without quarters, ticker `EXUSD`, to Apple. */
-function withAnnualOnlyCompany() {
+/** The options that add a company in `currency` without quarters to Apple. Its ticker is `EX` and the currency. */
+function withAnnualOnlyCompany(currency = "USD") {
 	const listed = alwaysLoadedCompanyListSource();
 	return {
 		companySource: alwaysLoadedCompanySource([
 			goldCompanyFiles.AAPL,
-			annualOnlyCompanyFile("USD"),
+			annualOnlyCompanyFile(currency),
 		]),
 		companyListSource: {
 			list: async () => {
 				const listings = await listed.list();
 				return [
 					...listings,
-					{ ...listings[0], name: "EXAMPLE USD HOLDING", tickers: ["EXUSD"] },
+					{
+						...listings[0],
+						name: `EXAMPLE ${currency} HOLDING`,
+						tickers: [`EX${currency}`],
+					},
 				];
 			},
 		},
@@ -811,6 +815,20 @@ describe("SideBySidePage", () => {
 
 	it("should name no company without quarters when the view is annual", async () => {
 		renderPage("?companies=AAPL,EXUSD", withAnnualOnlyCompany());
+
+		const expectedResult = null;
+
+		await screen.findByText(/^Source:/);
+		const result = screen.queryByText(/^No quarterly figures/);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name no company without quarters when it reports in another currency", async () => {
+		renderPage(
+			"?companies=AAPL,EXEUR&period=quarterly",
+			withAnnualOnlyCompany("EUR"),
+		);
 
 		const expectedResult = null;
 

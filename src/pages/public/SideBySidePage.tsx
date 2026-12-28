@@ -807,8 +807,9 @@ function drawnSlots(series: ComparisonSeries) {
 }
 
 /**
- * The names of the drawn companies with fiscal years but no quarters in the
- * range, such as a foreign company that files annual reports only.
+ * The names of the companies in the currency of the lowest slot that have fiscal
+ * years but no quarters in the range, such as a foreign company that files annual
+ * reports only.
  */
 function namesWithoutQuarters(series: ComparisonSeries): readonly string[] {
 	return drawnSlots(series).flatMap(({ slot: { company } }) => {
