@@ -268,7 +268,7 @@ const withOneFiling: Story["decorators"] = [
 	),
 ];
 
-/** Presses "Data" and then "Save as image" on the card `name`, and returns the saved file: its name, its type, its pixel width, and the title and the source in the picture. */
+/** Presses "Save as image" on the card `name`, and returns the saved file: its name, its type, its pixel width, and the title and the source in the picture. */
 async function savedImage(canvasElement: HTMLElement, name: RegExp) {
 	const saved: Blob[] = [];
 	const names: string[] = [];
@@ -295,7 +295,6 @@ async function savedImage(canvasElement: HTMLElement, name: RegExp) {
 	document.addEventListener("click", noteDownload);
 	try {
 		const card = within(canvasElement).getByRole("region", { name });
-		await userEvent.click(within(card).getByRole("button", { name: "Data" }));
 		await userEvent.click(
 			within(card).getByRole("button", { name: "Save as image" }),
 		);
@@ -423,8 +422,8 @@ export const SavedImageOfBusinessLines: Story = {
 	},
 };
 
-/** Play test: "Save as image" shows only in the "Data" view, and only on cards 3.1, 3.2, and 3.4. */
-export const SaveButtonOnlyWithData: Story = {
+/** Play test: cards 3.1, 3.2, and 3.4 show "Save as image" with the chart, and keep it with the table. */
+export const SaveButtonOnEachChart: Story = {
 	globals: { ...desktop, theme: "dark" },
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
@@ -435,21 +434,19 @@ export const SaveButtonOnlyWithData: Story = {
 					within(card).queryByRole("button", { name: "Save as image" }),
 				)
 				.map((card) => within(card).getByRole("heading").textContent);
+		const cards = [
+			"3.1 Revenue by Segment",
+			"3.2 Operating Income by Segment",
+			"3.4 Operating Margin by Segment",
+		];
 
-		const expectedResult = {
-			before: [],
-			after: [
-				"3.1 Revenue by Segment",
-				"3.2 Operating Income by Segment",
-				"3.4 Operating Margin by Segment",
-			],
-		};
+		const expectedResult = { withChart: cards, withTable: cards };
 
-		const before = cardsWithButton();
+		const withChart = cardsWithButton();
 		for (const button of canvas.getAllByRole("button", { name: "Data" })) {
 			await userEvent.click(button);
 		}
-		const result = { before, after: cardsWithButton() };
+		const result = { withChart, withTable: cardsWithButton() };
 
 		await expect(result).toEqual(expectedResult);
 	},

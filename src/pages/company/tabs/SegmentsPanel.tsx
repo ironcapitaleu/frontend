@@ -338,7 +338,7 @@ function SegmentChart({
 	return (
 		<ChartFactsCard
 			card={card}
-			tableActions={
+			leadingActions={
 				<SaveImageButton
 					image={image}
 					fileName={`${pageSymbol(file.company)}-${fileSlug(title)}.png`}

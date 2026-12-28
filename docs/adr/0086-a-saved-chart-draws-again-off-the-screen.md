@@ -36,6 +36,19 @@ they must use the same picture.
 5. **Every saved chart carries the large mark of `ChartWatermark`.** A crop through the middle keeps
    a piece of it.
 
+## Amendment 1: The Button Stands With the Chart
+
+2026-12-28. Decided by the owner, in the chat: "would be more intuitive if the actual chart could be
+exported directly when you see it".
+
+- **Reason:** the button showed only while the card showed its table. A reader who sees the chart
+  and wants an image of it does not look for the button behind "Data".
+- **Decision:** "Save as image" shows with the chart, left of "Data", and stays there with the table.
+- **Consequences:** the chart is on the page at the click. Option A still holds, because it gives the
+  same 800 pixel picture on a phone. Each card with the button has one more control in its header.
+- **New fact:** the owner saved images in Safari and in Firefox on arkadic.dev, and reported that both
+  "seem to work fine". This answers the open question below.
+
 ## Options Considered
 
 Measured on 2026-12-28 with the dev server and headless Chromium, on card 3.1 of AAPL.

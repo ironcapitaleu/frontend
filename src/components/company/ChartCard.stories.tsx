@@ -444,11 +444,11 @@ export const FocusThroughTable: Story = {
 	},
 };
 
-/** Play test: with controls for the table at 390 px, "Chart" stays on the line of "Data", and the control takes the line below. */
-export const TableActionsOnPhone: Story = {
+/** Play test: with a leading control at 390 px, "Data" and "Facts" share a line, and the control takes the line below. */
+export const LeadingActionsOnPhone: Story = {
 	globals: { viewport: { value: "phone", isRotated: false } },
 	args: {
-		tableActions: (
+		leadingActions: (
 			<Button variant="outline" size="sm" className={TALL_BUTTON}>
 				Save as image
 			</Button>
@@ -464,13 +464,11 @@ export const TableActionsOnPhone: Story = {
 		const topOf = (name: string) =>
 			canvas.getByRole("button", { name }).getBoundingClientRect().top;
 
-		const expectedResult = { chartStays: true, actionIsBelow: true };
+		const expectedResult = { sharesLine: true, actionIsBelow: true };
 
-		const before = topOf("Data");
-		await openTable(canvasElement);
 		const result = {
-			chartStays: Math.abs(topOf("Chart") - before) < 1,
-			actionIsBelow: topOf("Save as image") > before,
+			sharesLine: Math.abs(topOf("Facts") - topOf("Data")) < 1,
+			actionIsBelow: topOf("Save as image") > topOf("Data"),
 		};
 
 		await expect(result).toEqual(expectedResult);
