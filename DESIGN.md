@@ -2483,7 +2483,9 @@ share of all the debt in the ladder, and the cash and short-term investments
 on the same date. A bucket that the company did not tag counts as none in a
 sum. The chart draws the cash as a dashed `chart-2` line, labeled with the
 amount and the date, on the scale of the bars. A "?" after the title opens
-what the ladder counts and what the line is. When the chosen fiscal
+what the ladder counts and what the line is. A click or a tap on a bar opens the
+filed facts of its bucket. "Facts" opens the nearest bucket with a value. The
+select of the view reaches each other bucket and the cash. When the chosen fiscal
 year has no bucket, card 5.1 shows one line that names that fiscal year and
 draws no chart.
 Cards 5.2 and 5.3 open on the total: the liabilities and the equity. On

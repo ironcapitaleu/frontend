@@ -20,6 +20,7 @@ import {
 	filedSharesCompanyFile,
 	jpmorganShares,
 } from "../../../test/fixtures/company/filed-shares-company-file";
+import { appleDebtOrigins } from "../../../test/fixtures/company/debt-origins";
 import { oneFilingOriginSource } from "../../../test/fixtures/company/segment-origins";
 import {
 	exampleShareClasses,
@@ -956,6 +957,82 @@ export const AppleCoverageFactsOnPhoneDark: Story = {
 		const result = await openFacts();
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px. "Facts" of card 5.1 opens the nearest bucket at the chosen fiscal year. */
+export const AppleLadderFacts: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const card = canvas.getByRole("region", {
+			name: "5.1 Debt Maturity Ladder",
+		});
+
+		const expectedResult = [
+			"Debt due in FY2025, end of FY2024",
+			"$10,930,000,000",
+		];
+
+		await userEvent.click(canvas.getByRole("button", { name: "FY2024" }));
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 390 px, in the dark theme. A tap on the last bar of card 5.1 opens the debt due after five years. */
+export const AppleLadderBarOnPhoneDark: Story = {
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.1 Debt Maturity Ladder",
+		});
+
+		const expectedResult = [
+			"Debt due after FY2031, end of FY2026",
+			"$45,506,000,000",
+		];
+
+		const bar = await waitFor(() => {
+			const mark = card.querySelector('[data-mark][data-period="5"]');
+			if (!mark) throw new Error("The bar has not drawn yet");
+			return mark;
+		});
+		pointerAtMiddle(bar, "click");
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px, in the dark theme. The view of card 5.1 links the filed fact of a bucket to its filing. */
+export const AppleLadderFiledFact: Story = {
+	globals: { ...desktop, theme: "dark" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider
+				origins={{ origins: async () => appleDebtOrigins() }}
+			>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.1 Debt Maturity Ladder",
+		});
+
+		const expectedResult =
+			"https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm";
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const link = await within(dialog).findByRole("link");
+		const result = link.getAttribute("href");
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 
