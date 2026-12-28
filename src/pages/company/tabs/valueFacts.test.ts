@@ -30,7 +30,9 @@ import {
 import {
 	type Calculation,
 	factRows,
+	type FactsFigure,
 	factsFigures,
+	restsOnDerivedQuarter,
 	rowFigure,
 	statementFigures,
 	trailingFacts,
@@ -493,6 +495,72 @@ describe("valueFacts of a ratio", () => {
 		};
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("restsOnDerivedQuarter", () => {
+	const { financials } = parseCompanyFile(goldCompanyFiles.AAPL);
+	const net = {
+		name: "Net income",
+		concept: "NetIncome",
+		operator: "+",
+	} as const;
+	const cash = {
+		name: "Operating cash flow",
+		concept: "OperatingCashFlow",
+		operator: "+",
+	} as const;
+	const always = { needed: false, insteadOf: [] };
+
+	it.each<[string, FactsFigure, boolean]>([
+		["its line is filed", { key: "a", parts: [net] }, false],
+		["its line is derived", { key: "a", parts: [cash] }, true],
+		["one of two lines is derived", { key: "a", parts: [net, cash] }, true],
+		[
+			"its derived line does not count",
+			{
+				key: "a",
+				parts: [net, cash],
+				rest: [
+					{ ...net, ...always },
+					{ ...cash, ...always, insteadOf: ["NetIncome"] },
+				],
+			},
+			false,
+		],
+	])(
+		"should say whether the value rests on a derived quarter when %s",
+		(_, figure, expectedResult) => {
+			const { quarterly } = financials;
+			const index = quarterly.periods.findIndex(
+				({ endsOn }) => endsOn === "2026-06-27",
+			);
+
+			const result = restsOnDerivedQuarter(
+				quarterly,
+				"quarterly",
+				figure,
+				index,
+			);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should say that the value rests on no derived quarter when the file flags its line in a year", () => {
+		const { annual } = financials;
+		const flagged = {
+			...annual,
+			derived: () => annual.periods.map(() => true),
+		};
+		const figure = { key: "a", parts: [cash] };
+		const latest = annual.periods.length - 1;
+
+		const expectedResult = false;
+
+		const result = restsOnDerivedQuarter(flagged, "annual", figure, latest);
+
+		expect(result).toBe(expectedResult);
 	});
 });
 

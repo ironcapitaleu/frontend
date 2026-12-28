@@ -9,14 +9,19 @@ export interface DrawnValues {
 	readonly periods: readonly { readonly end: string }[];
 	readonly series: readonly {
 		readonly key: string;
-		readonly points: readonly { readonly value: Nullable<number> }[];
+		readonly points: readonly {
+			readonly value: Nullable<number>;
+			/** `true` when the value rests on a derived quarter. */
+			readonly derived?: boolean;
+		}[];
 	}[];
 }
 
 /**
  * Returns the filings behind each value that a chart draws, one entry per
  * value. `factsOf` gives the filed facts of the series `key` in the period that
- * ends on `end`. A value without known facts has the filings `null`.
+ * ends on `end`. A value without known facts has the filings `null`. A value of
+ * a derived quarter counts as calculated, even when its facts are not known.
  */
 export function chartSources(
 	file: CompanyFile,
@@ -31,11 +36,12 @@ export function chartSources(
 	);
 	return series.flatMap(({ key, points }) =>
 		periods.flatMap(({ end }, index) => {
-			if (points[index].value === null) return [];
+			const { value, derived = false } = points[index];
+			if (value === null) return [];
 			const facts = factsOf(key, end);
 			return {
 				filings: facts && filingsOf(facts, filingAt),
-				isCalculated: facts !== null && isCalculated(facts),
+				isCalculated: derived || (facts !== null && isCalculated(facts)),
 			};
 		}),
 	);
