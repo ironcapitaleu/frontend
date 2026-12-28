@@ -10,9 +10,11 @@ import {
 import {
 	type ChartReference,
 	PeriodBarChart,
+	type PeriodBarChartProps,
 } from "../../../components/company/PeriodBarChart";
 import { MISSING, MISSING_INK } from "../../../components/screener/format";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { SOME_CALCULATED } from "../../../lib/company/sourceLines";
 import { capitalRatios } from "./capitalRatios";
 import { CapitalRatioStrip } from "./CapitalRatioStrip";
 import type { TabPanelProps } from "./index";
@@ -29,12 +31,15 @@ import {
 	pinnedYear,
 	switchYears,
 } from "./capitalStructureCards";
+import { hasValues } from "./chartSeries";
 import { FactsCard } from "./FactsCard";
 import { FiledSharesCard } from "./FiledSharesCard";
 import { filedSharesCard } from "./filedShares";
 import { FiscalYearSwitch } from "./FiscalYearSwitch";
 import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
+import { SaveChartButton, type SaveChartButtonProps } from "./SaveChartButton";
 import {
+	MAX_CLASSES,
 	classFigures,
 	SHARE_CLASSES_TEXT,
 	shareClassesCard,
@@ -52,7 +57,8 @@ import { useChosenYear } from "./useChosenYear";
  * and the free cash flow over the interest expense. Card 5.6 gives the
  * filed share counts by kind and class at the chosen fiscal year. For a file
  * with no filed share counts, it stacks the shares of each class per quarter
- * end, with the figures of each class above. That stack shows only for a
+ * end. A company without quarters gets one stack per year end. The figures of
+ * each class stand above. That stack shows only for a
  * company with two or more classes. Cards 5.2, 5.4 and 5.5, and the stack of
  * card 5.6, draw a band behind the chosen year.
  * The tab has no Annual / Quarterly switch. On a desktop the cards fill two
@@ -97,12 +103,17 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 			) : (
 				<CapitalChart
 					card={ladder}
+					file={file}
 					tableOrder="oldestFirst"
 					explainer={
 						cashLine === null ? LADDER_TEXT : `${LADDER_TEXT} ${CASH_LINE_TEXT}`
 					}
 					lead={lead && <LeadFigures figures={lead.figures} />}
 					reference={cashLine}
+					picture={{
+						period: file.financials.annual.periods[year]?.label,
+						sources: lead?.addsCash ? SOME_CALCULATED : [],
+					}}
 				/>
 			)}
 			<FundingBarsCard file={file} pinned={pins} />
@@ -118,9 +129,15 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 			{filedShares === null && classes && (
 				<CapitalChart
 					card={classes}
+					file={file}
 					explainer={SHARE_CLASSES_TEXT}
 					lead={classLead && <LeadFigures figures={classLead} />}
 					pinned={pins}
+					// "Other classes" adds the counts of the folded classes.
+					picture={{
+						sources:
+							file.shareClasses.length > MAX_CLASSES ? SOME_CALCULATED : [],
+					}}
 				/>
 			)}
 		</div>
@@ -139,44 +156,66 @@ function InterestChart({
 	explainer?: React.ReactNode;
 	pinned: readonly string[];
 }) {
+	const bars = (
+		controls?: Pick<PeriodBarChartProps, "pinned" | "onBarClick">,
+	) => (
+		<PeriodBarChart
+			periods={card.data.periods}
+			series={card.data.series}
+			label={card.label}
+			layout={card.layout}
+			formatTick={card.formatTick}
+			{...controls}
+		/>
+	);
 	return (
 		<FactsCard
 			card={{ ...card, form: "bars" }}
 			file={file}
+			tab="capitalStructure"
 			view="annual"
 			period={pinned[0]}
 			explainer={explainer}
-			chart={(onBarClick) => (
-				<PeriodBarChart
-					periods={card.data.periods}
-					series={card.data.series}
-					label={card.label}
-					layout={card.layout}
-					formatTick={card.formatTick}
-					pinned={pinned}
-					onBarClick={onBarClick}
-				/>
-			)}
+			// The band marks the year of the switch, which the picture does not show.
+			picture={bars()}
+			chart={(onBarClick) => bars({ pinned, onBarClick })}
 		/>
 	);
 }
 
+/** A bar chart whose values open no filed facts, such as card 5.1. */
 function CapitalChart({
 	card,
+	file,
 	tableOrder,
 	explainer,
 	lead,
 	reference,
 	pinned,
+	picture,
 }: {
 	card: CapitalCard;
+	file: CompanyFile;
 	tableOrder?: TableOrder;
 	explainer?: React.ReactNode;
 	lead?: React.ReactNode;
 	reference?: ChartReference | null;
 	/** The end dates of the periods that draw a band, such as the chosen fiscal year. */
 	pinned?: readonly string[];
+	/** What the saved picture says besides the card: its one period, and what its values rest on. */
+	picture?: Pick<SaveChartButtonProps, "period" | "sources">;
 }) {
+	const bars = (controls?: Pick<PeriodBarChartProps, "pinned">) => (
+		<PeriodBarChart
+			periods={card.data.periods}
+			series={card.data.series}
+			label={card.label}
+			layout={card.layout}
+			formatTick={card.formatTick}
+			reference={reference}
+			{...controls}
+		/>
+	);
 	return (
 		<ChartCard
 			number={card.number}
@@ -190,16 +229,19 @@ function CapitalChart({
 			explainer={explainer}
 			lead={lead}
 			className="min-w-0"
-			chart={
-				<PeriodBarChart
-					periods={card.data.periods}
-					series={card.data.series}
-					label={card.label}
-					layout={card.layout}
-					formatTick={card.formatTick}
-					reference={reference}
-					pinned={pinned}
-				/>
+			chart={bars({ pinned })}
+			actions={
+				hasValues(card.data) && (
+					<SaveChartButton
+						file={file}
+						tab="capitalStructure"
+						title={card.title}
+						caption={card.caption}
+						chart={bars()}
+						sources={[]}
+						{...picture}
+					/>
+				)
 			}
 		/>
 	);
@@ -207,7 +249,7 @@ function CapitalChart({
 
 /** What card 5.1 counts, under its "?". */
 const LADDER_TEXT =
-	"The principal of long-term debt that falls due in each fiscal year after the balance sheet date, as the company states it in the notes to its 10-K. The bars hold the principal only, not the interest on it.";
+	"The principal of long-term debt that falls due in each fiscal year after the balance sheet date, as the company states it in the notes to its annual report. The bars hold the principal only, not the interest on it.";
 
 /** What the dashed line of card 5.1 shows, under its "?" when the file has cash. */
 const CASH_LINE_TEXT =

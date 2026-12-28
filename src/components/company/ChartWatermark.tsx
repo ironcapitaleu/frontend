@@ -33,12 +33,7 @@ export function ChartWatermark({
 		<figure className={cn("overflow-hidden", className)}>
 			<div className="relative">
 				{children}
-				<div
-					aria-hidden="true"
-					className="pointer-events-none absolute inset-0 z-1 flex items-center justify-center text-foreground opacity-9 dark:opacity-13"
-				>
-					<Logo arrangement="inline" size={96} />
-				</div>
+				<WatermarkLogo />
 			</div>
 			<figcaption className="mt-1.5 flex items-center justify-between gap-4 border-t border-border pt-2.5">
 				<Logo arrangement="inline" size={36} />
@@ -47,5 +42,21 @@ export function ChartWatermark({
 				</span>
 			</figcaption>
 		</figure>
+	);
+}
+
+/**
+ * The mark beside the name, large and faint over the middle of the nearest
+ * positioned ancestor. {@link ChartWatermark} and `ChartImage` share it, so
+ * every marked chart looks the same.
+ */
+export function WatermarkLogo() {
+	return (
+		<div
+			aria-hidden="true"
+			className="pointer-events-none absolute inset-0 z-1 flex items-center justify-center text-foreground opacity-9 dark:opacity-13"
+		>
+			<Logo arrangement="inline" size={96} />
+		</div>
 	);
 }

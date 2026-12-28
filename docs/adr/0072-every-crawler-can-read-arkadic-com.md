@@ -181,6 +181,28 @@ names of Amendment 2.
 - Majestic: `MJ12bot` follows `robots.txt` ([About MJ12Bot](https://mj12bot.com/)).
 - Moz: the name `DotBot` ([Cloudflare Radar](https://radar.cloudflare.com/bots/directory/dotbot)).
 
+## Amendment 4: No Other Website Can Show a Page in a Frame
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-27 |
+| Decided by | The agent of STA-1166 |
+| Ticket | ([STA-1166](https://linear.app/state-machine/issue/STA-1166), accessed 2026-12-27) |
+
+**Reason.** On the page `/oauth/consent`, a user allows an app to access the account. A website that
+shows this page in an `<iframe>` can lay its own content over "Allow", and the user clicks it without
+seeing the question. The browser checks the header of the document that it loaded. The app moves
+between its pages without a new document, so a rule for `/oauth/consent` alone leaves a gap.
+
+**Decision.** `public/_headers` sends `Content-Security-Policy: frame-ancestors 'none'` on every path.
+This replaces the consequence of Amendment 1 that another website can show a whole page in an `<iframe>`.
+
+**Consequences.**
+
+- No website, including one of the company, can embed a page of the site. A widget for other websites
+  needs its own rule.
+- The header controls only frames in a browser. It does not change the text of a page.
+
 ## Options Considered
 
 | Option | Search engines list the site | AI tools can cite the site | AI models can train on the pages |

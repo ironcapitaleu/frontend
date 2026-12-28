@@ -59,6 +59,13 @@ export class ExceededKeyLimit extends ApiKeyFailure {
 	}
 }
 
+/** Error indicating that another active key of the account has the name. */
+export class DuplicateKeyName extends ApiKeyFailure {
+	constructor() {
+		super("DuplicateKeyName", "Another active API key has this name");
+	}
+}
+
 /** Error indicating that the account has no key with the given ID. */
 export class UnknownApiKey extends ApiKeyFailure {
 	constructor() {

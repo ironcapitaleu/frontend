@@ -3,10 +3,12 @@ import { useLocation, useNavigationType } from "react-router";
 import { describe, expect, it } from "vitest";
 
 import App from "../../App";
+import { annualOnlyCompanyFile } from "../../test/fixtures/company/annual-only-company-file";
 import {
 	alwaysFailingCompanySource,
 	alwaysFailingStatementLayoutSource,
 } from "../../test/fixtures/company/always-failing";
+import { alwaysLoadedCompanySource } from "../../test/fixtures/company/always-loaded";
 import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
 import { render, screen, within } from "../../test/render";
 
@@ -49,7 +51,50 @@ async function currentTab(): Promise<string | null | undefined> {
 		.find((link) => link.getAttribute("aria-current") === "page")?.textContent;
 }
 
+/** Renders the app at `path` for a company in EUR without quarters. */
+function renderAnnualOnlyAt(path: string) {
+	render(<App />, {
+		initialEntries: [path],
+		companySource: alwaysLoadedCompanySource([annualOnlyCompanyFile("EUR")]),
+	});
+}
+
 describe("CompanyPage", () => {
+	it("should say why the page has no quarters when the company files annual reports only", async () => {
+		renderAnnualOnlyAt("/companies/EXEUR");
+
+		const expectedResult =
+			"Annual figures only. This company files no quarterly reports in a form that we can read.";
+
+		const result = (await screen.findByText(/^Annual figures only/))
+			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show no period switch when the company files annual reports only", async () => {
+		renderAnnualOnlyAt("/companies/EXEUR");
+		await screen.findByRole("heading", { level: 1 });
+
+		const expectedResult = null;
+
+		const result = screen.queryByRole("group", { name: "Period" });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should link the tabs in the annual view when the URL asks for quarters that the company does not have", async () => {
+		renderAnnualOnlyAt("/companies/EXEUR?period=quarterly");
+
+		const expectedResult = "/companies/EXEUR/financials";
+
+		const result = (
+			await screen.findByRole("link", { name: "Financials" })
+		).getAttribute("href");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should show the loading state when the company file has not loaded yet", async () => {
 		render(<App />, { initialEntries: ["/companies/AAPL"] });
 

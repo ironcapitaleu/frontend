@@ -16,7 +16,6 @@ import {
 	type SegmentSortField,
 	segmentMargin,
 } from "./segmentCards";
-import type { DrawnSource } from "./sourceLines";
 import {
 	type Calculation,
 	exactAmount,
@@ -48,35 +47,6 @@ interface DrawnChart {
 	/** The business segment whose parts the chart shows, or `null`. */
 	readonly parent: Nullable<string>;
 	readonly measure: SegmentSortField;
-}
-
-/**
- * Returns the filings behind each value that a segment chart draws, one entry
- * per value. A value that adds or divides several filed amounts is calculated.
- */
-export function segmentSources(
-	file: CompanyFile,
-	known: readonly SegmentOrigin[],
-	chart: DrawnChart,
-): DrawnSource[] {
-	const { years, parts } = chartParts(file, chart.axis, chart.parent);
-	return parts.flatMap((part) =>
-		years.flatMap(({ endsOn }, index) => {
-			if (drawnValue(part, chart.measure, index) === null) return [];
-			const calculations = filedMeasures(chart.measure)
-				.flatMap((filed) =>
-					amountsOf(file, part, filed, known, chart.axis, endsOn),
-				)
-				.map(({ calculation }) => calculation);
-			const filings = calculations.flatMap((calculation) =>
-				(calculation?.add ?? []).map(({ accessionNumber }) => accessionNumber),
-			);
-			return {
-				filings: calculations.includes(null) ? null : filings,
-				isCalculated: calculations.length > 1,
-			};
-		}),
-	);
 }
 
 /**

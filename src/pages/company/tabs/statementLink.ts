@@ -38,9 +38,14 @@ export const DEFAULT_TICKS: Readonly<Record<StatementKey, Ticks>> = {
 export function defaultTicks(
 	layout: StatementLayout,
 ): Readonly<Record<StatementKey, Ticks>> {
-	return layout.income.some(({ concept }) => concept === "OperatingIncome")
+	return hasOperatingIncome(layout)
 		? DEFAULT_TICKS
 		: { ...DEFAULT_TICKS, income: ["Revenue", "PretaxIncome", "NetIncome"] };
+}
+
+/** Returns `true` when the income statement of `layout` has a row of the operating income, which a bank and an insurer do not have. */
+export function hasOperatingIncome(layout: StatementLayout): boolean {
+	return layout.income.some(({ concept }) => concept === "OperatingIncome");
 }
 
 /** A margin and an amount per share take no tick, since card 2.2 charts amounts. */

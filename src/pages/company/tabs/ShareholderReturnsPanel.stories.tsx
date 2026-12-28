@@ -10,6 +10,7 @@ import { classesOnlyCompanyFile } from "../../../test/fixtures/company/classes-o
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
 import { classShareOrigins } from "../../../test/fixtures/company/share-origins";
+import { savedImage } from "../../../test/savedImage";
 import { ShareholderReturnsPanel } from "./ShareholderReturnsPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
@@ -484,6 +485,95 @@ export const LeavesRoomForTheFigures: Story = {
 		});
 		const result =
 			label.getBoundingClientRect().width < (window.innerWidth * 2) / 3;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: with a chosen class of shares, the title and the file name of the image of card 4.1 name the class, at 1280 px. */
+export const SavedImageOfAClass: Story = {
+	args: { file: classesOnly },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Common Shares Outstanding of Class B",
+			name: "common-shares-outstanding-of-class-b.png",
+		};
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Class B" }),
+		);
+		const { name, title } = await savedImage(canvasElement, /^4\.1/);
+		const result = {
+			title: title?.split(" · ")[0],
+			name: name.slice(name.indexOf("-") + 1),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on a phone in the dark theme, card 4.4 saves an image. Its values have no known facts, so the picture claims no count of filings. */
+export const SavedImageOfCashReturnedOnPhoneDark: Story = {
+	args: { file: apple },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Free Cash Flow vs Cash Returned",
+			source: "Source: SEC filings",
+		};
+
+		const { title, source } = await savedImage(canvasElement, /^4\.4/);
+		const result = { title: title?.split(" · ")[0], source };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: card 4.2 saves its bridge, and the note says that we calculated the changes. */
+export const SavedImageOfTheShareBridge: Story = {
+	args: { file: apple },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			source: "Source: SEC filings",
+			note: "Arkadic calculated some of the values from the filings.",
+		};
+
+		const { source, note } = await savedImage(canvasElement, /^4\.2/);
+		const result = { source, note };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: with a chosen class of shares, the file name of the image of card 4.2 names the class. */
+export const SavedImageOfTheBridgeOfAClass: Story = {
+	args: { file: classesOnly },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Class B" }),
+		);
+
+		const expectedResult = true;
+
+		const { name } = await savedImage(canvasElement, /^4\.2/);
+		const result = name.includes("shares-of-class-b");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the legend of card 4.3 has no figures in the image, where no text names their year. */
+export const SavedImageWithoutTheFigures: Story = {
+	args: { file: apple },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "RepurchasesStock-based compensation";
+
+		const { legend } = await savedImage(canvasElement, /^4\.3/);
+		const result = legend;
 
 		await expect(result).toBe(expectedResult);
 	},

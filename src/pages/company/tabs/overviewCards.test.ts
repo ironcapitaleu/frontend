@@ -10,6 +10,8 @@ import {
 	minimalCompanyFile,
 	minimalMetrics,
 } from "../../../test/fixtures/company/minimal-company-file";
+import { noOperatingIncomeCompanyFile } from "../../../test/fixtures/company/no-operating-income-company-file";
+import { travelersCompanyFile } from "../../../test/fixtures/company/template-company-files";
 import { totalDebtCompanyFile } from "../../../test/fixtures/company/total-debt-company-file";
 import {
 	formatShares,
@@ -844,4 +846,56 @@ describe("card 1.2", () => {
 			expect(result).toEqual(expectedResult);
 		},
 	);
+});
+
+describe("the note of card 1.2", () => {
+	it("should say that the year of the report has no operating margin when the annual report shows no operating income", () => {
+		const file = parseCompanyFile(noOperatingIncomeCompanyFile());
+
+		const expectedResult =
+			"The latest annual report shows no operating income, so the year of that report has no operating margin.";
+
+		const result = cardOf(file, "annual", "1.2").note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say that the year of the report has no operating margin when an insurer reports no operating income", () => {
+		const { not_reported } = noOperatingIncomeCompanyFile();
+
+		const expectedResult =
+			"The latest annual report shows no operating income, so the year of that report has no operating margin.";
+
+		const result = cardOf(
+			parseCompanyFile({ ...(travelersCompanyFile as object), not_reported }),
+			"annual",
+			"1.2",
+		).note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should be empty when the file does not say why the value is missing", () => {
+		const { not_reported: _, ...json } = noOperatingIncomeCompanyFile();
+
+		const expectedResult = null;
+
+		const result = cardOf(parseCompanyFile(json), "annual", "1.2").note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should be empty when a bank reports no operating income", () => {
+		const { not_reported } = noOperatingIncomeCompanyFile();
+
+		const expectedResult = null;
+
+		const result = cardOf(
+			parseCompanyFile({ ...bankCompanyFile(), not_reported }),
+			"annual",
+			"1.2",
+		).note;
+
+		expect(result).toBe(expectedResult);
+	});
 });

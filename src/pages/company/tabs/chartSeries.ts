@@ -26,6 +26,17 @@ export type SeriesSource = {
 	readonly reads: readonly string[];
 } & ({ readonly line: string } | { readonly metric: keyof FinancialMetrics });
 
+/** Whether a chart of `data` draws at least one value. */
+export function hasValues({
+	series,
+}: {
+	readonly series: readonly Pick<ChartSeries, "points">[];
+}): boolean {
+	return series.some(({ points }) =>
+		points.some(({ value }) => value !== null),
+	);
+}
+
 /** A series of one line of the file, whose value is derived where the line is. */
 export function lineSeries(
 	key: string,
@@ -93,7 +104,9 @@ export function toChartPeriod({ label, endsOn }: FiscalPeriod): ChartPeriod {
 }
 
 /** Names the periods of a chart, such as `FY2014 to FY2026`, or `""` when it has none. */
-export function periodSpan(periods: readonly FiscalPeriod[]): string {
+export function periodSpan(
+	periods: readonly Pick<FiscalPeriod, "label">[],
+): string {
 	const first = periods[0];
 	const last = periods[periods.length - 1];
 	if (first === undefined || last === undefined) return "";

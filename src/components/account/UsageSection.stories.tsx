@@ -43,7 +43,7 @@ function workingLater(): UsageGateway {
 export const Default: Story = {
 	args: { gateway: alwaysLoadedUsage() },
 	play: async ({ canvasElement }) => {
-		const expectedResult = ["Today", "Last 30 days"];
+		const expectedResult = ["Today", "Calls per key", "Last 30 days"];
 
 		const headings = await within(canvasElement).findAllByRole("heading");
 		const result = headings.map((heading) => heading.textContent);
@@ -52,12 +52,14 @@ export const Default: Story = {
 	},
 };
 
-/** No call in the last 30 days, so the section has no chart. */
+/** No key and no call in the last 30 days, so the section has no list of keys and no chart. */
 export const NoCallsYet: Story = {
 	args: {
 		gateway: alwaysLoadedUsage({
 			...fakeUsage,
 			days: fakeUsage.days.map(({ day }) => ({ day, calls: 0 })),
+			sources: [],
+			sourcesSince: null,
 		}),
 	},
 	play: async ({ canvasElement }) => {

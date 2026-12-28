@@ -266,6 +266,8 @@ describe("tabTexts", () => {
 	it.each([
 		[["10-Q", "10-K"], "SEC Filings: 10-K and 10-Q"],
 		[["10-Q"], "SEC Filings: 10-Q"],
+		[["20-F", "20-F/A"], "SEC Filings: 20-F"],
+		[["40-F"], "SEC Filings: 40-F"],
 	])(
 		"should name the forms of the filings when the company files %s",
 		(forms, expectedResult) => {

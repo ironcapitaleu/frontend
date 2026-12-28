@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { ItemName } from "../domain/itemName";
 import {
+	DuplicateKeyName,
 	ExceededKeyLimit,
 	FailedApiKeyRequest,
 	MissingApiAccess,
@@ -142,6 +143,7 @@ describe("httpApiKeyGateway", () => {
 
 	it.each([
 		["api_key_limit_reached", 409, new ExceededKeyLimit()],
+		["api_key_name_taken", 409, new DuplicateKeyName()],
 		["api_key_not_found", 404, new UnknownApiKey()],
 		["plan_required", 403, new MissingApiAccess()],
 		["internal_error", 500, new FailedApiKeyRequest("HTTP status 500")],

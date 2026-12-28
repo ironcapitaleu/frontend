@@ -2,8 +2,10 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { ChartCard } from "@/components/company/ChartCard";
+import { ChartImage } from "@/components/company/ChartImage";
 import { formatInUnit } from "@/components/company/format";
 import { PeriodSwitch } from "@/components/company/PeriodSwitch";
+import { SaveImageButton } from "@/components/company/SaveImageButton";
 import {
 	CompanyChip,
 	type CompanyChipStatus,
@@ -29,6 +31,9 @@ import {
 	useComparisonSeries,
 } from "@/hooks/useComparisonSeries";
 import type { CompanyListing } from "@/lib/company/source";
+import { sourceLines } from "@/lib/company/sourceLines";
+import { CANONICAL_ORIGIN } from "@/lib/head/pageHead";
+import { fileSlug } from "@/lib/saveFile";
 import {
 	addCompany,
 	lowestFreeSlot,
@@ -129,7 +134,8 @@ function Comparison({ listings }: { listings: readonly CompanyListing[] }) {
 	const series = useComparisonSeries(
 		view.companies.map((entry) => (entry?.known ? entry.ticker : null)),
 	);
-	// The companies that draw a line take the focus.
+	// The companies in the currency of the lowest slot take the focus, also one with
+	// no line in the view.
 	const drawing = drawnSlots(series).flatMap(({ index }) => {
 		const entry = view.companies[index];
 		return entry ? [entry.ticker] : [];
@@ -552,6 +558,8 @@ function MainChart({
 	const title = METRIC_LABELS[view.metric];
 	const loading = series.slots.filter((slot) => slot?.status === "loading");
 	const fetched = series.slots.filter((slot) => slot !== null).length;
+	const withoutQuarters =
+		view.period === "quarterly" ? namesWithoutQuarters(series) : [];
 	const asOf = loaded
 		.map(({ slot }) => slot.company.asOf)
 		.sort()
@@ -567,6 +575,15 @@ function MainChart({
 						: `Loading ${loading.length} of ${fetched} companies`
 				}
 				data={comparisonTable(lines, view.period)}
+				actions={
+					series.settled && (
+						<SaveComparison
+							view={{ ...view, scale: margin ? "linear" : scale }}
+							lines={lines}
+							unit={unitOf(series, view.metric)}
+						/>
+					)
+				}
 				chart={
 					series.settled ? (
 						<ComparisonLineChart
@@ -588,11 +605,86 @@ function MainChart({
 			)}
 			{series.settled && asOf && (
 				<p className="text-xs text-muted-foreground">
-					Source: the 10-K and 10-Q filings of each company, through the gold
-					files of <span className="font-monospace">{asOf}</span>.
+					Source: the periodic reports of each company, through the gold files
+					of <span className="font-monospace">{asOf}</span>.
+				</p>
+			)}
+			{series.settled && withoutQuarters.length > 0 && (
+				<p className="text-xs text-muted-foreground">
+					{`No quarterly figures in this range for ${withoutQuarters.join(", ")}. The annual view shows fiscal years.`}
 				</p>
 			)}
 		</div>
+	);
+}
+
+/**
+ * The "Save as image" button of a chart of the page. The picture names the
+ * companies, and its address opens the view with the chart as the main chart.
+ * A chart without a value has no button.
+ */
+function SaveComparison({
+	view,
+	lines,
+	unit,
+}: {
+	/** The view that draws the chart as the main chart. */
+	view: SideBySideView;
+	lines: readonly ComparisonLine[];
+	/** The unit of the values, such as `USD`. */
+	unit: string;
+}) {
+	const { metric, period, scale } = view;
+	const range = rangeOf(
+		lines,
+		period === "annual" ? "fiscal years" : "quarters",
+	);
+	if (range === "") return null;
+	const title = METRIC_LABELS[metric];
+	// The picture shows each company in its full color, so its address names no focus.
+	const query = writeSideBySideQuery({ ...view, focus: [] });
+	const address = `${new URL(CANONICAL_ORIGIN).host}/side-by-side?${query}`;
+	const drawn = lines.flatMap(({ points }) =>
+		points.flatMap(({ value, isCalculated }) =>
+			value === null ? [] : [{ filings: null, isCalculated }],
+		),
+	);
+	const empty = lines.filter(({ points }) =>
+		points.every(({ value }) => value === null),
+	);
+	const image = async () => (
+		<ChartImage
+			company={lines.map(({ name }) => name).join(", ")}
+			ticker={null}
+			title={title}
+			caption={[range, unit, scale === "log" && "log scale"]
+				.filter(Boolean)
+				.join(" · ")}
+			chart={
+				<ComparisonLineChart
+					label={`${title}, ${range}`}
+					lines={lines}
+					period={period}
+					scale={scale}
+					size="image"
+					formatTick={
+						metric === "operating-margin" ? formatPercentTick : undefined
+					}
+				/>
+			}
+			note={
+				empty.length === 0
+					? null
+					: `The company files hold no value for ${empty.map(({ name }) => name).join(", ")} in these periods.`
+			}
+			lines={sourceLines(drawn, [], address)}
+		/>
+	);
+	return (
+		<SaveImageButton
+			image={image}
+			fileName={`${lines.map(({ ticker }) => ticker).join("-")}-${fileSlug(title)}${period === "quarterly" ? "-quarterly" : ""}.png`}
+		/>
 	);
 }
 
@@ -623,6 +715,15 @@ function SmallCharts({
 						title={METRIC_LABELS[metric]}
 						caption={series.settled ? unitOf(series, metric) : "Loading"}
 						data={comparisonTable(lines, view.period)}
+						actions={
+							series.settled && (
+								<SaveComparison
+									view={{ ...view, metric, scale: "linear" }}
+									lines={lines}
+									unit={unitOf(series, metric)}
+								/>
+							)
+						}
 						chart={
 							series.settled ? (
 								<ComparisonLineChart
@@ -701,9 +802,23 @@ function loadedSlots(series: ComparisonSeries) {
 	);
 }
 
-/** The loaded slots in the currency of the lowest slot: the companies that draw. */
+/** The loaded slots in the currency of the lowest slot. */
 function drawnSlots(series: ComparisonSeries) {
 	return loadedSlots(series).filter(({ slot }) => slot.inSlotCurrency);
+}
+
+/**
+ * The names of the companies in the currency of the lowest slot that have fiscal
+ * years but no quarters in the range, such as a foreign company that files annual
+ * reports only.
+ */
+function namesWithoutQuarters(series: ComparisonSeries): readonly string[] {
+	return drawnSlots(series).flatMap(({ slot: { company } }) => {
+		const { annual, quarterly } = company.series;
+		return quarterly.revenue.length === 0 && annual.revenue.length > 0
+			? [company.name]
+			: [];
+	});
 }
 
 /** One line per loaded company in the currency of the lowest slot, for `metric`. */

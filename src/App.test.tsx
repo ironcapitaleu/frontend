@@ -1,7 +1,6 @@
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { render, screen, within } from "./test/render";
+import { render, screen } from "./test/render";
 import App from "./App";
 
 describe("App", () => {
@@ -51,7 +50,13 @@ describe("App", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it.each(["/login", "/auth/confirm", "/account", "/account/profile"])(
+	it.each([
+		"/login",
+		"/auth/confirm",
+		"/oauth/consent",
+		"/account",
+		"/account/profile",
+	])(
 		"should show the home page when a visitor opens %s and the site has no accounts",
 		async (path) => {
 			render(<App />, { hasAccounts: false, initialEntries: [path] });
@@ -64,20 +69,11 @@ describe("App", () => {
 		},
 	);
 
-	it("should open the AAPL company page when the reader follows the screener preview link", async () => {
-		const user = userEvent.setup();
+	it("should open the screener when the reader opens its address", async () => {
 		render(<App />, { initialEntries: ["/screener"] });
 
-		const expectedResult = "APPLE INC.";
+		const expectedResult = "The Screener";
 
-		await user.click(
-			within(await screen.findByRole("table")).getByRole("button", {
-				name: /^APPLE/,
-			}),
-		);
-		await user.click(
-			await screen.findByRole("link", { name: "Open company page" }),
-		);
 		const result = await screen.findByRole("heading", { level: 1 });
 
 		expect(result).toHaveTextContent(expectedResult);

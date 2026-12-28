@@ -23,6 +23,7 @@ import {
 	LINE_LIFT_TRANSITION,
 	LINE_WIDTH,
 	previewsOnHover,
+	SeriesLegend,
 	type SeriesFocus,
 	useLinePress,
 	useSeriesFocus,
@@ -63,6 +64,13 @@ const HINT_CLASS =
 
 /** The room between the tooltip and the edge of the plot, in px. */
 const TOOLTIP_INSET = 8;
+
+/** The height of the plot at each size. An image has the same height on every screen. */
+const PLOT_HEIGHTS = {
+	main: "h-60 md:h-72",
+	small: "h-44",
+	image: "h-72",
+} as const;
 
 /** Axis text is mono at 12 px. ChartContainer sets the `muted-foreground` fill. */
 const AXIS_TEXT = { fontFamily: "var(--font-monospace)", fontSize: 12 };
@@ -141,8 +149,12 @@ export interface ComparisonLineChartProps
 	scale?: SideBySideScale;
 	/** Writes a value tick, such as `100B`. Leave it out for the compact number, such as `−50B`. */
 	formatTick?: (value: number) => string;
-	/** `small` draws a shorter plot with no readout strip, for the small charts under the main chart. */
-	size?: "main" | "small";
+	/**
+	 * `small` draws a shorter plot with no readout strip, for the small charts
+	 * under the main chart. `image` draws the chart of a saved image, with a
+	 * plain legend and without a hint.
+	 */
+	size?: "main" | "small" | "image";
 }
 
 /**
@@ -150,12 +162,13 @@ export interface ComparisonLineChartProps
  * date axis. Each point sits on the day its period ends, and the ticks sit
  * on 1 January. A company draws in the color of its slot. A value of 0 draws
  * at 0, and a loss draws below it. A missing value breaks the line, and a
- * muted line under a main plot names each gap. On the log scale a value of 0
+ * muted line under a main plot, or under one in a saved image, names each gap. On the log scale a value of 0
  * or less breaks the line too, and a muted line names each point left out. A readout strip
  * above the plot names each company with its latest value, and serves as the
  * legend. A small chart has no strip, and its tooltip names each company.
  * Each entry of the strip toggles the focus of its company, as a legend
- * entry does (DESIGN.md §3 "Focus"). A hover on a line previews its company,
+ * entry does (DESIGN.md §3 "Focus"). A chart in a saved image has a plain
+ * legend in place of the strip, and no tooltip. A hover on a line previews its company,
  * and a click or a tap on it toggles its focus, as its entry does. The chart
  * follows the focus of an outer `SeriesFocusProvider`. The tooltip is a grid
  * of rows pinned to the top of the plot: per company, the period whose end
@@ -193,7 +206,7 @@ export function ComparisonLineChart({
 		[drawn, scale],
 	);
 	const leftOut = scale === "log" ? leftOutOnLog(lines) : [];
-	const gaps = size === "main" ? gapsInLines(lines, period) : [];
+	const gaps = size === "small" ? [] : gapsInLines(lines, period);
 	// A small plot has no half that a tooltip fits in, so its tooltip sits under the plot at every width.
 	const under = size === "small";
 	const periodWord = period === "annual" ? "year" : "quarter";
@@ -294,6 +307,16 @@ export function ComparisonLineChart({
 			{size === "main" && (
 				<ReadoutStrip lines={lines} period={period} focus={focus} />
 			)}
+			{size === "image" && (
+				<SeriesLegend
+					mark="line"
+					entries={lines.map(({ ticker, name, slot }) => ({
+						key: ticker,
+						name,
+						color: slotColor(slot),
+					}))}
+				/>
+			)}
 			{/* biome-ignore lint/a11y/useSemanticElements: a fieldset holds form controls, and the plot holds none. */}
 			<div
 				ref={plot}
@@ -348,10 +371,7 @@ export function ComparisonLineChart({
 			>
 				<ChartContainer
 					config={{}}
-					className={cn(
-						"aspect-auto w-full",
-						size === "main" ? "h-60 md:h-72" : "h-44",
-					)}
+					className={cn("aspect-auto w-full", PLOT_HEIGHTS[size])}
 				>
 					<LineChart
 						accessibilityLayer={false}
@@ -500,52 +520,54 @@ export function ComparisonLineChart({
 							].join(". ")
 						: ""}
 				</p>
-				<div className={cn("mt-2 grid", !under && "md:contents")}>
-					{/* Under the plot, this hidden copy keeps the slot as tall as a tooltip with a row per company, so the page under the chart never moves. A hint fills the slot while no date is picked. */}
-					<ComparisonTooltip
-						aria-hidden="true"
-						data-slot="comparison-tooltip-reserve"
-						under={under}
-						className={cn("invisible", !under && "md:hidden")}
-						title={tooltipTitle(period, LONGEST_MONTH)}
-						rows={lines.flatMap((line) => {
-							const point = line.points.at(-1);
-							return point ? [{ line, point }] : [];
-						})}
-					/>
-					{at === null ? (
-						<>
-							<p
-								aria-hidden="true"
-								data-slot="comparison-tooltip-hint"
-								className={cn(
-									HINT_CLASS,
-									under ? "pointer-fine:hidden" : "md:hidden",
-								)}
-							>
-								Tap the chart to read a {periodWord}
-							</p>
-							{under && (
+				{size !== "image" && (
+					<div className={cn("mt-2 grid", !under && "md:contents")}>
+						{/* Under the plot, this hidden copy keeps the slot as tall as a tooltip with a row per company, so the page under the chart never moves. A hint fills the slot while no date is picked. */}
+						<ComparisonTooltip
+							aria-hidden="true"
+							data-slot="comparison-tooltip-reserve"
+							under={under}
+							className={cn("invisible", !under && "md:hidden")}
+							title={tooltipTitle(period, LONGEST_MONTH)}
+							rows={lines.flatMap((line) => {
+								const point = line.points.at(-1);
+								return point ? [{ line, point }] : [];
+							})}
+						/>
+						{at === null ? (
+							<>
 								<p
 									aria-hidden="true"
 									data-slot="comparison-tooltip-hint"
-									className={cn(HINT_CLASS, "hidden pointer-fine:block")}
+									className={cn(
+										HINT_CLASS,
+										under ? "pointer-fine:hidden" : "md:hidden",
+									)}
 								>
-									Point at the chart to read a {periodWord}
+									Tap the chart to read a {periodWord}
 								</p>
-							)}
-						</>
-					) : (
-						picked.length > 0 && (
-							<ComparisonTooltip
-								title={tooltipTitle(period, at)}
-								rows={picked.map(({ line, point }) => ({ line, point }))}
-								under={under}
-								style={tooltipPlace}
-							/>
-						)
-					)}
-				</div>
+								{under && (
+									<p
+										aria-hidden="true"
+										data-slot="comparison-tooltip-hint"
+										className={cn(HINT_CLASS, "hidden pointer-fine:block")}
+									>
+										Point at the chart to read a {periodWord}
+									</p>
+								)}
+							</>
+						) : (
+							picked.length > 0 && (
+								<ComparisonTooltip
+									title={tooltipTitle(period, at)}
+									rows={picked.map(({ line, point }) => ({ line, point }))}
+									under={under}
+									style={tooltipPlace}
+								/>
+							)
+						)}
+					</div>
+				)}
 			</div>
 			{gaps.length > 0 && (
 				<p className="text-xs text-muted-foreground">

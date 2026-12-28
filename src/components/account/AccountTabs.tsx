@@ -1,11 +1,12 @@
 import { NavLink } from "react-router";
 
-import { API_KEYS_PATH, PROFILE_PATH } from "@/lib/account/paths";
+import { API_KEYS_PATH, PROFILE_PATH, USAGE_PATH } from "@/lib/account/paths";
 import { tabLinkClass } from "../tabLinkClass";
 
 const TABS = [
 	{ label: "Profile", path: PROFILE_PATH },
 	{ label: "API keys", path: API_KEYS_PATH },
+	{ label: "Usage", path: USAGE_PATH },
 ] as const;
 
 /**

@@ -80,14 +80,30 @@ account for a new email.
 A signed-in user finds the account page at `/account/profile`. A signed-out
 visitor who opens it goes to `/login` and returns after the sign-in. The tab at
 `/account/api-keys` creates, lists, and revokes API keys through the Arkadic API
-at `VITE_API_URL`. Without this variable, the site hides the tab. With a new key, the
-tab also shows the command that connects Claude Code to the MCP server, at the path
-`/mcp` of the same address.
+at `VITE_API_URL`. The tab at `/account/usage` shows the API calls of the last 30
+days, the calls per API key, and the limits of the plan. Without this variable, the site hides both tabs.
+With a new key, the tab of the API keys also shows the command that connects
+Claude Code to the MCP server, at the path `/mcp` of the same address.
 [ADR 0061](./docs/adr/0061-reading-needs-no-account.md) says what needs a
 sign-in, [ADR 0062](./docs/adr/0062-account-area-under-account.md) says where a
 screen of the account lives, and
 [ADR 0063](./docs/adr/0063-return-path-in-the-router-state.md) says how a visitor
 returns.
+
+An app that signs in through Supabase Auth, such as Claude, sends its user to
+`/oauth/consent?authorization_id=…`. The page shows the name and the host of the
+app, and the user allows or refuses the access.
+[ADR 0085](./docs/adr/0085-an-app-gets-access-at-a-web-address.md) says which
+addresses the page opens. The page needs the OAuth server of Supabase Auth to be
+on, and the path `/oauth/consent` in its settings.
+
+Keep the OAuth server off until both of these tickets are done. Before that, the token of an app can
+do more than the page says:
+
+- ([STA-1165](https://linear.app/state-machine/issue/STA-1165), accessed 2026-12-28) limits what the
+  token can do in the Arkadic API.
+- ([STA-1169](https://linear.app/state-machine/issue/STA-1169), accessed 2026-12-28) limits what the
+  token can do to the account in Supabase Auth.
 
 The backend repository `arkad` runs Supabase locally, with a mail viewer. Its
 README section "Local Supabase Stack" starts the stack. Then:
@@ -162,7 +178,7 @@ This application is configured for Cloudflare Pages deployment:
   accessed 2026-12-25).
   The file also removes `Access-Control-Allow-Origin` from every answer except the font of the
   emails. So a browser does not let other websites read the pages and the data files. A script on a
-  server can still download them.
+  server can still download them. The file also keeps every page out of the frames of other websites.
 
 ### Search Engines and AI Tools
 

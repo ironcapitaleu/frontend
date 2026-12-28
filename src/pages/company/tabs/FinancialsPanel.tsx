@@ -4,7 +4,10 @@ import {
 	ChartCard,
 	type ChartSeriesProps,
 } from "../../../components/company/ChartCard";
-import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
+import {
+	PeriodBarChart,
+	type PeriodBarChartProps,
+} from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { seriesColor } from "../../../components/company/periodChart";
 import { BrandLoader } from "../../../components/ui/brand-loader";
@@ -16,6 +19,7 @@ import { usePhone } from "../../../hooks/usePhone";
 import { useStatementLayouts } from "../../../hooks/useStatementLayouts";
 import type {
 	CompanyFile,
+	CompanyOrigins,
 	FinancialsBlock,
 } from "../../../lib/company/companyFile";
 import type {
@@ -30,7 +34,14 @@ import { changeInAYear, ownsAndOwes } from "./balanceCards";
 import { BridgeCard, FcfComparisonCard } from "./CashFlowCards";
 import { cashBridge } from "./cashBridge";
 import { cashBridgeFigures } from "./cashBridgeFacts";
-import { amountFormat, formatPercentTick, windowStart } from "./chartSeries";
+import {
+	amountFormat,
+	formatPercentTick,
+	hasValues,
+	periodSpan,
+	windowStart,
+} from "./chartSeries";
+import { chartSources } from "./chartSources";
 import { type ComparisonKey, fcfComparisons } from "./fcfComparison";
 import { incomeBridgeFigures } from "./incomeBridgeFacts";
 import { costShares, incomeBridge } from "./incomeCards";
@@ -38,6 +49,8 @@ import type { TabPanelProps } from "./index";
 import { isBankOrInsurer } from "./industryFlow";
 import { layoutCostShares } from "./layoutCosts";
 import { layoutBridge } from "./layoutIncome";
+import { operatingIncomeProof } from "./notReported";
+import { SaveChartButton } from "./SaveChartButton";
 import { statementCsv, statementCsvName } from "./statementCsv";
 import {
 	BRIDGE_ROWS,
@@ -64,7 +77,7 @@ import {
 	statementTree,
 } from "./statementTree";
 import { useFactsSheet } from "./useFactsSheet";
-import { valueFacts } from "./valueFacts";
+import { restsOnDerivedQuarter, rowFigure, valueFacts } from "./valueFacts";
 
 /**
  * The panel of Financials (DESIGN.md §8 "Financials"). It loads the statement
@@ -159,6 +172,19 @@ export function FinancialsCards({
 		() => tickedChart(ticked, shown, amountFormat(currency)),
 		[ticked, shown, currency],
 	);
+	const chartTitle =
+		ticked.length === 0
+			? "Tick Rows in the Table"
+			: ticked.map(({ node }) => node.label).join(", ");
+	const bars = (controls?: Partial<PeriodBarChartProps>) => (
+		<PeriodBarChart
+			periods={chart.periods}
+			series={chart.series}
+			label={`${title}, ticked rows`}
+			colors={ticked.map(({ slot }) => seriesColor(slot))}
+			{...controls}
+		/>
+	);
 	const csvTable = React.useMemo(
 		() => statementTable(nodes, columns),
 		[nodes, columns],
@@ -204,6 +230,7 @@ export function FinancialsCards({
 				currency={currency}
 				onDownload={download}
 				downloadDisabled={csvTable.rows.length === 0}
+				operatingIncomeProof={operatingIncomeProof(file, layout, statement)}
 				link={{
 					slots,
 					onTick: (key) =>
@@ -220,25 +247,12 @@ export function FinancialsCards({
 			/>
 			<ChartCard
 				number="2.2"
-				title={
-					ticked.length === 0
-						? "Tick Rows in the Table"
-						: ticked.map(({ node }) => node.label).join(", ")
-				}
+				title={chartTitle}
 				caption={chartCaption(chart, currency)}
 				data={chart}
 				chart={
 					<div className="flex flex-col gap-4">
-						<PeriodBarChart
-							periods={chart.periods}
-							series={chart.series}
-							label={`${title}, ticked rows`}
-							colors={ticked.map(({ slot }) => seriesColor(slot))}
-							pinned={pins}
-							lit={lit}
-							onLight={setLit}
-							onPin={pin}
-						/>
+						{bars({ pinned: pins, lit, onLight: setLit, onPin: pin })}
 						<PinnedTotals
 							data={chart}
 							pins={pins}
@@ -248,6 +262,26 @@ export function FinancialsCards({
 					</div>
 				}
 				className="min-w-0"
+				actions={
+					hasValues(chart) && (
+						<SaveChartButton
+							file={file}
+							tab="financials"
+							view={period}
+							title={chartTitle}
+							caption={chartCaption(chart, currency)}
+							chart={bars()}
+							sources={({ values }) =>
+								chartSources(file, chart, (key, end) => {
+									const row = ticked.find(({ node }) => node.key === key);
+									return row
+										? valueFacts(file, values, period, rowFigure(row.node), end)
+										: null;
+								})
+							}
+						/>
+					)
+				}
 			/>
 			{statement === "income" && (
 				<IncomePair
@@ -385,6 +419,8 @@ function BalancePair({
 		period: period.label,
 		format: amountFormat(file.company.currency),
 		currency: file.company.currency,
+		file,
+		view,
 		onLightRow,
 	};
 	return (
@@ -438,11 +474,25 @@ function CashFlowPair({
 			valueFacts(file, values, view, figure, end),
 		...choices,
 	});
+	const factsOf = ({ values }: CompanyOrigins, key: string, end: string) => {
+		const figure = choices.figures.find((one) => one.key === key);
+		return figure ? valueFacts(file, values, view, figure, end) : null;
+	};
+	const isDerived = (key: string) => {
+		const figure = choices.figures.find((one) => one.key === key);
+		return (
+			figure !== undefined && restsOnDerivedQuarter(block, view, figure, index)
+		);
+	};
 	if (chosen === undefined) return null;
 	const { currency } = file.company;
 	return (
 		<div className="grid gap-6 md:grid-cols-2 md:items-start">
 			<BridgeCard
+				file={file}
+				view={view}
+				factsOf={factsOf}
+				isDerived={isDerived}
 				number="2.3"
 				title="Cash Bridge"
 				description="From net income to the net change in cash"
@@ -515,24 +565,42 @@ function IncomePair({
 			}),
 		[block, layout, followsLayout, view, periods],
 	);
+	const factsOf = ({ values }: CompanyOrigins, key: string, end: string) => {
+		const figure = figureAt(key, end);
+		const shown = figure && valueFacts(file, values, view, figure, end);
+		return shown && { ...shown, name: figure.label };
+	};
 	const facts = useFactsSheet({
 		file,
-		factsOf: ({ values }, { key }, end) => {
-			const figure = figureAt(key, end);
-			const shown = figure && valueFacts(file, values, view, figure, end);
-			return shown && { ...shown, name: figure.label };
-		},
+		factsOf: (known, { key }, end) => factsOf(known, key, end),
 		...choices,
 	});
 	if (chosen === undefined) return null;
 	const { currency } = file.company;
+	const isDerived = (key: string) => {
+		const figure = figureAt(key, chosen);
+		return figure !== null && restsOnDerivedQuarter(block, view, figure, index);
+	};
 	const hasCosts = shares.series.length > 0;
 	const onlyCost = shares.series.length === 1 ? shares.series[0].name : null;
+	const costCaption = `${onlyCost ?? "Each cost"} as a share of revenue · percent`;
+	const costLines = (
+		<PeriodLineChart
+			periods={shares.periods}
+			series={shares.series}
+			label={`${onlyCost ?? "Costs"} as a share of revenue`}
+			formatTick={formatPercentTick}
+		/>
+	);
 	return (
 		<div
 			className={cn("grid gap-6 md:items-start", hasCosts && "md:grid-cols-2")}
 		>
 			<BridgeCard
+				file={file}
+				view={view}
+				factsOf={factsOf}
+				isDerived={isDerived}
 				number="2.3"
 				title="Revenue to Net Income"
 				description="Where the revenue of the period goes"
@@ -553,16 +621,22 @@ function IncomePair({
 				<ChartCard
 					number="2.4"
 					title="Cost Structure"
-					caption={`${onlyCost ?? "Each cost"} as a share of revenue · percent`}
+					caption={costCaption}
 					data={shares}
 					className="min-w-0"
-					chart={
-						<PeriodLineChart
-							periods={shares.periods}
-							series={shares.series}
-							label={`${onlyCost ?? "Costs"} as a share of revenue`}
-							formatTick={formatPercentTick}
-						/>
+					chart={costLines}
+					actions={
+						hasValues(shares) && (
+							<SaveChartButton
+								file={file}
+								tab="financials"
+								view={view}
+								title="Cost Structure"
+								caption={`${periodSpan(shares.periods)} · ${costCaption}`}
+								chart={costLines}
+								sources={[{ filings: null, isCalculated: true }]}
+							/>
+						)
 					}
 				/>
 			)}

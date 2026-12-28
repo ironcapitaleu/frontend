@@ -13,12 +13,14 @@ import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
+import { savedImage } from "../../../test/savedImage";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import {
 	berkshireShares,
 	filedSharesCompanyFile,
 	jpmorganShares,
 } from "../../../test/fixtures/company/filed-shares-company-file";
+import { oneFilingOriginSource } from "../../../test/fixtures/company/segment-origins";
 import {
 	exampleShareClasses,
 	shareClassesCompanyFile,
@@ -1509,4 +1511,135 @@ export const RingWithoutLiabilitiesOnPhone: Story = {
 export const RingWithoutLiabilitiesDark: Story = {
 	args: { file: withoutLiabilities },
 	globals: { ...desktop, theme: "dark" },
+};
+
+/** Play test: the image of card 5.5 has no band behind the chosen year, because the picture does not show the switch of the year. */
+export const SavedImageWithoutTheChosenYear: Story = {
+	args: { file: apple },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", { name: /^5\.5/ });
+		const drawsBand = (root: Element) =>
+			root.querySelector('[data-part="pinned"]') !== null;
+
+		const expectedResult = { onThePage: true, inThePicture: false };
+
+		const onThePage = await waitFor(() => {
+			if (!drawsBand(card)) throw new Error("The band has not drawn yet");
+			return true;
+		});
+		const { hasBand } = await savedImage(canvasElement, /^5\.5/);
+		const result = { onThePage, inThePicture: hasBand };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: card 5.3 saves its ring. With the liabilities open, the title names their parts, and the note says that we calculated some of them. */
+export const SavedImageOfTheRing: Story = {
+	args: { file: apple },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Parts of liabilities, and equity",
+			source: "Source: SEC filings",
+			note: "Arkadic calculated some of the values from the filings.",
+		};
+
+		const card = within(canvasElement).getByRole("region", { name: /^5\.3/ });
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Liabilities/ }),
+		);
+		const { title, source, note } = await savedImage(canvasElement, /^5\.3/);
+		const result = { title: title?.split(" · ")[0], source, note };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on card 5.2, the title of the saved image names the level that the switch shows. */
+export const SavedImageOfALevel: Story = {
+	args: { file: apple },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Parts of equity";
+
+		const card = within(canvasElement).getByRole("region", { name: /^5\.2/ });
+		await userEvent.click(
+			within(within(card).getByRole("group", { name: "Level" })).getByRole(
+				"button",
+				{ name: "Equity" },
+			),
+		);
+		const { title } = await savedImage(canvasElement, /^5\.2/);
+		const result = title?.split(" · ")[0];
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the image of card 5.6 names its year in the file name, says that classes can overlap, counts the series that the card folds, and has no hint to click. */
+export const SavedImageOfTheFiledShares: Story = {
+	args: { file: jpmorgan },
+	globals: { ...desktop, theme: "light" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={oneFilingOriginSource(jpmorgan)}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			year: "fy2025.png",
+			source: "Source: 1 annual report (10-K) filed with the SEC in 2026",
+			warnsOfOverlap: true,
+			countsTheFolded: true,
+			hasHint: false,
+		};
+
+		const { name, source, text } = await savedImage(canvasElement, /^5\.6/);
+		const result = {
+			year: name.split("-").at(-1),
+			source,
+			warnsOfOverlap: text?.includes("Classes can overlap"),
+			countsTheFolded: text?.includes("19 more not shown"),
+			hasHint: text?.includes("Click or tap"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: card 5.1 and the closed ring of card 5.3 name the fiscal year in the file name, and say that we calculated values. */
+export const SavedImagesOfOneYear: Story = {
+	args: { file: apple },
+	play: async ({ canvasElement }) => {
+		const calculated =
+			"Arkadic calculated some of the values from the filings.";
+		const expectedResult = [
+			{ name: "AAPL-debt-maturity-ladder-fy2026.png", note: calculated },
+			{
+				name: "AAPL-liabilities-and-equity-in-one-year-fy2026.png",
+				note: calculated,
+			},
+		];
+
+		const ladder = await savedImage(canvasElement, /^5\.1/);
+		const ring = await savedImage(canvasElement, /^5\.3/);
+		const result = [ladder, ring].map(({ name, note }) => ({ name, note }));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a company with six share classes folds two of them, so the image of card 5.6 says that we calculated some of the values. */
+export const SavedImageOfFoldedClasses: Story = {
+	args: { file: sixClasses },
+	play: async ({ canvasElement }) => {
+		const expectedResult =
+			"Arkadic calculated some of the values from the filings.";
+
+		const { note } = await savedImage(canvasElement, /^5\.6/);
+		const result = note;
+
+		await expect(result).toBe(expectedResult);
+	},
 };

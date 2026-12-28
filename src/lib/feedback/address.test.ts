@@ -23,6 +23,16 @@ describe("shareableAddress", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should drop the request ID when the address is an access request of an app", () => {
+		const expectedResult = "https://arkadic.dev/oauth/consent";
+
+		const result = shareableAddress(
+			"https://arkadic.dev/oauth/consent?authorization_id=abc123",
+		).href;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should drop the fragment when the address carries tokens in it", () => {
 		const expectedResult = "https://arkadic.dev/";
 

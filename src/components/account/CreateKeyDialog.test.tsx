@@ -2,7 +2,7 @@ import userEvent from "@testing-library/user-event";
 import { createRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { ExceededKeyLimit } from "../../lib/apiKeys/errors";
+import { DuplicateKeyName, ExceededKeyLimit } from "../../lib/apiKeys/errors";
 import type { ApiKeyGateway } from "../../lib/apiKeys/gateway";
 import { alwaysFailingApiKeys } from "../../test/fixtures/apiKeys/always-failing";
 import {
@@ -18,8 +18,9 @@ const FAKE_COMMAND = `claude mcp add --transport http --scope user arkadic "${FA
 async function submitName(
 	name: string,
 	{ createKey }: ApiKeyGateway = inMemoryApiKeys(),
+	takenNames?: readonly string[],
 ) {
-	render(<CreateKeyDialog onCreate={createKey} />);
+	render(<CreateKeyDialog onCreate={createKey} takenNames={takenNames} />);
 	const user = userEvent.setup();
 	await user.click(screen.getByRole("button", { name: "Create key" }));
 	if (name) {
@@ -49,6 +50,54 @@ describe("CreateKeyDialog", () => {
 			expect(result).toHaveTextContent(expectedResult);
 		},
 	);
+
+	it.each([
+		["the same name", "claude", "claude"],
+		["the name in another case", "CLAUDE", "claude"],
+		["the name with spaces at the ends", "  claude ", "claude"],
+		["the name of a key with spaces at the ends", "claude", " Claude "],
+	])(
+		"should refuse the name at the field when the user enters %s",
+		async (_, name, taken) => {
+			const expectedResult =
+				/You already have an active key with this name\. Choose another name\.$/;
+
+			await submitName(name, inMemoryApiKeys(), [taken]);
+			const result = screen.getByRole("textbox", { name: "Name" });
+
+			expect(result).toHaveAccessibleDescription(expectedResult);
+		},
+	);
+
+	it.each([
+		["the names of the keys are not known", undefined],
+		["a longer name of a key contains the name", ["claude desktop"]],
+	])("should create the key when %s", async (_, takenNames) => {
+		const expectedResult = "Your new key: claude";
+
+		await submitName("claude", inMemoryApiKeys(), takenNames);
+		const result = await screen.findByRole("heading", { name: /^Your new/ });
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should say that the name is taken when the backend refuses it", async () => {
+		const expectedResult =
+			"You already have an active key with this name. Choose another name.";
+
+		await submitName("claude", alwaysFailingApiKeys(new DuplicateKeyName()));
+		const result = await screen.findByRole("alert");
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should mark the field when the backend refuses the name", async () => {
+		await submitName("claude", alwaysFailingApiKeys(new DuplicateKeyName()));
+		await screen.findByRole("alert");
+		const result = screen.getByRole("textbox", { name: "Name" });
+
+		expect(result).toBeInvalid();
+	});
 
 	it("should say that the account is full when the backend refuses another key", async () => {
 		const expectedResult =

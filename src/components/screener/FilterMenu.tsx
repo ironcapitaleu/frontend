@@ -20,6 +20,7 @@ import {
 	UNEDITED,
 } from "./filterMenu.logic";
 import {
+	comparableRows,
 	describeActiveFilters,
 	type FieldUnit,
 	type FilterState,
@@ -27,6 +28,7 @@ import {
 	fieldUnit,
 	filterRows,
 	formatBound,
+	isMoney,
 	type NumericRowField,
 	OPEN_RANGE,
 	type Range,
@@ -158,10 +160,6 @@ export function RangePicker({
 			: filters;
 		return filterRows(rows, next).length;
 	}, [rows, filters, field, reading]);
-	const missingCount = React.useMemo(
-		() => countMissing(rows, field),
-		[rows, field],
-	);
 	const hasError = showErrors && !reading.valid;
 
 	const pick = (next: Range) => {
@@ -271,16 +269,7 @@ export function RangePicker({
 						{TEXT_HINT[unit]}
 					</p>
 				) : null}
-				<p className="text-left text-sm text-muted-foreground">
-					<span className="font-monospace">
-						{(rows.length - missingCount).toLocaleString("en-US")}
-					</span>{" "}
-					of{" "}
-					<span className="font-monospace">
-						{rows.length.toLocaleString("en-US")}
-					</span>{" "}
-					companies report it.
-				</p>
+				<CoverageNote field={field} rows={rows} />
 				<div className="flex justify-between">
 					<Button
 						type="button"
@@ -304,6 +293,32 @@ export function RangePicker({
 				</div>
 			</form>
 		</>
+	);
+}
+
+/**
+ * How many companies report a figure. For money, only the companies in US
+ * dollars count, because a range on money keeps no others.
+ */
+export function CoverageNote({
+	field,
+	rows,
+}: Pick<FilterMenuProps, "field" | "rows">) {
+	const reportedCount = React.useMemo(() => {
+		const comparable = comparableRows(rows, field);
+		return comparable.length - countMissing(comparable, field);
+	}, [rows, field]);
+	return (
+		<p className="text-left text-sm text-muted-foreground">
+			<span className="font-monospace">
+				{reportedCount.toLocaleString("en-US")}
+			</span>{" "}
+			of{" "}
+			<span className="font-monospace">
+				{rows.length.toLocaleString("en-US")}
+			</span>{" "}
+			companies report it{isMoney(field) ? " in US dollars" : null}.
+		</p>
 	);
 }
 

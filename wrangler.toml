@@ -14,7 +14,7 @@ compatibility_date = "2025-11-11"
 VITE_SUPABASE_URL = "https://ajaqrydudnespyimuydg.supabase.co"
 VITE_TURNSTILE_SITE_KEY = "0x4AAAAAAGf0i_Gm29k67f8S"
 # The address of `api` in development, the output `api_url` of `deploy/tofu/` in the arkad repository.
-# Without it, the site hides the API keys. Production has no `api` yet.
+# Without it, the site hides the API keys and the usage. Production has no `api` yet.
 VITE_API_URL = "https://api-wghj544l2q-oa.a.run.app"
 FEEDBACK_ENVIRONMENT = "development"
 

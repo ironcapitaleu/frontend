@@ -1035,3 +1035,14 @@ export const LongTicks: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+/** The chart as a saved image draws it: a plain legend in place of the strip, and no hint. */
+export const InASavedImage: Story = {
+	args: { size: "image" },
+};
+
+/** The same chart in the dark theme, at a phone width. The plot keeps its height. */
+export const InASavedImageOnPhoneDark: Story = {
+	args: { size: "image" },
+	globals: { viewport: { value: "mobile1" }, theme: "dark" },
+};

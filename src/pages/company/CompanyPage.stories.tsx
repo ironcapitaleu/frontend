@@ -9,6 +9,7 @@ import type {
 	CompanySource,
 	StatementLayoutSource,
 } from "../../lib/company/source";
+import { annualOnlyCompanyFile } from "../../test/fixtures/company/annual-only-company-file";
 import { alwaysFailingCompanySource } from "../../test/fixtures/company/always-failing";
 import {
 	alwaysLoadedCompanySource,
@@ -30,6 +31,11 @@ const neverAnsweringSource: CompanySource = {
 };
 const loadedSource = alwaysLoadedCompanySource();
 const loadedLayouts = alwaysLoadedStatementLayoutSource();
+/** Serves a company in EUR on form 20-F and one in CNY, both without quarters. */
+const annualOnlySource = alwaysLoadedCompanySource([
+	annualOnlyCompanyFile("EUR"),
+	annualOnlyCompanyFile("CNY"),
+]);
 const missingSource = alwaysMissingCompanySource();
 const failingSource = alwaysFailingCompanySource();
 
@@ -86,6 +92,53 @@ export const AppleOverview: Story = {
 export const AppleFinancialsQuarterly: Story = {
 	parameters: { path: "/companies/AAPL/financials?period=quarterly" },
 	globals: { ...desktop, theme: "light" },
+};
+
+/** A company in EUR without quarters: a line in place of the switch says that the figures are annual only. */
+export const AnnualOnlyInEuro: Story = {
+	parameters: { path: "/companies/EXEUR", companySource: annualOnlySource },
+	globals: { ...desktop, theme: "light" },
+};
+
+/** The Financials of a company in CNY without quarters, at 320 px, in the dark theme. */
+export const AnnualOnlyInYuanOnPhone: Story = {
+	parameters: {
+		path: "/companies/EXCNY/financials",
+		companySource: annualOnlySource,
+	},
+	globals: { ...phone, theme: "dark" },
+};
+
+/** The Shareholder returns of a company in EUR without quarters: a share count per year end, and changes against the year before. */
+export const AnnualOnlyShareholderReturns: Story = {
+	parameters: {
+		path: "/companies/EXEUR/returns",
+		companySource: annualOnlySource,
+	},
+	globals: { ...desktop, theme: "light" },
+};
+
+/**
+ * Play test: the URL of a company in CNY asks for the quarterly view, and the
+ * company has no quarters. The charts show fiscal years.
+ */
+export const AnnualOnlyIgnoresTheQuarterlyView: Story = {
+	parameters: {
+		path: "/companies/EXCNY?period=quarterly",
+		companySource: annualOnlySource,
+	},
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = await within(canvasElement).findByRole("region", {
+			name: /^1\.1/,
+		});
+
+		const expectedResult = true;
+
+		const result = /FY2014 to FY2026/.test(card.textContent ?? "");
+
+		await expect(result).toBe(expectedResult);
+	},
 };
 
 /** The top padding of the bar with the switch, in pixels: 0.5rem at the root size of 18 px. */

@@ -3,7 +3,7 @@ import { Navigate, Route, Routes } from "react-router";
 import { AccountLayout } from "./components/account/AccountLayout";
 import { AccountRoute } from "./components/auth/AccountRoute";
 import Layout from "./components/Layout";
-import { API_KEYS_PATH, PROFILE_PATH } from "./lib/account/paths";
+import { API_KEYS_PATH, PROFILE_PATH, USAGE_PATH } from "./lib/account/paths";
 import CompanyPage from "./pages/company/CompanyPage";
 import AccountPage from "./pages/internal/AccountPage";
 import ApiKeysPage from "./pages/internal/ApiKeysPage";
@@ -11,6 +11,8 @@ import AuthConfirmPage from "./pages/internal/AuthConfirmPage";
 import ErrorPage from "./pages/internal/ErrorPage";
 import LoginPage from "./pages/internal/LoginPage";
 import NotFoundPage from "./pages/internal/NotFoundPage";
+import OAuthConsentPage from "./pages/internal/OAuthConsentPage";
+import UsagePage from "./pages/internal/UsagePage";
 import AboutPage from "./pages/public/AboutPage";
 import CompaniesPage from "./pages/public/CompaniesPage";
 import ContactPage from "./pages/public/ContactPage";
@@ -24,11 +26,12 @@ import StockScreener from "./pages/public/StockScreener";
  * The application's route table.
  *
  * Why no router or providers here? They are supplied by the host — `main.tsx` in
- * production (`AuthProvider`, `ApiKeyGatewayProvider`, `CompanyGatewayProvider`, `CompanySourceProvider`,
- * `ScreenerSourceProvider` and `BrowserRouter`) and the custom test `render`
- * (the same providers with a `MemoryRouter`) — so `App` can be mounted on any
- * route with an injected auth gateway, API key gateway, company gateway, company source and
- * screener source.
+ * production (`AuthProvider`, `ApiKeyGatewayProvider`, `UsageGatewayProvider`, `AppAccessGatewayProvider`,
+ * `CompanyGatewayProvider`, `CompanySourceProvider`, `ScreenerSourceProvider` and
+ * `BrowserRouter`) and the custom test `render` (the same providers with a
+ * `MemoryRouter`) — so `App` can be mounted on any route with an injected auth gateway,
+ * API key gateway, app access gateway, company gateway, company source and screener
+ * source.
  *
  * `/search` leads to the home page, which holds the company search, so an old
  * link to it still works. `/account` leads to the profile, the first screen of
@@ -64,6 +67,14 @@ function App() {
 					}
 				/>
 				<Route
+					path="/oauth/consent"
+					element={
+						<AccountRoute>
+							<OAuthConsentPage />
+						</AccountRoute>
+					}
+				/>
+				<Route
 					path="/account"
 					element={<Navigate to={PROFILE_PATH} replace />}
 				/>
@@ -76,6 +87,7 @@ function App() {
 				>
 					<Route path={PROFILE_PATH} element={<AccountPage />} />
 					<Route path={API_KEYS_PATH} element={<ApiKeysPage />} />
+					<Route path={USAGE_PATH} element={<UsagePage />} />
 				</Route>
 				<Route path="/about" element={<AboutPage />} />
 				<Route path="/privacy" element={<PrivacyPage />} />

@@ -7,12 +7,12 @@ import {
 	Running,
 } from "./cashBridge";
 import { YEAR_DAYS } from "./chartSeries";
-import { daysBetween, QUARTER_GAP_DAYS } from "./shareCounts";
+import { type CountSpacing, daysBetween } from "./shareCounts";
 
 /** The longest range, in quarters, whose bridge takes one row per quarter. A longer range takes one row per fiscal year. */
 export const QUARTER_ROWS = 8;
 
-/** The mean length of a quarter in days, to count the quarters of a step across a gap. */
+/** The mean length of a quarter in days, to count the quarters of a step that is not one period long. */
 const QUARTER_DAYS = 365.25 / 4;
 
 /** The room below the lowest count on the axis of the bridge, as a multiple of the spread of the counts. */
@@ -27,14 +27,15 @@ const HIGH_ROOM = 0.08;
  * change, and ends at the last count. A range of up to {@link QUARTER_ROWS}
  * quarters takes one step per quarter. A longer range takes one step per
  * fiscal year, and a year that the range holds in part names its quarters,
- * such as `FY2021 (2 q)`. Two counts more than `QUARTER_GAP_DAYS` apart are
- * no quarter: their step names both ends, such as `Q1 FY2021 → Q3 FY2021`,
- * and keeps its own row in a bridge of years.
+ * such as `FY2021 (2 q)`. Two counts further apart than `spacing` allows leave
+ * a gap: their step names both ends, such as `Q1 FY2021 → Q3 FY2021`, and
+ * keeps its own row in a bridge of years. Yearly counts take one step per year.
  */
 export function shareBridge(
 	counts: readonly ShareCount[],
 	first: number,
 	last: number,
+	spacing: CountSpacing,
 ): Bridge | null {
 	const start = counts[first];
 	const end = counts[last];
@@ -42,7 +43,7 @@ export function shareBridge(
 	const steps = new Running();
 	const rows = [
 		steps.total("start", start.period.label, "shares", start.sharesOutstanding),
-		...shareSteps(counts, first, last).map(({ key, label, value }) =>
+		...shareSteps(counts, first, last, spacing).map(({ key, label, value }) =>
 			steps.step(key, label, "shares", value),
 		),
 	];
@@ -84,6 +85,8 @@ interface ShareStep {
 	readonly label: string;
 	readonly value: number;
 	readonly quarters: number;
+	/** Whether the step spans a gap in the file. */
+	readonly gap: boolean;
 	/** The fiscal year of the step in a bridge of years, such as `FY2026`. */
 	readonly year?: string;
 }
@@ -92,35 +95,40 @@ function shareSteps(
 	counts: readonly ShareCount[],
 	first: number,
 	last: number,
+	spacing: CountSpacing,
 ): ShareStep[] {
-	const quarters = counts.slice(first + 1, last + 1).map((count, index) => {
+	const steps = counts.slice(first + 1, last + 1).map((count, index) => {
 		const before = counts[first + index];
 		const days = daysBetween(before.period.endsOn, count.period.endsOn);
-		const gap = days > QUARTER_GAP_DAYS;
+		const gap = days > spacing.mostDays;
+		const isOnePeriod = !gap && days >= spacing.leastDays;
 		return {
 			key: count.period.endsOn,
 			label: gap
 				? `${before.period.label} → ${count.period.label}`
 				: count.period.label,
 			value: count.sharesOutstanding - before.sharesOutstanding,
-			quarters: gap ? Math.round(days / QUARTER_DAYS) : 1,
+			quarters: isOnePeriod
+				? spacing.quarters
+				: Math.max(1, Math.round(days / QUARTER_DAYS)),
+			gap,
 		};
 	});
-	const span = quarters.reduce((sum, step) => sum + step.quarters, 0);
-	if (span <= QUARTER_ROWS) return quarters;
+	const span = steps.reduce((sum, step) => sum + step.quarters, 0);
+	if (span <= QUARTER_ROWS) return steps;
 	const years: ShareStep[] = [];
-	for (const quarter of quarters) {
+	for (const step of steps) {
 		// A step across a gap in the file keeps its own row, since its quarters fall in more than one year.
-		const year = quarter.quarters === 1 ? fiscalYear(quarter.label) : null;
+		const year = step.gap ? null : fiscalYear(step.label);
 		const open = years[years.length - 1];
 		if (year !== null && open?.year === year) {
 			years[years.length - 1] = {
 				...open,
-				value: open.value + quarter.value,
-				quarters: open.quarters + 1,
+				value: open.value + step.value,
+				quarters: open.quarters + step.quarters,
 			};
 		} else {
-			years.push(year === null ? quarter : { ...quarter, label: year, year });
+			years.push(year === null ? step : { ...step, label: year, year });
 		}
 	}
 	return years.map((step) =>
@@ -130,7 +138,7 @@ function shareSteps(
 	);
 }
 
-/** Returns the fiscal year of a quarter label, such as `FY2026` from `Q3 FY2026`. */
+/** Returns the fiscal year of a period label, such as `FY2026` from `Q3 FY2026` or from `FY2026`. */
 function fiscalYear(label: string): string {
 	return label.split(" ").at(-1) ?? label;
 }

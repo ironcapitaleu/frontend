@@ -4,13 +4,14 @@ import type { CompanyFile, ShareClass } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
 import type { CapitalCard, LeadFigure } from "./capitalStructureCards";
 import { cardText, FULL_COUNT, periodSpan, toChartPeriod } from "./chartSeries";
+import { countSpacing } from "./shareCounts";
 
 /** What card 5.6 counts, under its "?". */
 export const SHARE_CLASSES_TEXT =
-	'The shares outstanding of each class of common shares at each quarter end, adjusted for splits. A class with no count on a date draws no part, so the bar of that date is lower than all the shares. The figures above the chart give each class at the end of the chosen fiscal year, with its share of all the classes when every class has a count. The "Data" table adds all the shares outstanding.';
+	'The shares outstanding of each class of common shares at each balance sheet date, adjusted for splits. A class with no count on a date draws no part, so the bar of that date is lower than all the shares. The figures above the chart give each class at the end of the chosen fiscal year, with its share of all the classes when every class has a count. The "Data" table adds all the shares outstanding.';
 
 /** The most classes that card 5.6 draws, the last of them the fold of the rest (DESIGN.md §3 "Chart colors"). */
-const MAX_CLASSES = 5;
+export const MAX_CLASSES = 5;
 
 /**
  * Returns card 5.6, the shares outstanding of each class at each date of
@@ -49,7 +50,7 @@ export function shareClassesCard(file: CompanyFile): CapitalCard | null {
 		...cardText(
 			span,
 			"Shares outstanding by class",
-			"quarter ends · adjusted for splits",
+			`${countSpacing(file).period} ends · adjusted for splits`,
 		),
 		layout: "stacked",
 		data: {

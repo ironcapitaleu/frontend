@@ -1,8 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 
+import { Button } from "@/components/ui/button";
+import { VIEWPORTS } from "@/test/viewports";
 import { ChartCard, type ChartSeriesProps } from "./ChartCard";
+import { TALL_BUTTON } from "./cardControls";
 import { PeriodLineChart } from "./PeriodLineChart";
+import { SaveImageButton } from "./SaveImageButton";
 
 const percent = (value: number) => `${value.toFixed(1)}%`;
 const billions = (value: number) => `$${(value / 1e9).toFixed(1)}B`;
@@ -84,6 +88,7 @@ const meta: Meta<typeof ChartCard> = {
 	title: "Company/ChartCard",
 	component: ChartCard,
 	tags: ["autodocs"],
+	parameters: { viewport: { options: VIEWPORTS } },
 	args: {
 		number: "1.7",
 		title: "Research and Development",
@@ -437,5 +442,47 @@ export const FocusThroughTable: Story = {
 
 			await expect(result).toBe(expectedResult);
 		});
+	},
+};
+
+/** Play test: at 390 px, "Data", "Facts", and "Save as image" share one line, and the icon is at least 44 px wide. */
+export const ThreeControlsOnPhone: Story = {
+	globals: { viewport: { value: "phone", isRotated: false } },
+	args: {
+		actions: (
+			<>
+				<Button variant="outline" size="sm" className={TALL_BUTTON}>
+					Facts
+				</Button>
+				<SaveImageButton image={async () => <p>Picture</p>} fileName="a.png" />
+			</>
+		),
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			names: ["Data", "Facts", "Save as image"],
+			lines: 1,
+			iconIsWide: true,
+		};
+
+		const buttons = [
+			...canvasElement.querySelectorAll<HTMLElement>(
+				'[data-slot="card-action"] button',
+			),
+		].sort(
+			(first, second) =>
+				first.getBoundingClientRect().left -
+				second.getBoundingClientRect().left,
+		);
+		const tops = buttons.map((button) => button.getBoundingClientRect().top);
+		const result = {
+			names: buttons.map(
+				(button) => button.getAttribute("aria-label") ?? button.textContent,
+			),
+			lines: new Set(tops.map(Math.round)).size,
+			iconIsWide: (buttons.at(-1)?.getBoundingClientRect().width ?? 0) >= 44,
+		};
+
+		await expect(result).toEqual(expectedResult);
 	},
 };

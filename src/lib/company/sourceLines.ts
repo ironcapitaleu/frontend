@@ -1,5 +1,5 @@
-import type { FiledReport, ReportForm } from "../../../lib/company/companyFile";
-import type { Nullable } from "../../../lib/company/types";
+import type { FiledReport, ReportForm } from "./companyFile";
+import type { Nullable } from "./types";
 
 /** What one drawn value of a chart rests on. */
 export interface DrawnSource {
@@ -8,6 +8,12 @@ export interface DrawnSource {
 	/** Whether we calculate the value from several filed amounts, such as a margin. */
 	readonly isCalculated: boolean;
 }
+
+/** The sources of a chart that draws both filed and calculated values, whose filings the page does not know. */
+export const SOME_CALCULATED: readonly DrawnSource[] = [
+	{ filings: null, isCalculated: true },
+	{ filings: null, isCalculated: false },
+];
 
 /** The lines at the foot of a saved chart that say where its numbers come from. */
 export interface SourceLines {
@@ -22,7 +28,7 @@ export interface SourceLines {
 /** The first line for a chart with a value whose filing is not known. */
 export const UNKNOWN_SOURCE = "Source: SEC filings";
 
-/** A filed report. Its form can be one that no company file lists, such as `20-F`. */
+/** A filed report. Its form can be one that no company file lists, such as `6-K`. */
 interface NamedReport extends Pick<FiledReport, "accessionNumber" | "filedOn"> {
 	readonly form: string;
 }
@@ -31,7 +37,7 @@ interface NamedReport extends Pick<FiledReport, "accessionNumber" | "filedOn"> {
 type ListedForm = Exclude<ReportForm, `${string}/A`>;
 
 /** The word for each form, without its amendments. The type demands a word for every {@link ListedForm}. */
-const FORM_WORDS: Readonly<Record<ListedForm | "20-F" | "40-F", string>> = {
+const FORM_WORDS: Readonly<Record<ListedForm, string>> = {
 	"10-K": "annual",
 	"10-Q": "quarterly",
 	"10-KT": "transition",

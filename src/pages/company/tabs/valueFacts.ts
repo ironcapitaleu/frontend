@@ -17,6 +17,7 @@ import type {
 	ValueOrigin,
 } from "../../../lib/company/companyFile";
 import { formatDate } from "../../../lib/company/dates";
+import { derivedQuarters } from "../../../lib/company/derivedQuarters";
 import { daysBetween } from "../../../lib/company/periodLabels";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { coverage, formatMultiple, rateOnDebt } from "./capitalStructureCards";
@@ -390,9 +391,29 @@ export function valueFacts(
 		...(figure.kind === "growth" &&
 			(hasDivisor
 				? { less: { name: "The year before", value: formatPercent(1) } }
-				: { notes: ["Our data has no value for the year before."] })),
+				: {
+						lacksAmount: true,
+						notes: ["Our data has no value for the year before."],
+					})),
 		...restNotes(figure, read),
 	};
+}
+
+/**
+ * Returns `true` when the value of `figure` in the period of `view` at `index`
+ * rests on a derived quarter. For a `latestFour` figure, it reads only the
+ * quarter at `index`, not the three before it.
+ */
+export function restsOnDerivedQuarter(
+	block: FinancialsBlock,
+	view: PeriodView,
+	figure: FactsFigure,
+	index: number,
+): boolean {
+	if (view !== "quarterly") return false;
+	return placedParts(block, figure, index).some(
+		({ concept, index: at }) => derivedQuarters(block, [concept])[at] === true,
+	);
 }
 
 /**

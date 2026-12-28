@@ -25,7 +25,8 @@ import {
 	windowStart,
 } from "./chartSeries";
 import { debtLine } from "./debtLine";
-import { CLASSES_ONLY_NOTE, shareChoices } from "./shareChoices";
+import { NO_OPERATING_MARGIN_NOTE, notReportedIn } from "./notReported";
+import { noTotalReason, shareChoices } from "./shareChoices";
 
 /** Writes a share count in a short form with two decimals. */
 const SHARE_COUNT = new Intl.NumberFormat("en-US", {
@@ -87,6 +88,8 @@ interface CardSource {
 	readonly emphasizesLatest: boolean;
 	readonly unit: CardUnit;
 	readonly series: readonly SeriesSource[];
+	/** The muted line under the chart. */
+	readonly note?: string;
 	/** The amounts that the "Data" table adds under the series, such as the lines of a ratio. */
 	readonly tableAmounts?: readonly SeriesSource[];
 	/**
@@ -252,6 +255,7 @@ const CARDS: readonly CardSource[] = [
  * Card 1.8 ignores it too and shows every fiscal year.
  * Card 1.2 of a bank shows the series of {@link BANK_MARGINS} that have a
  * value, or both when neither has one.
+ * The note of card 1.2 says when the latest annual report has no operating income.
  * Card 1.5 draws the debt line that {@link debtLine} picks.
  */
 export function overviewCards(
@@ -267,7 +271,7 @@ export function overviewCards(
 	].sort((a, b) => a.number.localeCompare(b.number, "en", { numeric: true }));
 }
 
-/** Returns `card` with the series that depend on the file: the margins of a bank, and the debt of card 1.5. */
+/** Returns `card` with the series that depend on the file: the margins of a bank, the note on a missing operating margin, and the debt of card 1.5. */
 function withFileSeries(
 	card: CardSource,
 	file: CompanyFile,
@@ -275,6 +279,8 @@ function withFileSeries(
 ): CardSource {
 	if (card.number === "1.2" && file.company.template === "bank")
 		return { ...card, series: BANK_MARGINS, dropsEmptySeries: true };
+	if (card.number === "1.2" && notReportedIn(file, "OperatingIncome") !== null)
+		return { ...card, note: NO_OPERATING_MARGIN_NOTE };
 	if (card.number === "1.5") {
 		const debt = debtLine(file.financials[view]);
 		return {
@@ -296,6 +302,7 @@ function periodCard(
 		dropsEmptySeries = false,
 		name,
 		moment,
+		note,
 		...card
 	}: CardSource,
 ): OverviewCard {
@@ -323,7 +330,7 @@ function periodCard(
 		caption: [when.join(", "), only === null ? shown : `${only}, ${shown}`]
 			.filter((part) => part !== "")
 			.join(" · "),
-		note: null,
+		note: note ?? null,
 		label: [only ?? name, span].filter((part) => part !== "").join(", "),
 		formatTick: unit.kind === "percent" ? formatPercentTick : undefined,
 		data: {
@@ -337,7 +344,7 @@ function periodCard(
 /**
  * Draws card 1.6, the common shares outstanding at every balance sheet date, on the
  * basis of the latest split. A note under the chart names each split. If the
- * company files no total for the latest quarter, the note says so first.
+ * company files no total for the latest quarter or year, the note says so first.
  */
 function sharesCard(file: CompanyFile): OverviewCard {
 	const { shares } = file;
@@ -353,7 +360,10 @@ function sharesCard(file: CompanyFile): OverviewCard {
 			"shares, adjusted for stock splits",
 		].join(" · "),
 		note:
-			[shareChoices(file) && `${CLASSES_ONLY_NOTE}.`, splitNote(shares)]
+			[
+				shareChoices(file) && `${noTotalReason(file)}, only its classes.`,
+				splitNote(shares),
+			]
 				.filter((part) => part !== null)
 				.join(" ") || null,
 		label: span === "" ? name : `${name}, ${span}`,
