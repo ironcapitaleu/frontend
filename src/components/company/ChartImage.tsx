@@ -5,9 +5,9 @@ import { WatermarkLogo } from "./ChartWatermark";
 
 /** Props for {@link ChartImage}. */
 export interface ChartImageProps {
-	/** The name of the company, such as `Apple Inc.`. */
+	/** The name of the company, such as `Apple Inc.`, or the names of several with commas between them. */
 	company: string;
-	/** The ticker after the name, or `null` for a company without one. */
+	/** The ticker after the name, or `null` for a company without one and for several companies. */
 	ticker: string | null;
 	/** The title of the chart without its number, such as `Revenue by Segment`. */
 	title: string;

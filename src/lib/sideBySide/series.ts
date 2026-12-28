@@ -1,4 +1,5 @@
 import type { CompanyFile, FinancialsBlock } from "../company/companyFile";
+import { derivedQuarters } from "../company/derivedQuarters";
 import type { IsoDate, Nullable } from "../company/types";
 import type { SideBySideMetric, SideBySidePeriod } from "./url";
 
@@ -9,6 +10,8 @@ export type ComparisonMetric = SideBySideMetric | "revenue-growth";
 export interface SeriesPoint {
 	readonly periodEnd: IsoDate;
 	readonly value: Nullable<number>;
+	/** Whether the value is a sum, a ratio, or a derived quarter, and not one filed amount. */
+	readonly isCalculated: boolean;
 }
 
 /** The series of every {@link ComparisonMetric} for one length of period, oldest period first. */
@@ -55,6 +58,14 @@ const METRIC_VALUES: Readonly<
 	"free-cash-flow": (block) => block.metrics.freeCashFlow,
 	"operating-margin": (block) => block.metrics.operatingMargin,
 	"revenue-growth": (block) => block.metrics.revenueGrowth,
+};
+
+/** The line of the company file that each filed metric copies. Every other metric is a sum or a ratio of lines. */
+const FILED_LINES: Partial<Readonly<Record<ComparisonMetric, string>>> = {
+	revenue: "Revenue",
+	"operating-income": "OperatingIncome",
+	"net-income": "NetIncome",
+	"capital-expenditures": "CapitalExpenditures",
 };
 
 /**
@@ -105,9 +116,12 @@ function toMetricSeries(block: FinancialsBlock, start: string): MetricSeries {
 	);
 	const series = (metric: ComparisonMetric): readonly SeriesPoint[] => {
 		const values = METRIC_VALUES[metric](block);
+		const line = FILED_LINES[metric];
+		const derived = line === undefined ? null : derivedQuarters(block, [line]);
 		return inWindow.map(({ periodEnd, index }) => ({
 			periodEnd,
 			value: values[index],
+			isCalculated: derived === null || derived[index],
 		}));
 	};
 	return {

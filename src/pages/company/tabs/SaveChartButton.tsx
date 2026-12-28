@@ -15,9 +15,12 @@ import {
 	type PeriodView,
 	tabPath,
 } from "../../../lib/company/tabs";
+import {
+	type DrawnSource,
+	sourceLines,
+} from "../../../lib/company/sourceLines";
 import type { TabKey } from "../../../lib/company/types";
 import { fileSlug } from "../../../lib/saveFile";
-import { type DrawnSource, sourceLines } from "./sourceLines";
 
 /** Props for {@link SaveChartButton}. */
 export interface SaveChartButtonProps {

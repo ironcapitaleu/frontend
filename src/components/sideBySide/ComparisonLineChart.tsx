@@ -161,7 +161,7 @@ export interface ComparisonLineChartProps
  * date axis. Each point sits on the day its period ends, and the ticks sit
  * on 1 January. A company draws in the color of its slot. A value of 0 draws
  * at 0, and a loss draws below it. A missing value breaks the line, and a
- * muted line under a main plot names each gap. On the log scale a value of 0
+ * muted line under a main plot, or under one in a saved image, names each gap. On the log scale a value of 0
  * or less breaks the line too, and a muted line names each point left out. A readout strip
  * above the plot names each company with its latest value, and serves as the
  * legend. A small chart has no strip, and its tooltip names each company.

@@ -31,6 +31,7 @@ import {
 	useComparisonSeries,
 } from "@/hooks/useComparisonSeries";
 import type { CompanyListing } from "@/lib/company/source";
+import { sourceLines } from "@/lib/company/sourceLines";
 import { CANONICAL_ORIGIN } from "@/lib/head/pageHead";
 import { fileSlug } from "@/lib/saveFile";
 import {
@@ -54,7 +55,6 @@ import {
 	writeSideBySideQuery,
 } from "@/lib/sideBySide/url";
 import { cn } from "@/lib/utils";
-import { sourceLines } from "@/pages/company/tabs/sourceLines";
 
 /** The label of each metric, in the metric strip and as the title of the main chart. */
 const METRIC_LABELS: Readonly<Record<SideBySideMetric, string>> = {
@@ -636,8 +636,14 @@ function SaveComparison({
 	// The picture shows each company in its full color, so its address names no focus.
 	const query = writeSideBySideQuery({ ...view, focus: [] });
 	const address = `${new URL(CANONICAL_ORIGIN).host}/side-by-side?${query}`;
-	const isCalculated =
-		metric === "operating-margin" || metric === "free-cash-flow";
+	const drawn = lines.flatMap(({ points }) =>
+		points.flatMap(({ value, isCalculated }) =>
+			value === null ? [] : [{ filings: null, isCalculated }],
+		),
+	);
+	const empty = lines.filter(({ points }) =>
+		points.every(({ value }) => value === null),
+	);
 	const image = async () => (
 		<ChartImage
 			company={lines.map(({ name }) => name).join(", ")}
@@ -658,7 +664,12 @@ function SaveComparison({
 					}
 				/>
 			}
-			lines={sourceLines([{ filings: null, isCalculated }], [], address)}
+			note={
+				empty.length === 0
+					? null
+					: `The company files hold no value for ${empty.map(({ name }) => name).join(", ")} in these periods.`
+			}
+			lines={sourceLines(drawn, [], address)}
 		/>
 	);
 	return (
