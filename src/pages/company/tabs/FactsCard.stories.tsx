@@ -482,6 +482,7 @@ export const HeaderButtonsOnPhone: Story = {
 	globals: { ...phone, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const expectedResult = [
+			{ name: "Save as image", isTall: true },
 			{ name: "Data", isTall: true },
 			{ name: "Facts", isTall: true },
 		];
