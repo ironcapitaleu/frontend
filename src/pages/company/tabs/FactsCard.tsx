@@ -76,6 +76,7 @@ export function ChartFactsCard({
 	factsOf,
 	period,
 	explainer,
+	tableActions,
 	className,
 }: {
 	card: FactsChart;
@@ -93,6 +94,8 @@ export function ChartFactsCard({
 	period?: string;
 	/** The text that the "?" of the card opens. */
 	explainer?: React.ReactNode;
+	/** Controls that show only while the card shows its table, such as "Save as image". */
+	tableActions?: React.ReactNode;
 	className?: string;
 }) {
 	const { periods, series } = card.data;
@@ -129,6 +132,7 @@ export function ChartFactsCard({
 				explainer={explainer}
 				data={{ periods, series: [...series, ...(card.tableSeries ?? [])] }}
 				className={cn("min-w-0", className)}
+				tableActions={first !== undefined && tableActions}
 				actions={
 					first !== undefined && (
 						<Button

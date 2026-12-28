@@ -1,4 +1,7 @@
-import type { SegmentOrigin } from "../../../lib/company/companyFile";
+import type {
+	CompanyFile,
+	SegmentOrigin,
+} from "../../../lib/company/companyFile";
 import {
 	NO_ORIGINS,
 	parseCompanyOrigins,
@@ -61,4 +64,24 @@ export function appleSegmentOrigins(): readonly SegmentOrigin[] {
 export function appleSegmentOriginSource(): ValueOriginSource {
 	const segments = appleSegmentOrigins();
 	return { origins: async () => ({ ...NO_ORIGINS, segments }) };
+}
+
+/**
+ * A {@link ValueOriginSource} fake that knows a filing for every business
+ * segment and year of `file`. Each value rests on the one filing of
+ * {@link appleSegmentOrigins}.
+ */
+export function oneFilingOriginSource({
+	segments: { fiscalYears, segments },
+}: CompanyFile): ValueOriginSource {
+	const origins = fiscalYears.flatMap(({ endsOn }) =>
+		segments.flatMap(({ member }) =>
+			appleSegmentOrigins().map((origin) => ({
+				...origin,
+				member,
+				yearEnd: endsOn,
+			})),
+		),
+	);
+	return { origins: async () => ({ ...NO_ORIGINS, segments: origins }) };
 }

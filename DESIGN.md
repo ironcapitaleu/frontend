@@ -122,7 +122,8 @@ least 120 px wide.
 - **Chart watermark:** `ChartWatermark` puts a strip under a chart with the
   logo, the source and the link, and the mark beside the name large over the
   chart, in the text color at 9 % opacity on light and 13 % on dark. A crop
-  through the middle of the chart keeps a piece of the mark.
+  through the middle of the chart keeps a piece of the mark. The image that
+  "Save as image" saves (§3 "Charts") carries the same large mark.
 
 - **Slides:** the layouts in `src/components/slides` are 16:9 frames that
   size their text in `cqw`, so a slide reads the same at any width. Slides are
@@ -578,6 +579,30 @@ reasons.
 - **Each control in a card header has a tap target at least 44 px tall** on a
   phone and on each touch screen. "Data", "Facts", and the select of a period
   are that tall. The "?" keeps its small circle inside a larger hit area.
+
+**Save as image.** [ADR 0086](./docs/adr/0086-a-saved-chart-draws-again-off-the-screen.md)
+records how the browser makes the image. Cards 3.1, 3.2, and 3.4 of a company have the button.
+
+- **The button shows only with the table.** After a click on "Data",
+  `SaveImageButton` stands left of "Chart" as an outline button. The chart view
+  gets no extra button. On a phone, the button takes a line below, so "Chart"
+  stays where "Data" was.
+- **The picture is `ChartImage`.** From top to bottom it holds the name of the
+  company in `font-classic` with the ticker in mono, the title with the periods
+  and the unit, the legend, the chart, a hairline, and the foot. The large mark of
+  the chart watermark (§1) lies over the chart. The picture never holds a table
+  of figures.
+- **The foot names the source.** The logo stands at the left. At the right, the
+  first line names the filings behind the drawn values, such as "Source: 10
+  annual reports (10-K) filed with the SEC, 2017 to 2026". If one value has no
+  known filing, the line reads "Source: SEC filings". If Arkadic
+  calculated values, a quiet line says so. The last line holds the address of the page.
+- **The size is the same on every screen.** The picture is 800 px wide and saves
+  at two pixels per CSS pixel. It follows the theme of the reader. It shows every
+  series in its full color, also while the legend focuses one.
+- **A failure says so.** If the browser cannot make the image, a toast reads "The
+  image did not save. Try again." If only the filed facts fail, the image saves
+  with "Source: SEC filings".
 
 **Focus.** [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md)
 records why the legend focuses a series by fading the others.
@@ -2081,6 +2106,12 @@ the first segment that has one. A
 margin shows the operating income and the revenue that divides it. "Other" shows each
 segment that it adds. If only business segments
 file a product, the view shows the amount of each segment.
+
+**The saved image.** Cards 3.1, 3.2, and 3.4 save their chart as §3 "Save as image" says. In
+the view of the parts of one segment, the title of the picture names the segment, such as
+"Revenue by Business Line of Google Services". In the geographic view, it reads "Revenue by
+Geographic Segment", because the picture has no switch that says so. The name of the file
+follows the title.
 
 Card 3.3 shows a figure column only if one of its rows holds a value. So a
 company that reports no operating income per segment gets the column "Revenue"
