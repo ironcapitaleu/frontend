@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router";
 
 import App from "./App.tsx";
 import { ApiKeyGatewayProvider } from "./contexts/ApiKeyGatewayContext";
+import { AppAccessGatewayProvider } from "./contexts/AppAccessGatewayContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import { CompanyGatewayProvider } from "./contexts/CompanyGatewayContext";
 import { CompanySourceProvider } from "./contexts/CompanySourceContext";
@@ -24,7 +25,9 @@ createRoot(rootElement).render(
 						<CompanySourceProvider>
 							<ScreenerSourceProvider>
 								<BrowserRouter>
-									<App />
+									<AppAccessGatewayProvider>
+										<App />
+									</AppAccessGatewayProvider>
 								</BrowserRouter>
 							</ScreenerSourceProvider>
 						</CompanySourceProvider>

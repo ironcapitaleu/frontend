@@ -89,6 +89,21 @@ screen of the account lives, and
 [ADR 0063](./docs/adr/0063-return-path-in-the-router-state.md) says how a visitor
 returns.
 
+An app that signs in through Supabase Auth, such as Claude, sends its user to
+`/oauth/consent?authorization_id=…`. The page shows the name and the host of the
+app, and the user allows or refuses the access.
+[ADR 0085](./docs/adr/0085-an-app-gets-access-at-a-web-address.md) says which
+addresses the page opens. The page needs the OAuth server of Supabase Auth to be
+on, and the path `/oauth/consent` in its settings.
+
+Keep the OAuth server off until both of these tickets are done. Before that, the token of an app can
+do more than the page says:
+
+- ([STA-1165](https://linear.app/state-machine/issue/STA-1165), accessed 2026-12-28) limits what the
+  token can do in the Arkadic API.
+- ([STA-1169](https://linear.app/state-machine/issue/STA-1169), accessed 2026-12-28) limits what the
+  token can do to the account in Supabase Auth.
+
 The backend repository `arkad` runs Supabase locally, with a mail viewer. Its
 README section "Local Supabase Stack" starts the stack. Then:
 
@@ -162,7 +177,7 @@ This application is configured for Cloudflare Pages deployment:
   accessed 2026-12-25).
   The file also removes `Access-Control-Allow-Origin` from every answer except the font of the
   emails. So a browser does not let other websites read the pages and the data files. A script on a
-  server can still download them.
+  server can still download them. The file also keeps every page out of the frames of other websites.
 
 ### Search Engines and AI Tools
 

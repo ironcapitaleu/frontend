@@ -3,12 +3,14 @@ import type { ReactElement, ReactNode } from "react";
 import { MemoryRouter } from "react-router";
 
 import { ApiKeyGatewayProvider } from "../contexts/ApiKeyGatewayContext";
+import { AppAccessGatewayProvider } from "../contexts/AppAccessGatewayContext";
 import { AuthProvider } from "../contexts/AuthContext";
 import { CompanyGatewayProvider } from "../contexts/CompanyGatewayContext";
 import { CompanySourceProvider } from "../contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "../contexts/ScreenerSourceContext";
 import { ThemeProvider } from "../contexts/ThemeContext";
 import type { ApiKeyGateway } from "../lib/apiKeys/gateway";
+import type { AppAccessGateway } from "../lib/appAccess/gateway";
 import type { AuthGateway } from "../lib/auth/gateway";
 import type { CompanyGateway } from "../lib/company/gateway";
 import type {
@@ -19,6 +21,7 @@ import type {
 } from "../lib/company/source";
 import type { ScreenerSource } from "../lib/screener/source";
 import { inMemoryApiKeys } from "./fixtures/apiKeys/in-memory";
+import { alwaysOpenAppAccess } from "./fixtures/appAccess/always-open";
 import { alwaysUnauthenticatedAuth } from "./fixtures/auth/always-unauthenticated";
 import { alwaysFoundCompanyGateway } from "./fixtures/companies/always-found";
 import {
@@ -36,6 +39,8 @@ interface RenderOptions {
 	hasAccounts?: boolean;
 	/** The API keys to arrange, or `null` for a site without API keys. Defaults to one active and one revoked key. */
 	apiKeyGateway?: ApiKeyGateway | null;
+	/** The access requests of other apps to arrange. Defaults to a request that waits for an answer. */
+	appAccessGateway?: AppAccessGateway;
 	/** The company data world to arrange; defaults to a gateway that finds every company. */
 	companyGateway?: CompanyGateway;
 	/** The company files to arrange; defaults to a source that serves the six gold fixtures. */
@@ -56,6 +61,7 @@ interface RenderOptions {
  * Renders `ui` inside the app's real provider tree — `ThemeProvider`,
  * `AuthProvider` (with an injected {@link AuthGateway}),
  * `ApiKeyGatewayProvider` (with an injected {@link ApiKeyGateway}),
+ * `AppAccessGatewayProvider` (with an injected {@link AppAccessGateway}),
  * `CompanyGatewayProvider` (with an injected {@link CompanyGateway}),
  * `CompanySourceProvider` (with an injected {@link CompanySource},
  * {@link CompanyListSource}, {@link StatementLayoutSource}, and
@@ -64,7 +70,8 @@ interface RenderOptions {
  * `MemoryRouter` — so unit and integration tests exercise theme, auth, company
  * data, screener data and routing exactly as production does.
  *
- * Pass `gateway` and `hasAccounts` to arrange the auth world, `apiKeyGateway` to arrange the API keys, `companyGateway` to arrange the
+ * Pass `gateway` and `hasAccounts` to arrange the auth world, `apiKeyGateway` to arrange the API keys,
+ * `appAccessGateway` to arrange the access requests of other apps, `companyGateway` to arrange the
  * sample company data, `companySource` to arrange the company files,
  * `companyListSource` to arrange the list of companies,
  * `statementLayoutSource` to arrange the statement rows, `valueOriginSource` to
@@ -79,6 +86,7 @@ export function render(
 		gateway = alwaysUnauthenticatedAuth(),
 		hasAccounts = true,
 		apiKeyGateway = inMemoryApiKeys(),
+		appAccessGateway = alwaysOpenAppAccess(),
 		companyGateway = alwaysFoundCompanyGateway(),
 		companySource = alwaysLoadedCompanySource(),
 		companyListSource = alwaysLoadedCompanyListSource(),
@@ -94,6 +102,7 @@ export function render(
 				gateway={gateway}
 				hasAccounts={hasAccounts}
 				apiKeyGateway={apiKeyGateway}
+				appAccessGateway={appAccessGateway}
 				companyGateway={companyGateway}
 				companySource={companySource}
 				companyListSource={companyListSource}
@@ -116,6 +125,7 @@ function AppProviders({
 	gateway,
 	hasAccounts,
 	apiKeyGateway,
+	appAccessGateway,
 	companyGateway,
 	companySource,
 	companyListSource,
@@ -139,7 +149,9 @@ function AppProviders({
 						>
 							<ScreenerSourceProvider source={screenerSource}>
 								<MemoryRouter initialEntries={initialEntries}>
-									{children}
+									<AppAccessGatewayProvider gateway={appAccessGateway}>
+										{children}
+									</AppAccessGatewayProvider>
 								</MemoryRouter>
 							</ScreenerSourceProvider>
 						</CompanySourceProvider>

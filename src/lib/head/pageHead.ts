@@ -78,6 +78,7 @@ export const PUBLIC_PAGE_TEXTS: Readonly<Record<string, PageTexts>> = {
 export const PRIVATE_PAGE_TITLES: Readonly<Record<string, string>> = {
 	"/login": "Sign In | Arkadic",
 	"/auth/confirm": "Sign In on This Device | Arkadic",
+	"/oauth/consent": "Allow Access | Arkadic",
 	[PROFILE_PATH]: "Account | Arkadic",
 	[API_KEYS_PATH]: "API Keys | Arkadic",
 };
