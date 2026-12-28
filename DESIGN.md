@@ -581,9 +581,8 @@ reasons.
   are that tall. The "?" keeps its small circle inside a larger hit area.
 
 **Save as image.** [ADR 0086](./docs/adr/0086-a-saved-chart-draws-again-off-the-screen.md)
-records how the browser makes the image. These cards of a company have the button: 1.1 to 1.8,
-2.2, 2.4 of the income statement and of the cash flow, 3.1, 3.2, 3.4, the flow of the segments,
-4.1, 4.3, 4.4, 5.1 to 5.5, and the bars of the share classes. A table has no button.
+records how the browser makes the image. Each chart of a company has the button. The tables 2.1,
+3.3, and 3.6 and the ratios above the cards of the capital structure have none.
 
 - **The button stands with the chart.** `SaveImageButton` is an outline button
   with the Lucide icon `Download`, at the right end of the card header. A tooltip
@@ -593,7 +592,8 @@ records how the browser makes the image. These cards of a company have the butto
   company in `font-classic` with the ticker in mono, the title with the periods
   and the unit, the legend, the chart, a hairline, and the foot. The large mark of
   the chart watermark (§1) lies over the chart. The picture never holds a table
-  of figures, a control, or a figure above the chart. The note of the card stands
+  of figures, a control, or a figure above the chart. A chart that writes the amount
+  beside each bar, such as a bridge, keeps it. The note of the card stands
   under the chart. If the card shows one class of shares, the title names it.
 - **The foot names the source.** The logo stands at the left. At the right, the
   first line names the filings behind the drawn values, such as "Source: 10

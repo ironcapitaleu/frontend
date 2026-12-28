@@ -1573,3 +1573,20 @@ export const SavedImageOfALevel: Story = {
 		await expect(result).toBe(expectedResult);
 	},
 };
+
+/** Play test: the image of card 5.6 counts the series that the card folds, and has no hint to click. */
+export const SavedImageOfTheFiledShares: Story = {
+	args: { file: jpmorgan },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = { countsTheFolded: true, hasHint: false };
+
+		const { text } = await savedImage(canvasElement, /^5\.6/);
+		const result = {
+			countsTheFolded: text?.includes("19 more not shown"),
+			hasHint: text?.includes("Click or tap"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};

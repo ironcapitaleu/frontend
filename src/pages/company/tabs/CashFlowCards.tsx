@@ -56,6 +56,7 @@ import { SaveChartButton } from "./SaveChartButton";
 /** Props for {@link BridgeCard}. */
 export interface BridgeCardProps {
 	readonly file: CompanyFile;
+	readonly view: PeriodView;
 	/** Returns the filed facts of the row `key` in the period that ends on `end`, from the origins that are `known`. */
 	readonly factsOf: (
 		known: CompanyOrigins,
@@ -98,6 +99,7 @@ export interface BridgeCardProps {
  */
 export function BridgeCard({
 	file,
+	view,
 	factsOf,
 	number,
 	title,
@@ -160,6 +162,7 @@ export function BridgeCard({
 						<SaveChartButton
 							file={file}
 							tab="financials"
+							view={view}
 							title={title}
 							caption={`${label} · ${currency}`}
 							note={

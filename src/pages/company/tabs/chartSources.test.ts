@@ -227,7 +227,7 @@ describe("chartSources", () => {
 
 			const result = chartSources(
 				{ ...apple, filings: SHARE_REPORTS },
-				{ ...latestValue, periods: [{ label: end, end }] },
+				{ ...latestValue, periods: [{ end }] },
 				(__, endsOn) => shareFacts(apple, appleShareOrigins(), endsOn),
 			);
 

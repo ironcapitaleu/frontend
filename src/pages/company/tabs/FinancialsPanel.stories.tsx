@@ -18,6 +18,7 @@ import {
 	travelers,
 } from "../../../test/financialsPanelStories";
 import { alwaysFailingStatementLayoutSource } from "../../../test/fixtures/company/always-failing";
+import { savedImage } from "../../../test/savedImage";
 import { ON_A_WIDE_TOUCH_SCREEN } from "../../../test/touchScreens";
 import { FinancialsPanel } from "./FinancialsPanel";
 
@@ -536,6 +537,26 @@ export const HeaderControlsOnTouchScreen: Story = {
 		];
 
 		const result = headerControls(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a quarterly bridge saves an image that names its quarter and opens the quarterly view. */
+export const SavedImageOfAQuarterlyBridge: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+
+		const expectedResult = {
+			title: "Cash Bridge · Q4 FY2026 · USD",
+			name: "AAPL-cash-bridge-quarterly.png",
+		};
+
+		const { title, name } = await savedImage(canvasElement, /^2\.3/);
+		const result = { title, name };
 
 		await expect(result).toEqual(expectedResult);
 	},

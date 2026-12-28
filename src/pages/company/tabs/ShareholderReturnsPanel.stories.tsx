@@ -529,3 +529,20 @@ export const SavedImageOfCashReturnedOnPhoneDark: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+/** Play test: card 4.2 saves its bridge, and the note says that we calculated the changes. */
+export const SavedImageOfTheShareBridge: Story = {
+	args: { file: apple },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			source: "Source: SEC filings",
+			note: "Arkadic calculated some of the values from the filings.",
+		};
+
+		const { source, note } = await savedImage(canvasElement, /^4\.2/);
+		const result = { source, note };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};

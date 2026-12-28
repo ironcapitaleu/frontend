@@ -19,6 +19,7 @@ import {
 	owesLayout,
 	pressCurrentRatio,
 } from "../../../test/financialsPanelStories";
+import { savedImage } from "../../../test/savedImage";
 import { FinancialsPanel } from "./FinancialsPanel";
 
 /**
@@ -887,5 +888,63 @@ export const BalanceColumnsThinBand: Story = {
 		);
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: card 2.3 of the balance sheet saves its columns at 1280 px. No block fades in, so the image is not blank. */
+export const SavedImageOfTheColumns: Story = {
+	args: { file: appleWithCurrentAssets },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = {
+			title: "What It Owns and Owes",
+			source: "Source: SEC filings",
+			isAnimated: false,
+		};
+
+		const { title, source, isAnimated } = await savedImage(
+			canvasElement,
+			/^2\.3/,
+		);
+		const result = { title: title?.split(" · ")[0], source, isAnimated };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: with equity below zero, the image of card 2.3 says why the parts draw side by side, on a phone in the dark theme. */
+export const SavedImageOfNegativeEquityOnPhoneDark: Story = {
+	args: { file: appleWithNegativeEquity },
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = true;
+
+		const { text } = await savedImage(canvasElement, /^2\.3/);
+		const result = text?.includes("equity is below zero");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: card 2.4 of the balance sheet saves its bars, and the note says that we calculated each change. */
+export const SavedImageOfTheChange: Story = {
+	args: { file: appleWithCurrentAssets },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = {
+			title: "Change in a Year",
+			note: "Arkadic calculated the values from the filings.",
+		};
+
+		const { title, note } = await savedImage(canvasElement, /^2\.4/);
+		const result = { title: title?.split(" · ")[0], note };
+
+		await expect(result).toEqual(expectedResult);
 	},
 };

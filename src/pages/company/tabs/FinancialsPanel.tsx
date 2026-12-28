@@ -421,6 +421,7 @@ function BalancePair({
 		format: amountFormat(file.company.currency),
 		currency: file.company.currency,
 		file,
+		view,
 		onLightRow,
 	};
 	return (
@@ -484,6 +485,7 @@ function CashFlowPair({
 		<div className="grid gap-6 md:grid-cols-2 md:items-start">
 			<BridgeCard
 				file={file}
+				view={view}
 				factsOf={factsOf}
 				number="2.3"
 				title="Cash Bridge"
@@ -586,6 +588,7 @@ function IncomePair({
 		>
 			<BridgeCard
 				file={file}
+				view={view}
 				factsOf={factsOf}
 				number="2.3"
 				title="Revenue to Net Income"

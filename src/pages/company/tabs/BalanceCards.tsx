@@ -16,6 +16,7 @@ import {
 	CardHeader,
 } from "../../../components/ui/card";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import type { PeriodView } from "../../../lib/company/tabs";
 import { cn } from "../../../lib/utils";
 import {
 	type BalanceRatio,
@@ -47,6 +48,7 @@ import {
 	type YearChange,
 } from "./balanceCards";
 import { SaveChartButton } from "./SaveChartButton";
+import { SOME_CALCULATED } from "./sourceLines";
 
 /** Writes a share of a whole as a whole percent, such as `42%`. */
 const PERCENT = new Intl.NumberFormat("en-US", {
@@ -57,6 +59,7 @@ const PERCENT = new Intl.NumberFormat("en-US", {
 /** What both cards of the balance sheet take besides their figures. */
 interface BalanceCardProps {
 	readonly file: CompanyFile;
+	readonly view: PeriodView;
 	readonly number: string;
 	/** The label of the period that the cards state, such as `FY2026`. */
 	readonly period: string;
@@ -91,6 +94,7 @@ export function OwnsAndOwesCard({
 	format,
 	currency,
 	file,
+	view,
 	onLightRow,
 	stacks,
 }: BalanceCardProps & { readonly stacks: OwnsAndOwes }) {
@@ -141,7 +145,6 @@ export function OwnsAndOwesCard({
 					lit={null}
 					onLight={() => {}}
 					open={NONE_OPEN}
-					onToggle={() => {}}
 				/>
 			))}
 		</div>
@@ -166,10 +169,11 @@ export function OwnsAndOwesCard({
 						<SaveChartButton
 							file={file}
 							tab="financials"
+							view={view}
 							title="What It Owns and Owes"
 							caption={`${period} · ${currency}`}
 							chart={picture}
-							sources={[]}
+							sources={SOME_CALCULATED}
 						/>
 					)}
 				</CardAction>
@@ -516,7 +520,8 @@ function StackBlock({
 	lit: string | null;
 	onLight: (part: StackPart | null) => void;
 	open: ReadonlySet<string>;
-	onToggle: (part: StackPart) => void;
+	/** Opens or folds the parts of a part. Without it, the row is plain text. */
+	onToggle?: (part: StackPart) => void;
 }) {
 	if (stack.kind === "none") {
 		return (
@@ -614,7 +619,8 @@ function PartRow({
 	lit: string | null;
 	onLight: (part: StackPart | null) => void;
 	open: boolean;
-	onToggle: (part: StackPart) => void;
+	/** Opens or folds the parts of a part. Without it, the row is plain text. */
+	onToggle?: (part: StackPart) => void;
 	bar: PartAxis | null;
 }) {
 	const name = (
@@ -642,7 +648,7 @@ function PartRow({
 					part.parent === null ? "pl-1" : "pl-6",
 				)}
 			>
-				{part.children.length > 0 ? (
+				{part.children.length > 0 && onToggle !== undefined ? (
 					<button
 						type="button"
 						aria-expanded={open}
@@ -731,6 +737,7 @@ export function ChangeInAYearCard({
 	format,
 	currency,
 	file,
+	view,
 	onLightRow,
 	changes,
 }: BalanceCardProps & { readonly changes: readonly YearChange[] }) {
@@ -755,6 +762,7 @@ export function ChangeInAYearCard({
 						<SaveChartButton
 							file={file}
 							tab="financials"
+							view={view}
 							title="Change in a Year"
 							caption={`${period} against a year before · ${currency}`}
 							chart={table(() => {})}

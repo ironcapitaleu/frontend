@@ -22,8 +22,8 @@ import type { CompanyFile } from "../../../lib/company/companyFile";
 import { BridgeTable } from "./CashFlowCards";
 import { formatPercentTick } from "./chartSeries";
 import { ChartFactsCard, FactsCard } from "./FactsCard";
-import { SaveChartButton } from "./SaveChartButton";
 import type { TabPanelProps } from "./index";
+import { SaveChartButton } from "./SaveChartButton";
 import { latestYearStart, shareBridge, shareBridgeAxis } from "./shareBridge";
 import { type ShareChoice, shareChoices, TOTAL_KEY } from "./shareChoices";
 import {
@@ -44,6 +44,7 @@ import {
 	signColor,
 } from "./shareRange";
 import { useSettled } from "./useSettled";
+import { SOME_CALCULATED } from "./sourceLines";
 
 /** Repurchases draw in `positive`, stock-based compensation in `negative`. */
 const RETURN_COLORS = ["var(--positive)", "var(--negative)"];
@@ -379,7 +380,7 @@ function ShareBridge({
 						title={card.title}
 						caption={caption}
 						chart={table}
-						sources={[]}
+						sources={SOME_CALCULATED}
 					/>
 				</CardAction>
 			</CardHeader>

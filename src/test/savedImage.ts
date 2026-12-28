@@ -7,9 +7,11 @@ interface Picture {
 	note?: string;
 	text: string;
 	hasBand: boolean;
+	/** `true` when a mark fades in or moves, so the image can catch it unseen. */
+	isAnimated: boolean;
 }
 
-/** Presses "Save as image" on the card `name` and returns the saved file. The result holds the name, the type, and the pixel width of the file, and the title, the source, the note on calculated values, all text of the picture, and whether a band marks a period. */
+/** Presses "Save as image" on the card `name` and returns the saved file. The result holds the name, the type, and the pixel width of the file, and the title, the source, the note on calculated values, all text of the picture, whether a band marks a period, and whether a mark is animated. */
 export async function savedImage(canvasElement: HTMLElement, name: RegExp) {
 	const saved: Blob[] = [];
 	const names: string[] = [];
@@ -18,13 +20,16 @@ export async function savedImage(canvasElement: HTMLElement, name: RegExp) {
 		const picture = document.querySelector('[data-slot="chart-image"]');
 		if (picture === null) return;
 		const textOf = (text: RegExp) =>
-			within(picture as HTMLElement).queryByText(text)?.textContent;
+			within(picture as HTMLElement).queryAllByText(text)[0]?.textContent;
 		pictures.push({
 			title: textOf(/ · /),
 			source: textOf(/^Source:/),
 			note: textOf(/^Arkadic calculated/),
 			text: picture.textContent,
 			hasBand: picture.querySelector('[data-part="pinned"]') !== null,
+			isAnimated: [...picture.querySelectorAll("*")].some(
+				(mark) => getComputedStyle(mark).animationName !== "none",
+			),
 		});
 	});
 	drawing.observe(document.body, { childList: true, subtree: true });
