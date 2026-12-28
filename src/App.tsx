@@ -11,6 +11,7 @@ import AuthConfirmPage from "./pages/internal/AuthConfirmPage";
 import ErrorPage from "./pages/internal/ErrorPage";
 import LoginPage from "./pages/internal/LoginPage";
 import NotFoundPage from "./pages/internal/NotFoundPage";
+import OAuthConsentPage from "./pages/internal/OAuthConsentPage";
 import AboutPage from "./pages/public/AboutPage";
 import CompaniesPage from "./pages/public/CompaniesPage";
 import ContactPage from "./pages/public/ContactPage";
@@ -60,6 +61,14 @@ function App() {
 					element={
 						<AccountRoute>
 							<AuthConfirmPage />
+						</AccountRoute>
+					}
+				/>
+				<Route
+					path="/oauth/consent"
+					element={
+						<AccountRoute>
+							<OAuthConsentPage />
 						</AccountRoute>
 					}
 				/>

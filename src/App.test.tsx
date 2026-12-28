@@ -51,7 +51,13 @@ describe("App", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it.each(["/login", "/auth/confirm", "/account", "/account/profile"])(
+	it.each([
+		"/login",
+		"/auth/confirm",
+		"/oauth/consent",
+		"/account",
+		"/account/profile",
+	])(
 		"should show the home page when a visitor opens %s and the site has no accounts",
 		async (path) => {
 			render(<App />, { hasAccounts: false, initialEntries: [path] });

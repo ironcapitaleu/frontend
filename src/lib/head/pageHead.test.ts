@@ -89,6 +89,7 @@ describe("pageHead", () => {
 	it.each([
 		"/login",
 		"/auth/confirm",
+		"/oauth/consent",
 		PROFILE_PATH,
 		API_KEYS_PATH,
 		"/no-such-page",

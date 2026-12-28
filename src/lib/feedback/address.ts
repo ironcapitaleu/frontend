@@ -1,5 +1,11 @@
 /** Query keys that carry a secret, such as the token of a sign-in link. A report never holds them. */
-const SECRET_PARAMS = ["token_hash", "code", "access_token", "refresh_token"];
+const SECRET_PARAMS = [
+	"token_hash",
+	"code",
+	"access_token",
+	"refresh_token",
+	"authorization_id",
+];
 
 /**
  * An address as a report holds it: without the query keys that carry a secret, and without the

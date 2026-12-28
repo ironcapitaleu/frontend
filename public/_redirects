@@ -6,6 +6,7 @@
 /search /app 200
 /login /app 200
 /auth/confirm /app 200
+/oauth/consent /app 200
 /account /app 200
 /account/profile /app 200
 /account/api-keys /app 200
@@ -18,6 +19,7 @@
 /contact/ /contact 301
 /login/ /login 301
 /auth/confirm/ /auth/confirm 301
+/oauth/consent/ /oauth/consent 301
 /account/ /account 301
 /account/profile/ /account/profile 301
 /account/api-keys/ /account/api-keys 301
