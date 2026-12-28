@@ -14,6 +14,8 @@ import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
 } from "../../test/fixtures/company/always-loaded";
+import { annualOnlyCompanyFile } from "../../test/fixtures/company/annual-only-company-file";
+import { goldCompanyFiles } from "../../test/fixtures/company/gold-company-files";
 import { jpmorganCompanyFile } from "../../test/fixtures/company/template-company-files";
 import { clickOnLine, waitForLines } from "../../test/lineTargets";
 import { savedImage } from "../../test/savedImage";
@@ -49,6 +51,23 @@ const bankListSource: CompanyListSource = {
 		return [
 			...listings,
 			{ ...listings[0], name: "JPMORGAN CHASE & CO", tickers: ["JPM"] },
+		];
+	},
+};
+
+/** A source with a company in US dollars that has fiscal years and no quarters. */
+const annualOnlySource = alwaysLoadedCompanySource([
+	...Object.values(goldCompanyFiles),
+	annualOnlyCompanyFile("USD"),
+]);
+
+/** The list of {@link listSource} with the company of {@link annualOnlySource}. */
+const annualOnlyListSource: CompanyListSource = {
+	list: async () => {
+		const listings = await listSource.list();
+		return [
+			...listings,
+			{ ...listings[0], name: "EXAMPLE USD HOLDING", tickers: ["EXUSD"] },
 		];
 	},
 };
@@ -183,6 +202,15 @@ export const FailedFile: Story = {
 /** ZZZZ matches no company: a dashed chip holds its slot and draws no line. */
 export const UnknownTicker: Story = {
 	parameters: { path: "/side-by-side?companies=AAPL,ZZZZ,NVDA" },
+};
+
+/** A company without quarters in the quarterly view: a line under the chart names it, and Apple draws. */
+export const CompanyWithoutQuarters: Story = {
+	parameters: {
+		companySource: annualOnlySource,
+		companyListSource: annualOnlyListSource,
+		path: "/side-by-side?companies=AAPL,EXUSD&period=quarterly",
+	},
 };
 
 /** `companies.json` fails: one line and "Retry", and no chips. */

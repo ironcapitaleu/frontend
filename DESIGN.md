@@ -2746,20 +2746,25 @@ The page has these regions, from top to bottom:
    legend of every chart of the page. A chip is two buttons side by side: its
    body, a toggle with `aria-pressed`, and its ×. A hover on the body previews
    the focus, and a click sets it, as on a legend entry (§3 "Focus"). The ×
-   removes the company. A chip with no line (an unknown ticker, a failed file,
-   or another currency) takes no focus, and its body is not a toggle. An
+   removes the company. A chip of an unknown ticker, a failed file, or
+   another currency takes no focus, and its body is not a toggle. An
    unknown ticker leaves `focus` when the page cleans it. A failed file or
    another currency keeps its ticker in `focus`, so the focus returns when the
-   company draws. While the focus names no company that draws a line, or
-   every one, nothing fades and "Show all" hides. The chips of the focus that
-   draw a line stay pressed. A hover then previews as with no focus.
+   company can take it. While the focus names no loaded company in the
+   currency of the chart, or every one, nothing fades and "Show all" hides. The
+   chips of the focus in that currency stay pressed. A hover then previews as
+   with no focus. A company in that currency takes the focus even if it draws no
+   line in the view, because its row in "Latest Fiscal Year" takes the focus too.
+   The lines of the other companies then fade.
 3. **Switches.** Two toggle groups (§6): Annual and Quarterly, then Linear and
    Log. The scale group hides for operating margin.
 4. **Metric strip.** Six tabs (§6) in the order of the table under "Data".
 5. **Main chart.** A section titled with the metric, with the unit and the
    range in its caption, and the "Data" button. One line per company. Under
-   the plot, one muted line names the source: the annual and quarterly
-   reports of each company, through the gold files of `as_of`.
+   the plot, one muted line names the source: the periodic reports of each
+   company, through the gold files of `as_of`. In the quarterly view, a second line names
+   each company with fiscal years but no quarters in the range, such as a foreign company
+   that files annual reports only.
    Once every file has loaded, this chart and the three small charts have "Save as image" (§3
    "Charts"). The picture names the companies in slot order. A legend of names replaces the
    readout strip. If a company has no value for the figure, a line under the chart names it. No
@@ -2778,8 +2783,7 @@ The page has these regions, from top to bottom:
    returns to the slot order. The fiscal year end sorts by date. A missing
    value goes last. The header and the cells of the sorted column take a 40%
    `accent` tint, and the header carries `aria-sort`. The company name links
-   to its company page (§8). A company in another currency takes no row, as
-   it draws no line. Below 768 px
+   to its company page (§8). A company in another currency takes no row. Below 768 px
    the table scrolls sideways and the company column stays in place. A long
    company name wraps at the widths of a "Data" table (§3 "Charts"). A row
    fades with the focus, as a line does.
