@@ -154,7 +154,7 @@ export function ChartFactsCard({
 							caption={card.caption}
 							note={card.note}
 							chart={picture ?? chart(() => {})}
-							sourcesOf={(known) =>
+							sources={(known) =>
 								chartSources(file, card.data, (key, end) =>
 									factsOf(known, key, end),
 								)

@@ -61,6 +61,7 @@ import type {
 } from "../../../lib/company/companyFile";
 import { DependentCompaniesCard } from "./DependentCompaniesCard";
 import { ChartFactsCard } from "./FactsCard";
+import { SaveChartButton } from "./SaveChartButton";
 import type { TabPanelProps } from "./index";
 import { revenueSourcesCard } from "./industryFlow";
 import { LargeCustomersCard } from "./LargeCustomersCard";
@@ -439,6 +440,7 @@ function SegmentFlow({
 			}
 			table={flow ? <FlowTable {...flow} /> : null}
 			actions={
+				<>
 				<Select
 					value={year.end}
 					onValueChange={(next) => setChosen(String(next))}
@@ -457,6 +459,18 @@ function SegmentFlow({
 						))}
 					</SelectContent>
 				</Select>
+				{flow && (
+					<SaveChartButton
+						file={file}
+						tab="segments"
+						title={card.title}
+						caption={card.caption}
+						note={content.kind === "flow" ? content.note : undefined}
+						chart={<FlowChart {...flow} isWide />}
+						sources={[]}
+					/>
+				)}
+				</>
 			}
 		/>
 	);

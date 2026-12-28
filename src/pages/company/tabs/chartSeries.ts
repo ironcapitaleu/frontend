@@ -26,6 +26,17 @@ export type SeriesSource = {
 	readonly reads: readonly string[];
 } & ({ readonly line: string } | { readonly metric: keyof FinancialMetrics });
 
+/** Whether a chart of `data` draws at least one value. */
+export function hasValues({
+	series,
+}: {
+	readonly series: readonly Pick<ChartSeries, "points">[];
+}): boolean {
+	return series.some(({ points }) =>
+		points.some(({ value }) => value !== null),
+	);
+}
+
 /** A series of one line of the file, whose value is derived where the line is. */
 export function lineSeries(
 	key: string,

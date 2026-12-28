@@ -30,6 +30,8 @@ import {
 	switchYears,
 } from "./capitalStructureCards";
 import { FactsCard } from "./FactsCard";
+import { hasValues } from "./chartSeries";
+import { SaveChartButton } from "./SaveChartButton";
 import { FiledSharesCard } from "./FiledSharesCard";
 import { filedSharesCard } from "./filedShares";
 import { FiscalYearSwitch } from "./FiscalYearSwitch";
@@ -97,6 +99,7 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 			) : (
 				<CapitalChart
 					card={ladder}
+					file={file}
 					tableOrder="oldestFirst"
 					explainer={
 						cashLine === null ? LADDER_TEXT : `${LADDER_TEXT} ${CASH_LINE_TEXT}`
@@ -118,6 +121,7 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 			{filedShares === null && classes && (
 				<CapitalChart
 					card={classes}
+					file={file}
 					explainer={SHARE_CLASSES_TEXT}
 					lead={classLead && <LeadFigures figures={classLead} />}
 					pinned={pins}
@@ -162,8 +166,10 @@ function InterestChart({
 	);
 }
 
+/** A bar chart whose values open no filed facts, such as card 5.1. */
 function CapitalChart({
 	card,
+	file,
 	tableOrder,
 	explainer,
 	lead,
@@ -171,6 +177,7 @@ function CapitalChart({
 	pinned,
 }: {
 	card: CapitalCard;
+	file: CompanyFile;
 	tableOrder?: TableOrder;
 	explainer?: React.ReactNode;
 	lead?: React.ReactNode;
@@ -178,6 +185,17 @@ function CapitalChart({
 	/** The end dates of the periods that draw a band, such as the chosen fiscal year. */
 	pinned?: readonly string[];
 }) {
+	const chart = (
+		<PeriodBarChart
+			periods={card.data.periods}
+			series={card.data.series}
+			label={card.label}
+			layout={card.layout}
+			formatTick={card.formatTick}
+			reference={reference}
+			pinned={pinned}
+		/>
+	);
 	return (
 		<ChartCard
 			number={card.number}
@@ -191,16 +209,18 @@ function CapitalChart({
 			explainer={explainer}
 			lead={lead}
 			className="min-w-0"
-			chart={
-				<PeriodBarChart
-					periods={card.data.periods}
-					series={card.data.series}
-					label={card.label}
-					layout={card.layout}
-					formatTick={card.formatTick}
-					reference={reference}
-					pinned={pinned}
-				/>
+			chart={chart}
+			actions={
+				hasValues(card.data) && (
+					<SaveChartButton
+						file={file}
+						tab="capitalStructure"
+						title={card.title}
+						caption={card.caption}
+						chart={chart}
+						sources={[]}
+					/>
+				)
 			}
 		/>
 	);
