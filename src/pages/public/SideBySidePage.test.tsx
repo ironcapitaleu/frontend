@@ -13,6 +13,8 @@ import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
 } from "../../test/fixtures/company/always-loaded";
+import { annualOnlyCompanyFile } from "../../test/fixtures/company/annual-only-company-file";
+import { goldCompanyFiles } from "../../test/fixtures/company/gold-company-files";
 import {
 	act,
 	fireEvent,
@@ -104,6 +106,30 @@ function microsoftInEuroSource(): CompanySource {
 			return ticker.value === "MSFT"
 				? { ...file, company: { ...file.company, currency: "EUR" } }
 				: file;
+		},
+	};
+}
+
+/** The options that add a company in `currency` without quarters to Apple. Its ticker is `EX` and the currency. */
+function withAnnualOnlyCompany(currency = "USD") {
+	const listed = alwaysLoadedCompanyListSource();
+	return {
+		companySource: alwaysLoadedCompanySource([
+			goldCompanyFiles.AAPL,
+			annualOnlyCompanyFile(currency),
+		]),
+		companyListSource: {
+			list: async () => {
+				const listings = await listed.list();
+				return [
+					...listings,
+					{
+						...listings[0],
+						name: `EXAMPLE ${currency} HOLDING`,
+						tickers: [`EX${currency}`],
+					},
+				];
+			},
 		},
 	};
 }
@@ -761,13 +787,53 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should name the annual and quarterly reports and the day of the gold files in the source line when the files have loaded", async () => {
+	it("should name the periodic reports and the day of the gold files in the source line when the files have loaded", async () => {
 		renderPage("?companies=AAPL&period=quarterly");
 
 		const expectedResult =
-			"Source: the annual and quarterly reports of each company, through the gold files of 2026-12-04.";
+			"Source: the periodic reports of each company, through the gold files of 2026-12-04.";
 
 		const result = (await screen.findByText(/^Source:/)).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the company without quarters when the view is quarterly", async () => {
+		renderPage(
+			"?companies=AAPL,EXUSD&period=quarterly",
+			withAnnualOnlyCompany(),
+		);
+
+		const expectedResult =
+			"No quarterly figures in this range for EXAMPLE USD HOLDING. The annual view shows fiscal years.";
+
+		await screen.findByText(/^Source:/);
+		const result = screen.queryByText(/^No quarterly figures/)?.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name no company without quarters when the view is annual", async () => {
+		renderPage("?companies=AAPL,EXUSD", withAnnualOnlyCompany());
+
+		const expectedResult = null;
+
+		await screen.findByText(/^Source:/);
+		const result = screen.queryByText(/^No quarterly figures/);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name no company without quarters when it reports in another currency", async () => {
+		renderPage(
+			"?companies=AAPL,EXEUR&period=quarterly",
+			withAnnualOnlyCompany("EUR"),
+		);
+
+		const expectedResult = null;
+
+		await screen.findByText(/^Source:/);
+		const result = screen.queryByText(/^No quarterly figures/);
 
 		expect(result).toBe(expectedResult);
 	});
