@@ -19,7 +19,6 @@ import {
 	statementCell,
 	statementTableOf,
 } from "../../../test/financialsPanelStories";
-import { savedImage } from "../../../test/savedImage";
 import { FinancialsPanel } from "./FinancialsPanel";
 
 /**
