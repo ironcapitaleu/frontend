@@ -420,6 +420,37 @@ describe("parseCompanyFile on a made-up file", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should name no concept as not reported when the file has no not_reported", () => {
+		const expectedResult: unknown[] = [];
+
+		const result = parseCompanyFile(minimalCompanyFile()).notReported;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should read each concept and its annual report when the file holds not_reported", () => {
+		const file = {
+			...minimalCompanyFile(),
+			not_reported: [
+				{
+					concept: "OperatingIncome",
+					accession_number: "0000000001-26-000001",
+				},
+			],
+		};
+
+		const expectedResult = [
+			{
+				concept: "OperatingIncome",
+				accessionNumber: "0000000001-26-000001",
+			},
+		];
+
+		const result = parseCompanyFile(file).notReported;
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should return no large customer when the file has no large_customers", () => {
 		const expectedResult: LargeCustomer[] = [];
 

@@ -11,6 +11,7 @@ import {
 	minimalCompanyFile,
 	minimalMetrics,
 } from "../../../test/fixtures/company/minimal-company-file";
+import { noOperatingIncomeCompanyFile } from "../../../test/fixtures/company/no-operating-income-company-file";
 import { totalDebtCompanyFile } from "../../../test/fixtures/company/total-debt-company-file";
 import { savedImage } from "../../../test/savedImage";
 import { OverviewPanel } from "./OverviewPanel";
@@ -23,6 +24,7 @@ const bankWithoutPretaxIncome = parseCompanyFile(
 const amazon = parseCompanyFile(goldCompanyFiles.AMZN);
 const metaPlatforms = parseCompanyFile(goldCompanyFiles.META);
 const nvidia = parseCompanyFile(goldCompanyFiles.NVDA);
+const noOperatingIncome = parseCompanyFile(noOperatingIncomeCompanyFile());
 const totalDebt = parseCompanyFile(totalDebtCompanyFile());
 
 const example = minimalCompanyFile();
@@ -584,6 +586,30 @@ export const BankAnnualOnPhone: Story = {
 export const BankWithOneMarginOnPhone: Story = {
 	args: { file: bankWithoutPretaxIncome },
 	globals: { ...phone, theme: "light" },
+};
+
+/** Play test: a company that reports no operating income, at 1280 px. The note of card 1.2 says why the year of the latest report has no operating margin. */
+export const NoOperatingIncome: Story = {
+	args: { file: noOperatingIncome },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.2 Margins",
+		});
+
+		const expectedResult =
+			"The latest annual report shows no operating income, so the year of that report has no operating margin.";
+
+		const result = card.querySelector('[data-slot="chart-note"]')?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** A company that reports no operating income, at 390 px, in the dark theme. */
+export const NoOperatingIncomeOnPhone: Story = {
+	args: { file: noOperatingIncome },
+	globals: { ...phone, theme: "dark" },
 };
 
 /** Play test: the image of a chart of quarters names the quarterly view, in the address and in the name of the file. */
