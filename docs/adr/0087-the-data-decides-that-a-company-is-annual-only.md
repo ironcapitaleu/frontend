@@ -9,7 +9,7 @@
 ## Context
 
 A foreign company files its annual report on form 20-F or 40-F. It files no 10-Q. Interim figures come
-on form 6-K, mostly without XBRL data. The company file then has fiscal years and an empty
+on form 6-K. The company file then has fiscal years and an empty
 `financials.quarterly`. The company page needs one rule that says when it shows no quarterly view.
 
 ## Assumptions
@@ -18,7 +18,7 @@ on form 6-K, mostly without XBRL data. The company file then has fiscal years an
   stray values of one quarter can give the block a period. A file with a 20-F and few quarters
   shows this to be false.
 - The balance sheet dates of such a company lie one fiscal year apart. A file with share counts
-  between two year ends shows this to be false.
+  between two year ends shows this to be false. The cards then draw no change for these counts.
 
 ## Decision
 
@@ -28,7 +28,8 @@ on form 6-K, mostly without XBRL data. The company file then has fiscal years an
    effect. The line says that the company files no quarterly reports in a form that we can read. If the
    file lists a 10-Q, that text is false, so the line says that we found no quarterly figures.
 3. **The share counts of such a company are yearly.** Cards 4.1 and 4.2 compare a year end with the
-   year end before it, and a count at a year end takes the label of the year.
+   year end before it, and card 5.6 stacks the classes per year end. A count at a year end takes the
+   label of the year. Two counts that do not lie one year apart draw no change.
 
 ## Options Considered
 
@@ -36,7 +37,7 @@ Read in the code on 2026-12-28.
 
 | Option | A filer that moves from 20-F to 10-Q | A 10-K filer without quarters |
 | ------ | ------------------------------------ | ----------------------------- |
-| **A (chosen): the periods of the file** | Gets the switch with its first quarter | Annual view, with its own line |
+| **A (chosen): the periods of the file** | Gets the switch with its first quarter | Annual view. The line has its own text if the file lists a 10-Q |
 | B: the form of the latest annual report | Loses its quarters until its first 10-K | Quarterly view with empty charts |
 | C: a flag from gold | Right, if gold sets it | Right, if gold sets it |
 
@@ -55,5 +56,6 @@ Read in the code on 2026-12-28.
 
 ## Sources
 
-- The rule and the texts: `src/lib/company/annualOnly.ts`.
+- The rule and the texts: [`src/lib/company/annualOnly.ts`](https://github.com/ironcapitaleu/frontend/blob/6ed8a20b3bdd113db5203c61f1d2d010e56a48ad/src/lib/company/annualOnly.ts), accessed 2026-12-28.
+- The forms of a foreign company: STA-1186, as below.
 - The scope: [STA-1186](https://linear.app/state-machine/issue/STA-1186), accessed 2026-12-28.

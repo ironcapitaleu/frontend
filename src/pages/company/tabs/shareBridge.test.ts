@@ -180,6 +180,34 @@ describe("shareBridge", () => {
 		},
 	);
 
+	it("should count the quarters of a step by its days when a yearly count comes after half a year", () => {
+		const shares = [
+			["FY2022", "2022-12-31"],
+			["FY2023", "2023-12-31"],
+			["FY2024", "2024-12-31"],
+			["Q2 FY2025", "2025-06-30"],
+		].map(
+			([label, endsOn], index): ShareCount => ({
+				period: { label, endsOn: endsOn as IsoDate },
+				sharesOutstanding: 1000 - index,
+				splitFactor: 1,
+			}),
+		);
+
+		const expectedResult = [
+			"FY2022",
+			"FY2023",
+			"FY2024",
+			"FY2025 (2 q)",
+			"Q2 FY2025",
+		];
+
+		const bridge = shareBridge(shares, 0, 3, YEARLY_COUNTS);
+		const result = bridgeRows(bridge ?? never()).map(({ label }) => label);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should give null when the range starts where it ends", () => {
 		const shares = counts(["Q1", "Q2"], [100, 98]);
 

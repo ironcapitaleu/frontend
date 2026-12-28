@@ -15,14 +15,11 @@ interface FileJson {
 
 /**
  * A made-up company file of a foreign company that files its annual report on
- * `form` and no quarterly report. It takes the amounts of its fiscal years from
+ * form 20-F and no quarterly report. It takes the amounts of its fiscal years from
  * the gold file of Apple and states them in `currency`. Its shares hold one
  * count per fiscal year end.
  */
-export function annualOnlyCompanyFile(
-	currency: string,
-	form: "20-F" | "40-F" = "20-F",
-) {
+export function annualOnlyCompanyFile(currency: string) {
 	const file = structuredClone(goldCompanyFiles.AAPL) as FileJson;
 	const { shares, filings } = file;
 	const yearEnds = file.financials.annual.period_ends;
@@ -59,7 +56,7 @@ export function annualOnlyCompanyFile(
 					annualReports(column),
 				]),
 			),
-			form: annualReports(filings.form).map(() => form),
+			form: annualReports(filings.form).map(() => "20-F"),
 		},
 	};
 }

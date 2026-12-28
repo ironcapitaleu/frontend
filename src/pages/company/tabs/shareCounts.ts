@@ -8,6 +8,8 @@ export interface CountSpacing {
 	readonly period: "quarter" | "year";
 	/** The quarters of one step between two counts. */
 	readonly quarters: number;
+	/** The fewest days between two balance sheet dates that count as one period apart. */
+	readonly leastDays: number;
 	/** The most days between two balance sheet dates that count as one period apart. */
 	readonly mostDays: number;
 }
@@ -16,6 +18,7 @@ export interface CountSpacing {
 export const QUARTERLY_COUNTS: CountSpacing = {
 	period: "quarter",
 	quarters: 1,
+	leastDays: 0,
 	mostDays: 120,
 };
 
@@ -23,6 +26,7 @@ export const QUARTERLY_COUNTS: CountSpacing = {
 export const YEARLY_COUNTS: CountSpacing = {
 	period: "year",
 	quarters: 4,
+	leastDays: YEAR_DAYS.least,
 	mostDays: YEAR_DAYS.most,
 };
 
@@ -46,8 +50,8 @@ export interface ShareChange {
 /**
  * Returns the change in shares outstanding at each date of `counts` against
  * the date before it, in the same order. The first date gets `null`. So does
- * a date further from the date before it than `spacing` allows, since a gap in
- * the file is no period, and a date whose count before is not above zero.
+ * a date that lies closer to the date before it, or further from it, than `spacing`
+ * allows, since that distance is no period, and a date whose count before is not above zero.
  */
 export function countChanges(
 	counts: readonly ShareCount[],
@@ -55,13 +59,9 @@ export function countChanges(
 ): (ShareChange | null)[] {
 	return counts.map((count, index) => {
 		const before = counts[index - 1];
-		if (
-			before === undefined ||
-			before.sharesOutstanding <= 0 ||
-			daysBetween(before.period.endsOn, count.period.endsOn) > spacing.mostDays
-		) {
-			return null;
-		}
+		if (before === undefined || before.sharesOutstanding <= 0) return null;
+		const days = daysBetween(before.period.endsOn, count.period.endsOn);
+		if (days < spacing.leastDays || days > spacing.mostDays) return null;
 		const shares = count.sharesOutstanding - before.sharesOutstanding;
 		return { ratio: shares / before.sharesOutstanding, shares };
 	});

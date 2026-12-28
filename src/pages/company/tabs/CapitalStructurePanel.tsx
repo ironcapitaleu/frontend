@@ -57,7 +57,7 @@ import { useChosenYear } from "./useChosenYear";
  * and the free cash flow over the interest expense. Card 5.6 gives the
  * filed share counts by kind and class at the chosen fiscal year. For a file
  * with no filed share counts, it stacks the shares of each class per quarter
- * end, with the figures of each class above. That stack shows only for a
+ * end, or per year end for a company without quarters, with the figures of each class above. That stack shows only for a
  * company with two or more classes. Cards 5.2, 5.4 and 5.5, and the stack of
  * card 5.6, draw a band behind the chosen year.
  * The tab has no Annual / Quarterly switch. On a desktop the cards fill two
@@ -248,7 +248,7 @@ function CapitalChart({
 
 /** What card 5.1 counts, under its "?". */
 const LADDER_TEXT =
-	"The principal of long-term debt that falls due in each fiscal year after the balance sheet date, as the company states it in the notes to its 10-K. The bars hold the principal only, not the interest on it.";
+	"The principal of long-term debt that falls due in each fiscal year after the balance sheet date, as the company states it in the notes to its annual report. The bars hold the principal only, not the interest on it.";
 
 /** What the dashed line of card 5.1 shows, under its "?" when the file has cash. */
 const CASH_LINE_TEXT =

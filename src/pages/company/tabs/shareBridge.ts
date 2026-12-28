@@ -12,7 +12,7 @@ import { type CountSpacing, daysBetween } from "./shareCounts";
 /** The longest range, in quarters, whose bridge takes one row per quarter. A longer range takes one row per fiscal year. */
 export const QUARTER_ROWS = 8;
 
-/** The mean length of a quarter in days, to count the quarters of a step across a gap. */
+/** The mean length of a quarter in days, to count the quarters of a step that is not one period long. */
 const QUARTER_DAYS = 365.25 / 4;
 
 /** The room below the lowest count on the axis of the bridge, as a multiple of the spread of the counts. */
@@ -101,13 +101,16 @@ function shareSteps(
 		const before = counts[first + index];
 		const days = daysBetween(before.period.endsOn, count.period.endsOn);
 		const gap = days > spacing.mostDays;
+		const isOnePeriod = !gap && days >= spacing.leastDays;
 		return {
 			key: count.period.endsOn,
 			label: gap
 				? `${before.period.label} → ${count.period.label}`
 				: count.period.label,
 			value: count.sharesOutstanding - before.sharesOutstanding,
-			quarters: gap ? Math.round(days / QUARTER_DAYS) : spacing.quarters,
+			quarters: isOnePeriod
+				? spacing.quarters
+				: Math.round(days / QUARTER_DAYS),
 			gap,
 		};
 	});

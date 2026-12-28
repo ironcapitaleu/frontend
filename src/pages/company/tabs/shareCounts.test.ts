@@ -24,6 +24,16 @@ describe("countChanges", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should give null when two yearly counts lie half a year apart", () => {
+		const counts = [sharesOn("2025-09-27", 1000), sharesOn("2026-03-28", 970)];
+
+		const expectedResult = [null, null];
+
+		const result = countChanges(counts, YEARLY_COUNTS);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should give null when a year is missing between two yearly counts", () => {
 		const counts = [sharesOn("2023-12-31", 1000), sharesOn("2025-12-31", 970)];
 

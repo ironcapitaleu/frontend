@@ -2333,7 +2333,7 @@ range. Only a chart of levels takes a range, and a chart that pins periods
 takes none ([ADR 0026](./docs/adr/0026-pick-a-range-on-charts-of-levels.md)).
 
 For a company without quarters, cards 4.1 and 4.2 count per fiscal year end. The
-caption says "year ends", and a change is against the year before, at most 380
+caption says "year ends", and a change is against the year before, 350 to 380
 days earlier. Card 4.2 takes one step per year, and covers the latest year without
 a range. The texts below then say "latest year" in place of "latest quarter".
 
@@ -2393,7 +2393,7 @@ holds the ladder and why it sits before Filings.
 | 5.4 Cost of Debt | Bars, one series, a percent per fiscal year | `lines.InterestExpense` over the average of `lines.LongTermDebtIncludingCurrentMaturities` at the start and the end of the year |
 | 5.5 Interest Coverage | Bars, two series side by side, a multiple per fiscal year | `lines.OperatingIncome` and `metrics.free_cash_flow`, each over `lines.InterestExpense` |
 | 5.6 Shares by Kind and Class | One row per filed share count, with small bars per fiscal year end on its own scale. It spans both columns | `share_counts` |
-| 5.6 Share Classes, for a file with no filed share counts | Bars per quarter end, the classes stacked. Only for a company with two or more classes | `shares.classes`, and `shares.shares_outstanding` in the "Data" table |
+| 5.6 Share Classes, for a file with no filed share counts | Bars per quarter end, or per fiscal year end for a company without quarters, the classes stacked. Only for a company with two or more classes | `shares.classes`, and `shares.shares_outstanding` in the "Data" table |
 
 A fiscal year switch opens the tab, across both columns. It offers the
 latest five fiscal years in `font-monospace`, oldest first, and opens on the

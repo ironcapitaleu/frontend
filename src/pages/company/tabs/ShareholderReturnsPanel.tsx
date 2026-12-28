@@ -59,7 +59,7 @@ const RETURN_COLORS = ["var(--positive)", "var(--negative)"];
  * cards 4.1 and 4.2 across the full width, then cards 4.3 and 4.4 in two
  * columns on a desktop. Below 1024 px the cards stack in the order of their
  * numbers. The range that the reader picks on card 4.1 sets the periods of
- * card 4.2. When the company files no total for the latest quarter, the reader
+ * card 4.2. When the company files no total for the latest quarter or year, the reader
  * picks one class on card 4.1, and both cards count it.
  */
 export function ShareholderReturnsPanel({ file }: TabPanelProps) {
@@ -147,13 +147,13 @@ function ShareCount({
 }: {
 	card: ShareCountCard;
 	file: CompanyFile;
-	/** The count that the reader picked, or `undefined` when the company files a total for the latest quarter. */
+	/** The count that the reader picked, or `undefined` when the company files a total for the latest quarter or year. */
 	choice: ShareChoice | undefined;
 	range: PeriodRange | null;
 	onRange: (range: PeriodRange | null) => void;
 	/** Card 4.2, where a click keeps the range. */
 	keepRangeOn: readonly React.RefObject<HTMLElement | null>[];
-	/** The switch between the classes, when the company files no total for the latest quarter. */
+	/** The switch between the classes, when the company files no total for the latest quarter or year. */
 	picker: React.ReactNode;
 }) {
 	const [lit, setLit] = React.useState<readonly string[] | null>(null);

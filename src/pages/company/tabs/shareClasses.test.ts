@@ -81,6 +81,24 @@ describe("shareClassesCard", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should say year ends in the caption when the company has no quarters", () => {
+		const file = parseCompanyFile(shareClassesCompanyFile());
+		const { quarterly } = file.financials;
+		const annualOnly = {
+			...file,
+			financials: {
+				...file.financials,
+				quarterly: { ...quarterly, periods: [] },
+			},
+		};
+
+		const expectedResult = "year ends";
+
+		const result = shareClassesCard(annualOnly)?.caption.split(" · ")[1];
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should start at the first date with a count when no class has a count on the earlier dates", () => {
 		const file = parseCompanyFile(shareClassesCompanyFile());
 

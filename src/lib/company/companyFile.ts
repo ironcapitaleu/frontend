@@ -299,8 +299,8 @@ export interface DependentCompany {
 }
 
 /**
- * The form of a periodic report: a 10-K, a 10-Q, a transition report, the annual
- * report of a foreign company (20-F, or 40-F for a Canadian one), or an amendment.
+ * The form of a periodic report, or of an amendment of one. A foreign company files
+ * its annual report on form 20-F, and a Canadian one can use 40-F.
  */
 export type ReportForm =
 	| "10-K"
