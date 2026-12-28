@@ -1,4 +1,5 @@
 import { isCik } from "../domain/cik";
+import { isAnnualOnly } from "./annualOnly";
 import { readableName, untaggedName } from "./name";
 import type {
 	CompanyFacts,
@@ -65,6 +66,10 @@ const REPORT_FORMS: readonly ReportForm[] = [
 	"10-Q/A",
 	"10-KT/A",
 	"10-QT/A",
+	"20-F",
+	"20-F/A",
+	"40-F",
+	"40-F/A",
 ];
 
 const REPORT_PERIODS: readonly ReportPeriod[] = ["FY", "Q1", "Q2", "Q3", "Q4"];
@@ -194,18 +199,19 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 		latestAnnualReport(filings),
 		company.fiscalYearEndMonth ?? CALENDAR_YEAR_END_MONTH,
 	);
+	const quarterly = readBlock(
+		financials.quarterly,
+		"financials.quarterly",
+		quarterLabel,
+	);
+	const countLabel = isAnnualOnly({ annual, quarterly })
+		? yearEndLabeler(annual.periods, quarterLabel)
+		: quarterLabel;
 	return {
 		company,
-		financials: {
-			annual,
-			quarterly: readBlock(
-				financials.quarterly,
-				"financials.quarterly",
-				quarterLabel,
-			),
-		},
+		financials: { annual, quarterly },
 		notReported: readNotReported(file.not_reported),
-		...readShares(file.shares, quarterLabel),
+		...readShares(file.shares, countLabel),
 		...readShareCounts(file.share_counts),
 		segments: readSegments(file.segments, version),
 		largeCustomers: readLargeCustomers(file.large_customers),
@@ -240,6 +246,20 @@ function quarterLabeler(
 			yearEnd === null ? fallbackMonth : labelYearEndMonth(yearEnd);
 		return fiscalQuarterLabel(endsOn, yearEndMonth);
 	};
+}
+
+/**
+ * Labels a date that ends one of `annualPeriods` by its fiscal year, and any
+ * other date by `otherLabel`. A share count of a company without quarters then
+ * reads `FY2025` and not `Q4 FY2025`.
+ */
+function yearEndLabeler(
+	annualPeriods: readonly FiscalPeriod[],
+	otherLabel: Labeler,
+): Labeler {
+	return (endsOn) =>
+		annualPeriods.find((period) => period.endsOn === endsOn)?.label ??
+		otherLabel(endsOn);
 }
 
 /**

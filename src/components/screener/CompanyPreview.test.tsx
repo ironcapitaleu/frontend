@@ -63,6 +63,37 @@ describe("CompanyPreview", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should draw the bars of companies in the same currency only when the figure is money", () => {
+		const row = makeScreenerRow({
+			cik: "0000000001",
+			currency: "EUR",
+			revenueTtm: 5e10,
+		});
+		const dollars = makeScreenerRow({ cik: "0000000002", revenueTtm: 5e6 });
+		render(
+			<CompanyPreview
+				row={row}
+				companies={[row, dollars]}
+				results={[row, dollars]}
+				onStep={() => {}}
+				filters={EMPTY_FILTERS}
+				hasCompanyPage
+				open
+				onOpenChange={() => {}}
+			/>,
+		);
+
+		const expectedResult = 1;
+
+		// Each bar of the path starts with one "M".
+		const result = document
+			.querySelector('[data-slot="marked-distribution"] path')
+			?.getAttribute("d")
+			?.match(/M/g)?.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should render no dialog when no row is given", () => {
 		render(
 			<CompanyPreview

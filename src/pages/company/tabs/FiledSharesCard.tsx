@@ -47,7 +47,7 @@ const OVERLAP_NOTE = "Classes can overlap, so the card gives no sum.";
 
 /** What card 5.6 counts, under its "?". */
 const FILED_SHARES_TEXT =
-	"Each row is one count from the 10-K, with no adjustment for splits. A company can file a class alone and again together with another class, so the rows can count the same share twice. The card calculates no sum. Shares held by the company are treasury shares: issued, bought back, and not cancelled.";
+	"Each row is one count from the annual report, with no adjustment for splits. A company can file a class alone and again together with another class, so the rows can count the same share twice. The card calculates no sum. Shares held by the company are treasury shares: issued, bought back, and not cancelled.";
 
 /**
  * Card 5.6 (DESIGN.md §8 "Capital Structure"): one row per filed share count,

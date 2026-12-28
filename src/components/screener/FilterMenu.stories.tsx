@@ -188,7 +188,7 @@ export const ShowsTheCountOfTheText: Story = {
 export const CountsMissingValues: Story = {
 	args: { field: "netDebt" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "6 of 7 companies report it.";
+		const expectedResult = "6 of 7 companies report it in US dollars.";
 
 		const menu = within(await openMenu(canvasElement));
 		const result = menu.getByText(/report it/).textContent;

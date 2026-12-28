@@ -761,11 +761,11 @@ describe("SideBySidePage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should name the 10-K and 10-Q filings and the day of the gold files in the source line when the files have loaded", async () => {
+	it("should name the annual and quarterly reports and the day of the gold files in the source line when the files have loaded", async () => {
 		renderPage("?companies=AAPL&period=quarterly");
 
 		const expectedResult =
-			"Source: the 10-K and 10-Q filings of each company, through the gold files of 2026-12-04.";
+			"Source: the annual and quarterly reports of each company, through the gold files of 2026-12-04.";
 
 		const result = (await screen.findByText(/^Source:/)).textContent;
 

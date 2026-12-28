@@ -298,7 +298,10 @@ export interface DependentCompany {
 	readonly accessionNumber: string;
 }
 
-/** The form of a periodic report: a 10-K, a 10-Q, a transition report, or an amendment. */
+/**
+ * The form of a periodic report, or of an amendment of one. A foreign company files
+ * its annual report on form 20-F, and a Canadian one can use 40-F.
+ */
 export type ReportForm =
 	| "10-K"
 	| "10-Q"
@@ -307,12 +310,16 @@ export type ReportForm =
 	| "10-K/A"
 	| "10-Q/A"
 	| "10-KT/A"
-	| "10-QT/A";
+	| "10-QT/A"
+	| "20-F"
+	| "20-F/A"
+	| "40-F"
+	| "40-F/A";
 
 /** The fiscal period that a report names: the year, or a quarter. */
 export type ReportPeriod = "FY" | "Q1" | "Q2" | "Q3" | "Q4";
 
-/** One 10-K or 10-Q filing of the company, or an amendment of one. */
+/** One periodic report of the company, on one of the forms of {@link ReportForm}. */
 export interface FiledReport {
 	/** Such as `0000320193-26-000026`. */
 	readonly accessionNumber: string;

@@ -12,8 +12,11 @@ import {
 import { amountFormat } from "./format";
 import {
 	describeActiveFilters,
+	comparableRows,
 	fieldUnit,
 	type FilterState,
+	isInOtherCurrency,
+	isMoney,
 	type NumericRowField,
 } from "./screener.logic";
 
@@ -32,7 +35,8 @@ export interface Standing {
 }
 
 /**
- * One standing per default column of the table, from left to right.
+ * One standing per default column of the table, from left to right. Money compares
+ * with the companies in the currency of `row`.
  *
  * @param row the company of the preview
  * @param companies the companies to compare it with
@@ -49,7 +53,7 @@ export function standingsOf(
 		label: column.label,
 		text: valueText(column, row),
 		ink: cellInk(column, row),
-		note: standingNote(companies, column.field, row[column.field]),
+		note: standingNote(companies, column.field, row),
 		filter: active.find(({ field }) => field === column.field)?.value ?? null,
 	}));
 }
@@ -114,10 +118,18 @@ function valueText(column: NumberColumn, row: ScreenerRow): string {
 function standingNote(
 	companies: readonly ScreenerRow[],
 	field: NumericRowField,
-	value: number | null,
+	row: ScreenerRow,
 ): string {
+	const value = row[field];
 	if (value === null) return "No value";
-	const lower = percentLower(companies, field, value);
+	const peers = comparableRows(companies, field, row.currency);
+	if (
+		isMoney(field) &&
+		isInOtherCurrency(row) &&
+		!peers.some((peer) => peer.cik !== row.cik && peer[field] !== null)
+	)
+		return `No other active ${row.currency} company reports it`;
+	const lower = percentLower(peers, field, value);
 	return lower === null
 		? "No active company reports it"
 		: `${lower}% sit lower`;
