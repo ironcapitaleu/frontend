@@ -12,7 +12,7 @@ import { timeUntil, utcTime } from "./resetText";
 /** The share of the daily limit from which the card warns, in percent. */
 const WARNING_PERCENT = 80;
 
-const isAlmostUsedUp = (calls: number, dailyLimit: number): boolean =>
+const reachesWarning = (calls: number, dailyLimit: number): boolean =>
 	calls * 100 >= dailyLimit * WARNING_PERCENT;
 
 const NUMBER = new Intl.NumberFormat("en-US");
@@ -56,7 +56,7 @@ export function UsageToday({
 						<NextStep
 							left={Math.max(dailyLimit - calls, 0)}
 							minuteLimit={minuteLimit}
-							isAlmostUsedUp={isAlmostUsedUp(calls, dailyLimit)}
+							isAlmostUsedUp={reachesWarning(calls, dailyLimit)}
 							isUnused={usage.days.every((day) => day.calls === 0)}
 							resetsAt={resetsAt}
 							now={now}
@@ -102,7 +102,7 @@ function Count({ calls, dailyLimit }: { calls: number; dailyLimit: number }) {
 
 function barColor(calls: number, dailyLimit: number): string {
 	if (calls >= dailyLimit) return "bg-destructive";
-	if (isAlmostUsedUp(calls, dailyLimit)) return "bg-warning";
+	if (reachesWarning(calls, dailyLimit)) return "bg-warning";
 	return "bg-primary";
 }
 

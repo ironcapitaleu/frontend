@@ -15,15 +15,28 @@ const withCallsToday = (calls: number): ApiUsage => ({
 	),
 });
 
-/** The text about the calls left, and whether the bar has the warning color. */
-function warningIn(canvasElement: HTMLElement) {
-	const canvas = within(canvasElement);
-	const bar = canvas.getByRole("meter").firstElementChild?.firstElementChild;
-	return {
-		text: canvas.getByText(/left today/).textContent,
-		isYellow: bar?.classList.contains("bg-warning"),
-	};
+/** The token that paints the bar, or `undefined` if none of them does. */
+function barToken(canvasElement: HTMLElement) {
+	const track = within(canvasElement).getByRole("meter").firstElementChild;
+	const bar = track?.firstElementChild;
+	if (!track || !bar) return undefined;
+	const probe = track.appendChild(document.createElement("span"));
+	const token = ["primary", "warning", "destructive"].find((name) => {
+		probe.style.backgroundColor = `var(--${name})`;
+		return (
+			getComputedStyle(probe).backgroundColor ===
+			getComputedStyle(bar).backgroundColor
+		);
+	});
+	probe.remove();
+	return token;
 }
+
+/** The text about the calls left, and the token that paints the bar. */
+const warningIn = (canvasElement: HTMLElement) => ({
+	text: within(canvasElement).getByText(/left today/).textContent,
+	bar: barToken(canvasElement),
+});
 
 /** The calls of today. The calls and the limit are sample data. */
 const meta: Meta<typeof UsageToday> = {
@@ -86,7 +99,7 @@ export const ManyCallsWithANarrowComma: Story = {
 export const BelowTheWarning: Story = {
 	args: { usage: { ...withCallsToday(799), dailyLimit: 1000 } },
 	play: async ({ canvasElement }) => {
-		const expectedResult = { text: "201 calls left today.", isYellow: false };
+		const expectedResult = { text: "201 calls left today.", bar: "primary" };
 
 		const result = warningIn(canvasElement);
 
@@ -100,7 +113,7 @@ export const AlmostUsedUp: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = {
 			text: "Almost used up. 200 calls left today.",
-			isYellow: true,
+			bar: "warning",
 		};
 
 		const result = warningIn(canvasElement);
@@ -115,7 +128,7 @@ export const OneCallLeft: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = {
 			text: "Almost used up. 1 call left today.",
-			isYellow: true,
+			bar: "warning",
 		};
 
 		const result = warningIn(canvasElement);
@@ -124,30 +137,22 @@ export const OneCallLeft: Story = {
 	},
 };
 
-/** At the limit, the bar is red. */
-export const RedBarAtTheLimit: Story = {
-	args: { usage: withCallsToday(1234) },
-	play: async ({ canvasElement }) => {
-		const expectedResult = "bg-destructive";
-
-		const meter = within(canvasElement).getByRole("meter");
-		const result = meter.firstElementChild?.firstElementChild;
-
-		await expect(result).toHaveClass(expectedResult);
-	},
-};
-
-/** The account used every call of today. */
+/** The account used every call of today, so the bar is red. */
 export const NoCallsLeft: Story = {
 	args: { usage: withCallsToday(1234) },
 	play: async ({ canvasElement }) => {
-		const expectedResult =
-			"No calls left today. The API answers with an error until 00:00 UTC, in 9 hours. The website still works.";
+		const expectedResult = {
+			text: "No calls left today. The API answers with an error until 00:00 UTC, in 9 hours. The website still works.",
+			bar: "destructive",
+		};
 
-		const result = within(canvasElement).getByText("No calls left today.")
-			.parentElement?.textContent;
+		const text = within(canvasElement).getByText("No calls left today.");
+		const result = {
+			text: text.parentElement?.textContent,
+			bar: barToken(canvasElement),
+		};
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

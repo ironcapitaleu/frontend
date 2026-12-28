@@ -272,7 +272,7 @@ so that light and dark theming keeps working.
 | `muted-foreground` | warm grey | mid grey | Secondary text. Reaches 4.5:1 on `background`, `muted`, `stripe`, and `accent`. |
 | `accent` | a step darker than `stripe` | a step lighter than `muted` | Hover fills and the selected table row. |
 | `destructive` | red | red | Errors and dangerous actions. |
-| `warning` | dark yellow | yellow | The fill of a meter from 80% of its limit. Reaches 3:1 on `card` and `muted`, so never for text: a text in `foreground` names the warning. |
+| `warning` | dark yellow | yellow | The fill of a meter from 80% of its limit. At the limit, the fill is `destructive`. Reaches 3:1 on `card` and `muted`, so never for text: a text in `foreground` names the warning. |
 | `positive` / `negative` | green / red | green / red | Gains and losses in data. Not for UI state. Same lightness and chroma, so neither outweighs the other. |
 | `feedback-data` / `feedback-bug` / `feedback-idea` | navy / red / dark yellow | navy / red / yellow | The icon of each kind of feedback, and the tint and border of the picked kind. Each reaches 3:1 on `popover`. Never for other UI. |
 | `border` / `input` | warm hairline | dark hairline | Hairlines and field borders. |
