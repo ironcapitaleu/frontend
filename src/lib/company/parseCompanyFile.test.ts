@@ -428,7 +428,7 @@ describe("parseCompanyFile on a made-up file", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should read each concept without a line when the file holds not_reported", () => {
+	it("should read each concept and its annual report when the file holds not_reported", () => {
 		const file = {
 			...minimalCompanyFile(),
 			not_reported: [

@@ -12,7 +12,7 @@ interface FileJson {
 }
 
 /** The annual report that the made-up file names as the proof. */
-export const PROOF = "0000320193-26-000026";
+const PROOF = "0000320193-26-000026";
 
 /**
  * A made-up company file of a company that reports no operating income, as

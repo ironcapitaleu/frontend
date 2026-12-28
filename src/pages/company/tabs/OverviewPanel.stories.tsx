@@ -598,7 +598,7 @@ export const NoOperatingIncome: Story = {
 		});
 
 		const expectedResult =
-			"The latest annual report does not show an operating income, so it gives no operating margin.";
+			"The latest annual report shows no operating income, so there is no operating margin.";
 
 		const result = card.querySelector('[data-slot="chart-note"]')?.textContent;
 

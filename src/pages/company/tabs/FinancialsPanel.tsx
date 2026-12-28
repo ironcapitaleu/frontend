@@ -49,13 +49,12 @@ import type { TabPanelProps } from "./index";
 import { isBankOrInsurer } from "./industryFlow";
 import { layoutCostShares } from "./layoutCosts";
 import { layoutBridge } from "./layoutIncome";
-import { notReportedIn } from "./notReported";
+import { operatingIncomeProof } from "./notReported";
 import { SaveChartButton } from "./SaveChartButton";
 import { statementCsv, statementCsvName } from "./statementCsv";
 import {
 	BRIDGE_ROWS,
 	defaultTicks,
-	hasOperatingIncome,
 	pinnedTotals,
 	tickedChart,
 	tickedRows,
@@ -231,11 +230,7 @@ export function FinancialsCards({
 				currency={currency}
 				onDownload={download}
 				downloadDisabled={csvTable.rows.length === 0}
-				operatingIncomeProof={
-					statement === "income" && hasOperatingIncome(layout)
-						? notReportedIn(file, "OperatingIncome")
-						: null
-				}
+				operatingIncomeProof={operatingIncomeProof(file, layout, statement)}
 				link={{
 					slots,
 					onTick: (key) =>

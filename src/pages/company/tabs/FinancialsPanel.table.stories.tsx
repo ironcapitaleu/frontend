@@ -908,22 +908,27 @@ export const OtherRowOpensFacts: Story = {
 
 /**
  * Play test: a company that reports no operating income, at 1280 px. The table
- * has no such row, and the line under it links the annual report that proves it.
+ * has no such row, and the line under it names and links the annual report that proves it.
  */
 export const NoOperatingIncome: Story = {
 	args: { file: noOperatingIncome },
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const expectedResult =
-			"https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm";
+		const link = await within(canvasElement).findByRole("link", {
+			name: /latest annual report/,
+		});
 
-		const result = (
-			await within(canvasElement).findByRole("link", {
-				name: /latest annual report/,
-			})
-		).getAttribute("href");
+		const expectedResult = {
+			line: "Operating income: not reported in the latest annual report↗ 0000320193-26-000026, opens SEC EDGAR.",
+			href: "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+		};
 
-		await expect(result).toBe(expectedResult);
+		const result = {
+			line: link.closest("p")?.textContent,
+			href: link.getAttribute("href"),
+		};
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

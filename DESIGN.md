@@ -1318,6 +1318,9 @@ that name this company as a large customer in their latest annual report. `compa
 with the largest shares, and `count` is the number of all that gold finds. A file without the key
 has no such company.
 
+A file of version 4 can also hold the list `not_reported`. Each entry names a concept and the
+accession number of the latest annual report, which proves that it does not show the concept.
+
 A file of version 3 or 4 can hold the section `share_counts`. Its list `counts`
 has one entry per concept, place, and member. An entry covers common,
 preferred, redeemable, or treasury shares, or the shares bought back over a
@@ -1353,6 +1356,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Segments | `segments` | Segments |
 | Large customers | `large_customers` | Segments |
 | Dependent companies | `dependent_companies` | Segments |
+| Not reported | `not_reported` | Overview, Financials |
 | Filings | `filings` | Filings |
 | Facts | `provenance` or `provenance_path` | Overview, Financials, Segments, Shareholder returns, Capital structure |
 
@@ -1642,11 +1646,13 @@ neither margin has one. The caption names a margin that stands alone, such as
 `Net margin, share of revenue`, because a chart of one series has no legend.
 
 Some companies report no operating income, such as an oil company that subtracts
-all costs in one step. If the file proves it with the latest annual report
-(`not_reported`), the note of card 1.2 says that there is no operating margin, and
-a line under the table of card 2.1 says "Operating income: not reported" and links the
-report. Without a proof the page gives no reason. A bank, whose statement has no
-such row, gets neither.
+all costs in one step. The file proves it with the latest annual report
+(`not_reported`). The note of card 1.2 then says that there is no operating margin.
+A line under the table of card 2.1 says "Operating income: not reported in the latest
+annual report" and links the report. The table can still show the row for earlier
+years. Without a proof the page gives no reason. An insurer gets only the note,
+because its statement has no such row. A bank gets neither, because its card 1.2 has
+no operating margin.
 
 ### Financials
 

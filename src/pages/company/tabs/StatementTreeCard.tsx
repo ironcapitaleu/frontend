@@ -157,7 +157,7 @@ export function StatementTreeCard({
 	onDownload: () => void;
 	/** True when the statement has no rows to save. */
 	downloadDisabled: boolean;
-	/** The accession number of the annual report that proves that the company reports no operating income. `null` without a proof. */
+	/** The accession number of the latest annual report, if it proves that it has no operating income. `null` without a proof. */
 	operatingIncomeProof: Nullable<string>;
 	link: TableLink;
 }) {
@@ -392,7 +392,7 @@ export function StatementTreeCard({
 	);
 }
 
-/** Says that the company reports no operating income, with a link to the annual report that proves it. On a phone an invisible layer makes the tap target 44 px tall. */
+/** Says that the latest annual report has no operating income, with a link to it. The table above can still show the row for earlier years. On a phone an invisible layer makes the tap target 44 px tall. */
 function OperatingIncomeNote({
 	cik,
 	accessionNumber,
@@ -403,8 +403,8 @@ function OperatingIncomeNote({
 	const url = edgarFilingIndexUrl(cik, accessionNumber);
 	const report = "latest annual report";
 	return (
-		<p className="text-sm text-muted-foreground max-md:order-4 md:col-span-2">
-			Operating income: not reported. The{" "}
+		<p className="text-left text-sm text-muted-foreground max-md:order-4 md:col-span-2">
+			Operating income: not reported in the{" "}
 			{url === null ? (
 				report
 			) : (
@@ -412,14 +412,14 @@ function OperatingIncomeNote({
 					href={url}
 					target="_blank"
 					rel="noreferrer"
-					className="relative text-primary underline underline-offset-4 max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-3"
+					className="relative text-primary underline underline-offset-4 max-md:inline-block max-md:after:absolute max-md:after:inset-x-0 max-md:after:-inset-y-3"
 				>
 					{report}
 					<span aria-hidden="true">↗</span>
 					<span className="sr-only">{` ${accessionNumber}, opens SEC EDGAR`}</span>
 				</a>
-			)}{" "}
-			does not show this line.
+			)}
+			.
 		</p>
 	);
 }

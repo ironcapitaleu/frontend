@@ -11,6 +11,7 @@ import {
 	minimalMetrics,
 } from "../../../test/fixtures/company/minimal-company-file";
 import { noOperatingIncomeCompanyFile } from "../../../test/fixtures/company/no-operating-income-company-file";
+import { travelersCompanyFile } from "../../../test/fixtures/company/template-company-files";
 import { totalDebtCompanyFile } from "../../../test/fixtures/company/total-debt-company-file";
 import {
 	formatShares,
@@ -852,9 +853,24 @@ describe("the note of card 1.2", () => {
 		const file = parseCompanyFile(noOperatingIncomeCompanyFile());
 
 		const expectedResult =
-			"The latest annual report does not show an operating income, so it gives no operating margin.";
+			"The latest annual report shows no operating income, so there is no operating margin.";
 
-		const result = marginNote(file);
+		const result = cardOf(file, "annual", "1.2").note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say that there is no operating margin when an insurer reports no operating income", () => {
+		const { not_reported } = noOperatingIncomeCompanyFile();
+
+		const expectedResult =
+			"The latest annual report shows no operating income, so there is no operating margin.";
+
+		const result = cardOf(
+			parseCompanyFile({ ...(travelersCompanyFile as object), not_reported }),
+			"annual",
+			"1.2",
+		).note;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -864,7 +880,7 @@ describe("the note of card 1.2", () => {
 
 		const expectedResult = null;
 
-		const result = marginNote(parseCompanyFile(json));
+		const result = cardOf(parseCompanyFile(json), "annual", "1.2").note;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -874,16 +890,12 @@ describe("the note of card 1.2", () => {
 
 		const expectedResult = null;
 
-		const result = marginNote(
+		const result = cardOf(
 			parseCompanyFile({ ...bankCompanyFile(), not_reported }),
-		);
+			"annual",
+			"1.2",
+		).note;
 
 		expect(result).toBe(expectedResult);
 	});
 });
-
-/** Returns the note of card 1.2 in the annual view. */
-function marginNote(file: ReturnType<typeof parseCompanyFile>) {
-	return overviewCards(file, "annual").find(({ number }) => number === "1.2")
-		?.note;
-}
