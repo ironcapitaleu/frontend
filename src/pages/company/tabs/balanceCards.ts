@@ -1,3 +1,4 @@
+import { RAISED_NOTE } from "../../../components/company/periodChart";
 import type { FinancialsBlock } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { Nullable } from "../../../lib/company/types";
@@ -801,6 +802,37 @@ export function balanceColumns(
 						Math.max(currentAssetsEnd, currentLiabilitiesEnd),
 					),
 	};
+}
+
+/**
+ * Returns what the columns of card 2.3 do not show without their table: that
+ * small parts draw taller than their value, and the amount of each part that
+ * has no room for it. Returns `null` when the columns show all of it.
+ */
+export function columnsNote(
+	owns: PartsStack,
+	owes: PartsStack,
+	open: ReadonlySet<string>,
+	format: (value: number) => string,
+): Nullable<string> {
+	const share = rowShare(Math.max(owns.total, owes.total));
+	const layout = balanceColumns(owns, owes, open);
+	const blocks = [...layout.owns, ...layout.owes].filter(
+		({ part }) => part.value > 0,
+	);
+	const isRaised = blocks.some(
+		({ part, height }) => height > share(part) + ROUNDING_MARGIN,
+	);
+	const amounts = blocks
+		.filter(({ label }) => label !== "full")
+		.map(({ part }) => `${part.label} ${format(part.value)}`);
+	const lines = [
+		...(isRaised ? [RAISED_NOTE] : []),
+		...(amounts.length > 0
+			? [`Amounts without room in the chart: ${amounts.join(", ")}.`]
+			: []),
+	];
+	return lines.length === 0 ? null : lines.join(" ");
 }
 
 /** Returns where the blocks of a part, or of its children, end in the column, or `null` when the column lacks the part. */

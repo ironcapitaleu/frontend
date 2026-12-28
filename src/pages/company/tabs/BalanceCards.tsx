@@ -27,6 +27,7 @@ import {
 	bandLook,
 	bandLines,
 	type ColumnBlock,
+	columnsNote,
 	foldBack,
 	lockedHint,
 	openWholeParts,
@@ -173,6 +174,7 @@ export function OwnsAndOwesCard({
 							title="What It Owns and Owes"
 							caption={`${period} · ${currency}`}
 							period={period}
+							note={columns ? columnsNote(owns, owes, open, format) : null}
 							chart={picture}
 							sources={SOME_CALCULATED}
 						/>

@@ -68,13 +68,18 @@ export function appleSegmentOriginSource(): ValueOriginSource {
 
 /**
  * A {@link ValueOriginSource} fake that knows a filing for every business
- * segment and year of `file`. Each value rests on the one filing of
- * {@link appleSegmentOrigins}.
+ * segment and year, every statement line, and every filed share count of `file`.
+ * Each value of a segment rests on the one filing of {@link appleSegmentOrigins}.
+ * Each other value rests on the first filing that `file` lists.
  */
 export function oneFilingOriginSource({
+	financials,
+	filedShareCounts,
+	filings,
 	segments: { fiscalYears, segments },
 }: CompanyFile): ValueOriginSource {
-	const origins = fiscalYears.flatMap(({ endsOn }) =>
+	const { accessionNumber } = filings[0];
+	const segmentOrigins = fiscalYears.flatMap(({ endsOn }) =>
 		segments.flatMap(({ member }) =>
 			appleSegmentOrigins().map((origin) => ({
 				...origin,
@@ -83,5 +88,48 @@ export function oneFilingOriginSource({
 			})),
 		),
 	);
-	return { origins: async () => ({ ...NO_ORIGINS, segments: origins }) };
+	const values = (["annual", "quarterly"] as const).flatMap((view) =>
+		financials[view].concepts.flatMap((concept) =>
+			financials[view].periods.map(({ endsOn }, index) => ({
+				concept,
+				view,
+				endsOn,
+				rules: [],
+				add: [
+					{
+						element: concept,
+						value: financials[view].line(concept)[index] ?? 0,
+						startsOn: null,
+						endsOn,
+						accessionNumber,
+					},
+				],
+				subtract: [],
+				leftOut: [],
+			})),
+		),
+	);
+	const shareCounts = filedShareCounts.flatMap(
+		({ concept, place, member, values: counts }) =>
+			counts.map(({ startsOn, endsOn }) => ({
+				concept,
+				place,
+				member,
+				fact: {
+					element: concept,
+					startsOn,
+					endsOn,
+					accessionNumber,
+					dimensions: [],
+				},
+			})),
+	);
+	return {
+		origins: async () => ({
+			...NO_ORIGINS,
+			segments: segmentOrigins,
+			values,
+			shareCounts,
+		}),
+	};
 }

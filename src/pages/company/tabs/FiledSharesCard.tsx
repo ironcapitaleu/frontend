@@ -42,6 +42,9 @@ const PLOT_HEIGHT = 44;
 /** The least height of a count that is not zero, in px. A zero draws 1 px, so it never looks larger. */
 const LEAST_HEIGHT = 3;
 
+/** Says in the picture of card 5.6 why it gives no sum. On the page, the caption says it. */
+const OVERLAP_NOTE = "Classes can overlap, so the card gives no sum.";
+
 /** What card 5.6 counts, under its "?". */
 const FILED_SHARES_TEXT =
 	"Each row is one count from the 10-K, with no adjustment for splits. A company can file a class alone and again together with another class, so the rows can count the same share twice. The card calculates no sum. Shares held by the company are treasury shares: issued, bought back, and not cancelled.";
@@ -182,7 +185,8 @@ export function FiledSharesCard({
 							tab="capitalStructure"
 							title="Shares by Kind and Class"
 							caption="As filed, at each fiscal year end · each row has its own scale"
-							note={card.note}
+							period={card.chosenLabel}
+							note={[OVERLAP_NOTE, card.note].filter(Boolean).join(" ")}
 							chart={rows(false)}
 							sources={(known) =>
 								chartSources(

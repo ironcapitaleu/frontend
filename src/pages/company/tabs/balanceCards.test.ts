@@ -4,6 +4,7 @@ import type { FinancialsBlock } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import {
+	columnsNote,
 	appliedRatio,
 	balanceColumns,
 	bandLabelPosition,
@@ -1660,6 +1661,57 @@ describe("balanceColumns with an open part", () => {
 		const result = { top: band?.top, bottom: band?.bottom };
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("columnsNote", () => {
+	const write = (value: number) => `$${value}`;
+
+	it("should say that a part is raised and give its amount when the part is small", () => {
+		const expectedResult =
+			"Small parts draw taller than their value. Amounts without room in the chart: Non-current liabilities $1.";
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 40,
+			Liabilities: 31,
+			CurrentLiabilities: 30,
+			Equity: 69,
+		});
+		const result = columnsNote(owns, owes, new Set(), write);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should give only the amount when a small current part keeps its height", () => {
+		const expectedResult =
+			"Amounts without room in the chart: Current liabilities $4.";
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 40,
+			Liabilities: 60,
+			CurrentLiabilities: 4,
+			Equity: 40,
+		});
+		const result = columnsNote(owns, owes, new Set(), write);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when each part has room for its amount", () => {
+		const expectedResult = null;
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 40,
+			Liabilities: 60,
+			CurrentLiabilities: 30,
+			Equity: 40,
+		});
+		const result = columnsNote(owns, owes, new Set(), write);
+
+		expect(result).toBe(expectedResult);
 	});
 });
 

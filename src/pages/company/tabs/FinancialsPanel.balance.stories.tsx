@@ -930,6 +930,24 @@ export const SavedImageOfNegativeEquityOnPhoneDark: Story = {
 	},
 };
 
+/** Play test: a part of 5% has no room for its amount, so the image of card 2.3 gives the amount under the columns. */
+export const SavedImageOfASmallPart: Story = {
+	args: { file: appleWithCurrentAssets },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = true;
+
+		const { text } = await savedImage(canvasElement, /^2\.3/);
+		const result = text?.includes(
+			"Amounts without room in the chart: Non-current assets $20.2B.",
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: card 2.4 of the balance sheet saves its bars, and the note says that we calculated each change. */
 export const SavedImageOfTheChange: Story = {
 	args: { file: appleWithCurrentAssets },

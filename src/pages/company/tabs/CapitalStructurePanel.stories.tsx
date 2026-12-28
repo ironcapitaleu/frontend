@@ -25,6 +25,7 @@ import {
 	shareClassesCompanyFile,
 	sixShareClasses,
 } from "../../../test/fixtures/company/share-classes-company-file";
+import { oneFilingOriginSource } from "../../../test/fixtures/company/segment-origins";
 import { classShareOrigins } from "../../../test/fixtures/company/share-origins";
 import { CapitalStructurePanel } from "./CapitalStructurePanel";
 import { capitalRatios } from "./capitalRatios";
@@ -1574,15 +1575,31 @@ export const SavedImageOfALevel: Story = {
 	},
 };
 
-/** Play test: the image of card 5.6 counts the series that the card folds, and has no hint to click. */
+/** Play test: the image of card 5.6 names its year in the file name, says that classes can overlap, counts the series that the card folds, and has no hint to click. */
 export const SavedImageOfTheFiledShares: Story = {
 	args: { file: jpmorgan },
 	globals: { ...desktop, theme: "light" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={oneFilingOriginSource(jpmorgan)}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
 	play: async ({ canvasElement }) => {
-		const expectedResult = { countsTheFolded: true, hasHint: false };
+		const expectedResult = {
+			year: "fy2025.png",
+			source: "Source: 1 annual report (10-K) filed with the SEC in 2026",
+			warnsOfOverlap: true,
+			countsTheFolded: true,
+			hasHint: false,
+		};
 
-		const { text } = await savedImage(canvasElement, /^5\.6/);
+		const { name, source, text } = await savedImage(canvasElement, /^5\.6/);
 		const result = {
+			year: name.split("-").at(-1),
+			source,
+			warnsOfOverlap: text?.includes("Classes can overlap"),
 			countsTheFolded: text?.includes("19 more not shown"),
 			hasHint: text?.includes("Click or tap"),
 		};

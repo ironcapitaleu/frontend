@@ -380,7 +380,7 @@ function ShareBridge({
 						tab="shareholderReturns"
 						title={card.title}
 						caption={caption}
-						period={years}
+						period={card.unit === "shares" ? years : `${card.unit} ${years}`}
 						chart={table}
 						sources={SOME_CALCULATED}
 					/>
