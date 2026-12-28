@@ -6,7 +6,7 @@ description: >
   components", "review testing strategy", "fix a bug", "address a review finding", or reports a
   bug/regression that needs a test so it can't recur. Covers writing, reviewing, or improving unit
   tests, Storybook play tests, and visual/responsive coverage for a component, page, hook, or utility.
-version: 0.3.0
+version: 0.4.0
 argument-hint: "[target-path or 'recent' or 'review']"
 allowed-tools: [Read, Write, Edit, Bash, AskUserQuestion]
 ---
@@ -122,6 +122,28 @@ When reviewing a UI change, ask: which layers cover it? A change is complete whe
 unit-tested, its states have stories, its interactions have a play test, it holds at its
 breakpoints in all themes, and, when it alters appearance, the visual gate ran on it and the
 Cloudflare Pages preview is green (TESTING.md §4.3).
+
+## Run the Tests of a Change
+
+While you work, run the quick check: the tests of each module that you change.
+
+| You change | Quick check |
+| ---------- | ----------- |
+| A module, a hook, or a component with a unit test | `npx vitest run --project unit <path>` |
+| A module that other modules import | `npx vitest related --run --project unit <file>` |
+| A component with a story, or its play test | `npx vitest run --project storybook <path>` |
+
+- `<path>` is a part of the path of the test file, such as `src/lib/domain/email`. The filter matches
+  every test file with that part in its path, so a short name such as `card` also selects other
+  modules.
+- `<file>` is the source file that you changed. `vitest related` runs each unit test file that
+  imports it, directly or through another module.
+- The `storybook` project needs the Playwright browser. `npm run install:playwright` installs it.
+- Read the number of tests in the result. If the filter matches no test file, the command exits with
+  an error and prints the filter.
+
+The quick check covers only the test files that it selects. It runs no type check, no lint, and no
+coverage floor. Before the PR, do the local run (`AGENTS.md`, "Pre-Push Verification").
 
 ## Baseline Tests (apply to ALL components)
 
