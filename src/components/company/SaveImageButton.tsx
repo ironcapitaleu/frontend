@@ -32,9 +32,9 @@ export interface SaveImageButtonProps {
 
 /**
  * The "Save as image" button of a chart card, a download icon with its name in a
- * tooltip. A click builds the picture, draws
- * it as a PNG image, and saves the file. While that runs, another click does
- * nothing. If it fails, a toast says so, and the console holds the cause.
+ * tooltip. A click builds the picture, draws it as a PNG image, and saves the
+ * file. While that runs, another click does nothing. If it fails, a toast says
+ * so, and the console holds the cause.
  */
 export function SaveImageButton({
 	image,
