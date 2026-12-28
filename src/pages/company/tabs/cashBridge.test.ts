@@ -481,6 +481,24 @@ describe("a small bar below zero", () => {
 	});
 });
 
+describe("a small step near zero", () => {
+	it("should start at the zero line when it falls toward zero from above", () => {
+		const expectedResult = { left: 50, width: 0.5 };
+
+		const result = barSpan({ from: 0.4, to: 0.2 }, { low: -100, high: 100 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should end at the zero line when it rises toward zero from below", () => {
+		const expectedResult = { left: 49.5, width: 0.5 };
+
+		const result = barSpan({ from: -0.4, to: -0.2 }, { low: -100, high: 100 });
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
 describe("withRoom", () => {
 	it("should keep the axis when each side has the room", () => {
 		const expectedResult = { low: -10, high: 100 };

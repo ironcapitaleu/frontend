@@ -147,8 +147,9 @@ of content, two fifths of it for the bar), so 0.5% draws about 1.5 px.
 
 **Decision.** A horizontal bar with its amount beside it draws at least 0.5% of the width of its
 cell. No note says so. The bar grows from its start toward its value, and the axis keeps room for one
-such bar on each side of zero that holds a value. So a small bar below zero never crosses the zero
-line. This does not cover card 5.6, which draws vertical bars and keeps its note.
+such bar on each side of zero that holds a value. If both ends of a bar are on one side of zero, the
+bar never crosses the zero line. This does not cover card 5.6, which draws vertical bars and keeps
+its note.
 
 **Consequences.**
 

@@ -13,8 +13,8 @@ interface Picture {
 	hasBand: boolean;
 	/** The table rows that write figures without a bar beside them. */
 	rowsWithoutBar: number;
-	/** The widths of the bars beside the figures, in CSS pixels. */
-	barWidths: number[];
+	/** Each bar beside a figure, with the place of its zero line, in CSS pixels. */
+	bars: { width: number; right: number; zero: number }[];
 	/** `true` when a mark fades in or moves, so the image can catch it unseen. */
 	isAnimated: boolean;
 }
@@ -39,9 +39,15 @@ export async function savedImage(canvasElement: HTMLElement, name: RegExp) {
 			rowsWithoutBar: [...picture.querySelectorAll("tr")].filter(
 				(row) => row.querySelector('[data-part="side-by-side"]') === null,
 			).length,
-			barWidths: [
-				...picture.querySelectorAll('[data-part="side-by-side"]'),
-			].map((bar) => bar.getBoundingClientRect().width),
+			bars: [
+				...picture.querySelectorAll(
+					'[data-part="side-by-side"], [data-part="change"]',
+				),
+			].map((bar) => {
+				const { width, right } = bar.getBoundingClientRect();
+				const zeroLine = bar.previousElementSibling?.getBoundingClientRect();
+				return { width, right, zero: zeroLine?.left ?? Number.NaN };
+			}),
 			isAnimated: [...picture.querySelectorAll("*")].some(
 				(mark) => getComputedStyle(mark).animationName !== "none",
 			),

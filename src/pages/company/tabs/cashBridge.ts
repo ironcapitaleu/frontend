@@ -351,8 +351,8 @@ export interface BarSpan {
 
 /**
  * Returns where the bar from `from` to `to` sits on `axis`. A bar is at least
- * 0.5% wide and grows from `from` toward `to`, so a small bar below zero stays
- * below zero. A bar that lies fully past a bound stays inside its cell.
+ * 0.5% wide and grows from `from` toward `to`. If both ends are on one side of
+ * zero, the bar stays on that side. A bar that lies fully past a bound stays inside its cell.
  */
 export function barSpan(
 	{ from, to }: Pick<BridgeRow, "from" | "to">,
@@ -363,7 +363,15 @@ export function barSpan(
 		MIN_BAR_WIDTH,
 		Math.abs(placeOnAxis(to, axis) - start),
 	);
-	const left = to < from ? start - width : start;
+	const grown = to < from ? start - width : start;
+	const zero = placeOnAxis(0, axis);
+	const isAbove = Math.min(from, to) >= 0;
+	const isBelow = Math.max(from, to) <= 0;
+	const left = isAbove
+		? Math.max(grown, zero)
+		: isBelow
+			? Math.min(grown, zero - width)
+			: grown;
 	return { left: Math.min(Math.max(left, 0), 100 - width), width };
 }
 

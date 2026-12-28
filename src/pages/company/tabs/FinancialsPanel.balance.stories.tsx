@@ -41,6 +41,23 @@ const appleWithTinyNegativeEquity: CompanyFile = {
 	},
 };
 
+/** Apple's file with receivables that fall by $1M in each year. */
+const appleWithSmallDrop: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) =>
+				concept === "AccountsReceivable"
+					? apple.financials.annual.periods.map(
+							(_, index) => 40_000_000_000 - index * 1_000_000,
+						)
+					: apple.financials.annual.line(concept),
+		},
+	},
+};
+
 /**
  * Card 2.3 of the balance sheet on the gold company file of Apple: the columns
  * of what it owns and owes, their parts, and the ratio chips.
@@ -952,7 +969,7 @@ export const SavedImageOfNegativeEquityOnPhoneDark: Story = {
 	},
 };
 
-/** Play test: with equity just below zero, the bar of the equity stays visible in the image of card 2.3, and the bars of both wholes share one scale. */
+/** Play test: with equity just below zero, the bar of the equity stays visible and below the zero line in the image of card 2.3, and the bars of both wholes share one scale. */
 export const SavedImageOfTinyNegativeEquity: Story = {
 	args: { file: appleWithTinyNegativeEquity },
 	globals: { ...WIDTHS.desktop, theme: "light" },
@@ -961,17 +978,42 @@ export const SavedImageOfTinyNegativeEquity: Story = {
 		const { annual } = apple.financials;
 		const latestOf = (concept: string) => annual.line(concept).at(-1) ?? 0;
 
-		const expectedResult = { isVisible: true, sharesTheScale: true };
+		const expectedResult = {
+			isVisible: true,
+			staysBelowZero: true,
+			sharesTheScale: true,
+		};
 
-		const { barWidths } = await savedImage(canvasElement, /^2\.3/);
-		const [currentAssets, , currentLiabilities] = barWidths ?? [];
+		const { bars = [] } = await savedImage(canvasElement, /^2\.3/);
+		const [currentAssets, , currentLiabilities, , equity] = bars;
 		const result = {
-			isVisible: Math.min(...(barWidths ?? [0])) >= 1,
+			isVisible: equity.width >= 1,
+			staysBelowZero: equity.right <= equity.zero + 0.5,
 			sharesTheScale:
 				Math.abs(
-					currentAssets / currentLiabilities -
+					currentAssets.width / currentLiabilities.width -
 						latestOf("CurrentAssets") / latestOf("CurrentLiabilities"),
 				) < 0.02,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a small drop next to large changes stays visible and below the zero line in the image of card 2.4. */
+export const SavedImageOfASmallDrop: Story = {
+	args: { file: appleWithSmallDrop },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = { isVisible: true, staysBelowZero: true };
+
+		const { bars = [] } = await savedImage(canvasElement, /^2\.4/);
+		const [, receivables] = bars;
+		const result = {
+			isVisible: receivables.width >= 1,
+			staysBelowZero: receivables.right <= receivables.zero + 0.5,
 		};
 
 		await expect(result).toEqual(expectedResult);
