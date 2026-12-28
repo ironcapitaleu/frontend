@@ -6,7 +6,7 @@ import type { StatementKey } from "./statementTable";
 
 /** The note of card 1.2 when the latest annual report has no operating income. */
 export const NO_OPERATING_MARGIN_NOTE =
-	"The latest annual report shows no operating income, so there is no operating margin.";
+	"The latest annual report shows no operating income, so that year has no operating margin.";
 
 /**
  * Returns the accession number of the annual report that proves that the

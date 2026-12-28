@@ -932,8 +932,39 @@ export const NoOperatingIncome: Story = {
 	},
 };
 
-/** A company that reports no operating income, at 390 px, in the dark theme. */
+/**
+ * Play test: a company that reports no operating income, at 390 px, in the dark
+ * theme. The link to the report stays in one piece at each width of the line, and
+ * its tap target is at least 44 px tall. The widths break the text at each place
+ * near the link, whatever font the browser has.
+ */
 export const NoOperatingIncomeOnPhone: Story = {
 	args: { file: noOperatingIncome },
 	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const link = await within(canvasElement).findByRole("link", {
+			name: /latest annual report/,
+		});
+
+		const line = link.closest("p") as HTMLElement;
+		const widths = Array.from({ length: 21 }, (_, step) => 150 + step * 10);
+
+		const expectedResult = widths.map((width) => ({
+			width,
+			pieces: 1,
+			tappable: true,
+		}));
+
+		const result = widths.map((width) => {
+			line.style.width = `${width}px`;
+			return {
+				width,
+				pieces: link.getClientRects().length,
+				tappable: hitsAboveAndBelow(link),
+			};
+		});
+		line.style.removeProperty("width");
+
+		await expect(result).toEqual(expectedResult);
+	},
 };

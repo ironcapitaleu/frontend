@@ -157,7 +157,7 @@ export function StatementTreeCard({
 	onDownload: () => void;
 	/** True when the statement has no rows to save. */
 	downloadDisabled: boolean;
-	/** The accession number of the latest annual report, if it proves that it has no operating income. `null` without a proof. */
+	/** The accession number of the latest annual report, if that report has no operating income. `null` without a proof. */
 	operatingIncomeProof: Nullable<string>;
 	link: TableLink;
 }) {

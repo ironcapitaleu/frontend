@@ -849,22 +849,22 @@ describe("card 1.2", () => {
 });
 
 describe("the note of card 1.2", () => {
-	it("should say that there is no operating margin when the annual report shows no operating income", () => {
+	it("should say that the year of the report has no operating margin when the annual report shows no operating income", () => {
 		const file = parseCompanyFile(noOperatingIncomeCompanyFile());
 
 		const expectedResult =
-			"The latest annual report shows no operating income, so there is no operating margin.";
+			"The latest annual report shows no operating income, so that year has no operating margin.";
 
 		const result = cardOf(file, "annual", "1.2").note;
 
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should say that there is no operating margin when an insurer reports no operating income", () => {
+	it("should say that the year of the report has no operating margin when an insurer reports no operating income", () => {
 		const { not_reported } = noOperatingIncomeCompanyFile();
 
 		const expectedResult =
-			"The latest annual report shows no operating income, so there is no operating margin.";
+			"The latest annual report shows no operating income, so that year has no operating margin.";
 
 		const result = cardOf(
 			parseCompanyFile({ ...(travelersCompanyFile as object), not_reported }),

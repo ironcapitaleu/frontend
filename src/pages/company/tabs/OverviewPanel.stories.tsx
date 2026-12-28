@@ -588,7 +588,7 @@ export const BankWithOneMarginOnPhone: Story = {
 	globals: { ...phone, theme: "light" },
 };
 
-/** Play test: a company that reports no operating income, at 1280 px. The note of card 1.2 says why it has no operating margin. */
+/** Play test: a company that reports no operating income, at 1280 px. The note of card 1.2 says why the year of the latest report has no operating margin. */
 export const NoOperatingIncome: Story = {
 	args: { file: noOperatingIncome },
 	globals: { ...desktop, theme: "light" },
@@ -598,7 +598,7 @@ export const NoOperatingIncome: Story = {
 		});
 
 		const expectedResult =
-			"The latest annual report shows no operating income, so there is no operating margin.";
+			"The latest annual report shows no operating income, so that year has no operating margin.";
 
 		const result = card.querySelector('[data-slot="chart-note"]')?.textContent;
 

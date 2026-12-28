@@ -1318,8 +1318,8 @@ that name this company as a large customer in their latest annual report. `compa
 with the largest shares, and `count` is the number of all that gold finds. A file without the key
 has no such company.
 
-A file of version 4 can also hold the list `not_reported`. Each entry names a concept and the
-accession number of the latest annual report, which proves that it does not show the concept.
+A file of version 4 can also hold the list `not_reported`. Each entry names a concept that
+the latest annual report does not show, and the accession number of that report.
 
 A file of version 3 or 4 can hold the section `share_counts`. Its list `counts`
 has one entry per concept, place, and member. An entry covers common,
@@ -1647,7 +1647,8 @@ neither margin has one. The caption names a margin that stands alone, such as
 
 Some companies report no operating income, such as an oil company that subtracts
 all costs in one step. The file proves it with the latest annual report
-(`not_reported`). The note of card 1.2 then says that there is no operating margin.
+(`not_reported`). The note of card 1.2 then says that the year of that report has
+no operating margin. The chart can still show the margin of earlier years.
 A line under the table of card 2.1 says "Operating income: not reported in the latest
 annual report" and links the report. The table can still show the row for earlier
 years. Without a proof the page gives no reason. An insurer gets only the note,
