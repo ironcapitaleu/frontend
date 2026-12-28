@@ -23,7 +23,7 @@ import { formatPercentTick } from "./chartSeries";
 import { ChartFactsCard, FactsCard } from "./FactsCard";
 import type { TabPanelProps } from "./index";
 import { latestYearStart, shareBridge, shareBridgeAxis } from "./shareBridge";
-import { type ShareChoice, shareChoices } from "./shareChoices";
+import { type ShareChoice, shareChoices, TOTAL_KEY } from "./shareChoices";
 import {
 	type CashReturnedCard,
 	type ShareBridgeCard,
@@ -93,6 +93,7 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 			<FactsCard
 				card={{ ...returns, form: "lines" }}
 				file={file}
+				tab="shareholderReturns"
 				view="annual"
 				chart={() => (
 					<PeriodLineChart
@@ -153,8 +154,22 @@ function ShareCount({
 				data: card.levels,
 				tableSeries: card.changes.series,
 			}}
+			picture={
+				<PeriodBarChart
+					periods={card.levels.periods}
+					series={card.levels.series}
+					label={card.label}
+					emphasizeLatest
+				/>
+			}
+			pictureTitle={
+				choice === undefined || choice.key === TOTAL_KEY
+					? card.title
+					: `${card.title} of ${choice.name}`
+			}
 			opensOnBarClick={false}
 			file={file}
+			tab="shareholderReturns"
 			factsOf={(known, _, end) => shareFacts(file, known, end, choice)}
 			className="lg:col-span-2"
 			chart={() => (
@@ -364,11 +379,20 @@ function CashReturned({
 	card: CashReturnedCard;
 	file: CompanyFile;
 }) {
+	const lines = (
+		<PeriodLineChart
+			periods={card.data.periods}
+			series={card.data.series}
+			label={card.label}
+		/>
+	);
 	return (
 		<FactsCard
 			card={{ ...card, form: "lines" }}
 			file={file}
+			tab="shareholderReturns"
 			view="annual"
+			picture={lines}
 			chart={() => (
 				<div className="flex flex-col gap-4">
 					<p className="flex flex-wrap items-baseline gap-x-3 border-y py-2 text-left">
@@ -381,11 +405,7 @@ function CashReturned({
 								.join(" · ")}
 						</span>
 					</p>
-					<PeriodLineChart
-						periods={card.data.periods}
-						series={card.data.series}
-						label={card.label}
-					/>
+					{lines}
 				</div>
 			)}
 		/>

@@ -143,6 +143,7 @@ function InterestChart({
 		<FactsCard
 			card={{ ...card, form: "bars" }}
 			file={file}
+			tab="capitalStructure"
 			view="annual"
 			period={pinned[0]}
 			explainer={explainer}

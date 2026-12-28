@@ -31,10 +31,7 @@ import {
 } from "@/components/ui/table";
 import { Text } from "@/components/ui/text";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { useValueOriginSource } from "@/contexts/CompanySourceContext";
 import { usePhone } from "@/hooks/usePhone";
-import { companyPath, pageSymbol, pageTicker } from "@/lib/company/search";
-import { CANONICAL_ORIGIN } from "@/lib/head/pageHead";
 import { nextColumnSort } from "@/lib/sort/sortByNullable";
 import { cn } from "@/lib/utils";
 import {
@@ -46,7 +43,6 @@ import {
 	CardNote,
 	ChartCard,
 } from "../../../components/company/ChartCard";
-import { ChartImage } from "../../../components/company/ChartImage";
 import { FlowChart, FlowTable } from "../../../components/company/FlowChart";
 import {
 	FIXED_COLUMN,
@@ -59,12 +55,10 @@ import {
 } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { NO_VALUES } from "../../../components/company/periodChart";
-import { SaveImageButton } from "../../../components/company/SaveImageButton";
 import type {
 	CompanyFile,
 	SegmentAxis,
 } from "../../../lib/company/companyFile";
-import { NO_ORIGINS } from "../../../lib/company/parseCompanyFile";
 import { DependentCompaniesCard } from "./DependentCompaniesCard";
 import { ChartFactsCard } from "./FactsCard";
 import type { TabPanelProps } from "./index";
@@ -85,9 +79,8 @@ import {
 	type SwitchAxis,
 	segmentsWithParts,
 } from "./segmentCards";
-import { segmentFacts, segmentSources } from "./segmentFacts";
+import { segmentFacts } from "./segmentFacts";
 import { type SegmentFlowCard, segmentFlowCard } from "./segmentFlow";
-import { sourceLines } from "./sourceLines";
 
 /** The line that a company with no segments shows in place of the cards. */
 export const NO_SEGMENTS =
@@ -294,7 +287,6 @@ function SegmentChart({
 	parent: string | null;
 }) {
 	const { periods, series } = card.data;
-	const origins = useValueOriginSource();
 	const drawn = { axis, parent, measure: card.measure };
 	const parentName = parent === null ? null : segmentName(file, parent);
 	const chart = (onBarClick?: PeriodBarChartProps["onBarClick"]) =>
@@ -317,33 +309,11 @@ function SegmentChart({
 			/>
 		);
 	const title = pictureTitle(card.title, axis, parentName);
-	const image = async () => {
-		// Without the facts, the image still names the SEC filings, but counts none.
-		const { segments } = await origins.origins(file).catch(() => NO_ORIGINS);
-		return (
-			<ChartImage
-				company={file.company.name}
-				ticker={pageTicker(file.company)}
-				title={title}
-				caption={card.caption}
-				chart={chart()}
-				lines={sourceLines(
-					segmentSources(file, segments, drawn),
-					file.filings,
-					segmentsAddress(file),
-				)}
-			/>
-		);
-	};
 	return (
 		<ChartFactsCard
 			card={card}
-			trailingActions={
-				<SaveImageButton
-					image={image}
-					fileName={`${pageSymbol(file.company)}-${fileSlug(title)}.png`}
-				/>
-			}
+			tab="segments"
+			pictureTitle={title}
 			opensOnBarClick={card.form !== "lines"}
 			file={file}
 			factsOf={({ segments }, key, end) =>
@@ -368,20 +338,6 @@ function pictureTitle(
 	return axis === "geographic"
 		? title.replace("Segment", "Geographic Segment")
 		: title;
-}
-
-/** Writes `title` as a part of a file name, such as `revenue-by-segment`. */
-function fileSlug(title: string): string {
-	return title
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-|-$/g, "");
-}
-
-/** Returns the address of the Segments tab as a saved chart writes it, such as `arkadic.com/companies/AAPL/segments`. */
-function segmentsAddress({ company }: CompanyFile): string {
-	const { host } = new URL(CANONICAL_ORIGIN);
-	return `${host}${companyPath(company)}/segments`;
 }
 
 /** What card 3.5 can show: the flow from the revenue sources, from the revenue of the parts, or from their operating income. */

@@ -16,6 +16,7 @@ import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { tapHeights } from "../../../test/cardControls";
 import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
 import { alwaysFailingValueOriginSource } from "../../../test/fixtures/company/always-failing";
+import { savedImage } from "../../../test/savedImage";
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
@@ -272,52 +273,6 @@ const withOneFiling: Story["decorators"] = [
 		</CompanySourceProvider>
 	),
 ];
-
-/** Presses "Save as image" on the card `name` and returns the saved file. The result holds the name, the type, and the pixel width of the file, and the title and the source in the picture. */
-async function savedImage(canvasElement: HTMLElement, name: RegExp) {
-	const saved: Blob[] = [];
-	const names: string[] = [];
-	const texts: { title?: string; source?: string }[] = [];
-	const pictures = new MutationObserver(() => {
-		const picture = document.querySelector('[data-slot="chart-image"]');
-		if (picture === null) return;
-		const textOf = (text: RegExp) =>
-			within(picture as HTMLElement).queryByText(text)?.textContent;
-		texts.push({ title: textOf(/ · /), source: textOf(/^Source:/) });
-	});
-	pictures.observe(document.body, { childList: true, subtree: true });
-	const createObjectUrl = URL.createObjectURL;
-	URL.createObjectURL = (file) => {
-		if (file instanceof Blob) saved.push(file);
-		return createObjectUrl(file);
-	};
-	const noteDownload = (event: MouseEvent) => {
-		if (event.target instanceof HTMLAnchorElement && event.target.download) {
-			event.preventDefault();
-			names.push(event.target.download);
-		}
-	};
-	document.addEventListener("click", noteDownload);
-	try {
-		const card = within(canvasElement).getByRole("region", { name });
-		await userEvent.click(
-			within(card).getByRole("button", { name: "Save as image" }),
-		);
-		await waitFor(
-			() => {
-				if (names.length === 0) throw new Error("No file yet");
-			},
-			{ timeout: 10_000 },
-		);
-	} finally {
-		pictures.disconnect();
-		document.removeEventListener("click", noteDownload);
-		URL.createObjectURL = createObjectUrl;
-	}
-	const image = saved[saved.length - 1];
-	const { width } = await createImageBitmap(image);
-	return { name: names[0], type: image.type, width, ...texts[0] };
-}
 
 /** Play test: "Save as image" of card 3.1 saves a PNG image 1600 pixels wide, at 1280 px in the light theme. */
 export const SavedImage: Story = {
