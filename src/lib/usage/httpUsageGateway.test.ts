@@ -1,0 +1,122 @@
+import { describe, expect, it } from "vitest";
+
+import { FailedUsageRequest } from "./errors";
+import { httpUsageGateway } from "./httpUsageGateway";
+
+const BASE_URL = "https://api.arkadic.test";
+const USAGE = {
+	days: [
+		{ day: "2026-12-23", calls: 0 },
+		{ day: "2026-12-24", calls: 7 },
+	],
+	daily_limit: 1234,
+	minute_limit: 56,
+	resets_at: "2026-12-25T00:00:00Z",
+};
+const signedIn = async () => "access-token";
+
+/** A fake `fetch` that always answers with `answer`. */
+const answering =
+	(answer: Response): typeof fetch =>
+	async () =>
+		answer;
+
+/** Returns what `call` rejects with. */
+function rejectionOf(call: Promise<unknown>): Promise<unknown> {
+	return call.then(
+		() => null,
+		(error) => error,
+	);
+}
+
+describe("httpUsageGateway", () => {
+	it("should resolve the calls and the limits when the API answers", async () => {
+		const send = answering(Response.json({ data: USAGE }));
+		const gateway = httpUsageGateway(BASE_URL, signedIn, send);
+
+		const expectedResult = {
+			days: [
+				{ day: "2026-12-23", calls: 0 },
+				{ day: "2026-12-24", calls: 7 },
+			],
+			dailyLimit: 1234,
+			minuteLimit: 56,
+			resetsAt: new Date("2026-12-25T00:00:00Z"),
+		};
+
+		const result = await gateway.readUsage();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should ask the usage route with the access token when the user is signed in", async () => {
+		const requests: { url: string; authorization: string | null }[] = [];
+		const send: typeof fetch = async (url, init) => {
+			const authorization = new Headers(init?.headers).get("Authorization");
+			requests.push({ url: String(url), authorization });
+			return Response.json({ data: USAGE });
+		};
+		const gateway = httpUsageGateway(BASE_URL, signedIn, send);
+
+		const expectedResult = [
+			{
+				url: "https://api.arkadic.test/v1/account/usage",
+				authorization: "Bearer access-token",
+			},
+		];
+
+		await gateway.readUsage();
+		const result = requests;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should resolve no limits when the plan has no API calls", async () => {
+		const usage = { ...USAGE, daily_limit: null, minute_limit: null };
+		const send = answering(Response.json({ data: usage }));
+		const gateway = httpUsageGateway(BASE_URL, signedIn, send);
+
+		const expectedResult = { dailyLimit: null, minuteLimit: null };
+
+		const result = await gateway.readUsage();
+
+		expect(result).toMatchObject(expectedResult);
+	});
+
+	it("should reject with the status when the API answers an error", async () => {
+		const send = answering(new Response("Bad gateway", { status: 502 }));
+		const gateway = httpUsageGateway(BASE_URL, signedIn, send);
+
+		const expectedResult = new FailedUsageRequest("HTTP status 502");
+
+		const result = await rejectionOf(gateway.readUsage());
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each([
+		["the data is missing", undefined, "object"],
+		["the days are missing", { ...USAGE, days: null }, "days"],
+		[
+			"a day is not a date",
+			{ ...USAGE, days: [{ day: "today", calls: 1 }] },
+			"day",
+		],
+		[
+			"a count is below 0",
+			{ ...USAGE, days: [{ day: "2026-12-24", calls: -1 }] },
+			"calls",
+		],
+		["a limit is missing", { ...USAGE, daily_limit: undefined }, "daily_limit"],
+		["the reset is not a time", { ...USAGE, resets_at: "soon" }, "resets_at"],
+	])("should name the field when %s", async (_condition, data, field) => {
+		const send = answering(Response.json({ data }));
+		const gateway = httpUsageGateway(BASE_URL, signedIn, send);
+
+		const expectedResult = `[FailedUsageRequest] The request about the API calls did not complete, Reason: 'the answer has no valid ${field}'`;
+
+		const result = await rejectionOf(gateway.readUsage());
+
+		expect(result).toHaveProperty("message", expectedResult);
+	});
+});

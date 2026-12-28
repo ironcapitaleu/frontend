@@ -12,7 +12,7 @@ const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 /**
  * The usage of an account on 24 December 2026. The numbers are made up, and
- * no plan has this limit.
+ * no plan has these limits.
  */
 export const fakeUsage: ApiUsage = {
 	days: CALLS.map((calls, index) => ({
@@ -22,5 +22,6 @@ export const fakeUsage: ApiUsage = {
 		calls,
 	})),
 	dailyLimit: 1234,
+	minuteLimit: 56,
 	resetsAt: new Date("2026-12-25T00:00:00Z"),
 };
