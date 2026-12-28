@@ -60,8 +60,8 @@ export function ChartImage({
 			<div className="mt-1.5 text-lg text-muted-foreground">
 				{`${title} · ${caption}`}
 			</div>
-			{/* A touch screen makes the legend entries taller. The image has no touch. */}
-			<div className="relative mt-6 [&_[data-slot=series-legend]_button]:min-h-0">
+			{/* A touch screen makes the legend entries taller. The image has no touch. A mark that fades in would be blank in the image. */}
+			<div className="relative mt-6 [&_*]:animate-none! [&_[data-slot=series-legend]_button]:min-h-0">
 				{chart}
 				<WatermarkLogo />
 			</div>
