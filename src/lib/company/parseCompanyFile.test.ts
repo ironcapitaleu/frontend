@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { annualOnlyCompanyFile } from "../../test/fixtures/company/annual-only-company-file";
 import { goldCompanyFiles } from "../../test/fixtures/company/gold-company-files";
 import {
 	minimalCompanyFile,
@@ -45,6 +46,43 @@ function withoutAnnualPeriods(file: ReturnType<typeof minimalCompanyFile>) {
 	};
 	return file;
 }
+
+describe("parseCompanyFile on a foreign company", () => {
+	it.each(["20-F", "20-F/A", "40-F", "40-F/A"])(
+		"should keep the form when the company files a report on form %s",
+		(form) => {
+			const json = minimalCompanyFile();
+			json.filings.form = [form];
+
+			const expectedResult = form;
+
+			const result = parseCompanyFile(json).filings[0].form;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should label the share counts by fiscal year when the file has no quarters", () => {
+		const json = annualOnlyCompanyFile("EUR");
+
+		const expectedResult = { endsOn: "2026-09-26", label: "FY2026" };
+
+		const result = parseCompanyFile(json).shares.at(-1)?.period;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should label a share count between two year ends by its quarter when the file has no quarters", () => {
+		const json = annualOnlyCompanyFile("EUR");
+		json.shares.period_ends[12] = "2026-03-28";
+
+		const expectedResult = "Q2 FY2026";
+
+		const result = parseCompanyFile(json).shares.at(-1)?.period.label;
+
+		expect(result).toBe(expectedResult);
+	});
+});
 
 describe("parseCompanyFile on the gold fixtures", () => {
 	it.each(Object.entries(goldCompanyFiles))(

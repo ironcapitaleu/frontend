@@ -9,7 +9,8 @@ import {
 	berkshireShares,
 	filedSharesCompanyFile,
 } from "../../../test/fixtures/company/filed-shares-company-file";
-import { shareChoices } from "./shareChoices";
+import { minimalMetrics } from "../../../test/fixtures/company/minimal-company-file";
+import { noTotalReason, shareChoices } from "./shareChoices";
 
 /** Returns the names of the choices of the file that `classesOnlyCompanyFile` builds. */
 function namesOf(...given: Parameters<typeof classesOnlyCompanyFile>) {
@@ -20,7 +21,43 @@ function namesOf(...given: Parameters<typeof classesOnlyCompanyFile>) {
 	);
 }
 
+/** Empties the quarterly block of the file that `classesOnlyCompanyFile` builds. */
+function withoutQuarters() {
+	const json = classesOnlyCompanyFile(twoClasses);
+	json.financials.quarterly = {
+		period_ends: [],
+		lines: { Revenue: [] },
+		derived: { Revenue: [] },
+		metrics: minimalMetrics(0),
+	};
+	return parseCompanyFile(json);
+}
+
+describe("noTotalReason", () => {
+	it("should name the latest year when the company has no quarters", () => {
+		const expectedResult = "The company files no total for the latest year";
+
+		const result = noTotalReason(withoutQuarters());
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
 describe("shareChoices", () => {
+	it("should count each class at the year ends when the company has no quarters", () => {
+		const expectedResult = [
+			["Class B", ["FY2024"]],
+			["Class A", ["FY2024"]],
+		];
+
+		const result = shareChoices(withoutQuarters())?.map(({ name, counts }) => [
+			name,
+			counts.map(({ period }) => period.label),
+		]);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should put the class with the largest latest count first when the company files no total", () => {
 		const expectedResult = ["Class B", "Class A"];
 

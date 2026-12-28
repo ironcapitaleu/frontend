@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { annualOnlyCompanyFile } from "../../../test/fixtures/company/annual-only-company-file";
 import { classesOnlyCompanyFile } from "../../../test/fixtures/company/classes-only-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
@@ -27,6 +28,27 @@ function cardsWithShares(counts: number[]) {
 }
 
 describe("shareholderReturnsCards", () => {
+	it("should compare each year with the year before on card 4.1 when the company has no quarters", () => {
+		const file = parseCompanyFile(annualOnlyCompanyFile("EUR"));
+
+		const expectedResult = {
+			caption: "FY2014 to FY2026 · year ends · adjusted for splits",
+			changeTitle: "Change against the year before",
+			changes: 12,
+		};
+
+		const { shareCount } = shareholderReturnsCards(file);
+		const result = {
+			caption: shareCount.caption,
+			changeTitle: shareCount.changeTitle,
+			changes: shareCount.changes.series[0].points.filter(
+				({ value }) => value !== null,
+			).length,
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should name no class in the texts of cards 4.1 and 4.2 when the older total is chosen", () => {
 		const file = parseCompanyFile(
 			classesOnlyCompanyFile(undefined, [1860, 1870]),

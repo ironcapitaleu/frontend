@@ -63,8 +63,8 @@ async function pressChip(
 }
 
 /**
- * Card 6.1 on the gold company files: the 10-K and 10-Q filings, newest
- * first, with a chip for each form and a link to SEC EDGAR on each accession
+ * Card 6.1 on the gold company files: the annual and quarterly reports,
+ * newest first, with a chip for each form and a link to SEC EDGAR on each accession
  * number. Each company shows in both themes at 1280 px and at 390 px.
  */
 const meta: Meta<typeof FilingsPanel> = {
@@ -240,7 +240,8 @@ export const NoFilings: Story = {
 	args: { file: appleWithoutFilings },
 	globals: { ...desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "The company file lists no 10-K or 10-Q filing.";
+		const expectedResult =
+			"The company file lists no annual or quarterly report.";
 
 		const result = within(canvasElement).getByText(/lists no/);
 

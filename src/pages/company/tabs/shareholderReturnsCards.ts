@@ -18,7 +18,7 @@ import {
 	toChartPeriod,
 } from "./chartSeries";
 import { type ShareChoice, TOTAL_KEY } from "./shareChoices";
-import { quarterChanges } from "./shareCounts";
+import { type CountSpacing, countChanges, countSpacing } from "./shareCounts";
 
 /** The texts that every card of Shareholder returns carries. */
 interface CardHead {
@@ -33,16 +33,19 @@ interface CardHead {
 
 /**
  * Card 4.1: the common shares outstanding at each quarter end, and below them
- * the change against the quarter before.
+ * the change against the quarter before. A company without quarters has a count
+ * per year end, and changes against the year before.
  */
 export interface ShareCountCard extends CardHead {
 	readonly levels: ChartSeriesProps;
 	readonly changes: ChartSeriesProps;
+	/** Names what the changes compare with, such as `Change against the quarter before`. */
+	readonly changeTitle: string;
 	/** Names the chart of the changes for a screen reader. */
 	readonly changeLabel: string;
 }
 
-/** Card 4.2: the change in shares over a range of quarters that the reader picks on card 4.1. */
+/** Card 4.2: the change in shares over a range of periods that the reader picks on card 4.1. */
 export interface ShareBridgeCard {
 	readonly number: string;
 	readonly title: string;
@@ -50,6 +53,7 @@ export interface ShareBridgeCard {
 	readonly unit: string;
 	/** The share counts to bridge, oldest first. */
 	readonly counts: readonly ShareCount[];
+	readonly spacing: CountSpacing;
 }
 
 /** Card 4.3 or 4.4: two lines on one currency axis. */
@@ -75,7 +79,7 @@ export interface ShareholderReturnsCards {
 
 /**
  * Returns cards 4.1 to 4.4 of Shareholder returns (DESIGN.md §8 "Shareholder
- * Returns"). Cards 4.1 and 4.2 read the quarterly shares of the file. Cards
+ * Returns"). Cards 4.1 and 4.2 read the shares of the file. Cards
  * 4.3 and 4.4 read every fiscal year of the annual block. With a `choice`,
  * cards 4.1 and 4.2 count that class in place of all common shares.
  */
@@ -85,6 +89,7 @@ export function shareholderReturnsCards(
 ): ShareholderReturnsCards {
 	const block = file.financials.annual;
 	const amount = amountFormat(file.company.currency);
+	const spacing = countSpacing(file);
 	const className =
 		choice === undefined || choice.key === TOTAL_KEY ? null : choice.name;
 	return {
@@ -93,12 +98,14 @@ export function shareholderReturnsCards(
 			className === null
 				? "Common shares outstanding"
 				: `Shares outstanding of ${className}`,
+			spacing,
 		),
 		shareBridge: {
 			number: "4.2",
 			title: "Share Count Bridge",
 			unit: className === null ? "shares" : `shares of ${className}`,
 			counts: choice?.counts ?? file.shares,
+			spacing,
 		},
 		repurchasesVsCompensation: {
 			number: "4.3",
@@ -126,9 +133,10 @@ export function shareholderReturnsCards(
 function shareCountCard(
 	shares: readonly ShareCount[],
 	name: string,
+	spacing: CountSpacing,
 ): ShareCountCard {
 	const periods = shares.map(({ period }) => toChartPeriod(period));
-	const changes = quarterChanges(shares);
+	const changes = countChanges(shares, spacing);
 	const levels: ChartSeries = {
 		key: "sharesOutstanding",
 		name,
@@ -153,15 +161,17 @@ function shareCountCard(
 	const text = cardText(
 		periodSpan(shares.map(({ period }) => period)),
 		name,
-		"quarter ends · adjusted for splits",
+		`${spacing.period} ends · adjusted for splits`,
 	);
+	const changeTitle = `Change against the ${spacing.period} before`;
 	return {
 		number: "4.1",
 		title: "Common Shares Outstanding",
 		...text,
 		levels: { periods, series: [levels] },
 		changes: { periods, series: [change] },
-		changeLabel: `Change against the quarter before. ${text.label}`,
+		changeTitle,
+		changeLabel: `${changeTitle}. ${text.label}`,
 	};
 }
 

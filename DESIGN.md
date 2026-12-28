@@ -1472,6 +1472,15 @@ never sees the summary: the page opens with its loader.
   Shareholder returns, and Capital structure show no switch and are annual
   only. The file holds segments by fiscal year only. Most quarterly repurchases and dividends are
   derived quarters, such as 38 of Apple's 51.
+- **A company without quarters is annual only.** An example is a foreign company
+  that reports on form 20-F or 40-F. If a company file has fiscal years and no
+  quarters, a muted line takes the place of the switch: "Annual figures only.
+  This company files no quarterly reports in a form that we can read." If the
+  file lists a 10-Q, the line reads "Annual figures only. We found no quarterly
+  figures in the reports of this company." Every chart shows the annual view,
+  and `?period=quarterly` has no effect.
+  [ADR 0087](./docs/adr/0087-the-data-decides-that-a-company-is-annual-only.md)
+  records why.
 - **The period window.** An annual chart shows every fiscal year of the file,
   from 2014. A quarterly chart shows the latest 20 quarters, five fiscal
   years. On a phone, the charts of Financials show the latest 5 fiscal years
@@ -1502,7 +1511,9 @@ never sees the summary: the page opens with its loader.
     dated the same way. Without such a filing it takes
     `fiscal_year_end_month`, or calendar quarters when that is `null`.
 
-  The shares outstanding take the label of a quarter.
+  The shares outstanding take the label of a quarter. For a company without
+  quarters, a count at a fiscal year end takes the label of the year, such as
+  `FY2025`.
 - **A missing value and a derived quarter** follow §3 "Charts": a missing
   value draws nothing and reads as a dimmed `—`, and a derived quarter draws
   hatched and takes a dotted underline in a table. A line under the statement
@@ -2343,6 +2354,11 @@ latest count in Inter (§2). A click on the plot, a click outside it, or `Escape
 range. Only a chart of levels takes a range, and a chart that pins periods
 takes none ([ADR 0026](./docs/adr/0026-pick-a-range-on-charts-of-levels.md)).
 
+For a company without quarters, cards 4.1 and 4.2 count per fiscal year end. The
+caption says "year ends", and a change is against the year before, 350 to 380
+days earlier. Card 4.2 takes one step per year, and covers the latest year without
+a range. The texts below then say "latest year" in place of "latest quarter".
+
 When a company files its classes for a later quarter end than its total, card
 4.1 shows one class at a time. A line says "The company files no total for the
 latest quarter, so the card shows one class at a time", and a row of buttons
@@ -2399,7 +2415,7 @@ holds the ladder and why it sits before Filings.
 | 5.4 Cost of Debt | Bars, one series, a percent per fiscal year | `lines.InterestExpense` over the average of `lines.LongTermDebtIncludingCurrentMaturities` at the start and the end of the year |
 | 5.5 Interest Coverage | Bars, two series side by side, a multiple per fiscal year | `lines.OperatingIncome` and `metrics.free_cash_flow`, each over `lines.InterestExpense` |
 | 5.6 Shares by Kind and Class | One row per filed share count, with small bars per fiscal year end on its own scale. It spans both columns | `share_counts` |
-| 5.6 Share Classes, for a file with no filed share counts | Bars per quarter end, the classes stacked. Only for a company with two or more classes | `shares.classes`, and `shares.shares_outstanding` in the "Data" table |
+| 5.6 Share Classes, for a file with no filed share counts | Bars per quarter end, or per fiscal year end for a company without quarters, the classes stacked. Only for a company with two or more classes | `shares.classes`, and `shares.shares_outstanding` in the "Data" table |
 
 A fiscal year switch opens the tab, across both columns. It offers the
 latest five fiscal years in `font-monospace`, oldest first, and opens on the
@@ -2583,7 +2599,7 @@ fiscal year.
 
 | Card | Form | Gold field |
 | ---- | ---- | ---------- |
-| 6.1 Filings We Read | Filter chips by form, each with its count, above a table, newest first | `filings` |
+| 6.1 Filings We Read | The annual and quarterly reports, also on forms 20-F and 40-F. Filter chips by form, each with its count, above a table, newest first | `filings` |
 
 An "All" chip comes first and shows every filing. Pressing the selected form
 chip again also shows every filing. Each row shows the form, the fiscal period
@@ -2740,8 +2756,8 @@ The page has these regions, from top to bottom:
 4. **Metric strip.** Six tabs (§6) in the order of the table under "Data".
 5. **Main chart.** A section titled with the metric, with the unit and the
    range in its caption, and the "Data" button. One line per company. Under
-   the plot, one muted line names the source: the 10-K and 10-Q filings of
-   each company, through the gold files of `as_of`.
+   the plot, one muted line names the source: the annual and quarterly
+   reports of each company, through the gold files of `as_of`.
    Once every file has loaded, this chart and the three small charts have "Save as image" (§3
    "Charts"). The picture names the companies in slot order. A legend of names replaces the
    readout strip. If a company has no value for the figure, a line under the chart names it. No
