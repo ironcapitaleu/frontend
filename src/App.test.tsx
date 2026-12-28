@@ -69,11 +69,10 @@ describe("App", () => {
 		},
 	);
 
-	// StockScreener.test.tsx follows the link of the preview to this address.
-	it("should open the AAPL company page when the reader opens its address", async () => {
-		render(<App />, { initialEntries: ["/companies/AAPL"] });
+	it("should open the screener when the reader opens its address", async () => {
+		render(<App />, { initialEntries: ["/screener"] });
 
-		const expectedResult = "APPLE INC.";
+		const expectedResult = "The Screener";
 
 		const result = await screen.findByRole("heading", { level: 1 });
 
