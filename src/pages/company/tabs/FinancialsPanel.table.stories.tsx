@@ -8,6 +8,7 @@ import {
 	within,
 } from "storybook/test";
 
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import {
 	FINANCIALS_PANEL_META,
 	type Story,
@@ -33,6 +34,7 @@ import {
 	statementTableOf,
 	trendsFitStory,
 } from "../../../test/financialsPanelStories";
+import { noOperatingIncomeCompanyFile } from "../../../test/fixtures/company/no-operating-income-company-file";
 import { FinancialsPanel } from "./FinancialsPanel";
 
 /**
@@ -48,6 +50,8 @@ const meta: Meta<typeof FinancialsPanel> = {
 };
 
 export default meta;
+
+const noOperatingIncome = parseCompanyFile(noOperatingIncomeCompanyFile());
 
 /**
  * Play test: Apple's quarterly income statement at 1280 px. Q4 FY2026 is a
@@ -897,6 +901,69 @@ export const OtherRowOpensFacts: Story = {
 
 		fireEvent.click(ttmCellOf(canvasElement, "Other income"));
 		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: a company that reports no operating income, at 1280 px. The table
+ * has no such row, and the line under it names and links the annual report that proves it.
+ */
+export const NoOperatingIncome: Story = {
+	args: { file: noOperatingIncome },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const link = await within(canvasElement).findByRole("link", {
+			name: /latest annual report/,
+		});
+
+		const expectedResult = {
+			line: "Operating income: not reported in the latest annual report↗ 0000320193-26-000026, opens SEC EDGAR.",
+			href: "https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm",
+		};
+
+		const result = {
+			line: link.closest("p")?.textContent,
+			href: link.getAttribute("href"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: a company that reports no operating income, at 390 px, in the dark
+ * theme. The link to the report stays in one piece at each width of the line, and
+ * a tap 20 px above or below its centre still lands on it. The widths break the
+ * text at each place near the link, whatever font the browser has.
+ */
+export const NoOperatingIncomeOnPhone: Story = {
+	args: { file: noOperatingIncome },
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const link = await within(canvasElement).findByRole("link", {
+			name: /latest annual report/,
+		});
+
+		const line = link.closest("p") as HTMLElement;
+		const widths = Array.from({ length: 21 }, (_, step) => 150 + step * 10);
+
+		const expectedResult = widths.map((width) => ({
+			width,
+			pieces: 1,
+			tappable: true,
+		}));
+
+		const result = widths.map((width) => {
+			line.style.width = `${width}px`;
+			return {
+				width,
+				pieces: link.getClientRects().length,
+				tappable: hitsAboveAndBelow(link),
+			};
+		});
+		line.style.removeProperty("width");
 
 		await expect(result).toEqual(expectedResult);
 	},

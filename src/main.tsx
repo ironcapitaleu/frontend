@@ -10,6 +10,7 @@ import { CompanyGatewayProvider } from "./contexts/CompanyGatewayContext";
 import { CompanySourceProvider } from "./contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "./contexts/ScreenerSourceContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
+import { UsageGatewayProvider } from "./contexts/UsageGatewayContext";
 import "./index.css";
 
 const rootElement = document.getElementById("root");
@@ -21,17 +22,19 @@ createRoot(rootElement).render(
 		<ThemeProvider>
 			<AuthProvider>
 				<ApiKeyGatewayProvider>
-					<CompanyGatewayProvider>
-						<CompanySourceProvider>
-							<ScreenerSourceProvider>
-								<BrowserRouter>
-									<AppAccessGatewayProvider>
-										<App />
-									</AppAccessGatewayProvider>
-								</BrowserRouter>
-							</ScreenerSourceProvider>
-						</CompanySourceProvider>
-					</CompanyGatewayProvider>
+					<UsageGatewayProvider>
+						<CompanyGatewayProvider>
+							<CompanySourceProvider>
+								<ScreenerSourceProvider>
+									<BrowserRouter>
+										<AppAccessGatewayProvider>
+											<App />
+										</AppAccessGatewayProvider>
+									</BrowserRouter>
+								</ScreenerSourceProvider>
+							</CompanySourceProvider>
+						</CompanyGatewayProvider>
+					</UsageGatewayProvider>
 				</ApiKeyGatewayProvider>
 			</AuthProvider>
 		</ThemeProvider>

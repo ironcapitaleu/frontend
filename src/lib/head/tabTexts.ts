@@ -168,7 +168,7 @@ function capitalTitle(file: CompanyFile | null): string {
 }
 
 function filingsTitle(file: CompanyFile | null): string {
-	const forms = ["10-K", "10-Q"].filter((form) =>
+	const forms = ["10-K", "10-Q", "20-F", "40-F"].filter((form) =>
 		file?.filings.some((report) => report.form === form),
 	);
 	return forms.length === 0

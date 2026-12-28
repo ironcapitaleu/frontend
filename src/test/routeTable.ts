@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 
-import { API_KEYS_PATH, PROFILE_PATH } from "../lib/account/paths";
+import { API_KEYS_PATH, PROFILE_PATH, USAGE_PATH } from "../lib/account/paths";
 
 /** One route of `src/App.tsx`: its path, and the outermost component of its element. */
 export interface AppRoute {
@@ -11,6 +11,7 @@ export interface AppRoute {
 /** The path constants that `src/App.tsx` uses, by name. */
 const PATH_CONSTANTS: Readonly<Record<string, string>> = {
 	API_KEYS_PATH,
+	USAGE_PATH,
 	PROFILE_PATH,
 };
 

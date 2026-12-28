@@ -10,6 +10,7 @@
 /account /app 200
 /account/profile /app 200
 /account/api-keys /app 200
+/account/usage /app 200
 # A function answers these two routes. If it fails, the rules serve the page.
 /companies/:symbol /app 200
 /companies/:symbol/:tab /app 200
@@ -23,6 +24,7 @@
 /account/ /account 301
 /account/profile/ /account/profile 301
 /account/api-keys/ /account/api-keys 301
+/account/usage/ /account/usage 301
 /about/ /about 301
 /privacy/ /privacy 301
 /sitemap/ /sitemap 301
