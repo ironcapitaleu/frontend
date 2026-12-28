@@ -31,6 +31,8 @@ import {
 	useComparisonSeries,
 } from "@/hooks/useComparisonSeries";
 import type { CompanyListing } from "@/lib/company/source";
+import { CANONICAL_ORIGIN } from "@/lib/head/pageHead";
+import { fileSlug } from "@/lib/saveFile";
 import {
 	addCompany,
 	lowestFreeSlot,
@@ -51,8 +53,6 @@ import {
 	type SideBySideView,
 	writeSideBySideQuery,
 } from "@/lib/sideBySide/url";
-import { CANONICAL_ORIGIN } from "@/lib/head/pageHead";
-import { fileSlug } from "@/lib/saveFile";
 import { cn } from "@/lib/utils";
 import { sourceLines } from "@/pages/company/tabs/sourceLines";
 
