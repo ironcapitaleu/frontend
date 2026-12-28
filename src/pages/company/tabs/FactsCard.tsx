@@ -11,7 +11,10 @@ import type {
 } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { cn } from "../../../lib/utils";
+import type { TabKey } from "../../../lib/company/types";
+import { chartSources } from "./chartSources";
 import type { OverviewCard } from "./overviewCards";
+import { SaveChartButton } from "./SaveChartButton";
 import { useFactsSheet } from "./useFactsSheet";
 import { factsFigures, valueFacts } from "./valueFacts";
 
@@ -35,7 +38,9 @@ export function FactsCard({
 }: {
 	card: FactsChart & Pick<OverviewCard, "form">;
 	chart: DrawChart;
+	picture?: React.ReactNode;
 	file: CompanyFile;
+	tab: TabKey;
 	view: PeriodView;
 	/** The end date of the period that the card states, such as a pinned one. */
 	period?: string;
@@ -66,24 +71,34 @@ export function FactsCard({
  * value, so the keyboard opens every value too. A bar chart of two or more series
  * names the click in a hint under the chart. A chart without a value has no
  * "Facts" button. The card loads the facts when the view opens for the first
- * time. The view names each figure as the chart names its series.
+ * time. The view names each figure as the chart names its series. "Save as
+ * image" saves the chart with the filings behind its values. A chart without a
+ * value has no such button.
  */
 export function ChartFactsCard({
 	card,
 	chart,
+	picture,
+	pictureTitle = card.title,
 	opensOnBarClick,
 	file,
+	tab,
 	factsOf,
 	period,
 	explainer,
-	leadingActions,
 	className,
 }: {
 	card: FactsChart;
 	chart: DrawChart;
+	/** The chart of the saved image, for a card whose `chart` holds a control or a figure too. */
+	picture?: React.ReactNode;
+	/** The title of the saved image, for a card whose title does not name a choice of the page, such as a class of shares. */
+	pictureTitle?: string;
 	/** Whether a click on a bar opens the view. `false` for a line chart, and for bars whose drag picks a range. */
 	opensOnBarClick: boolean;
 	file: CompanyFile;
+	/** The tab that holds the card. */
+	tab: TabKey;
 	/** Returns the facts of the series `key` in the period that ends on `end`, from the origins that are `known`. */
 	factsOf: (
 		known: CompanyOrigins,
@@ -94,8 +109,6 @@ export function ChartFactsCard({
 	period?: string;
 	/** The text that the "?" of the card opens. */
 	explainer?: React.ReactNode;
-	/** Controls before the "Data" button, such as "Save as image". A chart without a value has none. */
-	leadingActions?: React.ReactNode;
 	className?: string;
 }) {
 	const { periods, series } = card.data;
@@ -132,7 +145,23 @@ export function ChartFactsCard({
 				explainer={explainer}
 				data={{ periods, series: [...series, ...(card.tableSeries ?? [])] }}
 				className={cn("min-w-0", className)}
-				leadingActions={first !== undefined && leadingActions}
+				leadingActions={
+					first !== undefined && (
+						<SaveChartButton
+							file={file}
+							tab={tab}
+							title={pictureTitle}
+							caption={card.caption}
+							note={card.note}
+							chart={picture ?? chart(() => {})}
+							sourcesOf={(known) =>
+								chartSources(file, card.data, (key, end) =>
+									factsOf(known, key, end),
+								)
+							}
+						/>
+					)
+				}
 				actions={
 					first !== undefined && (
 						<Button

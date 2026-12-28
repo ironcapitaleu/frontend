@@ -13,6 +13,8 @@ export interface ChartImageProps {
 	title: string;
 	/** Names the periods and the unit, such as `FY2015 to FY2026 · USD`. */
 	caption: string;
+	/** What the values rest on, such as the stock splits. A quiet line under the chart shows it. */
+	note?: string | null;
 	/** The chart with its legend. */
 	chart: React.ReactNode;
 	/** The lines at the right of the foot. */
@@ -38,6 +40,7 @@ export function ChartImage({
 	ticker,
 	title,
 	caption,
+	note = null,
 	chart,
 	lines,
 }: ChartImageProps) {
@@ -62,6 +65,9 @@ export function ChartImage({
 				{chart}
 				<WatermarkLogo />
 			</div>
+			{note !== null && (
+				<div className="mt-4 text-sm text-muted-foreground">{note}</div>
+			)}
 			<div className="mt-6 flex items-center justify-between gap-8 border-t border-border pt-5">
 				<Logo arrangement="inline" size={34} className="shrink-0" />
 				<div className="flex flex-col gap-1 text-right">

@@ -414,6 +414,14 @@ export function FcfComparisonCard({
 	const index = comparison.data.periods.findIndex(({ end }) => end === period);
 	const ratio = comparison.ratios[index] ?? null;
 	const periodLabel = comparison.data.periods[index]?.label ?? "";
+	const lines = (
+		<PeriodLineChart
+			periods={comparison.data.periods}
+			series={comparison.data.series}
+			label={`Free cash flow against ${comparison.label.toLowerCase()}`}
+			formatTick={comparison.formatTick}
+		/>
+	);
 	return (
 		<FactsCard
 			card={{
@@ -424,8 +432,10 @@ export function FcfComparisonCard({
 				data: comparison.data,
 			}}
 			file={file}
+			tab="financials"
 			view={view}
 			period={period}
+			picture={lines}
 			chart={() => (
 				<div className="flex flex-col gap-4">
 					<ToggleGroup
@@ -453,12 +463,7 @@ export function FcfComparisonCard({
 							{`${comparison.ratioMeaning} · ${periodLabel}`}
 						</span>
 					</p>
-					<PeriodLineChart
-						periods={comparison.data.periods}
-						series={comparison.data.series}
-						label={`Free cash flow against ${comparison.label.toLowerCase()}`}
-						formatTick={comparison.formatTick}
-					/>
+					{lines}
 				</div>
 			)}
 		/>

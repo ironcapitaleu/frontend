@@ -34,7 +34,7 @@ function cardOf(view: PeriodView, file = snowflake, wanted = "1.4") {
 	const chart: React.ComponentProps<typeof FactsCard>["chart"] = (
 		onBarClick,
 	) => <OverviewChart card={card} onBarClick={onBarClick} />;
-	return { file, view, card, chart };
+	return { file, tab: "overview" as const, view, card, chart };
 }
 
 /** The file of Snowflake without a free cash flow, and with `returns` as its shareholder returns. */
