@@ -51,6 +51,22 @@ exported directly when you see it".
 - **New fact:** the owner saved images in Safari and in Firefox on arkadic.dev, and reported that both
   "seem to work fine". This answers the open question below.
 
+## Amendment 2: The Button Is a Download Icon at the Right End
+
+2026-12-28. Decided by the owner, in the chat, from mockups of four icons: download, image with an
+arrow, camera, and share.
+
+- **Reason:** the other charts get the button in a later PR, and with its text it is too wide for
+  the cards on Overview. In a trial at 1280 px, the titles of cards 1.4 and 1.5 of AAPL wrap. In the
+  story `SwitchKeepsThePlace`, the caption of card 1.3 wraps only in the quarterly view, so the page
+  moves by 13 px when the reader changes the view.
+- **Decision:** the button shows the download icon without text, after "Data" and "Facts". A tooltip
+  and the accessible name read "Save as image".
+- **Consequences:** at 1280 px with a mouse, the button is 93 px narrower. On a phone and on each
+  touch screen, the icon is 44 px wide, so the button saves 16 px less there. All controls stay on
+  one line, also on a phone. A touch screen shows no tooltip, so there the icon alone says what the
+  button does.
+
 ## Options Considered
 
 Measured on 2026-12-28 with the dev server and headless Chromium, on card 3.1 of AAPL.

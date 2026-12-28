@@ -129,8 +129,6 @@ interface ChartCardBaseProps
 	tableOrder?: TableOrder;
 	/** Controls after the "Data" button, such as the "Sources" chip. */
 	actions?: React.ReactNode;
-	/** Controls before the "Data" button, such as "Save as image". On a narrow card they take a line below the button. */
-	leadingActions?: React.ReactNode;
 	/** What the card counts, in a few sentences. A "?" after the title opens it under the caption. */
 	explainer?: React.ReactNode;
 	/** Figures above the chart and the table, such as the sums that the chart adds up to. */
@@ -180,7 +178,6 @@ export function ChartCard({
 	table,
 	tableOrder = "newestFirst",
 	actions,
-	leadingActions,
 	explainer,
 	lead,
 	showsTable: controlledShowsTable,
@@ -214,16 +211,7 @@ export function ChartCard({
 					caption={caption}
 					explainer={explainer}
 				/>
-				<CardAction
-					className={cn(
-						"flex items-center gap-2",
-						// On a narrow card the extra controls take a line below, so the title keeps its room.
-						// "3.2 Operating Income by Business Line" and three buttons need 551 px on one line.
-						leadingActions &&
-							"@max-[560px]/card-header:max-w-36 @max-[560px]/card-header:flex-wrap-reverse @max-[560px]/card-header:justify-end",
-					)}
-				>
-					{leadingActions}
+				<CardAction className="flex items-center gap-2">
 					{table !== null && (
 						<Button
 							variant={showsTable ? "inverted" : "outline"}

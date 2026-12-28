@@ -42,6 +42,19 @@ export const Playground: Story = {
 	args: { camera: alwaysPendingPngCamera },
 };
 
+/** Play test: when the keyboard moves the focus to the button, the tooltip shows its name. */
+export const NameOnFocus: Story = {
+	args: { camera: alwaysPendingPngCamera },
+	play: async () => {
+		const expectedResult = "Save as image";
+
+		await userEvent.tab();
+		const result = (await screen.findByText(expectedResult)).textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: while the image is on the way, the button is off, so a second click saves no second file. */
 export const Saving: Story = {
 	args: { camera: alwaysPendingPngCamera },

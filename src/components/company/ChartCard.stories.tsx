@@ -6,6 +6,7 @@ import { VIEWPORTS } from "@/test/viewports";
 import { ChartCard, type ChartSeriesProps } from "./ChartCard";
 import { TALL_BUTTON } from "./cardControls";
 import { PeriodLineChart } from "./PeriodLineChart";
+import { SaveImageButton } from "./SaveImageButton";
 
 const percent = (value: number) => `${value.toFixed(1)}%`;
 const billions = (value: number) => `$${(value / 1e9).toFixed(1)}B`;
@@ -444,37 +445,43 @@ export const FocusThroughTable: Story = {
 	},
 };
 
-/** Play test: with a leading control at 390 px, "Facts" shares a line with "Data", and then with the wider "Chart". The control takes the line below. */
-export const LeadingActionsOnPhone: Story = {
+/** Play test: at 390 px, "Data", "Facts", and "Save as image" share one line, and the icon is at least 44 px wide. */
+export const ThreeControlsOnPhone: Story = {
 	globals: { viewport: { value: "phone", isRotated: false } },
 	args: {
-		leadingActions: (
-			<Button variant="outline" size="sm" className={TALL_BUTTON}>
-				Save as image
-			</Button>
-		),
 		actions: (
-			<Button variant="outline" size="sm" className={TALL_BUTTON}>
-				Facts
-			</Button>
+			<>
+				<Button variant="outline" size="sm" className={TALL_BUTTON}>
+					Facts
+				</Button>
+				<SaveImageButton image={async () => <p>Picture</p>} fileName="a.png" />
+			</>
 		),
 	},
 	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const topOf = (name: string) =>
-			canvas.getByRole("button", { name }).getBoundingClientRect().top;
+		const expectedResult = {
+			names: ["Data", "Facts", "Save as image"],
+			lines: 1,
+			iconIsWide: true,
+		};
 
-		const linesWith = (name: string) => ({
-			sharesLine: Math.abs(topOf("Facts") - topOf(name)) < 1,
-			actionIsBelow: topOf("Save as image") > topOf(name),
-		});
-		const lines = { sharesLine: true, actionIsBelow: true };
-
-		const expectedResult = { withChart: lines, withTable: lines };
-
-		const withChart = linesWith("Data");
-		await userEvent.click(canvas.getByRole("button", { name: "Data" }));
-		const result = { withChart, withTable: linesWith("Chart") };
+		const buttons = [
+			...canvasElement.querySelectorAll<HTMLElement>(
+				'[data-slot="card-action"] button',
+			),
+		].sort(
+			(first, second) =>
+				first.getBoundingClientRect().left -
+				second.getBoundingClientRect().left,
+		);
+		const tops = buttons.map((button) => button.getBoundingClientRect().top);
+		const result = {
+			names: buttons.map(
+				(button) => button.getAttribute("aria-label") ?? button.textContent,
+			),
+			lines: new Set(tops.map(Math.round)).size,
+			iconIsWide: (buttons.at(-1)?.getBoundingClientRect().width ?? 0) >= 44,
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},
