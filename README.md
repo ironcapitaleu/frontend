@@ -293,7 +293,7 @@ The Financials tab of the company page reads that port. `fileCompanySource` also
 implements the `ValueOriginSource` port. It returns the filed facts of a company
 from its company file, or from the facts file that `provenance_path` names. The tabs
 Overview, Financials, Segments, Shareholder returns, and Capital structure read that port
-when a reader opens the facts.
+when a reader opens the facts or saves a chart as an image.
 
 ### Project Structure
 

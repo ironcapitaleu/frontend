@@ -62,13 +62,16 @@ all. With one method per list, each new list adds a method to the adapter and to
 
 Date: 2026-12-28. Decided by: the agent of STA-1060.
 
-- **Reason:** the 57 KB of "Options Considered" is an estimate from two lines. The company files now
-  hold the facts of every chart that opens them, and those of the segments and the share counts.
-- **Measurement:** the 2,000 facts files of the release of 2026-12-27 take 57 KB in the median. One
-  in ten takes more than 100 KB, and the largest takes 187 KB. The sizes are after gzip. The live site
-  sent three of these files with 26 KB, 51 KB, and 74 KB.
+- **Reason:** the 57 KB of "Options Considered" is an estimate from two lines. The company files of
+  the release of 2026-12-27 hold the facts of 26 lines, of the segments, and of the share counts.
+- **Measurement:** a script grouped the 15,312 company files of that release by CIK modulo 2,000, and
+  compressed each group with gzip at level 6. The script is not in the repository. The 2,000 files
+  take 57 KB in the median. One in ten takes more than 100 KB, and the largest takes 187 KB. As a
+  check, arkadic.dev sent `facts/193.json` with 51 KB on 2026-12-28, against 55 KB from the script.
 - **Decision:** the site keeps 2,000 facts files. The median equals the estimate, and a page loads
-  the file only on the first click.
+  the file only on the first click on "Facts", on a value, or on "Save as image"
+  ([ADR 0086](0086-a-saved-chart-draws-again-off-the-screen.md)). Each of these clicks counts for the
+  assumption that fewer than one in five page loads opens the facts.
 - **Consequences:** if the facts of more lines join, measure the size again. More files then make a
   click smaller, but they use the room for new companies.
 
