@@ -15,6 +15,16 @@ const withCallsToday = (calls: number): ApiUsage => ({
 	),
 });
 
+/** The text about the calls left, and whether the bar has the warning color. */
+function warningIn(canvasElement: HTMLElement) {
+	const canvas = within(canvasElement);
+	const bar = canvas.getByRole("meter").firstElementChild?.firstElementChild;
+	return {
+		text: canvas.getByText(/left today/).textContent,
+		isYellow: bar?.classList.contains("bg-warning"),
+	};
+}
+
 /** The calls of today. The calls and the limit are sample data. */
 const meta: Meta<typeof UsageToday> = {
 	title: "Components/Account/UsageToday",
@@ -72,15 +82,58 @@ export const ManyCallsWithANarrowComma: Story = {
 	},
 };
 
+/** One call below 80% of the limit, the card does not warn yet. */
+export const BelowTheWarning: Story = {
+	args: { usage: { ...withCallsToday(799), dailyLimit: 1000 } },
+	play: async ({ canvasElement }) => {
+		const expectedResult = { text: "201 calls left today.", isYellow: false };
+
+		const result = warningIn(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** From 80% of the limit, the bar is yellow and the text warns. */
+export const AlmostUsedUp: Story = {
+	args: { usage: { ...withCallsToday(800), dailyLimit: 1000 } },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			text: "Almost used up. 200 calls left today.",
+			isYellow: true,
+		};
+
+		const result = warningIn(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** One call is left, so the text has the singular. */
 export const OneCallLeft: Story = {
 	args: { usage: withCallsToday(1233) },
 	play: async ({ canvasElement }) => {
-		const expectedResult = "1 call left today.";
+		const expectedResult = {
+			text: "Almost used up. 1 call left today.",
+			isYellow: true,
+		};
 
-		const result = within(canvasElement).getByText(/left today/);
+		const result = warningIn(canvasElement);
 
-		await expect(result).toHaveTextContent(expectedResult);
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** At the limit, the bar is red. */
+export const RedBarAtTheLimit: Story = {
+	args: { usage: withCallsToday(1234) },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "bg-destructive";
+
+		const meter = within(canvasElement).getByRole("meter");
+		const result = meter.firstElementChild?.firstElementChild;
+
+		await expect(result).toHaveClass(expectedResult);
 	},
 };
 
