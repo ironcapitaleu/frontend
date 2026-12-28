@@ -18,10 +18,10 @@ const LOADING: ValueOriginsState = { status: "loading" };
  * `retry`, which starts the load again.
  *
  * The hook asks the source only while `wanted` is true. Until then, and until
- * the source answers, the state is `loading`. So a page requests the facts only
- * when a reader opens them. Pass the same `file` on every render. The hook
- * ignores an answer that arrives after the file changed or after the component
- * unmounted.
+ * the source answers, the state is `loading`. So a card requests no facts before
+ * a reader opens them. A saved chart asks the source without this hook. Pass the
+ * same `file` on every render. The hook ignores an answer that arrives after
+ * the file changed or after the component unmounted.
  *
  * @throws Error when used outside a `CompanySourceProvider`.
  */
