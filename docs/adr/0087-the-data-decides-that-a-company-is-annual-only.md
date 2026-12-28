@@ -18,7 +18,7 @@ on form 6-K. The company file then has fiscal years and an empty
   stray values of one quarter can give the block a period. A file with a 20-F and few quarters
   shows this to be false.
 - The balance sheet dates of such a company lie one fiscal year apart. A file with share counts
-  between two year ends shows this to be false. The cards then draw no change for these counts.
+  between two year ends shows this to be false. Card 4.1 then draws no change for these counts.
 
 ## Decision
 
@@ -29,7 +29,8 @@ on form 6-K. The company file then has fiscal years and an empty
    file lists a 10-Q, that text is false, so the line says that we found no quarterly figures.
 3. **The share counts of such a company are yearly.** Cards 4.1 and 4.2 compare a year end with the
    year end before it, and card 5.6 stacks the classes per year end. A count at a year end takes the
-   label of the year. Two counts that do not lie one year apart draw no change.
+   label of the year. If two counts do not lie one year apart, card 4.1 draws no change. Card 4.2 keeps
+   the step, so that the bridge reaches its last count.
 
 ## Options Considered
 

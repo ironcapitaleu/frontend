@@ -50,8 +50,8 @@ export interface ShareChange {
 /**
  * Returns the change in shares outstanding at each date of `counts` against
  * the date before it, in the same order. The first date gets `null`. So does
- * a date that lies closer to the date before it, or further from it, than `spacing`
- * allows, since that distance is no period, and a date whose count before is not above zero.
+ * a date whose distance from the date before it is outside the limits of
+ * `spacing`. A date whose count before is not above zero also gets `null`.
  */
 export function countChanges(
 	counts: readonly ShareCount[],

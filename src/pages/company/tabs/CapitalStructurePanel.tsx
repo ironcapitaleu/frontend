@@ -57,7 +57,8 @@ import { useChosenYear } from "./useChosenYear";
  * and the free cash flow over the interest expense. Card 5.6 gives the
  * filed share counts by kind and class at the chosen fiscal year. For a file
  * with no filed share counts, it stacks the shares of each class per quarter
- * end, or per year end for a company without quarters, with the figures of each class above. That stack shows only for a
+ * end. A company without quarters gets one stack per year end. The figures of
+ * each class stand above. That stack shows only for a
  * company with two or more classes. Cards 5.2, 5.4 and 5.5, and the stack of
  * card 5.6, draw a band behind the chosen year.
  * The tab has no Annual / Quarterly switch. On a desktop the cards fill two

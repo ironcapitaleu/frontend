@@ -110,7 +110,7 @@ function shareSteps(
 			value: count.sharesOutstanding - before.sharesOutstanding,
 			quarters: isOnePeriod
 				? spacing.quarters
-				: Math.round(days / QUARTER_DAYS),
+				: Math.max(1, Math.round(days / QUARTER_DAYS)),
 			gap,
 		};
 	});
