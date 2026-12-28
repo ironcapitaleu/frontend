@@ -2698,6 +2698,10 @@ The page has these regions, from top to bottom:
    range in its caption, and the "Data" button. One line per company. Under
    the plot, one muted line names the source: the 10-K and 10-Q filings of
    each company, through the gold files of `as_of`.
+   Once every file has loaded, this chart and the three small charts have "Save as image" (§3
+   "Charts"). The picture names the companies in slot order. A legend of names replaces the
+   readout strip. No company fades, so the address leaves out `focus`. The address opens
+   the chart as the main chart. On the log scale, the title says so.
 6. **Three small charts.** The first three of operating margin, net income,
    free cash flow, and revenue that are not the metric of the main chart, on a
    linear axis. They carry no legend and no direct labels, because the chips

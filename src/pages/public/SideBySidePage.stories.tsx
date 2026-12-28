@@ -11,6 +11,7 @@ import {
 	alwaysLoadedCompanySource,
 } from "../../test/fixtures/company/always-loaded";
 import { clickOnLine, waitForLines } from "../../test/lineTargets";
+import { savedImage } from "../../test/savedImage";
 import { VIEWPORTS } from "../../test/viewports";
 import SideBySidePage from "./SideBySidePage";
 
@@ -496,5 +497,56 @@ export const AddLimits: Story = {
 
 			await expect(result).toBe(expectedResult);
 		});
+	},
+};
+
+/** Play test: the image of a small chart names the companies, and its address opens that chart as the main chart. */
+export const SavedImageOfASmallChart: Story = {
+	parameters: {
+		path: "/side-by-side?companies=AAPL,MSFT&period=quarterly&focus=AAPL",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			name: "AAPL-MSFT-operating-margin-quarterly.png",
+			legend: "APPLE INC.MICROSOFT CORP",
+			hasAddress: true,
+			hasHint: false,
+		};
+
+		await within(canvasElement).findAllByRole("button", {
+			name: "Save as image",
+		});
+		const { name, legend, text } = await savedImage(
+			canvasElement,
+			/^Operating margin/,
+		);
+		const result = {
+			name,
+			legend,
+			hasAddress: text?.endsWith(
+				"arkadic.com/side-by-side?companies=AAPL,MSFT&metric=operating-margin&period=quarterly",
+			),
+			hasHint: text?.includes("to read a quarter"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on a phone in the dark theme, the title of the image says that the main chart uses the log scale. */
+export const SavedImageOnLogOnPhoneDark: Story = {
+	parameters: { path: "/side-by-side?companies=AAPL,MSFT&scale=log" },
+	globals: { viewport: { value: "phone", isRotated: false }, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult =
+			"Revenue · fiscal years that end in 2016 to 2026 · USD · log scale";
+
+		await within(canvasElement).findAllByRole("button", {
+			name: "Save as image",
+		});
+		const { title } = await savedImage(canvasElement, /^Revenue/);
+		const result = title;
+
+		await expect(result).toBe(expectedResult);
 	},
 };

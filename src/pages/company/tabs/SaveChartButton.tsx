@@ -16,6 +16,7 @@ import {
 	tabPath,
 } from "../../../lib/company/tabs";
 import type { TabKey } from "../../../lib/company/types";
+import { fileSlug } from "../../../lib/saveFile";
 import { type DrawnSource, sourceLines } from "./sourceLines";
 
 /** Props for {@link SaveChartButton}. */
@@ -77,14 +78,6 @@ export function SaveChartButton({
 			fileName={`${pageSymbol(file.company)}-${fileSlug(title)}${view === "quarterly" ? "-quarterly" : ""}.png`}
 		/>
 	);
-}
-
-/** Writes `title` as a part of a file name, such as `revenue-by-segment`. */
-function fileSlug(title: string): string {
-	return title
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-|-$/g, "");
 }
 
 /** Returns the address of a tab as a saved chart writes it, such as `arkadic.com/companies/AAPL/segments`. */
