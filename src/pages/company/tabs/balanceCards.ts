@@ -23,7 +23,7 @@ export interface StackPart {
 	readonly parent: Nullable<string>;
 	/** The place of the part among its siblings, from 0, which sets its shade. */
 	readonly shade: number;
-	/** Whether we calculate the amount, as a sum or as the rest of a whole. `false` for one line of the file. */
+	/** Whether we calculate the amount, as a sum or as the rest of a whole. `false` for an amount that one line of the file states. */
 	readonly isCalculated: boolean;
 }
 
@@ -98,6 +98,7 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 		currentAssets === null
 			? ["assets", "Total assets", "Assets"]
 			: ["nonCurrent", "Non-current assets", "NonCurrentAssets"],
+		currentAssets === null ? read("Assets") : read("NonCurrentAssets"),
 	);
 	const liabilities = read("Liabilities");
 	const equity = read("Equity");
@@ -123,7 +124,8 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 							? (nonCurrentLiabilities ?? 0)
 							: liabilities - currentLiabilities,
 						"NonCurrentLiabilities",
-						liabilities !== null,
+						liabilities !== null &&
+							liabilities - currentLiabilities !== nonCurrentLiabilities,
 					],
 				];
 	const owes = stack(
@@ -132,6 +134,7 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 		whole,
 		[...byTerm, ["equity", "Shareholders’ equity", equity ?? 0, "Equity"]],
 		["otherClaims", "Other liabilities and equity", null],
+		null,
 	);
 	return {
 		owns: withChildren(owns, read),
@@ -374,19 +377,18 @@ export function openedParts(
 }
 
 /**
- * Whether the picture of card 2.3 gives a figure that we calculate: a ratio,
- * the working capital, a part that is a sum or a rest, or the shares of the
- * parts that draw side by side. The picture of a bank whose filed lines add up
- * gives none.
+ * Returns whether the picture of card 2.3 gives a figure that we calculate.
+ * Such a figure is a ratio, the working capital, or a part that is a sum or a
+ * rest. Without two stacks, the picture is a table, which states the share of
+ * each part. We calculate those shares too.
  */
-export function drawsCalculatedPart(
+export function drawsCalculatedValue(
 	{ owns, owes, workingCapital }: OwnsAndOwes,
 	open: ReadonlySet<string>,
 	applied: Nullable<RatioValue>,
 ): boolean {
 	if (applied !== null || workingCapital !== null) return true;
 	const drawn = [owns, owes].filter((whole) => whole.kind !== "none");
-	// Without two stacks, a table states the share of each part.
 	if (drawn.length < 2 || drawn.some(({ kind }) => kind === "sideBySide")) {
 		return drawn.length > 0;
 	}
@@ -1154,7 +1156,8 @@ type PartSource = readonly [
 /**
  * Builds one whole of card 2.3. `whole` names the total in a reason, such as
  * `total assets`. The `rest` part holds the total minus the named parts. A
- * part below zero, the rest included, puts the parts side by side.
+ * part below zero, the rest included, puts the parts side by side. A rest that
+ * equals `filedRest`, its line of the file, does not count as calculated.
  */
 function stack(
 	label: string,
@@ -1162,6 +1165,7 @@ function stack(
 	total: Nullable<number>,
 	sources: readonly PartSource[],
 	rest: readonly [string, string, Nullable<string>],
+	filedRest: Nullable<number>,
 ): Stack {
 	if (total === null) {
 		return { kind: "none", label, reason: `The file holds no ${whole}.` };
@@ -1174,10 +1178,10 @@ function stack(
 		};
 	}
 	const named = sources.reduce((sum, [, , value]) => sum + value, 0);
+	const restValue = total - named;
 	const parts = [
 		...sources,
-		// With no named part, the rest is the total itself, a line of the file.
-		[rest[0], rest[1], total - named, rest[2], sources.length > 0] as const,
+		[rest[0], rest[1], restValue, rest[2], restValue !== filedRest] as const,
 	]
 		.filter(([, , value]) => value !== 0)
 		.map(([key, partLabel, value, row, isCalculated = false], shade) => ({

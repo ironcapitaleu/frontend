@@ -11,7 +11,7 @@ import {
 	bandLines,
 	blockLabel,
 	columnsNote,
-	drawsCalculatedPart,
+	drawsCalculatedValue,
 	flooredHeights,
 	rowHeights,
 	changeInAYear,
@@ -1530,7 +1530,7 @@ describe("blockLabel", () => {
 	});
 });
 
-describe("drawsCalculatedPart", () => {
+describe("drawsCalculatedValue", () => {
 	const bank = {
 		Assets: 100,
 		Liabilities: 90,
@@ -1572,6 +1572,16 @@ describe("drawsCalculatedPart", () => {
 			},
 		},
 		{
+			expectedResult: false,
+			when: "the file holds the non-current liabilities next to the total",
+			lines: { ...bank, CurrentLiabilities: 40, NonCurrentLiabilities: 50 },
+		},
+		{
+			expectedResult: false,
+			when: "the file holds the non-current assets next to the total",
+			lines: { ...bank, CurrentAssets: 60, NonCurrentAssets: 40 },
+		},
+		{
 			expectedResult: true,
 			when: "the picture states the working capital",
 			lines: {
@@ -1596,7 +1606,7 @@ describe("drawsCalculatedPart", () => {
 	])(
 		"should return $expectedResult when $when",
 		({ expectedResult, lines }) => {
-			const result = drawsCalculatedPart(
+			const result = drawsCalculatedValue(
 				ownsAndOwes(readerOf(lines)),
 				NO_PART,
 				null,
@@ -1616,7 +1626,7 @@ describe("drawsCalculatedPart", () => {
 				readerOf({ ...bank, RetainedEarnings: retained }),
 			);
 
-			const result = drawsCalculatedPart(stacks, new Set(["equity"]), null);
+			const result = drawsCalculatedValue(stacks, new Set(["equity"]), null);
 
 			expect(result).toBe(expectedResult);
 		},
@@ -1637,7 +1647,11 @@ describe("drawsCalculatedPart", () => {
 				}),
 			);
 
-			const result = drawsCalculatedPart(stacks, new Set(["nonCurrent"]), null);
+			const result = drawsCalculatedValue(
+				stacks,
+				new Set(["nonCurrent"]),
+				null,
+			);
 
 			expect(result).toBe(expectedResult);
 		},
@@ -1648,7 +1662,7 @@ describe("drawsCalculatedPart", () => {
 		const [ratio = null] = ratioValues(stacks);
 		const expectedResult = true;
 
-		const result = drawsCalculatedPart(stacks, NO_PART, ratio);
+		const result = drawsCalculatedValue(stacks, NO_PART, ratio);
 
 		expect(result).toBe(expectedResult);
 	});

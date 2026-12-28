@@ -28,7 +28,7 @@ import {
 	bandLines,
 	type ColumnBlock,
 	columnsNote,
-	drawsCalculatedPart,
+	drawsCalculatedValue,
 	foldBack,
 	lockedHint,
 	openWholeParts,
@@ -187,7 +187,7 @@ export function OwnsAndOwesCard({
 							}
 							chart={picture}
 							sources={
-								drawsCalculatedPart(stacks, open, applied)
+								drawsCalculatedValue(stacks, open, applied)
 									? SOME_CALCULATED
 									: []
 							}
