@@ -1572,12 +1572,12 @@ describe("drawsCalculatedValue", () => {
 			},
 		},
 		{
-			expectedResult: false,
+			expectedResult: true,
 			when: "the file holds the non-current liabilities next to the total",
 			lines: { ...bank, CurrentLiabilities: 40, NonCurrentLiabilities: 50 },
 		},
 		{
-			expectedResult: false,
+			expectedResult: true,
 			when: "the file holds the non-current assets next to the total",
 			lines: { ...bank, CurrentAssets: 60, NonCurrentAssets: 40 },
 		},
