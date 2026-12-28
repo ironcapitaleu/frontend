@@ -1,5 +1,12 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, spyOn, userEvent, within } from "storybook/test";
+import {
+	expect,
+	mocked,
+	screen,
+	spyOn,
+	userEvent,
+	within,
+} from "storybook/test";
 
 import { Toaster } from "@/components/ui/sonner";
 import {
@@ -49,25 +56,30 @@ export const Saving: Story = {
 	},
 };
 
-/** Play test: if the browser cannot make the image, a toast says so, the console names the event, and the button works again. */
+/** Play test: if the browser cannot make the image, a toast says so, the console holds the cause, and the button works again. */
 export const FailedSave: Story = {
 	args: { camera: alwaysFailingPngCamera },
+	beforeEach: () => {
+		const muted = spyOn(console, "error").mockImplementation(() => {});
+		return () => muted.mockRestore();
+	},
 	play: async ({ canvasElement }) => {
-		const consoleError = spyOn(console, "error").mockImplementation(() => {});
-
 		const expectedResult = {
 			message: FAILED_IMAGE,
 			isOff: false,
 			event: "chart_image_failure",
+			cause: "The browser cannot make the image",
 		};
 
 		const button = within(canvasElement).getByRole("button");
 		await userEvent.click(button);
 		const message = await screen.findByText(FAILED_IMAGE);
+		const line = JSON.parse(String(mocked(console.error).mock.calls[0]?.[0]));
 		const result = {
 			message: message.textContent,
 			isOff: button.getAttribute("aria-disabled") === "true",
-			event: JSON.parse(String(consoleError.mock.calls[0]?.[0])).event,
+			event: line.event,
+			cause: line.context.error,
 		};
 
 		await expect(result).toEqual(expectedResult);
