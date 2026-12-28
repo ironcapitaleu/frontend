@@ -557,6 +557,8 @@ function MainChart({
 	const title = METRIC_LABELS[view.metric];
 	const loading = series.slots.filter((slot) => slot?.status === "loading");
 	const fetched = series.slots.filter((slot) => slot !== null).length;
+	const withoutQuarters =
+		view.period === "quarterly" ? namesWithoutQuarters(series) : [];
 	const asOf = loaded
 		.map(({ slot }) => slot.company.asOf)
 		.sort()
@@ -602,8 +604,13 @@ function MainChart({
 			)}
 			{series.settled && asOf && (
 				<p className="text-xs text-muted-foreground">
-					Source: the annual and quarterly reports of each company, through the
-					gold files of <span className="font-monospace">{asOf}</span>.
+					Source: the periodic reports of each company, through the gold files
+					of <span className="font-monospace">{asOf}</span>.
+				</p>
+			)}
+			{series.settled && withoutQuarters.length > 0 && (
+				<p className="text-xs text-muted-foreground">
+					{`No quarterly figures in this range for ${withoutQuarters.join(", ")}. The annual view shows fiscal years.`}
 				</p>
 			)}
 		</div>
@@ -797,6 +804,19 @@ function loadedSlots(series: ComparisonSeries) {
 /** The loaded slots in the currency of the lowest slot: the companies that draw. */
 function drawnSlots(series: ComparisonSeries) {
 	return loadedSlots(series).filter(({ slot }) => slot.inSlotCurrency);
+}
+
+/**
+ * The names of the drawn companies with fiscal years but no quarters in the
+ * range, such as a foreign company that files annual reports only.
+ */
+function namesWithoutQuarters(series: ComparisonSeries): readonly string[] {
+	return drawnSlots(series).flatMap(({ slot: { company } }) => {
+		const { annual, quarterly } = company.series;
+		return quarterly.revenue.length === 0 && annual.revenue.length > 0
+			? [company.name]
+			: [];
+	});
 }
 
 /** One line per loaded company in the currency of the lowest slot, for `metric`. */

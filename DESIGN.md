@@ -2734,8 +2734,10 @@ The page has these regions, from top to bottom:
 4. **Metric strip.** Six tabs (§6) in the order of the table under "Data".
 5. **Main chart.** A section titled with the metric, with the unit and the
    range in its caption, and the "Data" button. One line per company. Under
-   the plot, one muted line names the source: the annual and quarterly
-   reports of each company, through the gold files of `as_of`.
+   the plot, one muted line names the source: the periodic reports of each
+   company, through the gold files of `as_of`. In the quarterly view, a second line names
+   each company with fiscal years but no quarters in the range, such as a foreign company
+   that files annual reports only.
    Once every file has loaded, this chart and the three small charts have "Save as image" (§3
    "Charts"). The picture names the companies in slot order. A legend of names replaces the
    readout strip. If a company has no value for the figure, a line under the chart names it. No
