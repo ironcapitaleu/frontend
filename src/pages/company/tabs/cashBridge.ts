@@ -311,10 +311,25 @@ export function bridgeAxis(bridge: Bridge): BridgeAxis {
 		.filter(({ fromZero }) => fromZero)
 		.map(({ to }) => Math.abs(to));
 	const limit = Math.max(0, ...fromZero) * BRIDGE_BOUND;
-	if (limit === 0) return { low: bridge.low, high: bridge.high };
-	return {
+	if (limit === 0) return withRoom({ low: bridge.low, high: bridge.high });
+	return withRoom({
 		low: Math.max(bridge.low, -limit),
 		high: Math.min(bridge.high, limit),
+	});
+}
+
+/** The least width of a bar, in percent of its cell. */
+const MIN_BAR_WIDTH = 0.5;
+
+/**
+ * Returns `axis` with room for the least width of a bar on each side of zero
+ * that holds a value, so a small bar stays on its side of the zero line.
+ */
+export function withRoom({ low, high }: BridgeAxis): BridgeAxis {
+	const room = MIN_BAR_WIDTH / (100 - MIN_BAR_WIDTH);
+	return {
+		low: low < 0 ? Math.min(low, -high * room) : low,
+		high: high > 0 ? Math.max(high, -low * room) : high,
 	};
 }
 
@@ -335,16 +350,21 @@ export interface BarSpan {
 }
 
 /**
- * Returns where the bar of `row` sits on `axis`. A bar is at least 0.5% wide,
- * and a bar that lies fully past a bound stays inside its cell.
+ * Returns where the bar from `from` to `to` sits on `axis`. A bar is at least
+ * 0.5% wide and grows from `from` toward `to`, so a small bar below zero stays
+ * below zero. A bar that lies fully past a bound stays inside its cell.
  */
-export function barSpan(row: BridgeRow, axis: BridgeAxis): BarSpan {
+export function barSpan(
+	{ from, to }: Pick<BridgeRow, "from" | "to">,
+	axis: BridgeAxis,
+): BarSpan {
+	const start = placeOnAxis(from, axis);
 	const width = Math.max(
-		0.5,
-		Math.abs(placeOnAxis(row.to, axis) - placeOnAxis(row.from, axis)),
+		MIN_BAR_WIDTH,
+		Math.abs(placeOnAxis(to, axis) - start),
 	);
-	const left = placeOnAxis(Math.min(row.from, row.to), axis);
-	return { left: Math.min(left, 100 - width), width };
+	const left = to < from ? start - width : start;
+	return { left: Math.min(Math.max(left, 0), 100 - width), width };
 }
 
 /**

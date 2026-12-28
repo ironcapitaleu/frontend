@@ -479,7 +479,9 @@ stands above it.
   mark takes no hatch, since the hatch means a derived value. On the
   page, the balance sheet of card 2.3 needs no note, since its table states every
   amount. Its picture has no table, so the note also gives each amount that has
-  no room in the columns.
+  no room in the columns. A horizontal bar with its amount beside it, as in a
+  bridge, draws at least 0.5% of the width of its cell on its side of the zero
+  line, and needs no note.
 - **The text keeps the true value.** The tooltip, the "Data" table, and a
   legend that lists the parts of the latest period write the true value and
   share of each part, such as "Class A 481,584 · 0.03%".

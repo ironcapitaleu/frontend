@@ -50,6 +50,7 @@ import {
 	workingCapitalChip,
 	type YearChange,
 } from "./balanceCards";
+import { type BridgeAxis, barSpan, placeOnAxis, withRoom } from "./cashBridge";
 import { SaveChartButton } from "./SaveChartButton";
 
 /** Writes a share of a whole as a whole percent, such as `42%`. */
@@ -534,7 +535,7 @@ function StackBlock({
 	stack: Stack;
 	bar: boolean;
 	/** The axis on which each part draws its own bar, so two wholes can share one scale. */
-	axis?: PartAxis | null;
+	axis?: BridgeAxis | null;
 	format: (value: number) => string;
 	lit: string | null;
 	onLight: (part: StackPart | null) => void;
@@ -640,7 +641,7 @@ function PartRow({
 	open: boolean;
 	/** Opens or folds the parts of a part. Without it, the row is plain text. */
 	onToggle?: (part: StackPart) => void;
-	bar: PartAxis | null;
+	bar: BridgeAxis | null;
 }) {
 	const name = (
 		<span className="flex items-center gap-2">
@@ -700,41 +701,37 @@ function PartRow({
 	);
 }
 
-/** The lowest and the highest value of the parts, zero included. */
-interface PartAxis {
-	readonly low: number;
-	readonly high: number;
-}
-
-function partAxis(parts: readonly StackPart[]): PartAxis {
+/** Returns the axis from the lowest to the highest value of the parts, zero included. */
+function partAxis(parts: readonly StackPart[]): BridgeAxis {
 	const values = parts.map(({ value }) => value);
-	return { low: Math.min(0, ...values), high: Math.max(0, ...values) };
+	return withRoom({
+		low: Math.min(0, ...values),
+		high: Math.max(0, ...values),
+	});
 }
 
 /** What the bar of one part takes: its value, the axis of its whole, and its color. */
 interface PartBarProps {
 	readonly value: number;
-	readonly axis: PartAxis;
+	readonly axis: BridgeAxis;
 	readonly color: string;
 }
 
 /** The bar of one part against the zero line of its whole. A screen reader skips it. */
 function PartBar({ value, axis, color }: PartBarProps) {
-	const span = axis.high - axis.low || 1;
-	const zero = (-axis.low / span) * 100;
-	const left = ((Math.min(0, value) - axis.low) / span) * 100;
+	const { left, width } = barSpan({ from: 0, to: value }, axis);
 	return (
 		<td aria-hidden="true" className="relative w-1/6 py-1 @lg/parts:w-2/5">
 			<span
 				className="absolute inset-y-0 w-px bg-foreground"
-				style={{ left: `${zero}%` }}
+				style={{ left: `${placeOnAxis(0, axis)}%` }}
 			/>
 			<span
 				data-part="side-by-side"
 				className="relative block h-4 rounded-[2px]"
 				style={{
 					marginLeft: `${left}%`,
-					width: `${Math.max((Math.abs(value) / span) * 100, 0.5)}%`,
+					width: `${width}%`,
 					background: color,
 				}}
 			/>
@@ -857,8 +854,9 @@ function ChangeRow({
 	onLight: () => void;
 }) {
 	const { change } = row;
-	const width =
-		change === null || largest === 0 ? 0 : (Math.abs(change) / largest) * 50;
+	const { left, width } = change
+		? barSpan({ from: 0, to: change }, { low: -largest, high: largest })
+		: { left: 50, width: 0 };
 	return (
 		<tr className="hover:bg-accent" onMouseEnter={onLight}>
 			<th
@@ -877,8 +875,8 @@ function ChangeRow({
 							change >= 0 ? "bg-chart-1" : "bg-chart-3",
 						)}
 						style={{
-							marginLeft: change >= 0 ? "50%" : `${50 - width}%`,
-							width: `${Math.max(width, change === 0 ? 0 : 0.5)}%`,
+							marginLeft: `${left}%`,
+							width: `${width}%`,
 						}}
 					/>
 				)}

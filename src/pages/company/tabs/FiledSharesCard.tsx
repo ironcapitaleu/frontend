@@ -16,8 +16,8 @@ import type {
 	CompanyFile,
 	CompanyOrigins,
 } from "../../../lib/company/companyFile";
-import { chartSources } from "./chartSources";
 import { FULL_COUNT, toChartPeriod } from "./chartSeries";
+import { chartSources } from "./chartSources";
 import type {
 	FiledShareGroup,
 	FiledShareRow,

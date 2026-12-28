@@ -48,8 +48,8 @@ import {
 	cutEnds,
 	placeOnAxis,
 } from "./cashBridge";
-import { chartSources } from "./chartSources";
 import { periodSpan } from "./chartSeries";
+import { chartSources } from "./chartSources";
 import { FactsCard } from "./FactsCard";
 import type { ComparisonKey, FcfComparison } from "./fcfComparison";
 import { SaveChartButton } from "./SaveChartButton";

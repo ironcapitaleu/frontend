@@ -14,6 +14,8 @@ import {
 	type Bridge,
 	cashBridge,
 	cutEnds,
+	placeOnAxis,
+	withRoom,
 } from "./cashBridge";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
@@ -455,6 +457,45 @@ describe("barSpan", () => {
 		const result = barSpan(row, { low: 0, high: row.to * 2 }).left;
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("a small bar below zero", () => {
+	it("should end at the zero line when it is narrower than the least width", () => {
+		const axis = { low: -100, high: 100 };
+		const expectedResult = { left: 49.5, width: 0.5 };
+
+		const result = barSpan({ from: 0, to: -0.01 }, axis);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should end at the zero line when it is the only value below zero", () => {
+		const axis = withRoom({ low: -1, high: 1_000_000 });
+		const expectedResult = placeOnAxis(0, axis);
+
+		const { left, width } = barSpan({ from: 0, to: -1 }, axis);
+		const result = left + width;
+
+		expect(result).toBeCloseTo(expectedResult);
+	});
+});
+
+describe("withRoom", () => {
+	it("should keep the axis when each side has the room", () => {
+		const expectedResult = { low: -10, high: 100 };
+
+		const result = withRoom({ low: -10, high: 100 });
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should add no room below zero when no value is below zero", () => {
+		const expectedResult = { low: 0, high: 100 };
+
+		const result = withRoom({ low: 0, high: 100 });
+
+		expect(result).toEqual(expectedResult);
 	});
 });
 

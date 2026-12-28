@@ -133,6 +133,29 @@ the limit stand above the bar.
 - One call of a million shows as a dot.
 - A reader cannot tell very small values apart from the bar. The text above it gives the value.
 
+## Amendment 5: A Bar With Its Amount Beside It Has No Note
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-28 |
+| Decided by | The agent of [frontend#915](https://github.com/ironcapitaleu/frontend/pull/915) (accessed 2026-12-28) |
+
+**Reason.** The bridges and the balance sheet cards 2.3 and 2.4 draw horizontal bars, one in each
+row, with the signed amount beside the bar. The reader sees the true value next to the raised bar, so
+a note adds no fact. In the saved picture of card 2.3 the cell of a bar is about 291 px wide (728 px
+of content, two fifths of it for the bar), so 0.5% draws about 1.5 px.
+
+**Decision.** A horizontal bar with its amount beside it draws at least 0.5% of the width of its
+cell. No note says so. The bar grows from its start toward its value, and the axis keeps room for one
+such bar on each side of zero that holds a value. So a small bar below zero never crosses the zero
+line. This does not cover card 5.6, which draws vertical bars and keeps its note.
+
+**Consequences.**
+
+- Every bar other than zero shows, on the side of its sign.
+- In a narrow cell on the page, 0.5% is under one pixel, and the mark is faint. The amount beside the
+  bar gives the value.
+
 ## Options Considered
 
 Measured on 2026-12-21 on the data of Berkshire Hathaway and Alphabet in dev release `61923c10`.
