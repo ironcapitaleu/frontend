@@ -22,7 +22,7 @@ export interface SourceLines {
 /** The first line for a chart with a value whose filing is not known. */
 export const UNKNOWN_SOURCE = "Source: SEC filings";
 
-/** A filed report. Its form can be one that no company file lists yet, such as `20-F`. */
+/** A filed report. Its form can be one that no company file lists, such as `20-F`. */
 interface NamedReport extends Pick<FiledReport, "accessionNumber" | "filedOn"> {
 	readonly form: string;
 }
