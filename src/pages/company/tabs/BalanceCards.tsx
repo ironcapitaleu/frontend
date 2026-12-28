@@ -28,6 +28,7 @@ import {
 	bandLines,
 	type ColumnBlock,
 	columnsNote,
+	drawsCalculatedPart,
 	foldBack,
 	lockedHint,
 	openWholeParts,
@@ -185,7 +186,11 @@ export function OwnsAndOwesCard({
 									: null
 							}
 							chart={picture}
-							sources={SOME_CALCULATED}
+							sources={
+								drawsCalculatedPart(stacks, open, applied)
+									? SOME_CALCULATED
+									: []
+							}
 						/>
 					)}
 				</CardAction>

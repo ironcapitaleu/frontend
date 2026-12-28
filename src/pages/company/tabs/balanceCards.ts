@@ -23,6 +23,8 @@ export interface StackPart {
 	readonly parent: Nullable<string>;
 	/** The place of the part among its siblings, from 0, which sets its shade. */
 	readonly shade: number;
+	/** Whether we calculate the amount, as a sum or as the rest of a whole. `false` for one line of the file. */
+	readonly isCalculated: boolean;
 }
 
 /**
@@ -121,6 +123,7 @@ export function ownsAndOwes(read: LineReader): OwnsAndOwes {
 							? (nonCurrentLiabilities ?? 0)
 							: liabilities - currentLiabilities,
 						"NonCurrentLiabilities",
+						liabilities !== null,
 					],
 				];
 	const owes = stack(
@@ -277,15 +280,24 @@ export function childrenOf(
 		const value = sumOfLines(child.lines, read);
 		return value === null
 			? []
-			: [{ ...child, value, row: firstHeld(child.lines, read) }];
+			: [
+					{
+						...child,
+						value,
+						row: firstHeld(child.lines, read),
+						isCalculated:
+							child.lines.filter((line) => read(line) !== null).length > 1,
+					},
+				];
 	});
 	if (held.length === 0) return [];
 	const restValue = held.reduce((left, { value }) => left - value, part.value);
-	const sources = [...held, { ...opening.rest, value: restValue }].filter(
-		({ value }) => value !== 0,
-	);
+	const sources = [
+		...held,
+		{ ...opening.rest, value: restValue, isCalculated: true },
+	].filter(({ value }) => value !== 0);
 	if (sources.some(({ value }) => value < 0)) return [];
-	return sources.map(({ key, label, value, row }, shade) => ({
+	return sources.map(({ key, label, value, row, isCalculated }, shade) => ({
 		key,
 		label,
 		value,
@@ -294,6 +306,7 @@ export function childrenOf(
 		children: [],
 		parent: part.key,
 		shade,
+		isCalculated,
 	}));
 }
 
@@ -357,6 +370,28 @@ export function openedParts(
 ): StackPart[] {
 	return parts.flatMap((part) =>
 		open.has(part.key) && part.children.length > 0 ? part.children : [part],
+	);
+}
+
+/**
+ * Whether the picture of card 2.3 gives a figure that we calculate: a ratio,
+ * the working capital, a part that is a sum or a rest, or the shares of the
+ * parts that draw side by side. The picture of a bank whose filed lines add up
+ * gives none.
+ */
+export function drawsCalculatedPart(
+	{ owns, owes, workingCapital }: OwnsAndOwes,
+	open: ReadonlySet<string>,
+	applied: Nullable<RatioValue>,
+): boolean {
+	if (applied !== null || workingCapital !== null) return true;
+	const drawn = [owns, owes].filter((whole) => whole.kind !== "none");
+	// Without two stacks, a table states the share of each part.
+	if (drawn.length < 2 || drawn.some(({ kind }) => kind === "sideBySide")) {
+		return drawn.length > 0;
+	}
+	return drawn.some(({ parts }) =>
+		openedParts(parts, open).some(({ isCalculated }) => isCalculated),
 	);
 }
 
@@ -1107,8 +1142,14 @@ export function partColor(part: PartShade): string {
 	return `color-mix(in oklab, ${hue} ${hueShare(part)}%, var(--card))`;
 }
 
-/** A part before its share: key, label, amount, and the row it lights. */
-type PartSource = readonly [string, string, number, Nullable<string>];
+/** A part before its share: key, label, amount, the row it lights, and whether we calculate the amount. */
+type PartSource = readonly [
+	string,
+	string,
+	number,
+	Nullable<string>,
+	isCalculated?: boolean,
+];
 
 /**
  * Builds one whole of card 2.3. `whole` names the total in a reason, such as
@@ -1135,10 +1176,11 @@ function stack(
 	const named = sources.reduce((sum, [, , value]) => sum + value, 0);
 	const parts = [
 		...sources,
-		[rest[0], rest[1], total - named, rest[2]] as const,
+		// With no named part, the rest is the total itself, a line of the file.
+		[rest[0], rest[1], total - named, rest[2], sources.length > 0] as const,
 	]
 		.filter(([, , value]) => value !== 0)
-		.map(([key, partLabel, value, row], shade) => ({
+		.map(([key, partLabel, value, row, isCalculated = false], shade) => ({
 			key,
 			label: partLabel,
 			value,
@@ -1147,6 +1189,7 @@ function stack(
 			children: [],
 			parent: null,
 			shade,
+			isCalculated,
 		}));
 	const negative = parts.find(({ value }) => value < 0);
 	if (negative === undefined) return { kind: "parts", label, total, parts };
