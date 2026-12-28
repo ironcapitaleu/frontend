@@ -581,9 +581,9 @@ reasons.
   are that tall. The "?" keeps its small circle inside a larger hit area.
 
 **Save as image.** [ADR 0086](./docs/adr/0086-a-saved-chart-draws-again-off-the-screen.md)
-records how the browser makes the image. Each chart of a company whose values open their filed
-facts has the button: cards 1.1 to 1.8, 2.4 of the cash flow, 3.1, 3.2, 3.4, 4.1, 4.3, 4.4, 5.4,
-and 5.5.
+records how the browser makes the image. These cards of a company have the button: 1.1 to 1.8,
+2.2, 2.4 of the income statement and of the cash flow, 3.1, 3.2, 3.4, the flow of the segments,
+4.1, 4.3, 4.4, 5.1 to 5.5, and the bars of the share classes. A table has no button.
 
 - **The button stands with the chart.** `SaveImageButton` is an outline button
   with the Lucide icon `Download`, at the right end of the card header. A tooltip

@@ -13,6 +13,7 @@ import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
+import { savedImage } from "../../../test/savedImage";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import {
 	berkshireShares,
@@ -1509,4 +1510,45 @@ export const RingWithoutLiabilitiesOnPhone: Story = {
 export const RingWithoutLiabilitiesDark: Story = {
 	args: { file: withoutLiabilities },
 	globals: { ...desktop, theme: "dark" },
+};
+
+/** Play test: card 5.3 saves its ring. With the liabilities open, the title names their parts, and the note says that we calculated some of them. */
+export const SavedImageOfTheRing: Story = {
+	args: { file: apple },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Parts of liabilities, and equity",
+			source: "Source: SEC filings",
+			note: "Arkadic calculated some of the values from the filings.",
+		};
+
+		const card = within(canvasElement).getByRole("region", { name: /^5\.3/ });
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Liabilities/ }),
+		);
+		const { title, source, note } = await savedImage(canvasElement, /^5\.3/);
+		const result = { title: title?.split(" · ")[0], source, note };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on card 5.2, the title of the saved image names the level that the switch shows. */
+export const SavedImageOfALevel: Story = {
+	args: { file: apple },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Parts of equity";
+
+		const card = within(canvasElement).getByRole("region", { name: /^5\.2/ });
+		await userEvent.click(
+			within(within(card).getByRole("group", { name: "Level" })).getByRole(
+				"button",
+				{ name: "Equity" },
+			),
+		);
+		const { title } = await savedImage(canvasElement, /^5\.2/);
+		const result = title?.split(" · ")[0];
+
+		await expect(result).toBe(expectedResult);
+	},
 };

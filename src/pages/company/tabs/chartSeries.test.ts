@@ -6,6 +6,7 @@ import {
 	amountFormat,
 	cardText,
 	formatPercentTick,
+	hasValues,
 	periodSpan,
 } from "./chartSeries";
 
@@ -103,4 +104,22 @@ describe("cardText", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+});
+
+describe("hasValues", () => {
+	it.each([
+		["one value is zero", [null, 0], true],
+		["each value is missing", [null, null], false],
+	])(
+		"should say whether the chart draws a value when %s",
+		(_, values, drawn) => {
+			const series = [{ points: values.map((value) => ({ value })) }];
+
+			const expectedResult = drawn;
+
+			const result = hasValues({ series });
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });
