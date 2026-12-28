@@ -44,28 +44,20 @@ const WINDOW_YEARS: Readonly<Record<SideBySidePeriod, number>> = {
 	quarterly: 5,
 };
 
-/** Reads the values of one metric from a block of the company file. */
-const METRIC_VALUES: Readonly<
+/** Where the values of each metric come from: the filed line of that name, or a sum or a ratio that the file holds. */
+const METRIC_SOURCES: Readonly<
 	Record<
 		ComparisonMetric,
-		(block: FinancialsBlock) => readonly Nullable<number>[]
+		string | ((block: FinancialsBlock) => readonly Nullable<number>[])
 	>
 > = {
-	revenue: (block) => block.line("Revenue"),
-	"operating-income": (block) => block.line("OperatingIncome"),
-	"net-income": (block) => block.line("NetIncome"),
-	"capital-expenditures": (block) => block.line("CapitalExpenditures"),
-	"free-cash-flow": (block) => block.metrics.freeCashFlow,
-	"operating-margin": (block) => block.metrics.operatingMargin,
-	"revenue-growth": (block) => block.metrics.revenueGrowth,
-};
-
-/** The line of the company file that each filed metric copies. Every other metric is a sum or a ratio of lines. */
-const FILED_LINES: Partial<Readonly<Record<ComparisonMetric, string>>> = {
 	revenue: "Revenue",
 	"operating-income": "OperatingIncome",
 	"net-income": "NetIncome",
 	"capital-expenditures": "CapitalExpenditures",
+	"free-cash-flow": (block) => block.metrics.freeCashFlow,
+	"operating-margin": (block) => block.metrics.operatingMargin,
+	"revenue-growth": (block) => block.metrics.revenueGrowth,
 };
 
 /**
@@ -115,9 +107,10 @@ function toMetricSeries(block: FinancialsBlock, start: string): MetricSeries {
 		period.endsOn >= start ? [{ periodEnd: period.endsOn, index }] : [],
 	);
 	const series = (metric: ComparisonMetric): readonly SeriesPoint[] => {
-		const values = METRIC_VALUES[metric](block);
-		const line = FILED_LINES[metric];
-		const derived = line === undefined ? null : derivedQuarters(block, [line]);
+		const source = METRIC_SOURCES[metric];
+		const isFiled = typeof source === "string";
+		const values = isFiled ? block.line(source) : source(block);
+		const derived = isFiled ? derivedQuarters(block, [source]) : null;
 		return inWindow.map(({ periodEnd, index }) => ({
 			periodEnd,
 			value: values[index],

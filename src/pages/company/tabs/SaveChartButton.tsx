@@ -11,14 +11,14 @@ import type {
 import { NO_ORIGINS } from "../../../lib/company/parseCompanyFile";
 import { pageSymbol, pageTicker } from "../../../lib/company/search";
 import {
+	type DrawnSource,
+	sourceLines,
+} from "../../../lib/company/sourceLines";
+import {
 	COMPANY_TABS,
 	type PeriodView,
 	tabPath,
 } from "../../../lib/company/tabs";
-import {
-	type DrawnSource,
-	sourceLines,
-} from "../../../lib/company/sourceLines";
 import type { TabKey } from "../../../lib/company/types";
 import { fileSlug } from "../../../lib/saveFile";
 
