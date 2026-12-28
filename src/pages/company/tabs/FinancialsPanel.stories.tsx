@@ -582,3 +582,23 @@ export const SavedImageOfAQuarterlyBridge: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+/** Play test: a bridge of a derived quarter whose filed facts are not known says in its image that we calculated the values. */
+export const SavedImageOfAQuarterlyBridgeWithoutFacts: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+
+		const expectedResult = {
+			source: "Source: SEC filings",
+			note: "Arkadic calculated the values from the filings.",
+		};
+
+		const { source, note } = await savedImage(canvasElement, /^2\.3/);
+		const result = { source, note };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};

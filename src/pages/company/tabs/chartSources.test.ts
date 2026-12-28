@@ -176,6 +176,29 @@ describe("chartSources", () => {
 		expect(result.filings).toBe(expectedResult);
 	});
 
+	it.each<[string, ValueFacts | null]>([
+		["has no facts", null],
+		[
+			"has a line without a known fact",
+			{ ...oneFact, parts: [{ ...line, origin: null }] },
+		],
+	])(
+		"should say that a value is calculated when its quarter is derived and it %s",
+		(_, facts) => {
+			const [series] = latestValue.series;
+			const chart = {
+				...latestValue,
+				series: [{ ...series, points: [{ value: 1, derived: true }] }],
+			};
+
+			const expectedResult = [{ filings: null, isCalculated: true }];
+
+			const result = chartSources(snowflake, chart, () => facts);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
 	it("should give one source per drawn value when a period has no value", () => {
 		const expectedResult = 2;
 

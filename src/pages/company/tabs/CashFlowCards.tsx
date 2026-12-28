@@ -184,7 +184,7 @@ export function BridgeCard({
 										periods: [{ end: chosen }],
 										series: rows.map(({ key, value }) => ({
 											key,
-											points: [{ value }],
+											points: [{ value, derived: bridge.derived }],
 										})),
 									},
 									(key, end) => factsOf(known, key, end),
