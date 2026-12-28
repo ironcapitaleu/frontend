@@ -8,6 +8,7 @@ import {
 	within,
 } from "storybook/test";
 
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import {
 	FINANCIALS_PANEL_META,
 	type Story,
@@ -33,7 +34,6 @@ import {
 	statementTableOf,
 	trendsFitStory,
 } from "../../../test/financialsPanelStories";
-import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { noOperatingIncomeCompanyFile } from "../../../test/fixtures/company/no-operating-income-company-file";
 import { FinancialsPanel } from "./FinancialsPanel";
 
