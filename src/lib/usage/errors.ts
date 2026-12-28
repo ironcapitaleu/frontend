@@ -1,6 +1,10 @@
+import { AuthFailure } from "../auth/errors";
+
 /**
  * Error indicating that a request about the API calls did not complete, for
- * example because the backend did not answer, or because the sign-in expired.
+ * example because the backend did not answer, or because the sign-in expired. If there is
+ * no reason and the cause is an {@link AuthFailure}, the message ends with the
+ * message of the cause.
  */
 export class FailedUsageRequest extends Error {
 	/**
@@ -10,10 +14,12 @@ export class FailedUsageRequest extends Error {
 	constructor(reason: string | null = null, cause?: unknown) {
 		const text =
 			"[FailedUsageRequest] The request about the API calls did not complete";
-		super(
-			reason ? `${text}, Reason: '${reason}'` : text,
-			cause === undefined ? undefined : { cause },
-		);
+		const detail = reason
+			? `, Reason: '${reason}'`
+			: cause instanceof AuthFailure
+				? `, Caused by: ${cause.message}`
+				: "";
+		super(`${text}${detail}`, cause === undefined ? undefined : { cause });
 		this.name = "FailedUsageRequest";
 	}
 }

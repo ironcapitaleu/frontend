@@ -12,14 +12,14 @@ describe("UsagePage", () => {
 			initialEntries: ["/account/profile"],
 		});
 
-		const expectedResult = "API usage";
+		const expectedResult = "Last 30 days";
 
 		await userEvent
 			.setup()
 			.click(await screen.findByRole("link", { name: "Usage" }));
-		const result = await screen.findByRole("region", { name: "API usage" });
+		const result = await screen.findByRole("heading", { name: "Last 30 days" });
 
-		expect(result).toHaveAccessibleName(expectedResult);
+		expect(result).toHaveTextContent(expectedResult);
 	});
 
 	it("should lead to the profile when the site has no API", async () => {

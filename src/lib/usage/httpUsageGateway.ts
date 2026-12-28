@@ -1,17 +1,14 @@
-import type { IsoDate } from "../company/types";
 import {
 	readCount,
+	readDate,
 	readList,
 	readObject,
-	readText,
 	readTime,
 	requestAccountApi,
 } from "../api/accountApi";
+import { AuthFailure } from "../auth/errors";
 import { FailedUsageRequest } from "./errors";
 import type { ApiUsage, DayUsage, UsageGateway } from "./gateway";
-
-/** A date without a time, such as `2026-12-24`. */
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * The real {@link UsageGateway}. It calls `GET /v1/account/usage` of the Arkadic
@@ -40,6 +37,9 @@ export function httpUsageGateway(
 				return toUsage(readObject(await response.json()).data);
 			} catch (error) {
 				if (error instanceof FailedUsageRequest) throw error;
+				if (error instanceof AuthFailure) {
+					throw new FailedUsageRequest(null, error);
+				}
 				throw new FailedUsageRequest(
 					error instanceof Error ? error.message : null,
 					error,
@@ -61,9 +61,7 @@ function toUsage(data: unknown): ApiUsage {
 
 function toDayUsage(entry: unknown): DayUsage {
 	const day = readObject(entry);
-	const date = readText(day, "day");
-	if (!ISO_DATE.test(date)) throw new Error("the answer has no valid day");
-	return { day: date as IsoDate, calls: readCount(day, "calls") };
+	return { day: readDate(day, "day"), calls: readCount(day, "calls") };
 }
 
 /** Returns the limit in `field`, or `null` if the plan has no API calls. */

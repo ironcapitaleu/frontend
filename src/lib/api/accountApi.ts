@@ -1,3 +1,5 @@
+import type { IsoDate } from "../company/types";
+
 /**
  * The time after which a request without an answer fails. A dialog can stay open
  * during a request, so a request without a limit locks it.
@@ -99,6 +101,23 @@ export function readTime(object: Record<string, unknown>, field: string): Date {
 	const time = new Date(readText(object, field));
 	if (Number.isNaN(time.getTime())) throw unexpected(field);
 	return time;
+}
+
+/** Returns the date in `field` of `object`, such as `2026-12-24`, or throws. */
+export function readDate(
+	object: Record<string, unknown>,
+	field: string,
+): IsoDate {
+	const text = readText(object, field);
+	const time = Date.parse(`${text}T00:00:00Z`);
+	if (
+		!/^\d{4}-\d{2}-\d{2}$/.test(text) ||
+		Number.isNaN(time) ||
+		!new Date(time).toISOString().startsWith(text)
+	) {
+		throw unexpected(field);
+	}
+	return text as IsoDate;
 }
 
 /** The error names the field and never its value, which can be a full key. */

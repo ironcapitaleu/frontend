@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { FailedAuthRequest } from "../auth/errors";
 import { FailedUsageRequest } from "./errors";
 import { httpUsageGateway } from "./httpUsageGateway";
 
@@ -94,6 +95,17 @@ describe("httpUsageGateway", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should name the auth failure as the cause when the token cannot be read", async () => {
+		const failure = new FailedAuthRequest("Failed to fetch");
+		const gateway = httpUsageGateway(BASE_URL, () => Promise.reject(failure));
+
+		const expectedResult = `[FailedUsageRequest] The request about the API calls did not complete, Caused by: ${failure.message}`;
+
+		const result = await rejectionOf(gateway.readUsage());
+
+		expect(result).toHaveProperty("message", expectedResult);
+	});
+
 	it.each([
 		["the data is missing", undefined, "object"],
 		["the days are missing", { ...USAGE, days: null }, "days"],
@@ -106,6 +118,21 @@ describe("httpUsageGateway", () => {
 			"a count is below 0",
 			{ ...USAGE, days: [{ day: "2026-12-24", calls: -1 }] },
 			"calls",
+		],
+		[
+			"a day is not in the calendar",
+			{ ...USAGE, days: [{ day: "2026-02-30", calls: 1 }] },
+			"day",
+		],
+		[
+			"a count has a fraction",
+			{ ...USAGE, days: [{ day: "2026-12-24", calls: 1.5 }] },
+			"calls",
+		],
+		[
+			"the limit per minute is a text",
+			{ ...USAGE, minute_limit: "56" },
+			"minute_limit",
 		],
 		["a limit is missing", { ...USAGE, daily_limit: undefined }, "daily_limit"],
 		["the reset is not a time", { ...USAGE, resets_at: "soon" }, "resets_at"],
