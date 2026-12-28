@@ -11,6 +11,12 @@ interface Picture {
 	text: string;
 	/** Whether a band marks a period. */
 	hasBand: boolean;
+	/** The table rows that write figures without a bar beside them. */
+	rowsWithoutBar: number;
+	/** Each bar of the balance sheet cards 2.3 and 2.4, with the place of its zero line, in CSS pixels. A bridge gives none. */
+	bars: { width: number; right: number; zero: number }[];
+	/** `true` when a mark fades in or moves, so the image can catch it unseen. */
+	isAnimated: boolean;
 }
 
 /** Presses "Save as image" on the card `name`. Returns the name, the type, and the pixel width of the saved file, and what its picture shows. */
@@ -22,7 +28,7 @@ export async function savedImage(canvasElement: HTMLElement, name: RegExp) {
 		const picture = document.querySelector('[data-slot="chart-image"]');
 		if (picture === null) return;
 		const textOf = (text: RegExp) =>
-			within(picture as HTMLElement).queryByText(text)?.textContent;
+			within(picture as HTMLElement).queryAllByText(text)[0]?.textContent;
 		pictures.push({
 			title: textOf(/ · /),
 			source: textOf(/^Source:/),
@@ -30,6 +36,21 @@ export async function savedImage(canvasElement: HTMLElement, name: RegExp) {
 			legend: picture.querySelector('[data-slot="series-legend"]')?.textContent,
 			text: picture.textContent,
 			hasBand: picture.querySelector('[data-part="pinned"]') !== null,
+			rowsWithoutBar: [...picture.querySelectorAll("tr")].filter(
+				(row) => row.querySelector('[data-part="side-by-side"]') === null,
+			).length,
+			bars: [
+				...picture.querySelectorAll(
+					'[data-part="side-by-side"], [data-part="change"]',
+				),
+			].map((bar) => {
+				const { width, right } = bar.getBoundingClientRect();
+				const zeroLine = bar.previousElementSibling?.getBoundingClientRect();
+				return { width, right, zero: zeroLine?.left ?? Number.NaN };
+			}),
+			isAnimated: [...picture.querySelectorAll("*")].some(
+				(mark) => getComputedStyle(mark).animationName !== "none",
+			),
 		});
 	});
 	drawing.observe(document.body, { childList: true, subtree: true });

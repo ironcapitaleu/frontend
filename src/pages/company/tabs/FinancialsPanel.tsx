@@ -19,6 +19,7 @@ import { usePhone } from "../../../hooks/usePhone";
 import { useStatementLayouts } from "../../../hooks/useStatementLayouts";
 import type {
 	CompanyFile,
+	CompanyOrigins,
 	FinancialsBlock,
 } from "../../../lib/company/companyFile";
 import type {
@@ -77,7 +78,7 @@ import {
 	statementTree,
 } from "./statementTree";
 import { useFactsSheet } from "./useFactsSheet";
-import { rowFigure, valueFacts } from "./valueFacts";
+import { restsOnDerivedQuarter, rowFigure, valueFacts } from "./valueFacts";
 
 /**
  * The panel of Financials (DESIGN.md §8 "Financials"). It loads the statement
@@ -423,6 +424,8 @@ function BalancePair({
 		period: period.label,
 		format: amountFormat(file.company.currency),
 		currency: file.company.currency,
+		file,
+		view,
 		onLightRow,
 	};
 	return (
@@ -476,11 +479,25 @@ function CashFlowPair({
 			valueFacts(file, values, view, figure, end),
 		...choices,
 	});
+	const factsOf = ({ values }: CompanyOrigins, key: string, end: string) => {
+		const figure = choices.figures.find((one) => one.key === key);
+		return figure ? valueFacts(file, values, view, figure, end) : null;
+	};
+	const isDerived = (key: string) => {
+		const figure = choices.figures.find((one) => one.key === key);
+		return (
+			figure !== undefined && restsOnDerivedQuarter(block, view, figure, index)
+		);
+	};
 	if (chosen === undefined) return null;
 	const { currency } = file.company;
 	return (
 		<div className="grid gap-6 md:grid-cols-2 md:items-start">
 			<BridgeCard
+				file={file}
+				view={view}
+				factsOf={factsOf}
+				isDerived={isDerived}
 				number="2.3"
 				title="Cash Bridge"
 				description="From net income to the net change in cash"
@@ -553,17 +570,22 @@ function IncomePair({
 			}),
 		[block, layout, followsLayout, view, periods],
 	);
+	const factsOf = ({ values }: CompanyOrigins, key: string, end: string) => {
+		const figure = figureAt(key, end);
+		const shown = figure && valueFacts(file, values, view, figure, end);
+		return shown && { ...shown, name: figure.label };
+	};
 	const facts = useFactsSheet({
 		file,
-		factsOf: ({ values }, { key }, end) => {
-			const figure = figureAt(key, end);
-			const shown = figure && valueFacts(file, values, view, figure, end);
-			return shown && { ...shown, name: figure.label };
-		},
+		factsOf: (known, { key }, end) => factsOf(known, key, end),
 		...choices,
 	});
 	if (chosen === undefined) return null;
 	const { currency } = file.company;
+	const isDerived = (key: string) => {
+		const figure = figureAt(key, chosen);
+		return figure !== null && restsOnDerivedQuarter(block, view, figure, index);
+	};
 	const hasCosts = shares.series.length > 0;
 	const onlyCost = shares.series.length === 1 ? shares.series[0].name : null;
 	const costCaption = `${onlyCost ?? "Each cost"} as a share of revenue · percent`;
@@ -580,6 +602,10 @@ function IncomePair({
 			className={cn("grid gap-6 md:items-start", hasCosts && "md:grid-cols-2")}
 		>
 			<BridgeCard
+				file={file}
+				view={view}
+				factsOf={factsOf}
+				isDerived={isDerived}
 				number="2.3"
 				title="Revenue to Net Income"
 				description="Where the revenue of the period goes"

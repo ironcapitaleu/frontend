@@ -13,8 +13,8 @@ export interface DayUsage {
 export interface ApiUsage {
 	/**
 	 * The last 30 days, the oldest first and today last. A day without a call is
-	 * in the list with 0 calls. All keys of the account count together, and calls
-	 * of the website do not count.
+	 * in the list with 0 calls. All keys and connected apps of the account count
+	 * together, and calls of the website do not count.
 	 */
 	readonly days: readonly DayUsage[];
 	/**
@@ -23,6 +23,8 @@ export interface ApiUsage {
 	 * the number.
 	 */
 	readonly dailyLimit: number | null;
+	/** The most calls in one minute, or `null` if the plan has no API calls. */
+	readonly minuteLimit: number | null;
 	/** When the count of today starts again at 0. */
 	readonly resetsAt: Date;
 }
