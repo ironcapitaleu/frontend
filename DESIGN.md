@@ -581,7 +581,8 @@ reasons.
   are that tall. The "?" keeps its small circle inside a larger hit area.
 
 **Save as image.** [ADR 0086](./docs/adr/0086-a-saved-chart-draws-again-off-the-screen.md)
-records how the browser makes the image. Cards 3.1, 3.2, and 3.4 of a company have the button.
+records how the browser makes the image. These cards of a company have the button: 1.1 to 1.8,
+2.4 of the cash flow, 3.1, 3.2, 3.4, 4.1, 4.3, 4.4, 5.4, and 5.5.
 
 - **The button stands with the chart.** `SaveImageButton` is an outline button
   with the Lucide icon `Download`, at the right end of the card header. A tooltip
@@ -591,15 +592,18 @@ records how the browser makes the image. Cards 3.1, 3.2, and 3.4 of a company ha
   company in `font-classic` with the ticker in mono, the title with the periods
   and the unit, the legend, the chart, a hairline, and the foot. The large mark of
   the chart watermark (§1) lies over the chart. The picture never holds a table
-  of figures.
+  of figures, a control, or a figure above the chart. The note of the card stands
+  under the chart. If the card shows one class of shares, the title names it.
 - **The foot names the source.** The logo stands at the left. At the right, the
   first line names the filings behind the drawn values, such as "Source: 10
   annual reports (10-K) filed with the SEC, 2017 to 2026". If one value has no
   known filing, the line reads "Source: SEC filings". If Arkadic
-  calculated values, a quiet line says so. The last line holds the address of the page.
+  calculated values, a quiet line says so. The last line holds the address of the page. If the
+  Annual / Quarterly switch of the tab sets the chart to quarters, the address opens that view.
 - **The size is the same on every screen.** The picture is 800 px wide and saves
   at two pixels per CSS pixel. It follows the theme of the reader. It shows every
-  series in its full color, also while the legend focuses one.
+  series in its full color, also while the legend focuses one. A chart that draws fewer
+  periods on a phone also saves fewer there, and the title names them.
 - **A failure says so.** If the browser cannot make the image, a toast reads "The
   image did not save. Try again." If only the filed facts fail, the image saves
   with "Source: SEC filings".
@@ -2107,11 +2111,10 @@ margin shows the operating income and the revenue that divides it. "Other" shows
 segment that it adds. If only business segments
 file a product, the view shows the amount of each segment.
 
-**The saved image.** Cards 3.1, 3.2, and 3.4 save their chart as §3 "Save as image" says. In
-the view of the parts of one segment, the title of the picture names the segment, such as
-"Revenue by Business Line of Google Services". In the geographic view, it reads "Revenue by
-Geographic Segment", because the picture has no switch that says so. The name of the file
-follows the title.
+**The saved image.** In the view of the parts of one segment, the title of the picture names the
+segment, such as "Revenue by Business Line of Google Services". In the geographic view, it reads
+"Revenue by Geographic Segment", because the picture has no switch that says so. The name of the
+file follows the title.
 
 Card 3.3 shows a figure column only if one of its rows holds a value. So a
 company that reports no operating income per segment gets the column "Revenue"

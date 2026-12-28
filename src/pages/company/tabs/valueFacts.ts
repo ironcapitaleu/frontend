@@ -390,7 +390,10 @@ export function valueFacts(
 		...(figure.kind === "growth" &&
 			(hasDivisor
 				? { less: { name: "The year before", value: formatPercent(1) } }
-				: { notes: ["Our data has no value for the year before."] })),
+				: {
+						lacksAmount: true,
+						notes: ["Our data has no value for the year before."],
+					})),
 		...restNotes(figure, read),
 	};
 }

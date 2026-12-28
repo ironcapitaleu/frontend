@@ -13,6 +13,7 @@ import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
+import { savedImage } from "../../../test/savedImage";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import {
 	berkshireShares,
@@ -1509,4 +1510,25 @@ export const RingWithoutLiabilitiesOnPhone: Story = {
 export const RingWithoutLiabilitiesDark: Story = {
 	args: { file: withoutLiabilities },
 	globals: { ...desktop, theme: "dark" },
+};
+
+/** Play test: the image of card 5.5 has no band behind the chosen year, because the picture does not show the switch of the year. */
+export const SavedImageWithoutTheChosenYear: Story = {
+	args: { file: apple },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", { name: /^5\.5/ });
+		const drawsBand = (root: Element) =>
+			root.querySelector('[data-part="pinned"]') !== null;
+
+		const expectedResult = { onThePage: true, inThePicture: false };
+
+		const onThePage = await waitFor(() => {
+			if (!drawsBand(card)) throw new Error("The band has not drawn yet");
+			return true;
+		});
+		const { hasBand } = await savedImage(canvasElement, /^5\.5/);
+		const result = { onThePage, inThePicture: hasBand };
+
+		await expect(result).toEqual(expectedResult);
+	},
 };

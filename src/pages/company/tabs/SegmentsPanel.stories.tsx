@@ -38,6 +38,7 @@ import {
 } from "../../../test/fixtures/company/with-large-customers";
 import { clippedLabels, overlappingLabels } from "../../../test/flowLabels";
 import { ON_A_WIDE_TOUCH_SCREEN } from "../../../test/touchScreens";
+import { savedImage } from "../../../test/savedImage";
 import { NO_PRODUCT_INCOME } from "./segmentCards";
 import { BACK_TO_SEGMENTS, NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
 
@@ -273,52 +274,6 @@ const withOneFiling: Story["decorators"] = [
 	),
 ];
 
-/** Presses "Save as image" on the card `name` and returns the saved file. The result holds the name, the type, and the pixel width of the file, and the title and the source in the picture. */
-async function savedImage(canvasElement: HTMLElement, name: RegExp) {
-	const saved: Blob[] = [];
-	const names: string[] = [];
-	const texts: { title?: string; source?: string }[] = [];
-	const pictures = new MutationObserver(() => {
-		const picture = document.querySelector('[data-slot="chart-image"]');
-		if (picture === null) return;
-		const textOf = (text: RegExp) =>
-			within(picture as HTMLElement).queryByText(text)?.textContent;
-		texts.push({ title: textOf(/ · /), source: textOf(/^Source:/) });
-	});
-	pictures.observe(document.body, { childList: true, subtree: true });
-	const createObjectUrl = URL.createObjectURL;
-	URL.createObjectURL = (file) => {
-		if (file instanceof Blob) saved.push(file);
-		return createObjectUrl(file);
-	};
-	const noteDownload = (event: MouseEvent) => {
-		if (event.target instanceof HTMLAnchorElement && event.target.download) {
-			event.preventDefault();
-			names.push(event.target.download);
-		}
-	};
-	document.addEventListener("click", noteDownload);
-	try {
-		const card = within(canvasElement).getByRole("region", { name });
-		await userEvent.click(
-			within(card).getByRole("button", { name: "Save as image" }),
-		);
-		await waitFor(
-			() => {
-				if (names.length === 0) throw new Error("No file yet");
-			},
-			{ timeout: 10_000 },
-		);
-	} finally {
-		pictures.disconnect();
-		document.removeEventListener("click", noteDownload);
-		URL.createObjectURL = createObjectUrl;
-	}
-	const image = saved[saved.length - 1];
-	const { width } = await createImageBitmap(image);
-	return { name: names[0], type: image.type, width, ...texts[0] };
-}
-
 /** Play test: "Save as image" of card 3.1 saves a PNG image 1600 pixels wide, at 1280 px in the light theme. */
 export const SavedImage: Story = {
 	globals: { ...desktop, theme: "light" },
@@ -332,7 +287,11 @@ export const SavedImage: Story = {
 			source: "Source: 1 annual report (10-K) filed with the SEC in 2026",
 		};
 
-		const result = await savedImage(canvasElement, /^3\.1/);
+		const { name, type, width, title, source } = await savedImage(
+			canvasElement,
+			/^3\.1/,
+		);
+		const result = { name, type, width, title, source };
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -352,7 +311,11 @@ export const SavedImageOnPhoneDark: Story = {
 			source: "Source: 1 annual report (10-K) filed with the SEC in 2026",
 		};
 
-		const result = await savedImage(canvasElement, /^3\.4/);
+		const { name, type, width, title, source } = await savedImage(
+			canvasElement,
+			/^3\.4/,
+		);
+		const result = { name, type, width, title, source };
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -380,7 +343,11 @@ export const SavedImageWithoutFacts: Story = {
 			source: "Source: SEC filings",
 		};
 
-		const result = await savedImage(canvasElement, /^3\.1/);
+		const { name, type, width, title, source } = await savedImage(
+			canvasElement,
+			/^3\.1/,
+		);
+		const result = { name, type, width, title, source };
 
 		await expect(result).toEqual(expectedResult);
 	},

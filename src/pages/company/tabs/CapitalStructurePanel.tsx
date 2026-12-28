@@ -10,6 +10,7 @@ import {
 import {
 	type ChartReference,
 	PeriodBarChart,
+	type PeriodBarChartProps,
 } from "../../../components/company/PeriodBarChart";
 import { MISSING, MISSING_INK } from "../../../components/screener/format";
 import type { CompanyFile } from "../../../lib/company/companyFile";
@@ -139,24 +140,29 @@ function InterestChart({
 	explainer?: React.ReactNode;
 	pinned: readonly string[];
 }) {
+	const bars = (
+		controls?: Pick<PeriodBarChartProps, "pinned" | "onBarClick">,
+	) => (
+		<PeriodBarChart
+			periods={card.data.periods}
+			series={card.data.series}
+			label={card.label}
+			layout={card.layout}
+			formatTick={card.formatTick}
+			{...controls}
+		/>
+	);
 	return (
 		<FactsCard
 			card={{ ...card, form: "bars" }}
 			file={file}
+			tab="capitalStructure"
 			view="annual"
 			period={pinned[0]}
 			explainer={explainer}
-			chart={(onBarClick) => (
-				<PeriodBarChart
-					periods={card.data.periods}
-					series={card.data.series}
-					label={card.label}
-					layout={card.layout}
-					formatTick={card.formatTick}
-					pinned={pinned}
-					onBarClick={onBarClick}
-				/>
-			)}
+			// The band marks the year of the switch, which the picture does not show.
+			picture={bars()}
+			chart={(onBarClick) => bars({ pinned, onBarClick })}
 		/>
 	);
 }

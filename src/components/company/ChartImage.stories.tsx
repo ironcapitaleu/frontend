@@ -65,6 +65,12 @@ type Story = StoryObj<typeof ChartImage>;
 /** Every value has a known filing. */
 export const KnownFilings: Story = { globals: { theme: "light" } };
 
+/** A quiet line under the chart says what the values rest on. */
+export const WithNote: Story = {
+	args: { note: "Adjusted for the 2-for-1 stock split of June 2025." },
+	globals: { theme: "light" },
+};
+
 /** The same picture in the dark theme. */
 export const KnownFilingsDark: Story = { globals: { theme: "dark" } };
 
