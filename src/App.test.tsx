@@ -1,7 +1,6 @@
-import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
-import { render, screen, within } from "./test/render";
+import { render, screen } from "./test/render";
 import App from "./App";
 
 describe("App", () => {
@@ -70,20 +69,12 @@ describe("App", () => {
 		},
 	);
 
-	it("should open the AAPL company page when the reader follows the screener preview link", async () => {
-		const user = userEvent.setup();
-		render(<App />, { initialEntries: ["/screener"] });
+	// StockScreener.test.tsx follows the link of the preview to this address.
+	it("should open the AAPL company page when the reader opens its address", async () => {
+		render(<App />, { initialEntries: ["/companies/AAPL"] });
 
 		const expectedResult = "APPLE INC.";
 
-		await user.click(
-			within(await screen.findByRole("table")).getByRole("button", {
-				name: /^APPLE/,
-			}),
-		);
-		await user.click(
-			await screen.findByRole("link", { name: "Open company page" }),
-		);
 		const result = await screen.findByRole("heading", { level: 1 });
 
 		expect(result).toHaveTextContent(expectedResult);
