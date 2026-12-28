@@ -14,6 +14,7 @@ import {
 } from "../../../components/company/PeriodBarChart";
 import { MISSING, MISSING_INK } from "../../../components/screener/format";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { SOME_CALCULATED } from "../../../lib/company/sourceLines";
 import { capitalRatios } from "./capitalRatios";
 import { CapitalRatioStrip } from "./CapitalRatioStrip";
 import type { TabPanelProps } from "./index";
@@ -43,7 +44,6 @@ import {
 	SHARE_CLASSES_TEXT,
 	shareClassesCard,
 } from "./shareClasses";
-import { SOME_CALCULATED } from "./sourceLines";
 import { useChosenYear } from "./useChosenYear";
 
 /**

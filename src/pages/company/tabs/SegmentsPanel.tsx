@@ -59,6 +59,7 @@ import type {
 	CompanyFile,
 	SegmentAxis,
 } from "../../../lib/company/companyFile";
+import { SOME_CALCULATED } from "../../../lib/company/sourceLines";
 import { DependentCompaniesCard } from "./DependentCompaniesCard";
 import { ChartFactsCard } from "./FactsCard";
 import { drawsCalculated } from "./flowLinks";
@@ -83,7 +84,6 @@ import {
 } from "./segmentCards";
 import { segmentFacts } from "./segmentFacts";
 import { type SegmentFlowCard, segmentFlowCard } from "./segmentFlow";
-import { SOME_CALCULATED } from "./sourceLines";
 
 /** The line that a company with no segments shows in place of the cards. */
 export const NO_SEGMENTS =
