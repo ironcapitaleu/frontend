@@ -4,12 +4,16 @@ import { userEvent, waitFor, within } from "storybook/test";
 interface Picture {
 	title?: string;
 	source?: string;
+	/** The line that says that we calculated values. */
 	note?: string;
+	/** The text of the legend. A legend that states the latest values holds their figures. */
+	legend?: string | null;
 	text: string;
+	/** Whether a band marks a period. */
 	hasBand: boolean;
 }
 
-/** Presses "Save as image" on the card `name` and returns the saved file. The result holds the name, the type, and the pixel width of the file, and the title, the source, the note on calculated values, all text of the picture, and whether a band marks a period. */
+/** Presses "Save as image" on the card `name`. Returns the name, the type, and the pixel width of the saved file, and what its picture shows. */
 export async function savedImage(canvasElement: HTMLElement, name: RegExp) {
 	const saved: Blob[] = [];
 	const names: string[] = [];
@@ -23,6 +27,7 @@ export async function savedImage(canvasElement: HTMLElement, name: RegExp) {
 			title: textOf(/ · /),
 			source: textOf(/^Source:/),
 			note: textOf(/^Arkadic calculated/),
+			legend: picture.querySelector('[data-slot="series-legend"]')?.textContent,
 			text: picture.textContent,
 			hasBand: picture.querySelector('[data-part="pinned"]') !== null,
 		});

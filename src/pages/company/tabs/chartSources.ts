@@ -34,8 +34,8 @@ export function chartSources(
 }
 
 /**
- * Returns the filings of the facts that count, or `null` when our data lacks an
- * amount, an amount has no known fact, or a fact has a filing that the file does not list.
+ * Returns the filings of the facts that count. Returns `null` when our data
+ * lacks an amount or its fact, or when the file does not list a filing.
  */
 function filingsOf(
 	{ facts, parts, lacksAmount = false }: ValueFacts,

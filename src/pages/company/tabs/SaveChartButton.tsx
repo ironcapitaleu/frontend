@@ -23,7 +23,7 @@ export interface SaveChartButtonProps {
 	file: CompanyFile;
 	/** The tab that holds the chart. The foot of the picture names its address. */
 	tab: TabKey;
-	/** The periods of the chart. The address opens the same view. Leave it out for fiscal years. */
+	/** The view of the Annual / Quarterly switch that the chart follows. Leave it out on a tab without the switch. */
 	view?: PeriodView;
 	/** The title of the picture. The name of the file follows it. */
 	title: string;

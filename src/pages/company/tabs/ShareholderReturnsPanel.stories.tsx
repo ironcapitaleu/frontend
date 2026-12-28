@@ -529,3 +529,17 @@ export const SavedImageOfCashReturnedOnPhoneDark: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+/** Play test: the legend of card 4.3 has no figures in the image, where no text names their year. */
+export const SavedImageWithoutTheFigures: Story = {
+	args: { file: apple },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "RepurchasesStock-based compensation";
+
+		const { legend } = await savedImage(canvasElement, /^4\.3/);
+		const result = legend;
+
+		await expect(result).toBe(expectedResult);
+	},
+};

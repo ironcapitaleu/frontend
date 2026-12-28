@@ -19,6 +19,7 @@ import {
 	statementCell,
 	statementTableOf,
 } from "../../../test/financialsPanelStories";
+import { savedImage } from "../../../test/savedImage";
 import { FinancialsPanel } from "./FinancialsPanel";
 
 /**
@@ -1011,13 +1012,14 @@ export const PinOutsideTheWindowOnPhone: Story = {
 	},
 };
 
-/** Play test: the title of the saved image of card 2.2 names the ticked rows, and the picture leaves out the totals of the pinned periods. */
+/** Play test: the title of the saved image of card 2.2 names the ticked rows, and the picture leaves out the pinned periods. */
 export const SavedImageOfTickedRows: Story = {
 	globals: { ...WIDTHS.desktop, theme: "light" },
 	play: async ({ canvasElement }) => {
 		const expectedResult = {
 			title: "Total revenue, Operating income, Net income",
 			hasPins: false,
+			hasBand: false,
 		};
 
 		const canvas = within(canvasElement);
@@ -1026,12 +1028,31 @@ export const SavedImageOfTickedRows: Story = {
 			ctrlKey: true,
 		});
 		await canvas.findByRole("region", { name: "Pinned periods" });
-		const { title, text } = await savedImage(canvasElement, /^2\.2/);
+		const { title, text, hasBand } = await savedImage(canvasElement, /^2\.2/);
 		const result = {
 			title: title?.split(" · ")[0],
 			hasPins: text?.includes("Pinned") ?? true,
+			hasBand,
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the caption of card 2.4 of the cash flow names no periods, so the title of its image names them. */
+export const SavedImageOfTheComparison: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Cash flow" }),
+		);
+
+		const expectedResult =
+			"Free Cash Flow vs Net Income · FY2014 to FY2026 · USD";
+
+		const { title } = await savedImage(canvasElement, /^2\.4/);
+		const result = title;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
