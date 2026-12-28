@@ -1,8 +1,8 @@
 import type { ValueFacts } from "../../../components/company/ValueFactsSheet";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import type { DrawnSource } from "../../../lib/company/sourceLines";
 import type { Nullable } from "../../../lib/company/types";
 import { edgarFilingIndexUrl } from "./filingsTable";
-import type { DrawnSource } from "./sourceLines";
 
 /** The values that a chart draws: one point of each series in each period. */
 export interface DrawnValues {

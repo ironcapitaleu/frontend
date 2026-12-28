@@ -19,6 +19,7 @@ import {
 	CardHeader,
 } from "../../../components/ui/card";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { SOME_CALCULATED } from "../../../lib/company/sourceLines";
 import { BridgeTable } from "./CashFlowCards";
 import { formatPercentTick } from "./chartSeries";
 import { ChartFactsCard, FactsCard } from "./FactsCard";
@@ -44,7 +45,6 @@ import {
 	signColor,
 } from "./shareRange";
 import { useSettled } from "./useSettled";
-import { SOME_CALCULATED } from "./sourceLines";
 
 /** Repurchases draw in `positive`, stock-based compensation in `negative`. */
 const RETURN_COLORS = ["var(--positive)", "var(--negative)"];

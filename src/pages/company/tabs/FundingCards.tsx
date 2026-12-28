@@ -13,6 +13,7 @@ import {
 	useFocusAfterRemove,
 } from "../../../components/ui/filter-chip";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { SOME_CALCULATED } from "../../../lib/company/sourceLines";
 import { yearCaption } from "./capitalStructureCards";
 import { hasValues } from "./chartSeries";
 import {
@@ -31,7 +32,6 @@ import {
 	sidesWithoutTotal,
 } from "./fundingView";
 import { SaveChartButton } from "./SaveChartButton";
-import { SOME_CALCULATED } from "./sourceLines";
 
 /**
  * Card 5.2: liabilities and equity at each fiscal year end, as bars. The

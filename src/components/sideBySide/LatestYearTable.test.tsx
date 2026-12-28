@@ -33,8 +33,12 @@ function companyOf(
 	periodEnd = "2025-12-31",
 ): ComparisonCompany {
 	const series = (metric: ComparisonMetric): readonly SeriesPoint[] => [
-		{ periodEnd: "2024-12-31" as IsoDate, value: 1 },
-		{ periodEnd: periodEnd as IsoDate, value: latest[metric] ?? null },
+		{ periodEnd: "2024-12-31" as IsoDate, value: 1, isCalculated: false },
+		{
+			periodEnd: periodEnd as IsoDate,
+			value: latest[metric] ?? null,
+			isCalculated: false,
+		},
 	];
 	const annual = Object.fromEntries(
 		METRICS.map((metric) => [metric, series(metric)]),

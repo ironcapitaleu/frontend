@@ -16,6 +16,7 @@ import {
 	CardHeader,
 } from "../../../components/ui/card";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { SOME_CALCULATED } from "../../../lib/company/sourceLines";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { cn } from "../../../lib/utils";
 import {
@@ -48,7 +49,6 @@ import {
 	type YearChange,
 } from "./balanceCards";
 import { SaveChartButton } from "./SaveChartButton";
-import { SOME_CALCULATED } from "./sourceLines";
 
 /** Writes a share of a whole as a whole percent, such as `42%`. */
 const PERCENT = new Intl.NumberFormat("en-US", {
