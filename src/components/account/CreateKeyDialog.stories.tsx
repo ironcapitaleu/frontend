@@ -115,7 +115,7 @@ export const CreationFailed: Story = {
 	},
 };
 
-/** The second step shows the full key once. */
+/** The second step shows the full key once, and the command that connects Claude Code. */
 export const KeyShown: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = "Your new key: Data export";
@@ -159,6 +159,32 @@ export const KeyShownOnPhone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 };
 
+/** The user copies the command, and the button of the key stays as it is. */
+export const CommandCopied: Story = {
+	beforeEach: () => {
+		const accepted = spyOn(
+			navigator.clipboard,
+			"writeText",
+		).mockResolvedValue();
+		return () => accepted.mockRestore();
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["Copy key", "Download .env file", "Copied"];
+
+		const dialog = await submitName(canvasElement, "Data export");
+		await userEvent.click(
+			await dialog.findByRole("button", { name: "Copy command" }),
+		);
+		await dialog.findByRole("button", { name: "Copied" });
+		const result = dialog
+			.getAllByRole("button")
+			.map((button) => button.textContent)
+			.slice(0, 3);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** The browser refuses the clipboard, so the user copies the key by hand. */
 export const CopyFailed: Story = {
 	beforeEach: () => {
@@ -199,7 +225,10 @@ export const CopyFailedOnShortScreen: Story = {
 		await userEvent.click(
 			await dialog.findByRole("button", { name: "Copy key" }),
 		);
-		await dialog.findByRole("alert");
+		await userEvent.click(dialog.getByRole("button", { name: "Copy command" }));
+		await waitFor(() => {
+			if (dialog.getAllByRole("alert").length < 2) throw new Error("one alert");
+		});
 
 		const button = await dialog.findByRole("button", {
 			name: "I stored the key",

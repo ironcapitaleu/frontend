@@ -6,6 +6,7 @@ import type { ApiKeyGateway, ApiKeyList } from "../lib/apiKeys/gateway";
 import { ItemName } from "../lib/domain/itemName";
 import { alwaysFailingApiKeys } from "../test/fixtures/apiKeys/always-failing";
 import {
+	FAKE_MCP_URL,
 	FAKE_SECRET,
 	inMemoryApiKeys,
 } from "../test/fixtures/apiKeys/in-memory";
@@ -115,7 +116,11 @@ describe("useApiKeys", () => {
 			withLaterLoads(inMemoryApiKeys(), () => new Promise(() => {})),
 		);
 
-		const expectedResult = { name: "Server", secret: FAKE_SECRET };
+		const expectedResult = {
+			name: "Server",
+			secret: FAKE_SECRET,
+			mcpUrl: FAKE_MCP_URL,
+		};
 
 		const result = await act(() =>
 			hook.current.create(ItemName.parse("Server")),
