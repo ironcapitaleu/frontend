@@ -441,35 +441,35 @@ function SegmentFlow({
 			table={flow ? <FlowTable {...flow} /> : null}
 			actions={
 				<>
-				<Select
-					value={year.end}
-					onValueChange={(next) => setChosen(String(next))}
-				>
-					<SelectTrigger
-						aria-label="Fiscal year of the flow"
-						className={cn("btn-tactile font-monospace", TALL_SELECT)}
+					<Select
+						value={year.end}
+						onValueChange={(next) => setChosen(String(next))}
 					>
-						<SelectValue>{() => year.label}</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						{card.years.map(({ endsOn, label }) => (
-							<SelectItem key={endsOn} value={endsOn}>
-								{label}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
-				{flow && (
-					<SaveChartButton
-						file={file}
-						tab="segments"
-						title={card.title}
-						caption={card.caption}
-						note={content.kind === "flow" ? content.note : undefined}
-						chart={<FlowChart {...flow} isWide />}
-						sources={[]}
-					/>
-				)}
+						<SelectTrigger
+							aria-label="Fiscal year of the flow"
+							className={cn("btn-tactile font-monospace", TALL_SELECT)}
+						>
+							<SelectValue>{() => year.label}</SelectValue>
+						</SelectTrigger>
+						<SelectContent>
+							{card.years.map(({ endsOn, label }) => (
+								<SelectItem key={endsOn} value={endsOn}>
+									{label}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+					{flow && (
+						<SaveChartButton
+							file={file}
+							tab="segments"
+							title={card.title}
+							caption={card.caption}
+							note={content.kind === "flow" ? content.note : undefined}
+							chart={<FlowChart {...flow} isWide />}
+							sources={[]}
+						/>
+					)}
 				</>
 			}
 		/>

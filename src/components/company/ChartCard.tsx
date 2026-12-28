@@ -129,8 +129,6 @@ interface ChartCardBaseProps
 	tableOrder?: TableOrder;
 	/** Controls after the "Data" button, such as the "Sources" chip. */
 	actions?: React.ReactNode;
-	/** Controls at the right end of the header, after `actions`, such as "Save as image". */
-	trailingActions?: React.ReactNode;
 	/** What the card counts, in a few sentences. A "?" after the title opens it under the caption. */
 	explainer?: React.ReactNode;
 	/** Figures above the chart and the table, such as the sums that the chart adds up to. */
@@ -180,7 +178,6 @@ export function ChartCard({
 	table,
 	tableOrder = "newestFirst",
 	actions,
-	trailingActions,
 	explainer,
 	lead,
 	showsTable: controlledShowsTable,
@@ -228,7 +225,6 @@ export function ChartCard({
 						</Button>
 					)}
 					{actions}
-					{trailingActions}
 				</CardAction>
 			</CardHeader>
 			<CardContent id={contentId}>
