@@ -1159,7 +1159,8 @@ amount except the common shares outstanding.
   currency, US dollars first, because amounts in two currencies do not compare."
 - **A filter on money** keeps companies in US dollars only. The line under the count says how many
   it leaves out, such as "3 report in another currency, so their amounts do not compare." It also
-  counts a company that lacks a value, if the company meets every other filter.
+  counts a company that lacks a value, if the company meets every other filter. The number of
+  companies that lack a value does not include it.
 - **The distribution and the median of money** cover the companies in US dollars. A pointer on
   a row in another currency marks no place in these distributions. The notes under the table, the
   menu of the figure, and the "Filters" sheet say that they cover US dollars only.

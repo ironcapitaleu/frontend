@@ -222,9 +222,9 @@ export function countLeftOut(
 }
 
 /**
- * Counts the rows that {@link filterRows} drops only because their money is in a
- * currency other than US dollars. Each value of such a row on another field meets
- * its range or is `null`.
+ * Counts the rows in a currency other than US dollars that {@link filterRows}
+ * drops for a range on money. Each value of such a row on another field meets its
+ * range or is `null`.
  *
  * @param rows the rows to count in
  * @param filters the filters to apply
