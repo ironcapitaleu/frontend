@@ -226,8 +226,8 @@ Financials tab needs it. The fixtures in `scripts/gold-files/fixtures/` are a co
 `gold/fixtures/` of `arkad`.
 
 Then `fetch.mjs` moves the section `provenance` of each company file into
-`/data/facts/<n>.json`, so a page downloads the filed facts only when a reader
-opens them. `<n>` is the CIK modulo 2,000. A facts file holds the sections of its
+`/data/facts/<n>.json`. So a page downloads the filed facts only when a reader
+opens them or saves a chart that names its filings. `<n>` is the CIK modulo 2,000. A facts file holds the sections of its
 companies by CIK, and the company file names it in `provenance_path`. If a section
 names no value, the step drops it. If the parser of the page rejects a section, the
 section stays in its company file. If the sitemap lists that company, the sitemap step
@@ -293,7 +293,7 @@ The Financials tab of the company page reads that port. `fileCompanySource` also
 implements the `ValueOriginSource` port. It returns the filed facts of a company
 from its company file, or from the facts file that `provenance_path` names. The tabs
 Overview, Financials, Segments, Shareholder returns, and Capital structure read that port
-when a reader opens the facts or saves a chart as an image.
+when a reader opens the facts or saves a chart that names its filings.
 
 ### Project Structure
 

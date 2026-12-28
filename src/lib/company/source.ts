@@ -65,7 +65,7 @@ export interface CompanyListSource {
 /**
  * The app's port for the origins of the values of one company: the filed facts
  * and the rules behind them. A page needs them only when a reader opens the
- * facts of a value, so they can be in a separate facts file. The file adapter
+ * facts of a value or saves a chart that names its filings, so they can be in a separate facts file. The file adapter
  * (`fileCompanySource`) reads them from the place that `CompanyFile.facts` names.
  */
 export interface ValueOriginSource {

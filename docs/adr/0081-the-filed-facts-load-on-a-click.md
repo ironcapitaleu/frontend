@@ -68,10 +68,13 @@ Date: 2026-12-28. Decided by: the agent of STA-1060.
   compressed each group with gzip at level 6. The script is not in the repository. The 2,000 files
   take 57 KB in the median. One in ten takes more than 100 KB, and the largest takes 187 KB. As a
   check, arkadic.dev sent `facts/193.json` with 51 KB on 2026-12-28, against 55 KB from the script.
-- **Decision:** the site keeps 2,000 facts files. The median equals the estimate, and a page loads
-  the file only on the first click on "Facts", on a value, or on "Save as image"
-  ([ADR 0086](0086-a-saved-chart-draws-again-off-the-screen.md)). Each of these clicks counts for the
-  assumption that fewer than one in five page loads opens the facts.
+  The data is the same, and gzip at level 9 also gives 51 KB.
+- **Decision:** the site keeps 2,000 facts files. The median equals the estimate. A page loads the
+  file only on the first click that needs the facts. That is a click on "Facts", on a value, or on
+  "Save as image" of a chart that looks for its filings
+  ([ADR 0086](0086-a-saved-chart-draws-again-off-the-screen.md)). Other charts, such as the flow of
+  the segments, save without the facts. The assumption of one in five counts the page loads with at
+  least one click that needs the facts.
 - **Consequences:** if the facts of more lines join, measure the size again. More files then make a
   click smaller, but they use the room for new companies.
 
