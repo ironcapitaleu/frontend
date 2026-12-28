@@ -1,5 +1,10 @@
-import { ExceededKeyLimit, UnknownApiKey } from "../../../lib/apiKeys/errors";
+import {
+	DuplicateKeyName,
+	ExceededKeyLimit,
+	UnknownApiKey,
+} from "../../../lib/apiKeys/errors";
 import type { ApiKey, ApiKeyGateway } from "../../../lib/apiKeys/gateway";
+import { isSameKeyName } from "../../../lib/apiKeys/sameKeyName";
 import { fakeActiveKey, fakeRevokedKey } from "./keys";
 
 /** The full key that {@link inMemoryApiKeys} returns. It is no real key. */
@@ -25,6 +30,9 @@ export function inMemoryApiKeys(
 			const active = held.filter((key) => key.revokedAt === null);
 			if (maxActive !== null && active.length >= maxActive) {
 				throw new ExceededKeyLimit();
+			}
+			if (active.some((key) => isSameKeyName(key.name, name.value))) {
+				throw new DuplicateKeyName();
 			}
 			createdCount += 1;
 			const created: ApiKey = {

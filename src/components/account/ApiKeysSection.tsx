@@ -23,8 +23,7 @@ import { RevokeKeyDialog } from "./RevokeKeyDialog";
  * The API keys of the signed-in account: "Create key", the active keys with
  * "Revoke", and the revoked keys behind a button.
  *
- * If the load after a change fails, the section says that the list can be out of
- * date.
+ * If a later load fails, the section says that the list can be out of date.
  *
  * Pass the same `gateway` object on every render, because a new one starts a new
  * load.
@@ -32,6 +31,12 @@ import { RevokeKeyDialog } from "./RevokeKeyDialog";
 export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 	const { state, retry, create, revoke } = useApiKeys(gateway);
 	const section = useRef<HTMLElement>(null);
+	const [revokedIds, setRevokedIds] = useState<readonly string[]>([]);
+
+	const revokeKey = async (id: string) => {
+		await revoke(id);
+		setRevokedIds((ids) => [...ids, id]);
+	};
 
 	const tryAgain = () => {
 		// The button goes away when the load starts or works.
@@ -61,14 +66,22 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 		);
 	}
 	const { list, reloadFailure } = state;
-	const isFull =
-		list.maxActive !== null && activeOf(list).length >= list.maxActive;
+	const active = activeOf(list);
+	const isFull = list.maxActive !== null && active.length >= list.maxActive;
+	const isOutdated = reloadFailure !== null;
+	// Until the next load, the list still shows a revoked key as active.
+	const takenNames = active
+		.filter((key) => !revokedIds.includes(key.id))
+		.map((key) => key.name);
 	return (
 		<KeysCard
 			section={section}
 			action={
 				<CreateKeyDialog
 					disabled={isFull}
+					// An outdated list can miss a revocation from another tab.
+					takenNames={isOutdated ? undefined : takenNames}
+					onOpen={retry}
 					onCreate={create}
 					focusAfterCreate={section}
 				/>
@@ -77,9 +90,9 @@ export function ApiKeysSection({ gateway }: { gateway: ApiKeyGateway }) {
 			<Keys
 				list={list}
 				isFull={isFull}
-				isOutdated={reloadFailure !== null}
+				isOutdated={isOutdated}
 				onRetry={tryAgain}
-				onRevoke={revoke}
+				onRevoke={revokeKey}
 				section={section}
 			/>
 		</KeysCard>
@@ -187,7 +200,7 @@ function Keys({
 					<p className="text-left text-sm text-muted-foreground">
 						{countText(active.length, list.maxActive)}
 						{!isFull &&
-							" To replace a key, create the new one first, then revoke the old one."}
+							" To replace a key, first create one with another name, then revoke the old one."}
 					</p>
 				</>
 			)}
