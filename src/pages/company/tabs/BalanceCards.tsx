@@ -15,6 +15,7 @@ import {
 	CardDescription,
 	CardHeader,
 } from "../../../components/ui/card";
+import type { CompanyFile } from "../../../lib/company/companyFile";
 import { cn } from "../../../lib/utils";
 import {
 	type BalanceRatio,
@@ -45,6 +46,7 @@ import {
 	workingCapitalChip,
 	type YearChange,
 } from "./balanceCards";
+import { SaveChartButton } from "./SaveChartButton";
 
 /** Writes a share of a whole as a whole percent, such as `42%`. */
 const PERCENT = new Intl.NumberFormat("en-US", {
@@ -54,6 +56,7 @@ const PERCENT = new Intl.NumberFormat("en-US", {
 
 /** What both cards of the balance sheet take besides their figures. */
 interface BalanceCardProps {
+	readonly file: CompanyFile;
 	readonly number: string;
 	/** The label of the period that the cards state, such as `FY2026`. */
 	readonly period: string;
@@ -87,6 +90,7 @@ export function OwnsAndOwesCard({
 	period,
 	format,
 	currency,
+	file,
 	onLightRow,
 	stacks,
 }: BalanceCardProps & { readonly stacks: OwnsAndOwes }) {
@@ -114,6 +118,34 @@ export function OwnsAndOwesCard({
 		columns && workingCapital !== null
 			? workingCapitalChip(workingCapital, applied, format)
 			: null;
+	const picture = columns ? (
+		<BalanceColumns
+			owns={owns}
+			owes={owes}
+			workingCapital={workingCapital}
+			applied={applied}
+			format={format}
+			lit={null}
+			onLight={() => {}}
+			open={open}
+			onToggle={() => {}}
+		/>
+	) : (
+		<div className="grid grid-cols-2 gap-6">
+			{[owns, owes].map((stack) => (
+				<StackBlock
+					key={stack.label}
+					stack={stack}
+					bar
+					format={format}
+					lit={null}
+					onLight={() => {}}
+					open={NONE_OPEN}
+					onToggle={() => {}}
+				/>
+			))}
+		</div>
+	);
 	const press = (chip: RatioChip) => {
 		const next = pressRatio(chip, open);
 		setOpen(next.open);
@@ -128,7 +160,19 @@ export function OwnsAndOwesCard({
 					title="What It Owns and Owes"
 				/>
 				<CardDescription>Share of the whole · {currency}</CardDescription>
-				<CardAction className="font-monospace text-sm">{period}</CardAction>
+				<CardAction className="flex items-center gap-2 font-monospace text-sm">
+					{period}
+					{(owns.kind !== "none" || owes.kind !== "none") && (
+						<SaveChartButton
+							file={file}
+							tab="financials"
+							title="What It Owns and Owes"
+							caption={`${period} · ${currency}`}
+							chart={picture}
+							sources={[]}
+						/>
+					)}
+				</CardAction>
 			</CardHeader>
 			<CardContent
 				ref={scopeRef}
@@ -189,6 +233,9 @@ export function OwnsAndOwesCard({
 		</Card>
 	);
 }
+
+/** No part of a whole is open. */
+const NONE_OPEN: ReadonlySet<string> = new Set();
 
 /** The height of the columns of card 2.3: 18rem, so a part of 15% holds two lines of `text-xs`. */
 const COLUMN_HEIGHT = "h-72";
@@ -683,13 +730,18 @@ export function ChangeInAYearCard({
 	period,
 	format,
 	currency,
+	file,
 	onLightRow,
 	changes,
 }: BalanceCardProps & { readonly changes: readonly YearChange[] }) {
 	const titleId = React.useId();
-	const largest = Math.max(
-		...changes.map(({ change }) => Math.abs(change ?? 0)),
-		0,
+	const table = (onLight: (row: string | null) => void) => (
+		<ChangeTable
+			changes={changes}
+			format={format}
+			labelledBy={titleId}
+			onLightRow={onLight}
+		/>
 	);
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
@@ -698,6 +750,18 @@ export function ChangeInAYearCard({
 				<CardDescription>
 					{period} against a year before · {currency}
 				</CardDescription>
+				{changes.some(({ change }) => change !== null) && (
+					<CardAction>
+						<SaveChartButton
+							file={file}
+							tab="financials"
+							title="Change in a Year"
+							caption={`${period} against a year before · ${currency}`}
+							chart={table(() => {})}
+							sources={[{ filings: null, isCalculated: true }]}
+						/>
+					</CardAction>
+				)}
 			</CardHeader>
 			<CardContent>
 				{changes.length === 0 ? (
@@ -705,26 +769,50 @@ export function ChangeInAYearCard({
 						The company file holds no period a year before {period}.
 					</p>
 				) : (
-					<table
-						aria-labelledby={titleId}
-						className="w-full text-sm"
-						onMouseLeave={() => onLightRow(null)}
-					>
-						<tbody>
-							{changes.map((row) => (
-								<ChangeRow
-									key={row.key}
-									row={row}
-									largest={largest}
-									format={format}
-									onLight={() => onLightRow(row.row)}
-								/>
-							))}
-						</tbody>
-					</table>
+					table(onLightRow)
 				)}
 			</CardContent>
 		</Card>
+	);
+}
+
+/** The bars of card 2.4, on one scale. */
+function ChangeTable({
+	changes,
+	format,
+	labelledBy,
+	onLightRow,
+}: {
+	changes: readonly YearChange[];
+	format: (value: number) => string;
+	/** The id of the element that names the table. */
+	labelledBy: string;
+	onLightRow: (row: string | null) => void;
+}) {
+	const largest = Math.max(
+		...changes.map(({ change }) => Math.abs(change ?? 0)),
+		0,
+	);
+	return (
+		<div className="@container/change">
+			<table
+				aria-labelledby={labelledBy}
+				className="w-full text-sm"
+				onMouseLeave={() => onLightRow(null)}
+			>
+				<tbody>
+					{changes.map((row) => (
+						<ChangeRow
+							key={row.key}
+							row={row}
+							largest={largest}
+							format={format}
+							onLight={() => onLightRow(row.row)}
+						/>
+					))}
+				</tbody>
+			</table>
+		</div>
 	);
 }
 
@@ -747,7 +835,7 @@ function ChangeRow({
 		<tr className="hover:bg-accent" onMouseEnter={onLight}>
 			<th
 				scope="row"
-				className="w-32 py-2 pl-1 pr-3 text-left font-normal md:w-52"
+				className="w-32 py-2 pl-1 pr-3 text-left font-normal @md/change:w-52"
 			>
 				{row.label}
 			</th>

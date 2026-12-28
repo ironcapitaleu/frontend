@@ -6,6 +6,7 @@ import {
 } from "../../../components/company/cardControls";
 import { CardHeading, CardNote } from "../../../components/company/ChartCard";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
+import type { ValueFacts } from "../../../components/company/ValueFactsSheet";
 import { Button } from "../../../components/ui/button";
 import {
 	Card,
@@ -27,9 +28,11 @@ import {
 } from "../../../components/ui/toggle-group";
 import type {
 	CompanyFile,
+	CompanyOrigins,
 	FiscalPeriod,
 } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
+import type { Nullable } from "../../../lib/company/types";
 import { selectsText } from "../../../lib/selectsText";
 import { cn } from "../../../lib/utils";
 import {
@@ -45,11 +48,20 @@ import {
 	cutEnds,
 	placeOnAxis,
 } from "./cashBridge";
+import { chartSources } from "./chartSources";
 import { FactsCard } from "./FactsCard";
 import type { ComparisonKey, FcfComparison } from "./fcfComparison";
+import { SaveChartButton } from "./SaveChartButton";
 
 /** Props for {@link BridgeCard}. */
 export interface BridgeCardProps {
+	readonly file: CompanyFile;
+	/** Returns the filed facts of the row `key` in the period that ends on `end`, from the origins that are `known`. */
+	readonly factsOf: (
+		known: CompanyOrigins,
+		key: string,
+		end: string,
+	) => Nullable<ValueFacts>;
 	readonly number: string;
 	/** The title of the card, such as `Cash Bridge`. */
 	readonly title: string;
@@ -85,6 +97,8 @@ export interface BridgeCardProps {
  * opens its filed facts, and the "Facts" button opens the first row.
  */
 export function BridgeCard({
+	file,
+	factsOf,
 	number,
 	title,
 	description,
@@ -100,7 +114,12 @@ export function BridgeCard({
 	const titleId = React.useId();
 	const label =
 		periods.find(({ endsOn }) => endsOn === chosen)?.label ?? chosen;
-	const [first] = bridge === null ? [] : bridgeRows(bridge);
+	const rows = bridge === null ? [] : bridgeRows(bridge);
+	const [first] = rows;
+	const derivedNote =
+		bridge?.derived === true
+			? `${label} is a derived quarter: the year to date minus the quarters before it. Its bars are hatched.`
+			: undefined;
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
 			<CardHeader>
@@ -137,6 +156,37 @@ export function BridgeCard({
 							))}
 						</SelectContent>
 					</Select>
+					{bridge !== null && first !== undefined && (
+						<SaveChartButton
+							file={file}
+							tab="financials"
+							title={title}
+							caption={`${label} · ${currency}`}
+							note={
+								[bridge.note, derivedNote].filter(Boolean).join(" ") || null
+							}
+							chart={
+								<BridgeTable
+									bridge={bridge}
+									format={format}
+									labelledBy={titleId}
+								/>
+							}
+							sources={(known) =>
+								chartSources(
+									file,
+									{
+										periods: [{ end: chosen }],
+										series: rows.map(({ key, value }) => ({
+											key,
+											points: [{ value }],
+										})),
+									},
+									(key, end) => factsOf(known, key, end),
+								)
+							}
+						/>
+					)}
 				</CardAction>
 			</CardHeader>
 			<CardContent className="flex flex-col gap-3">
@@ -165,11 +215,8 @@ export function BridgeCard({
 				{bridge?.note !== undefined && (
 					<p className="text-sm text-muted-foreground">{bridge.note}</p>
 				)}
-				{bridge?.derived === true && (
-					<p className="text-sm text-muted-foreground">
-						{label} is a derived quarter: the year to date minus the quarters
-						before it. Its bars are hatched.
-					</p>
+				{derivedNote !== undefined && (
+					<p className="text-sm text-muted-foreground">{derivedNote}</p>
 				)}
 			</CardContent>
 		</Card>
@@ -229,32 +276,34 @@ export function BridgeTable({
 		/>
 	);
 	return (
-		<table
-			aria-labelledby={labelledBy}
-			className="w-full border-collapse"
-			onMouseLeave={() => onLightRow?.(null)}
-		>
-			{bridge.sections.map((section) => (
-				<tbody key={section.key}>
-					{section.label !== null && (
-						<tr className="border-b">
-							<th
-								scope="rowgroup"
-								className="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase"
-							>
-								{section.label}
-							</th>
-							<td aria-hidden="true" />
-							<td className="pt-3 pb-1 text-right font-monospace text-xs text-muted-foreground">
-								{format(section.total)}
-							</td>
-						</tr>
-					)}
-					{section.rows.map(row)}
-				</tbody>
-			))}
-			<tbody className="border-t">{bridge.closing.map(row)}</tbody>
-		</table>
+		<div className="@container/bridge">
+			<table
+				aria-labelledby={labelledBy}
+				className="w-full border-collapse"
+				onMouseLeave={() => onLightRow?.(null)}
+			>
+				{bridge.sections.map((section) => (
+					<tbody key={section.key}>
+						{section.label !== null && (
+							<tr className="border-b">
+								<th
+									scope="rowgroup"
+									className="pt-3 pb-1 text-left text-xs font-semibold tracking-wide text-muted-foreground uppercase"
+								>
+									{section.label}
+								</th>
+								<td aria-hidden="true" />
+								<td className="pt-3 pb-1 text-right font-monospace text-xs text-muted-foreground">
+									{format(section.total)}
+								</td>
+							</tr>
+						)}
+						{section.rows.map(row)}
+					</tbody>
+				))}
+				<tbody className="border-t">{bridge.closing.map(row)}</tbody>
+			</table>
+		</div>
 	);
 }
 
@@ -310,7 +359,7 @@ function BridgeBar({
 			<th
 				scope="row"
 				className={cn(
-					"w-28 py-1.5 pr-3 text-left text-sm font-normal md:w-48",
+					"w-28 py-1.5 pr-3 text-left text-sm font-normal @md/bridge:w-48",
 					row.total && "font-semibold",
 				)}
 			>
@@ -353,7 +402,7 @@ function BridgeBar({
 			</td>
 			<td
 				className={cn(
-					"w-16 py-1.5 pl-3 text-right font-monospace text-sm whitespace-nowrap md:w-20",
+					"w-16 py-1.5 pl-3 text-right font-monospace text-sm whitespace-nowrap @md/bridge:w-20",
 					row.total && "font-semibold",
 				)}
 			>

@@ -13,6 +13,7 @@ import {
 import { formatSignedRatio } from "../../../components/screener/format";
 import {
 	Card,
+	CardAction,
 	CardContent,
 	CardDescription,
 	CardHeader,
@@ -21,6 +22,7 @@ import type { CompanyFile } from "../../../lib/company/companyFile";
 import { BridgeTable } from "./CashFlowCards";
 import { formatPercentTick } from "./chartSeries";
 import { ChartFactsCard, FactsCard } from "./FactsCard";
+import { SaveChartButton } from "./SaveChartButton";
 import type { TabPanelProps } from "./index";
 import { latestYearStart, shareBridge, shareBridgeAxis } from "./shareBridge";
 import { type ShareChoice, shareChoices, TOTAL_KEY } from "./shareChoices";
@@ -89,7 +91,12 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 					)
 				}
 			/>
-			<ShareBridge ref={bridge} card={cards.shareBridge} range={range} />
+			<ShareBridge
+				ref={bridge}
+				file={file}
+				card={cards.shareBridge}
+				range={range}
+			/>
 			<FactsCard
 				card={{ ...returns, form: "lines" }}
 				file={file}
@@ -321,11 +328,13 @@ function RangeReadout({
  */
 function ShareBridge({
 	ref,
+	file,
 	card,
 	range,
 }: {
 	/** The card, where a click keeps the range of card 4.1. */
 	ref: React.Ref<HTMLDivElement>;
+	file: CompanyFile;
 	card: ShareBridgeCard;
 	range: PeriodRange | null;
 }) {
@@ -340,6 +349,17 @@ function ShareBridge({
 	const last = picked && picked.last >= 0 ? picked.last : counts.length - 1;
 	const bridge = shareBridge(counts, first, last);
 	if (bridge === null) return null;
+	const caption = `${counts[first].period.label} to ${counts[last].period.label} · ${card.unit}`;
+	const table = (
+		<BridgeTable
+			bridge={bridge}
+			format={(value) => formatInUnit(value, "shares")}
+			labelledBy={titleId}
+			axis={shareBridgeAxis(bridge)}
+			colorOf={bridgeRowColor}
+			describe={describeRow}
+		/>
+	);
 	return (
 		<Card
 			ref={ref}
@@ -349,20 +369,19 @@ function ShareBridge({
 		>
 			<CardHeader>
 				<CardHeading id={titleId} number={card.number} title={card.title} />
-				<CardDescription>
-					{`${counts[first].period.label} to ${counts[last].period.label} · ${card.unit}`}
-				</CardDescription>
+				<CardDescription>{caption}</CardDescription>
+				<CardAction>
+					<SaveChartButton
+						file={file}
+						tab="shareholderReturns"
+						title={card.title}
+						caption={caption}
+						chart={table}
+						sources={[]}
+					/>
+				</CardAction>
 			</CardHeader>
-			<CardContent>
-				<BridgeTable
-					bridge={bridge}
-					format={(value) => formatInUnit(value, "shares")}
-					labelledBy={titleId}
-					axis={shareBridgeAxis(bridge)}
-					colorOf={bridgeRowColor}
-					describe={describeRow}
-				/>
-			</CardContent>
+			<CardContent>{table}</CardContent>
 		</Card>
 	);
 }
