@@ -13,6 +13,7 @@ import {
 	unbalancedNodes,
 	writtenLinks,
 } from "../../../test/flowText";
+import { drawsCalculated } from "./flowLinks";
 import { isBankOrInsurer, revenueSourcesCard } from "./industryFlow";
 import { type SegmentFlowCard, segmentFlowCard } from "./segmentFlow";
 
@@ -72,6 +73,20 @@ function linksOf(card: SegmentFlowCard | null, unit = 1): string[] {
 }
 
 describe("revenueSourcesCard", () => {
+	it("should draw no calculated amount when the filed lines of the insurer add up", () => {
+		const file = withLines(insurer, {
+			...INSURER_LINES,
+			NetInvestmentIncome: 20,
+		});
+		const content = revenueSourcesCard(file, null)?.content;
+
+		const expectedResult = false;
+
+		const result = content?.kind === "flow" ? drawsCalculated(content) : null;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should run from the interest income to the net income when the company is JPMorgan", () => {
 		const expectedResult = [
 			"Interest income → Net interest income: 95443",
