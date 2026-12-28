@@ -146,14 +146,14 @@ a note adds no fact. In the saved picture of card 2.3 the cell of a bar is about
 of content, two fifths of it for the bar), so 0.5% draws about 1.5 px.
 
 **Decision.** A horizontal bar with its amount beside it draws at least 0.5% of the width of its
-cell. No note says so. The bar grows from its start toward its value, and the axis keeps room for one
-such bar on each side of zero that holds a value. If both ends of a bar are on one side of zero, the
-bar never crosses the zero line. This does not cover card 5.6, which draws vertical bars and keeps
-its note.
+cell. No note says so. The bar grows from its start toward its value, unless it then crosses the zero
+line with both ends on one side. Such a bar draws from the zero line on the side of its ends. The
+axis keeps room for one bar of the least width on each side of zero that holds a value. This does
+not cover card 5.6, which draws vertical bars and keeps its note.
 
 **Consequences.**
 
-- Every bar other than zero shows, on the side of its sign.
+- Every bar other than zero shows. A bar that starts at zero draws on the side of its sign.
 - In a narrow cell on the page, 0.5% is under one pixel, and the mark is faint. The amount beside the
   bar gives the value.
 

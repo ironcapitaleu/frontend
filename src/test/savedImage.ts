@@ -13,7 +13,7 @@ interface Picture {
 	hasBand: boolean;
 	/** The table rows that write figures without a bar beside them. */
 	rowsWithoutBar: number;
-	/** Each bar beside a figure, with the place of its zero line, in CSS pixels. */
+	/** Each bar of the balance sheet cards 2.3 and 2.4, with the place of its zero line, in CSS pixels. A bridge gives none. */
 	bars: { width: number; right: number; zero: number }[];
 	/** `true` when a mark fades in or moves, so the image can catch it unseen. */
 	isAnimated: boolean;
