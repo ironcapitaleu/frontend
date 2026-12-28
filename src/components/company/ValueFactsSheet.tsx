@@ -43,6 +43,8 @@ export interface ValueFacts {
 	readonly less?: { readonly name: string; readonly value: string };
 	/** Sentences under the result, such as one that names a line that the calculation misses. */
 	readonly notes?: readonly string[];
+	/** `true` when the value rests on an amount that our data does not hold, such as the revenue of the year before. */
+	readonly lacksAmount?: boolean;
 }
 
 /** One amount as the company filed it. */

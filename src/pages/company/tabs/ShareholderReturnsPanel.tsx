@@ -68,6 +68,16 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 	const bridge = React.useRef<HTMLDivElement>(null);
 	const keepers = React.useMemo(() => [bridge], []);
 	const { repurchasesVsCompensation: returns } = cards;
+	const returnLines = (readout: boolean) => (
+		<PeriodLineChart
+			periods={returns.data.periods}
+			series={returns.data.series}
+			label={returns.label}
+			colors={RETURN_COLORS}
+			tintsGap
+			readout={readout}
+		/>
+	);
 	return (
 		<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
 			<ShareCount
@@ -102,16 +112,8 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 				file={file}
 				tab="shareholderReturns"
 				view="annual"
-				chart={() => (
-					<PeriodLineChart
-						periods={returns.data.periods}
-						series={returns.data.series}
-						label={returns.label}
-						colors={RETURN_COLORS}
-						tintsGap
-						readout
-					/>
-				)}
+				picture={returnLines(false)}
+				chart={() => returnLines(true)}
 			/>
 			<CashReturned card={cards.cashReturned} file={file} />
 		</div>

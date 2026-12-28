@@ -463,6 +463,12 @@ export function FcfComparisonCard({
 	const index = comparison.data.periods.findIndex(({ end }) => end === period);
 	const ratio = comparison.ratios[index] ?? null;
 	const periodLabel = comparison.data.periods[index]?.label ?? "";
+	const unit = comparison.unit ?? caption;
+	const [oldest, latest] = [
+		comparison.data.periods.at(0)?.label,
+		comparison.data.periods.at(-1)?.label,
+	];
+	const span = oldest === latest ? latest : `${oldest} to ${latest}`;
 	const lines = (
 		<PeriodLineChart
 			periods={comparison.data.periods}
@@ -476,7 +482,7 @@ export function FcfComparisonCard({
 			card={{
 				number,
 				title: `Free Cash Flow vs ${comparison.title}`,
-				caption: `${comparison.question} · ${comparison.unit ?? caption}`,
+				caption: `${comparison.question} · ${unit}`,
 				form: "lines",
 				data: comparison.data,
 			}}
@@ -485,6 +491,7 @@ export function FcfComparisonCard({
 			view={view}
 			period={period}
 			picture={lines}
+			pictureCaption={[span, unit].filter(Boolean).join(" · ")}
 			chart={() => (
 				<div className="flex flex-col gap-4">
 					<ToggleGroup

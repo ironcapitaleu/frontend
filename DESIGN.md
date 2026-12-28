@@ -599,7 +599,8 @@ records how the browser makes the image. These cards of a company have the butto
   first line names the filings behind the drawn values, such as "Source: 10
   annual reports (10-K) filed with the SEC, 2017 to 2026". If one value has no
   known filing, the line reads "Source: SEC filings". If Arkadic
-  calculated values, a quiet line says so. The last line holds the address of the page.
+  calculated values, a quiet line says so. The last line holds the address of the page, in the
+  view of the chart: a chart of quarters names the quarterly view.
 - **The size is the same on every screen.** The picture is 800 px wide and saves
   at two pixels per CSS pixel. It follows the theme of the reader. It shows every
   series in its full color, also while the legend focuses one.
@@ -2110,11 +2111,10 @@ margin shows the operating income and the revenue that divides it. "Other" shows
 segment that it adds. If only business segments
 file a product, the view shows the amount of each segment.
 
-**The saved image.** In
-the view of the parts of one segment, the title of the picture names the segment, such as
-"Revenue by Business Line of Google Services". In the geographic view, it reads "Revenue by
-Geographic Segment", because the picture has no switch that says so. The name of the file
-follows the title.
+**The saved image.** In the view of the parts of one segment, the title of the picture names the
+segment, such as "Revenue by Business Line of Google Services". In the geographic view, it reads
+"Revenue by Geographic Segment", because the picture has no switch that says so. The name of the
+file follows the title.
 
 Card 3.3 shows a figure column only if one of its rows holds a value. So a
 company that reports no operating income per segment gets the column "Revenue"

@@ -55,15 +55,16 @@ export function FundingBarsCard({
 }) {
 	const [level, setLevel] = React.useState<FundingLevel>("total");
 	const view = React.useMemo(() => fundingView(file, level), [file, level]);
-	const bars = (onBarClick?: PeriodBarChartProps["onBarClick"]) => (
+	const bars = (
+		controls?: Pick<PeriodBarChartProps, "pinned" | "onBarClick">,
+	) => (
 		<PeriodBarChart
 			periods={view.periods}
 			series={view.series}
-			pinned={pinned}
 			layout={view.stacks ? "stacked" : "grouped"}
 			colors={levelColors(level)}
 			label={levelName(level)}
-			onBarClick={onBarClick}
+			{...controls}
 		/>
 	);
 	return (
@@ -76,14 +77,15 @@ export function FundingBarsCard({
 			chart={
 				<div className="grid gap-3">
 					<LevelSwitch value={level} onChange={setLevel} />
-					{bars(
-						view.series.some(({ opens }) => opens !== null)
+					{bars({
+						pinned,
+						onBarClick: view.series.some(({ opens }) => opens !== null)
 							? ({ series }) => {
 									const opens = view.series[series]?.opens;
 									if (opens) setLevel(opens);
 								}
 							: undefined,
-					)}
+					})}
 				</div>
 			}
 			actions={
