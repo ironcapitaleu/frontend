@@ -9,12 +9,12 @@ import type {
 	CompanyOrigins,
 } from "../../../lib/company/companyFile";
 import { NO_ORIGINS } from "../../../lib/company/parseCompanyFile";
+import { pageSymbol, pageTicker } from "../../../lib/company/search";
 import {
-	companyPath,
-	pageSymbol,
-	pageTicker,
-} from "../../../lib/company/search";
-import { COMPANY_TABS } from "../../../lib/company/tabs";
+	COMPANY_TABS,
+	type PeriodView,
+	tabPath,
+} from "../../../lib/company/tabs";
 import type { TabKey } from "../../../lib/company/types";
 import { type DrawnSource, sourceLines } from "./sourceLines";
 
@@ -23,6 +23,8 @@ export interface SaveChartButtonProps {
 	file: CompanyFile;
 	/** The tab that holds the chart. The foot of the picture names its address. */
 	tab: TabKey;
+	/** The periods of the chart. The address opens the same view. Leave it out for fiscal years. */
+	view?: PeriodView;
 	/** The title of the picture. The name of the file follows it. */
 	title: string;
 	/** Names the periods and the unit. */
@@ -43,6 +45,7 @@ export interface SaveChartButtonProps {
 export function SaveChartButton({
 	file,
 	tab,
+	view = "annual",
 	title,
 	caption,
 	note = null,
@@ -63,7 +66,7 @@ export function SaveChartButton({
 				lines={sourceLines(
 					sourcesOf(known),
 					file.filings,
-					tabAddress(file, tab),
+					tabAddress(file, tab, view),
 				)}
 			/>
 		);
@@ -71,7 +74,7 @@ export function SaveChartButton({
 	return (
 		<SaveImageButton
 			image={image}
-			fileName={`${pageSymbol(file.company)}-${fileSlug(title)}.png`}
+			fileName={`${pageSymbol(file.company)}-${fileSlug(title)}${view === "quarterly" ? "-quarterly" : ""}.png`}
 		/>
 	);
 }
@@ -85,9 +88,12 @@ function fileSlug(title: string): string {
 }
 
 /** Returns the address of a tab as a saved chart writes it, such as `arkadic.com/companies/AAPL/segments`. */
-function tabAddress({ company }: CompanyFile, tab: TabKey): string {
+function tabAddress(
+	{ company }: CompanyFile,
+	tabKey: TabKey,
+	view: PeriodView,
+): string {
 	const { host } = new URL(CANONICAL_ORIGIN);
-	const segment = COMPANY_TABS.find(({ key }) => key === tab)?.segment ?? null;
-	const path = companyPath(company);
-	return `${host}${path}${segment === null ? "" : `/${segment}`}`;
+	const tab = COMPANY_TABS.find(({ key }) => key === tabKey) ?? COMPANY_TABS[0];
+	return `${host}${tabPath(pageSymbol(company), tab, view)}`;
 }

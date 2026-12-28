@@ -39,6 +39,7 @@ export function FactsCard({
 	card: FactsChart & Pick<OverviewCard, "form">;
 	chart: DrawChart;
 	picture?: React.ReactNode;
+	pictureCaption?: string;
 	file: CompanyFile;
 	tab: TabKey;
 	view: PeriodView;
@@ -51,6 +52,7 @@ export function FactsCard({
 	return (
 		<ChartFactsCard
 			card={card}
+			view={view}
 			opensOnBarClick={card.form === "bars"}
 			factsOf={({ values }, key, end) => {
 				const [figure] = factsFigures([{ key }]);
@@ -63,26 +65,28 @@ export function FactsCard({
 
 /**
  * A card of a chart whose values open their filed facts in a `ValueFactsSheet`. A
- * click or a tap on a bar opens the view of its value. A line chart, and a bar chart
- * that picks a range, have only the "Facts" button. The button opens the view of the latest value of the first
- * series, or of the next series when the first one has no value. With `period`,
- * the button opens the first series that has a value in that period. If no series
- * has one, it opens the latest value. The selects of the view reach each other
- * value, so the keyboard opens every value too. A bar chart of two or more series
- * names the click in a hint under the chart. A chart without a value has no
- * "Facts" button. The card loads the facts when the view opens for the first
- * time. The view names each figure as the chart names its series. "Save as
- * image" saves the chart with the filings behind its values. A chart without a
- * value has no such button.
+ * click or a tap on a bar opens the view of its value. A line chart, and a bar
+ * chart that picks a range, have only the "Facts" button. The button opens the
+ * view of the latest value of the first series, or of the next series when the
+ * first one has no value. With `period`, the button opens the first series that
+ * has a value in that period. If no series has one, it opens the latest value.
+ * The selects of the view reach each other value, so the keyboard opens every
+ * value too. A bar chart of two or more series names the click in a hint under
+ * the chart. A chart without a value has neither button. The card loads the facts
+ * when the view opens for the first time, or when the reader saves the chart. The
+ * view names each figure as the chart names its series. "Save as image" saves the
+ * chart with the filings behind its values.
  */
 export function ChartFactsCard({
 	card,
 	chart,
 	picture,
 	pictureTitle = card.title,
+	pictureCaption = card.caption,
 	opensOnBarClick,
 	file,
 	tab,
+	view,
 	factsOf,
 	period,
 	explainer,
@@ -92,6 +96,8 @@ export function ChartFactsCard({
 	chart: DrawChart;
 	/** The chart of the saved image, for a card whose `chart` holds a control or a figure too. */
 	picture?: React.ReactNode;
+	/** The periods and the unit in the saved image, for a card whose caption does not name the periods. */
+	pictureCaption?: string;
 	/** The title of the saved image, for a card whose title does not name a choice of the page, such as a class of shares. */
 	pictureTitle?: string;
 	/** Whether a click on a bar opens the view. `false` for a line chart, and for bars whose drag picks a range. */
@@ -99,6 +105,8 @@ export function ChartFactsCard({
 	file: CompanyFile;
 	/** The tab that holds the card. */
 	tab: TabKey;
+	/** The periods of the chart. Leave it out for fiscal years. */
+	view?: PeriodView;
 	/** Returns the facts of the series `key` in the period that ends on `end`, from the origins that are `known`. */
 	factsOf: (
 		known: CompanyOrigins,
@@ -160,8 +168,9 @@ export function ChartFactsCard({
 							<SaveChartButton
 								file={file}
 								tab={tab}
+								view={view}
 								title={pictureTitle}
-								caption={card.caption}
+								caption={pictureCaption}
 								note={card.note}
 								chart={picture ?? chart(() => {})}
 								sourcesOf={(known) =>

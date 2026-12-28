@@ -16,7 +16,6 @@ import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { tapHeights } from "../../../test/cardControls";
 import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
 import { alwaysFailingValueOriginSource } from "../../../test/fixtures/company/always-failing";
-import { savedImage } from "../../../test/savedImage";
 import { appleWithProducts } from "../../../test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
@@ -39,6 +38,7 @@ import {
 } from "../../../test/fixtures/company/with-large-customers";
 import { clippedLabels, overlappingLabels } from "../../../test/flowLabels";
 import { ON_A_WIDE_TOUCH_SCREEN } from "../../../test/touchScreens";
+import { savedImage } from "../../../test/savedImage";
 import { NO_PRODUCT_INCOME } from "./segmentCards";
 import { BACK_TO_SEGMENTS, NO_SEGMENTS, SegmentsPanel } from "./SegmentsPanel";
 
@@ -287,7 +287,11 @@ export const SavedImage: Story = {
 			source: "Source: 1 annual report (10-K) filed with the SEC in 2026",
 		};
 
-		const result = await savedImage(canvasElement, /^3\.1/);
+		const { name, type, width, title, source } = await savedImage(
+			canvasElement,
+			/^3\.1/,
+		);
+		const result = { name, type, width, title, source };
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -307,7 +311,11 @@ export const SavedImageOnPhoneDark: Story = {
 			source: "Source: 1 annual report (10-K) filed with the SEC in 2026",
 		};
 
-		const result = await savedImage(canvasElement, /^3\.4/);
+		const { name, type, width, title, source } = await savedImage(
+			canvasElement,
+			/^3\.4/,
+		);
+		const result = { name, type, width, title, source };
 
 		await expect(result).toEqual(expectedResult);
 	},
@@ -335,7 +343,11 @@ export const SavedImageWithoutFacts: Story = {
 			source: "Source: SEC filings",
 		};
 
-		const result = await savedImage(canvasElement, /^3\.1/);
+		const { name, type, width, title, source } = await savedImage(
+			canvasElement,
+			/^3\.1/,
+		);
+		const result = { name, type, width, title, source };
 
 		await expect(result).toEqual(expectedResult);
 	},

@@ -28,6 +28,7 @@ export function OverviewPanel({ file, period }: TabPanelProps) {
 						key={card.number}
 						card={card}
 						tab="overview"
+						view={period}
 						opensOnBarClick={false}
 						chart={() => <OverviewChart card={card} />}
 						file={file}

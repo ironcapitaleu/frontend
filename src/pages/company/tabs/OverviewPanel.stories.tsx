@@ -12,6 +12,7 @@ import {
 	minimalMetrics,
 } from "../../../test/fixtures/company/minimal-company-file";
 import { totalDebtCompanyFile } from "../../../test/fixtures/company/total-debt-company-file";
+import { savedImage } from "../../../test/savedImage";
 import { OverviewPanel } from "./OverviewPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
@@ -583,4 +584,26 @@ export const BankAnnualOnPhone: Story = {
 export const BankWithOneMarginOnPhone: Story = {
 	args: { file: bankWithoutPretaxIncome },
 	globals: { ...phone, theme: "light" },
+};
+
+/** Play test: the image of a chart of quarters names the quarterly view, in the address and in the name of the file. */
+export const SavedImageOfQuarters: Story = {
+	args: { period: "quarterly" },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			name: "AAPL-margins-quarterly.png",
+			namesQuarterlyView: true,
+		};
+
+		const { name, text } = await savedImage(canvasElement, /^1\.2/);
+		const result = {
+			name,
+			namesQuarterlyView: text?.includes(
+				"arkadic.com/companies/AAPL?period=quarterly",
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
 };
