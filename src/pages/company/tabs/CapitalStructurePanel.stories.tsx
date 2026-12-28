@@ -1532,3 +1532,80 @@ export const SavedImageWithoutTheChosenYear: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+/** Play test: card 5.3 saves its ring. With the liabilities open, the title names their parts, and the note says that we calculated some of them. */
+export const SavedImageOfTheRing: Story = {
+	args: { file: apple },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Parts of liabilities, and equity",
+			source: "Source: SEC filings",
+			note: "Arkadic calculated some of the values from the filings.",
+		};
+
+		const card = within(canvasElement).getByRole("region", { name: /^5\.3/ });
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Liabilities/ }),
+		);
+		const { title, source, note } = await savedImage(canvasElement, /^5\.3/);
+		const result = { title: title?.split(" · ")[0], source, note };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on card 5.2, the title of the saved image names the level that the switch shows. */
+export const SavedImageOfALevel: Story = {
+	args: { file: apple },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Parts of equity";
+
+		const card = within(canvasElement).getByRole("region", { name: /^5\.2/ });
+		await userEvent.click(
+			within(within(card).getByRole("group", { name: "Level" })).getByRole(
+				"button",
+				{ name: "Equity" },
+			),
+		);
+		const { title } = await savedImage(canvasElement, /^5\.2/);
+		const result = title?.split(" · ")[0];
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: card 5.1 and the closed ring of card 5.3 name the fiscal year in the file name, and say that we calculated values. */
+export const SavedImagesOfOneYear: Story = {
+	args: { file: apple },
+	play: async ({ canvasElement }) => {
+		const calculated =
+			"Arkadic calculated some of the values from the filings.";
+		const expectedResult = [
+			{ name: "AAPL-debt-maturity-ladder-fy2026.png", note: calculated },
+			{
+				name: "AAPL-liabilities-and-equity-in-one-year-fy2026.png",
+				note: calculated,
+			},
+		];
+
+		const ladder = await savedImage(canvasElement, /^5\.1/);
+		const ring = await savedImage(canvasElement, /^5\.3/);
+		const result = [ladder, ring].map(({ name, note }) => ({ name, note }));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a company with six share classes folds two of them, so the image of card 5.6 says that we calculated some of the values. */
+export const SavedImageOfFoldedClasses: Story = {
+	args: { file: sixClasses },
+	play: async ({ canvasElement }) => {
+		const expectedResult =
+			"Arkadic calculated some of the values from the filings.";
+
+		const { note } = await savedImage(canvasElement, /^5\.6/);
+		const result = note;
+
+		await expect(result).toBe(expectedResult);
+	},
+};

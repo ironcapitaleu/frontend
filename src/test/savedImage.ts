@@ -4,6 +4,8 @@ import { userEvent, waitFor, within } from "storybook/test";
 interface Picture {
 	title?: string;
 	source?: string;
+	/** The line that says that we calculated values. */
+	note?: string;
 	/** The text of the legend. A legend that states the latest values holds their figures. */
 	legend?: string;
 	text: string;
@@ -24,6 +26,7 @@ export async function savedImage(canvasElement: HTMLElement, name: RegExp) {
 		pictures.push({
 			title: textOf(/ · /),
 			source: textOf(/^Source:/),
+			note: textOf(/^Arkadic calculated/),
 			legend: picture.querySelector('[data-slot="series-legend"]')?.textContent,
 			text: picture.textContent,
 			hasBand: picture.querySelector('[data-part="pinned"]') !== null,

@@ -33,18 +33,26 @@ export interface SaveChartButtonProps {
 	title: string;
 	/** Names the periods and the unit. */
 	caption: string;
+	/** The one period of the chart, such as `FY2026`. The name of the file ends in it, so each period keeps its own file. */
+	period?: string;
 	/** What the values rest on, such as the stock splits. */
 	note?: string | null;
 	/** The chart with its legend, without a control. */
 	chart: React.ReactNode;
-	/** Returns the filings behind each drawn value, from the origins that are `known`. */
-	sourcesOf: (known: CompanyOrigins) => readonly DrawnSource[];
+	/**
+	 * What each drawn value rests on. A function reads it from the origins that are
+	 * `known`. Pass a list for a chart whose filings the page does not know.
+	 */
+	sources:
+		| readonly DrawnSource[]
+		| ((known: CompanyOrigins) => readonly DrawnSource[]);
 }
 
 /**
- * The "Save as image" button of a chart of the company page. A click loads the
- * filed facts and saves the chart as a `ChartImage`. If the facts do not load,
- * the image still names the SEC filings, but counts none.
+ * The "Save as image" button of a chart of the company page. A click saves the
+ * chart as a `ChartImage`. If `sources` is a function, the click loads the filed
+ * facts first. If they do not load, the image still names the SEC filings, but
+ * counts none.
  */
 export function SaveChartButton({
 	file,
@@ -52,13 +60,17 @@ export function SaveChartButton({
 	view = "annual",
 	title,
 	caption,
+	period = "",
 	note = null,
 	chart,
-	sourcesOf,
+	sources,
 }: SaveChartButtonProps) {
 	const origins = useValueOriginSource();
 	const image = async () => {
-		const known = await origins.origins(file).catch(() => NO_ORIGINS);
+		const drawn =
+			typeof sources === "function"
+				? sources(await origins.origins(file).catch(() => NO_ORIGINS))
+				: sources;
 		return (
 			<ChartImage
 				company={file.company.name}
@@ -67,18 +79,14 @@ export function SaveChartButton({
 				caption={caption}
 				note={note}
 				chart={chart}
-				lines={sourceLines(
-					sourcesOf(known),
-					file.filings,
-					tabAddress(file, tab, view),
-				)}
+				lines={sourceLines(drawn, file.filings, tabAddress(file, tab, view))}
 			/>
 		);
 	};
 	return (
 		<SaveImageButton
 			image={image}
-			fileName={`${pageSymbol(file.company)}-${fileSlug(title)}${view === "quarterly" ? "-quarterly" : ""}.png`}
+			fileName={`${pageSymbol(file.company)}-${fileSlug(`${title} ${period}`)}${view === "quarterly" ? "-quarterly" : ""}.png`}
 		/>
 	);
 }

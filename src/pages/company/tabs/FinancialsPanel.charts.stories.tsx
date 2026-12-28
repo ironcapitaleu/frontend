@@ -2,6 +2,7 @@ import type { Meta } from "@storybook/react-vite";
 import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
+import { savedImage } from "../../../test/savedImage";
 import {
 	CHART_TITLES,
 	FINANCIALS_PANEL_META,
@@ -18,7 +19,6 @@ import {
 	statementCell,
 	statementTableOf,
 } from "../../../test/financialsPanelStories";
-import { savedImage } from "../../../test/savedImage";
 import { FinancialsPanel } from "./FinancialsPanel";
 
 /**
@@ -1005,6 +1005,33 @@ export const PinOutsideTheWindowOnPhone: Story = {
 		const result = {
 			pinned: oldest.getAttribute("aria-pressed"),
 			label: /^Q\d FY\d{4}/.exec(trigger.textContent ?? "")?.[0],
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the title of the saved image of card 2.2 names the ticked rows, and the picture leaves out the pinned periods. */
+export const SavedImageOfTickedRows: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Total revenue, Operating income, Net income",
+			hasPins: false,
+			hasBand: false,
+		};
+
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: /^FY2025/ }));
+		fireEvent.click(canvas.getByRole("button", { name: /^FY2024/ }), {
+			ctrlKey: true,
+		});
+		await canvas.findByRole("region", { name: "Pinned periods" });
+		const { title, text, hasBand } = await savedImage(canvasElement, /^2\.2/);
+		const result = {
+			title: title?.split(" · ")[0],
+			hasPins: text?.includes("Pinned") ?? true,
+			hasBand,
 		};
 
 		await expect(result).toEqual(expectedResult);

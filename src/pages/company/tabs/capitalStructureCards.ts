@@ -235,6 +235,8 @@ export interface LadderLead {
 	readonly figures: readonly LeadFigure[];
 	/** Cash and short-term investments at the fiscal year end, or `null` when the file holds neither. */
 	readonly cash: number | null;
+	/** Whether `cash` adds two amounts of the file. */
+	readonly addsCash: boolean;
 	/** The label of the cash line, such as `Cash $76.8B at 2026-06-30`. */
 	readonly cashLabel: string;
 }
@@ -284,6 +286,7 @@ export function ladderLead(
 			},
 		],
 		cash,
+		addsCash: cashParts.every((part) => part !== null),
 		cashLabel: cash === null ? "" : `Cash ${money(cash)} at ${period.endsOn}`,
 	};
 }

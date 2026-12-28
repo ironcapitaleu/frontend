@@ -4,13 +4,18 @@ import { Button } from "@/components/ui/button";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ChartCard } from "../../../components/company/ChartCard";
 import { PartsDonut } from "../../../components/company/PartsDonut";
-import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
+import {
+	PeriodBarChart,
+	type PeriodBarChartProps,
+} from "../../../components/company/PeriodBarChart";
 import {
 	FilterChip,
 	useFocusAfterRemove,
 } from "../../../components/ui/filter-chip";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import { SOME_CALCULATED } from "../../../lib/company/sourceLines";
 import { yearCaption } from "./capitalStructureCards";
+import { hasValues } from "./chartSeries";
 import {
 	closeSide,
 	FUNDING_LEVELS,
@@ -26,6 +31,7 @@ import {
 	shadeColor,
 	sidesWithoutTotal,
 } from "./fundingView";
+import { SaveChartButton } from "./SaveChartButton";
 
 /**
  * Card 5.2: liabilities and equity at each fiscal year end, as bars. The
@@ -43,6 +49,18 @@ export function FundingBarsCard({
 }) {
 	const [level, setLevel] = React.useState<FundingLevel>("total");
 	const view = React.useMemo(() => fundingView(file, level), [file, level]);
+	const bars = (
+		controls?: Pick<PeriodBarChartProps, "pinned" | "onBarClick">,
+	) => (
+		<PeriodBarChart
+			periods={view.periods}
+			series={view.series}
+			layout={view.stacks ? "stacked" : "grouped"}
+			colors={levelColors(level)}
+			label={levelName(level)}
+			{...controls}
+		/>
+	);
 	return (
 		<ChartCard
 			number="5.2"
@@ -53,23 +71,29 @@ export function FundingBarsCard({
 			chart={
 				<div className="grid gap-3">
 					<LevelSwitch value={level} onChange={setLevel} />
-					<PeriodBarChart
-						periods={view.periods}
-						series={view.series}
-						pinned={pinned}
-						layout={view.stacks ? "stacked" : "grouped"}
-						colors={levelColors(level)}
-						label={levelName(level)}
-						onBarClick={
-							view.series.some(({ opens }) => opens !== null)
-								? ({ series }) => {
-										const opens = view.series[series]?.opens;
-										if (opens) setLevel(opens);
-									}
-								: undefined
-						}
-					/>
+					{bars({
+						pinned,
+						onBarClick: view.series.some(({ opens }) => opens !== null)
+							? ({ series }) => {
+									const opens = view.series[series]?.opens;
+									if (opens) setLevel(opens);
+								}
+							: undefined,
+					})}
 				</div>
+			}
+			actions={
+				hasValues(view) && (
+					<SaveChartButton
+						file={file}
+						tab="capitalStructure"
+						title={levelName(level)}
+						caption={view.caption}
+						chart={bars()}
+						// We calculate some of the parts, such as "Other current liabilities".
+						sources={level === "total" ? [] : SOME_CALCULATED}
+					/>
+				)
 			}
 		/>
 	);
@@ -96,11 +120,30 @@ export function FundingDonutCard({
 	const { scopeRef, removing } = useFocusAfterRemove<HTMLDivElement>();
 	const view = React.useMemo(() => fundingRing(file, opened), [file, opened]);
 	const period = view.periods[year];
+	const caption = yearCaption(file, year) ?? view.caption;
+	const parts = view.series.map((part) => ({
+		key: part.key,
+		name: part.name,
+		value: part.points[year]?.value ?? null,
+		color: shadeColor(part),
+		opens: part.opens !== null,
+	}));
+	const donut = (onPartClick?: (index: number) => void) =>
+		period && (
+			<PartsDonut
+				label={`${ringName(opened)} at the end of ${period.label}`}
+				total={formatTotal(view, year)}
+				whole={view.totals[year] ?? null}
+				format={view.series[0]?.format ?? String}
+				parts={parts}
+				onPartClick={onPartClick}
+			/>
+		);
 	return (
 		<ChartCard
 			number="5.3"
 			title="Liabilities and Equity in One Year"
-			caption={yearCaption(file, year) ?? view.caption}
+			caption={caption}
 			data={view}
 			className="min-w-0"
 			chart={
@@ -121,25 +164,10 @@ export function FundingDonutCard({
 							))}
 						</ul>
 					)}
-					{period && (
-						<PartsDonut
-							label={`${ringName(opened)} at the end of ${period.label}`}
-							total={formatTotal(view, year)}
-							whole={view.totals[year] ?? null}
-							format={view.series[0]?.format ?? String}
-							parts={view.series.map((part) => ({
-								key: part.key,
-								name: part.name,
-								value: part.points[year]?.value ?? null,
-								color: shadeColor(part),
-								opens: part.opens !== null,
-							}))}
-							onPartClick={(index) => {
-								const side = view.series[index]?.side;
-								if (side) setOpened((sides) => openSide(sides, side));
-							}}
-						/>
-					)}
+					{donut((index) => {
+						const side = view.series[index]?.side;
+						if (side) setOpened((sides) => openSide(sides, side));
+					})}
 					{sidesWithoutTotal(file, opened, year).map((side) => (
 						<Button
 							key={side}
@@ -152,6 +180,25 @@ export function FundingDonutCard({
 						</Button>
 					))}
 				</div>
+			}
+			actions={
+				// A ring draws no slice for a part of zero or less.
+				parts.some(({ value }) => value !== null && value > 0) && (
+					<SaveChartButton
+						file={file}
+						tab="capitalStructure"
+						title={
+							opened.length === 0
+								? "Liabilities and Equity in One Year"
+								: ringName(opened)
+						}
+						caption={caption}
+						period={period?.label}
+						chart={donut()}
+						// The hole of the ring adds the liabilities and the equity.
+						sources={SOME_CALCULATED}
+					/>
+				)
 			}
 		/>
 	);

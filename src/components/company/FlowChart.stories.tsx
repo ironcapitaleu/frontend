@@ -374,3 +374,29 @@ export const LeavesModifiedArrows: Story = {
 		await expect(await result).toBe(expectedResult);
 	},
 };
+
+/** Play test: on a phone, a plot with `isWide` draws the desktop layout, so the labels of the sources sit left of their nodes. */
+export const WideOnPhone: Story = {
+	args: { isWide: true },
+	decorators: [
+		(Story) => (
+			<div style={{ width: 720 }}>
+				<Story />
+			</div>
+		),
+	],
+	parameters: LongNamesOnPhone.parameters,
+	globals: LongNamesOnPhone.globals,
+	play: async ({ canvasElement }) => {
+		const expectedResult = "end";
+
+		const label = await waitFor(() => {
+			const text = canvasElement.querySelector("[data-flow-item] text");
+			if (text === null) throw new Error("The flow did not draw yet");
+			return text;
+		});
+		const result = label.getAttribute("text-anchor");
+
+		await expect(result).toBe(expectedResult);
+	},
+};

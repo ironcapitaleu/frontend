@@ -17,6 +17,11 @@ export class FailedChartDrawing extends Error {
 
 /** The pixels of the image per CSS pixel. */
 const SCALE = 2;
+/** A chart in a picture. */
+const CHART = '[data-slot="chart"], [data-slot="flow-chart"]';
+/** What a chart holds once it has drawn: an axis, a slice of a ring, or a node of a flow. */
+const DRAWN =
+	".recharts-cartesian-axis-tick, .recharts-sector, [data-flow-item]";
 /** The longest wait for a chart to draw, in milliseconds. */
 const DRAW_TIMEOUT_MS = 10_000;
 
@@ -57,18 +62,28 @@ export const drawPng: PngCamera = async (picture) => {
 };
 
 /**
- * Waits until the chart in `host` has its axis. Recharts measures its box
- * first, so the axis comes some frames after the render. Two more frames let
- * the labels at the line ends settle.
+ * Waits until each chart in `host` has drawn. A chart measures its box first,
+ * so its marks come some frames after the render. Two more frames let the
+ * labels at the line ends settle.
  */
 async function chartDrawn(host: HTMLElement): Promise<void> {
 	const deadline = performance.now() + DRAW_TIMEOUT_MS;
-	while (host.querySelector(".recharts-cartesian-axis-tick") === null) {
+	while (!hasDrawn(host)) {
 		if (performance.now() > deadline) throw new FailedChartDrawing();
 		await nextFrame();
 	}
 	await nextFrame();
 	await nextFrame();
+}
+
+/** Whether `host` holds the picture, and each chart in it has a mark. */
+function hasDrawn(host: HTMLElement): boolean {
+	return (
+		host.childElementCount > 0 &&
+		[...host.querySelectorAll(CHART)].every(
+			(chart) => chart.querySelector(DRAWN) !== null,
+		)
+	);
 }
 
 function nextFrame(): Promise<unknown> {

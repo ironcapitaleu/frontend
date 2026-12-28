@@ -582,7 +582,8 @@ reasons.
 
 **Save as image.** [ADR 0086](./docs/adr/0086-a-saved-chart-draws-again-off-the-screen.md)
 records how the browser makes the image. These cards of a company have the button: 1.1 to 1.8,
-2.4 of the cash flow, 3.1, 3.2, 3.4, 4.1, 4.3, 4.4, 5.4, and 5.5.
+2.2, 2.4 of the income statement and of the cash flow, 3.1, 3.2, 3.4, the flow of the segments,
+4.1, 4.3, 4.4, 5.1 to 5.5, and the bars of the share classes. A table has no button.
 
 - **The button stands with the chart.** `SaveImageButton` is an outline button
   with the Lucide icon `Download`, at the right end of the card header. A tooltip
@@ -603,7 +604,8 @@ records how the browser makes the image. These cards of a company have the butto
 - **The size is the same on every screen.** The picture is 800 px wide and saves
   at two pixels per CSS pixel. It follows the theme of the reader. It shows every
   series in its full color, also while the legend focuses one. A chart that draws fewer
-  periods on a phone also saves fewer there, and the title names them.
+  periods on a phone also saves fewer there, and the title names them. The flow of the segments saves its
+  desktop layout on every screen.
 - **A failure says so.** If the browser cannot make the image, a toast reads "The
   image did not save. Try again." If only the filed facts fail, the image saves
   with "Source: SEC filings".

@@ -91,6 +91,8 @@ export interface FlowChartProps
 	whole: number;
 	/** What a share is of, such as `revenue`. */
 	wholeName: string;
+	/** Draws the desktop layout on a phone too, for a plot that is wider than the screen, such as in a saved image. */
+	isWide?: boolean;
 }
 
 /**
@@ -113,10 +115,11 @@ export function FlowChart({
 	format,
 	whole,
 	wholeName,
+	isWide = false,
 	className,
 	...props
 }: FlowChartProps) {
-	const phone = usePhone();
+	const phone = usePhone() && !isWide;
 	const plot = React.useRef<HTMLDivElement>(null);
 	const width = useWidth(plot);
 	const [read, setRead] = React.useState<ReadItem | null>(null);
