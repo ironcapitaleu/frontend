@@ -34,14 +34,14 @@ export function chartSources(
 }
 
 /**
- * Returns the filings of the facts that count, or `null` when an amount has no
- * known fact, or a fact has a filing that the file does not list.
+ * Returns the filings of the facts that count, or `null` when our data lacks an
+ * amount, an amount has no known fact, or a fact has a filing that the file does not list.
  */
 function filingsOf(
-	{ facts, parts }: ValueFacts,
+	{ facts, parts, lacksAmount = false }: ValueFacts,
 	filingAt: ReadonlyMap<Nullable<string>, string>,
 ): Nullable<string[]> {
-	if (parts.some(({ origin }) => origin === null)) return null;
+	if (lacksAmount || parts.some(({ origin }) => origin === null)) return null;
 	const steps = parts.flatMap(({ origin }) => origin?.steps ?? []);
 	// A row does not say whether its fact counts. The steps hold only facts that count.
 	const counted = facts.filter((row) =>
@@ -60,9 +60,15 @@ function filingsOf(
 }
 
 /** Whether a value rests on more than one filed amount, such as a margin or a fourth quarter, or on a split. */
-function isCalculated({ parts, lines }: ValueFacts): boolean {
+function isCalculated({
+	parts,
+	lines,
+	lacksAmount = false,
+}: ValueFacts): boolean {
 	const amounts = parts.flatMap(
 		({ origin }) => origin?.steps.flatMap(({ facts }) => facts) ?? [],
 	);
-	return lines !== undefined || parts.length > 1 || amounts.length > 1;
+	return (
+		lacksAmount || lines !== undefined || parts.length > 1 || amounts.length > 1
+	);
 }

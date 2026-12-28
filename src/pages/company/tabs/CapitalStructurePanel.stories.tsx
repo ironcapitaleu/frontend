@@ -1512,6 +1512,27 @@ export const RingWithoutLiabilitiesDark: Story = {
 	globals: { ...desktop, theme: "dark" },
 };
 
+/** Play test: the image of card 5.5 has no band behind the chosen year, because the picture does not show the switch of the year. */
+export const SavedImageWithoutTheChosenYear: Story = {
+	args: { file: apple },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", { name: /^5\.5/ });
+		const bandOf = (root: Element) =>
+			root.querySelector('[data-part="pinned"]') !== null;
+
+		const expectedResult = { onThePage: true, inThePicture: false };
+
+		const onThePage = await waitFor(() => {
+			if (!bandOf(card)) throw new Error("The band has not drawn yet");
+			return true;
+		});
+		const { hasBand } = await savedImage(canvasElement, /^5\.5/);
+		const result = { onThePage, inThePicture: hasBand };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: card 5.3 saves its ring. With the liabilities open, the title names their parts, and the note says that we calculated some of them. */
 export const SavedImageOfTheRing: Story = {
 	args: { file: apple },

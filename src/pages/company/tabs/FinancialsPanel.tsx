@@ -183,7 +183,6 @@ export function FinancialsCards({
 			series={chart.series}
 			label={`${title}, ticked rows`}
 			colors={ticked.map(({ slot }) => seriesColor(slot))}
-			pinned={pins}
 			{...controls}
 		/>
 	);
@@ -253,7 +252,7 @@ export function FinancialsCards({
 				data={chart}
 				chart={
 					<div className="flex flex-col gap-4">
-						{bars({ lit, onLight: setLit, onPin: pin })}
+						{bars({ pinned: pins, lit, onLight: setLit, onPin: pin })}
 						<PinnedTotals
 							data={chart}
 							pins={pins}
@@ -268,6 +267,7 @@ export function FinancialsCards({
 						<SaveChartButton
 							file={file}
 							tab="financials"
+							view={period}
 							title={chartTitle}
 							caption={chartCaption(chart, currency)}
 							chart={bars()}
@@ -605,6 +605,7 @@ function IncomePair({
 							<SaveChartButton
 								file={file}
 								tab="financials"
+								view={view}
 								title="Cost Structure"
 								caption={costCaption}
 								chart={costLines}
