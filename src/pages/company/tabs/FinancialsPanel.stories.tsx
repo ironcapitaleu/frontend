@@ -534,6 +534,7 @@ export const HeaderControlsOnTouchScreen: Story = {
 			{ name: "Save as image", isTall: true },
 			{ name: "Facts", isTall: true },
 			{ name: "Period of the bridge", isTall: true },
+			{ name: "Save as image", isTall: true },
 			{ name: "Data", isTall: true },
 			{ name: "Save as image", isTall: true },
 		];
