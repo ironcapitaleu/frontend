@@ -30,18 +30,19 @@ import {
 	pinnedYear,
 	switchYears,
 } from "./capitalStructureCards";
-import { FactsCard } from "./FactsCard";
 import { hasValues } from "./chartSeries";
-import { SaveChartButton } from "./SaveChartButton";
+import { FactsCard } from "./FactsCard";
 import { FiledSharesCard } from "./FiledSharesCard";
 import { filedSharesCard } from "./filedShares";
 import { FiscalYearSwitch } from "./FiscalYearSwitch";
 import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
+import { SaveChartButton, type SaveChartButtonProps } from "./SaveChartButton";
 import {
 	classFigures,
 	SHARE_CLASSES_TEXT,
 	shareClassesCard,
 } from "./shareClasses";
+import { SOME_CALCULATED } from "./sourceLines";
 import { useChosenYear } from "./useChosenYear";
 
 /**
@@ -107,6 +108,10 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 					}
 					lead={lead && <LeadFigures figures={lead.figures} />}
 					reference={cashLine}
+					picture={{
+						period: file.financials.annual.periods[year]?.label,
+						sources: lead?.addsCash ? SOME_CALCULATED : [],
+					}}
 				/>
 			)}
 			<FundingBarsCard file={file} pinned={pins} />
@@ -180,6 +185,7 @@ function CapitalChart({
 	lead,
 	reference,
 	pinned,
+	picture,
 }: {
 	card: CapitalCard;
 	file: CompanyFile;
@@ -189,6 +195,8 @@ function CapitalChart({
 	reference?: ChartReference | null;
 	/** The end dates of the periods that draw a band, such as the chosen fiscal year. */
 	pinned?: readonly string[];
+	/** What the saved picture says besides the card: its one period, and what its values rest on. */
+	picture?: Pick<SaveChartButtonProps, "period" | "sources">;
 }) {
 	const bars = (controls?: Pick<PeriodBarChartProps, "pinned">) => (
 		<PeriodBarChart
@@ -224,6 +232,7 @@ function CapitalChart({
 						caption={card.caption}
 						chart={bars()}
 						sources={[]}
+						{...picture}
 					/>
 				)
 			}

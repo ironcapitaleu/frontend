@@ -9,7 +9,7 @@ export interface DrawnSource {
 	readonly isCalculated: boolean;
 }
 
-/** The sources of a chart of filed amounts and amounts that we calculate, such as the parts of the liabilities, when no filing is known. */
+/** The sources of a chart that draws both filed and calculated values, whose filings the page does not know. */
 export const SOME_CALCULATED: readonly DrawnSource[] = [
 	{ filings: null, isCalculated: true },
 	{ filings: null, isCalculated: false },

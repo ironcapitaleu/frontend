@@ -29,6 +29,8 @@ export interface SaveChartButtonProps {
 	title: string;
 	/** Names the periods and the unit. */
 	caption: string;
+	/** The period or the range that the reader chose, such as `FY2026`. The name of the file ends in it, so each choice keeps its own file. */
+	period?: string;
 	/** What the values rest on, such as the stock splits. */
 	note?: string | null;
 	/** The chart with its legend, without a control. */
@@ -54,6 +56,7 @@ export function SaveChartButton({
 	view = "annual",
 	title,
 	caption,
+	period = "",
 	note = null,
 	chart,
 	sources,
@@ -79,7 +82,7 @@ export function SaveChartButton({
 	return (
 		<SaveImageButton
 			image={image}
-			fileName={`${pageSymbol(file.company)}-${fileSlug(title)}${view === "quarterly" ? "-quarterly" : ""}.png`}
+			fileName={`${pageSymbol(file.company)}-${fileSlug(`${title} ${period}`)}${view === "quarterly" ? "-quarterly" : ""}.png`}
 		/>
 	);
 }

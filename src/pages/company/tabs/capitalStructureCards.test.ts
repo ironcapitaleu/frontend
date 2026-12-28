@@ -246,6 +246,26 @@ describe("ladderLead", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it.each([
+		["the file has both cash lines", { ShortTermInvestments: [0, 25] }, true],
+		["the file has one cash line", {}, false],
+	])(
+		"should say whether the cash adds two amounts when %s",
+		(_, investments, addsCash) => {
+			const file = fileWithLines({
+				...LADDER,
+				CashAndEquivalents: [0, 40],
+				...investments,
+			});
+
+			const expectedResult = addsCash;
+
+			const result = ladderLead(file)?.addsCash;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
 	it("should name the amount and the date in the label of the cash line when the file has cash", () => {
 		const file = fileWithLines({ ...LADDER, CashAndEquivalents: [0, 40] });
 

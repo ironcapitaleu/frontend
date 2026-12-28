@@ -394,7 +394,7 @@ export const SavedImageOfBusinessLines: Story = {
 	},
 };
 
-/** Play test: cards 3.1, 3.2, and 3.4 show "Save as image" with the chart, and keep it with the table. */
+/** Play test: cards 3.1, 3.2, 3.4, and 3.5 show "Save as image" with the chart, and keep it with the table. */
 export const SaveButtonOnEachChart: Story = {
 	globals: { ...desktop, theme: "dark" },
 	play: async ({ canvasElement }) => {
@@ -1876,23 +1876,73 @@ export const TallControlsOnTouchScreen: Story = {
 	},
 };
 
-/** Play test: on a phone in the dark theme, the flow card saves its flow for the fiscal year of its select. */
+/** Play test: on a phone in the dark theme, the flow card saves the flow of a desktop, with the gross profit, for the fiscal year of its select. */
 export const SavedImageOfTheFlowOnPhoneDark: Story = {
 	args: { file: apple },
 	globals: { viewport: { value: "phone", isRotated: false }, theme: "dark" },
 	play: async ({ canvasElement }) => {
 		const expectedResult = {
+			name: "AAPL-revenue-flow-by-segment-fy2026.png",
 			title: "Revenue Flow by Segment · FY2026 · USD",
 			source: "Source: SEC filings",
-			width: 1600,
+			note: "Arkadic calculated some of the values from the filings.",
+			drawsGrossProfit: true,
 		};
 
-		const { title, source, width } = await savedImage(
+		const { name, title, source, note, text } = await savedImage(
 			canvasElement,
 			/^3\.\d Revenue Flow/,
 		);
-		const result = { title, source, width };
+		const result = {
+			name,
+			title,
+			source,
+			note,
+			drawsGrossProfit: /Gross\s*profit/.test(text ?? ""),
+		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: in the geographic view, the title and the file name of the image of the flow say so, at 1280 px. */
+export const SavedImageOfTheGeographicFlow: Story = {
+	args: { file: apple },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			name: "AAPL-revenue-flow-by-geographic-segment-fy2026.png",
+			title: "Revenue Flow by Geographic Segment · FY2026 · USD",
+		};
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Geographic" }),
+		);
+		const { name, title } = await savedImage(
+			canvasElement,
+			/^3\.\d Revenue Flow/,
+		);
+		const result = { name, title };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: in the view of the parts of Google Services, the title of the image of the flow names that segment, at 1280 px. */
+export const SavedImageOfTheFlowOfBusinessLines: Story = {
+	args: { file: alphabetWithParts() },
+	globals: { ...desktop, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Revenue Flow by Business Line of Google Services";
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", {
+				name: "4 business lines of Google Services",
+			}),
+		);
+		const { title } = await savedImage(canvasElement, /^3\.\d Revenue Flow/);
+		const result = title?.split(" · ")[0];
+
+		await expect(result).toBe(expectedResult);
 	},
 };

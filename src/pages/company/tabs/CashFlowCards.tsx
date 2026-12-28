@@ -166,6 +166,7 @@ export function BridgeCard({
 							view={view}
 							title={title}
 							caption={`${label} · ${currency}`}
+							period={label}
 							note={
 								[bridge.note, derivedNote].filter(Boolean).join(" ") || null
 							}

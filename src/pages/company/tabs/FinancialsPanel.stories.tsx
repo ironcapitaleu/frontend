@@ -555,7 +555,7 @@ export const SavedImageOfAQuarterlyBridge: Story = {
 
 		const expectedResult = {
 			title: "Cash Bridge · Q4 FY2026 · USD",
-			name: "AAPL-cash-bridge-quarterly.png",
+			name: "AAPL-cash-bridge-q4-fy2026-quarterly.png",
 		};
 
 		const { title, name } = await savedImage(canvasElement, /^2\.3/);

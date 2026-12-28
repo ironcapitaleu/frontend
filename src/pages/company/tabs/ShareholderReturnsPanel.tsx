@@ -352,7 +352,8 @@ function ShareBridge({
 	const last = picked && picked.last >= 0 ? picked.last : counts.length - 1;
 	const bridge = shareBridge(counts, first, last);
 	if (bridge === null) return null;
-	const caption = `${counts[first].period.label} to ${counts[last].period.label} · ${card.unit}`;
+	const years = `${counts[first].period.label} to ${counts[last].period.label}`;
+	const caption = `${years} · ${card.unit}`;
 	const table = (
 		<BridgeTable
 			bridge={bridge}
@@ -379,6 +380,7 @@ function ShareBridge({
 						tab="shareholderReturns"
 						title={card.title}
 						caption={caption}
+						period={years}
 						chart={table}
 						sources={SOME_CALCULATED}
 					/>

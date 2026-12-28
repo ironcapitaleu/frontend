@@ -172,6 +172,7 @@ export function OwnsAndOwesCard({
 							view={view}
 							title="What It Owns and Owes"
 							caption={`${period} · ${currency}`}
+							period={period}
 							chart={picture}
 							sources={SOME_CALCULATED}
 						/>
@@ -765,6 +766,7 @@ export function ChangeInAYearCard({
 							view={view}
 							title="Change in a Year"
 							caption={`${period} against a year before · ${currency}`}
+							period={period}
 							chart={table(() => {})}
 							sources={[{ filings: null, isCalculated: true }]}
 						/>

@@ -4,7 +4,7 @@
  * The nodes, colors, and links that the flows of card 3.5 share: the parts that
  * join into the revenue, and the way from the result to the net income.
  */
-import type { FlowLink } from "../../../components/company/flow";
+import type { FlowLink, FlowNode } from "../../../components/company/flow";
 import type { Nullable } from "../../../lib/company/types";
 
 /** The name of the node that takes what the parts hold above the revenue they split. */
@@ -139,6 +139,21 @@ const NODE_COLORS: Readonly<Record<keyof typeof FLOW_KEYS, string>> = {
 /** Returns a node that is no part, in the color of its kind. */
 export function node(kind: keyof typeof FLOW_KEYS, name: string) {
 	return { key: FLOW_KEYS[kind], name, color: NODE_COLORS[kind] };
+}
+
+/**
+ * Whether `flow` draws an amount that we calculate, such as the gross profit
+ * or the operating expenses. A flow that only joins its parts into the revenue
+ * draws none.
+ */
+export function drawsCalculated({
+	nodes,
+}: {
+	readonly nodes: readonly Pick<FlowNode, "key">[];
+}): boolean {
+	return nodes.some(
+		({ key }) => key !== FLOW_KEYS.revenue && key.startsWith("__"),
+	);
 }
 
 /** Links two nodes in the color of the node that `colored` names. */
