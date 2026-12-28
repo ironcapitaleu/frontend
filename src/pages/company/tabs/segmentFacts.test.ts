@@ -555,9 +555,10 @@ describe("segmentSources", () => {
 			measure: "margin",
 		} as const;
 
+		const file = americas({ operatingIncome: [null] });
+
 		const expectedResult: unknown[] = [];
 
-		const file = americas({ operatingIncome: [null] });
 		const result = segmentSources(file, known, chart);
 
 		expect(result).toEqual(expectedResult);
@@ -584,6 +585,45 @@ describe("segmentSources", () => {
 		};
 
 		const result = segmentSources(file, origins, chart).at(-1);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should name the filing of each drawn year when the chart shows the parts of one segment", () => {
+		const fiscalYears = apple.segments.fiscalYears.slice(-3);
+		const partOf = (parentMember: string): Segment => ({
+			...apple.segments.segments[0],
+			axis: "subsegment",
+			member: `${parentMember}Part`,
+			parentMember,
+			revenue: [1, null, 3],
+			operatingIncome: [null, null, null],
+		});
+		const file: CompanyFile = {
+			...apple,
+			segments: { fiscalYears, segments: [partOf("Cloud"), partOf("Ads")] },
+		};
+		const origins = fiscalYears.map(
+			({ endsOn }): SegmentOrigin => ({
+				...known[0],
+				axis: "subsegment",
+				parentMember: "Cloud",
+				member: "CloudPart",
+				yearEnd: endsOn,
+				fact: { ...known[0].fact, accessionNumber: endsOn },
+			}),
+		);
+		const chart = {
+			axis: "subsegment",
+			parent: "Cloud",
+			measure: "revenue",
+		} as const;
+
+		const expectedResult = [fiscalYears[0], fiscalYears[2]].map(
+			({ endsOn }) => ({ filings: [endsOn], isCalculated: false }),
+		);
+
+		const result = segmentSources(file, origins, chart);
 
 		expect(result).toEqual(expectedResult);
 	});

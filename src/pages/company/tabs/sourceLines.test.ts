@@ -1,14 +1,13 @@
 import { describe, expect, it } from "vitest";
 
+import type { IsoDate } from "../../../lib/company/types";
 import { type DrawnSource, sourceLines } from "./sourceLines";
 
 const ADDRESS = "arkadic.com/companies/AAPL/segments";
 
 /** A report whose accession number is `number`. */
 function report(number: string, form: string, filedOn: string) {
-	return { accessionNumber: number, form, filedOn } as Parameters<
-		typeof sourceLines
-	>[1][number];
+	return { accessionNumber: number, form, filedOn: filedOn as IsoDate };
 }
 
 /** A value that copies one filed amount of each of `filings`. */
@@ -132,6 +131,14 @@ describe("sourceLines", () => {
 		const result = sourceLines([filed("a26"), unknown], [annual2026], ADDRESS);
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should claim no count when the chart draws no value", () => {
+		const expectedResult = "Source: SEC filings";
+
+		const result = sourceLines([], [annual2026], ADDRESS).source;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it.each([

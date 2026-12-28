@@ -1,4 +1,4 @@
-import type { FiledReport } from "../../../lib/company/companyFile";
+import type { FiledReport, ReportForm } from "../../../lib/company/companyFile";
 import type { Nullable } from "../../../lib/company/types";
 
 /** What one drawn value of a chart rests on. */
@@ -22,8 +22,16 @@ export interface SourceLines {
 /** The first line for a chart with a value whose filing is not known. */
 export const UNKNOWN_SOURCE = "Source: SEC filings";
 
-/** The word for each form, without its amendments. A form without a word reads "other". */
-const FORM_WORDS: Readonly<Record<string, string>> = {
+/** A filed report. Its form can be one that no company file lists yet, such as `20-F`. */
+interface NamedReport extends Pick<FiledReport, "accessionNumber" | "filedOn"> {
+	readonly form: string;
+}
+
+/** A form that a company file can list, without its amendments. */
+type ListedForm = Exclude<ReportForm, `${string}/A`>;
+
+/** The word for each form, without its amendments. The type demands a word for every {@link ListedForm}. */
+const FORM_WORDS: Readonly<Record<ListedForm | "20-F" | "40-F", string>> = {
 	"10-K": "annual",
 	"10-Q": "quarterly",
 	"10-KT": "transition",
@@ -39,13 +47,11 @@ const FORM_WORDS: Readonly<Record<string, string>> = {
  * reads {@link UNKNOWN_SOURCE}, so it never claims a count that the data does
  * not prove.
  *
- * @param drawn - One entry per value that the chart draws.
- * @param reports - The reports that the company file lists.
  * @param address - The address of the page, without the scheme.
  */
 export function sourceLines(
 	drawn: readonly DrawnSource[],
-	reports: readonly Pick<FiledReport, "accessionNumber" | "filedOn" | "form">[],
+	reports: readonly NamedReport[],
 	address: string,
 ): SourceLines {
 	const note = calculatedNote(drawn);
@@ -86,10 +92,11 @@ function reportsText(forms: readonly string[]): string {
 	return new Intl.ListFormat("en-US").format(texts);
 }
 
-/** The word for a form, such as `annual` for `10-K` and `amended annual` for `10-K/A`. */
+/** The word for a form, such as `annual` for `10-K` and `amended annual` for `10-K/A`. A form without a word reads "other". */
 function formWord(form: string): string {
 	const base = form.replace(/\/A$/, "");
-	const word = FORM_WORDS[base] ?? "other";
+	const words: Readonly<Record<string, string>> = FORM_WORDS;
+	const word = words[base] ?? "other";
 	return base === form ? word : `amended ${word}`;
 }
 
