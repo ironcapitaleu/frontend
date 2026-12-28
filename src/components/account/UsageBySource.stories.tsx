@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 
-import type { ApiUsage } from "../../lib/usage/gateway";
+import type { ApiUsage, SourceUsage } from "../../lib/usage/gateway";
 import { fakeUsage } from "../../test/fixtures/usage/usage";
 import { UsageBySource } from "./UsageBySource";
 
@@ -18,12 +18,17 @@ type Story = StoryObj<typeof UsageBySource>;
 const [script, connectedApps, oldLaptop, testServer] = fakeUsage.sources;
 
 /** The usage of an account that made `calls` calls today, and none before. */
-function onlyToday(calls: number): ApiUsage {
+function onlyToday(calls: number, source: SourceUsage): ApiUsage {
 	const days = fakeUsage.days.map(({ day }, index, all) => ({
 		day,
 		calls: index === all.length - 1 ? calls : 0,
 	}));
-	return { ...fakeUsage, days, sourcesSince: days[days.length - 1].day };
+	return {
+		...fakeUsage,
+		days,
+		sources: [{ ...source, callsToday: source.calls }],
+		sourcesSince: days[days.length - 1].day,
+	};
 }
 
 /** Three keys and the connected apps. One key is revoked, and two hit a limit. */
@@ -59,7 +64,7 @@ export const EarlierCalls: Story = {
 
 /** On the first day of the counts, the account also made calls before their start. */
 export const UncountedCallsOnTheFirstDay: Story = {
-	args: { usage: { ...onlyToday(1200), sources: [script] } },
+	args: { usage: onlyToday(1200, script) },
 	play: async ({ canvasElement }) => {
 		const expectedResult = /The counts per key start on 24 Dec 2026/;
 
@@ -85,7 +90,7 @@ export const NoCountYet: Story = {
 
 /** Each call has a count per key, so the text names no day. */
 export const OneKey: Story = {
-	args: { usage: { ...onlyToday(script.calls), sources: [script] } },
+	args: { usage: onlyToday(script.calls, script) },
 	play: async ({ canvasElement }) => {
 		const expectedResult = /The counts per key start/;
 
@@ -97,12 +102,12 @@ export const OneKey: Story = {
 
 /** The only key hit both limits. */
 export const LimitHits: Story = {
-	args: { usage: { ...fakeUsage, sources: [oldLaptop] } },
+	args: { usage: onlyToday(oldLaptop.calls, oldLaptop) },
 };
 
 /** Only connected apps, such as Claude, made calls. */
 export const OnlyConnectedApps: Story = {
-	args: { usage: { ...fakeUsage, sources: [connectedApps] } },
+	args: { usage: onlyToday(connectedApps.calls, connectedApps) },
 };
 
 /** On a phone, the limit hits stand under the name. */

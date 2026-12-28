@@ -21,8 +21,8 @@ const NUMBER = new Intl.NumberFormat("en-US");
  * the refused calls stand under the name.
  *
  * If the calls per key add up to less than the calls of the account, the text says from
- * which day on the API counts per key. An account without a key and without a connected
- * app gets no table.
+ * which day on the API counts per key, or that no call has a count yet. An account
+ * without a key and without a connected app gets no table.
  */
 export function UsageBySource({ usage }: { usage: ApiUsage }) {
 	const { dailyLimit, days, sources, sourcesSince } = usage;
