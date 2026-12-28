@@ -512,28 +512,10 @@ describe("restsOnDerivedQuarter", () => {
 	} as const;
 	const always = { needed: false, insteadOf: [] };
 
-	it.each<[string, FactsFigure, PeriodView, string, boolean]>([
-		[
-			"its line is filed",
-			{ key: "a", parts: [net] },
-			"quarterly",
-			"2026-06-27",
-			false,
-		],
-		[
-			"its line is derived",
-			{ key: "a", parts: [cash] },
-			"quarterly",
-			"2026-06-27",
-			true,
-		],
-		[
-			"one of two lines is derived",
-			{ key: "a", parts: [net, cash] },
-			"quarterly",
-			"2026-06-27",
-			true,
-		],
+	it.each<[string, FactsFigure, boolean]>([
+		["its line is filed", { key: "a", parts: [net] }, false],
+		["its line is derived", { key: "a", parts: [cash] }, true],
+		["one of two lines is derived", { key: "a", parts: [net, cash] }, true],
 		[
 			"its derived line does not count",
 			{
@@ -544,17 +526,22 @@ describe("restsOnDerivedQuarter", () => {
 					{ ...cash, ...always, insteadOf: ["NetIncome"] },
 				],
 			},
-			"quarterly",
-			"2026-06-27",
 			false,
 		],
 	])(
 		"should say whether the value rests on a derived quarter when %s",
-		(_, figure, view, end, expectedResult) => {
-			const block = financials[view];
-			const index = block.periods.findIndex(({ endsOn }) => endsOn === end);
+		(_, figure, expectedResult) => {
+			const { quarterly } = financials;
+			const index = quarterly.periods.findIndex(
+				({ endsOn }) => endsOn === "2026-06-27",
+			);
 
-			const result = restsOnDerivedQuarter(block, view, figure, index);
+			const result = restsOnDerivedQuarter(
+				quarterly,
+				"quarterly",
+				figure,
+				index,
+			);
 
 			expect(result).toBe(expectedResult);
 		},
