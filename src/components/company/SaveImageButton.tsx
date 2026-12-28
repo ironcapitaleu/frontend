@@ -39,7 +39,7 @@ export function SaveImageButton({
 		} catch (error) {
 			log("error", "chart_image_failure", "A chart image did not save", {
 				file_name: fileName,
-				error: String(error),
+				error: error instanceof Error ? error.message : String(error),
 			});
 			toast.error(FAILED_IMAGE);
 		} finally {
