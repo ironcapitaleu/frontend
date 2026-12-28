@@ -76,7 +76,7 @@ const withoutSegments = parseCompanyFile({
 	segments: { fiscal_year_ends: [], segments: [] },
 });
 
-/** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. */
+/** The widths of DESIGN.md §8: a phone at 390 px and a desktop at 1280 px. A tablet at 1024 px is the narrowest screen with two columns. */
 const VIEWPORTS = {
 	phone: {
 		name: "Phone",
