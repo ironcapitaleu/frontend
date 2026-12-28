@@ -935,8 +935,8 @@ export const NoOperatingIncome: Story = {
 /**
  * Play test: a company that reports no operating income, at 390 px, in the dark
  * theme. The link to the report stays in one piece at each width of the line, and
- * its tap target is at least 44 px tall. The widths break the text at each place
- * near the link, whatever font the browser has.
+ * a tap 20 px above or below its centre still lands on it. The widths break the
+ * text at each place near the link, whatever font the browser has.
  */
 export const NoOperatingIncomeOnPhone: Story = {
 	args: { file: noOperatingIncome },

@@ -853,7 +853,7 @@ describe("the note of card 1.2", () => {
 		const file = parseCompanyFile(noOperatingIncomeCompanyFile());
 
 		const expectedResult =
-			"The latest annual report shows no operating income, so that year has no operating margin.";
+			"The latest annual report shows no operating income, so the year of that report has no operating margin.";
 
 		const result = cardOf(file, "annual", "1.2").note;
 
@@ -864,7 +864,7 @@ describe("the note of card 1.2", () => {
 		const { not_reported } = noOperatingIncomeCompanyFile();
 
 		const expectedResult =
-			"The latest annual report shows no operating income, so that year has no operating margin.";
+			"The latest annual report shows no operating income, so the year of that report has no operating margin.";
 
 		const result = cardOf(
 			parseCompanyFile({ ...(travelersCompanyFile as object), not_reported }),
