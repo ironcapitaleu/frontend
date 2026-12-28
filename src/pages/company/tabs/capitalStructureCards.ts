@@ -110,7 +110,7 @@ export interface MaturityBucket {
 }
 
 /** The six buckets of the ladder, nearest first (`gold/DESIGN.md` in `arkad`). */
-const BUCKETS: readonly MaturityBucket[] = [
+export const BUCKETS: readonly MaturityBucket[] = [
 	{ concept: "DebtDueInYearOne", label: "Y1", years: 1 },
 	{ concept: "DebtDueInYearTwo", label: "Y2", years: 2 },
 	{ concept: "DebtDueInYearThree", label: "Y3", years: 3 },
@@ -235,8 +235,6 @@ export interface LadderLead {
 	readonly figures: readonly LeadFigure[];
 	/** Cash and short-term investments at the fiscal year end, or `null` when the file holds neither. */
 	readonly cash: number | null;
-	/** Whether `cash` adds two amounts of the file. */
-	readonly addsCash: boolean;
 	/** The label of the cash line, such as `Cash $76.8B at 2026-06-30`. */
 	readonly cashLabel: string;
 }
@@ -286,7 +284,6 @@ export function ladderLead(
 			},
 		],
 		cash,
-		addsCash: cashParts.every((part) => part !== null),
 		cashLabel: cash === null ? "" : `Cash ${money(cash)} at ${period.endsOn}`,
 	};
 }
