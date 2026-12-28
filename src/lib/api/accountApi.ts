@@ -84,6 +84,16 @@ export function readText(
 	return value;
 }
 
+/** Returns the yes or no in `field` of `object`, or throws. */
+export function readFlag(
+	object: Record<string, unknown>,
+	field: string,
+): boolean {
+	const value = object[field];
+	if (typeof value !== "boolean") throw unexpected(field);
+	return value;
+}
+
 /** Returns the count in `field` of `object`, a whole number from 0 on, or throws. */
 export function readCount(
 	object: Record<string, unknown>,

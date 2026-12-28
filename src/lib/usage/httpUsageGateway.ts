@@ -1,14 +1,16 @@
 import {
 	readCount,
 	readDate,
+	readFlag,
 	readList,
 	readObject,
+	readText,
 	readTime,
 	requestAccountApi,
 } from "../api/accountApi";
 import { AuthFailure } from "../auth/errors";
 import { FailedUsageRequest } from "./errors";
-import type { ApiUsage, DayUsage, UsageGateway } from "./gateway";
+import type { ApiUsage, DayUsage, SourceUsage, UsageGateway } from "./gateway";
 
 /**
  * The real {@link UsageGateway}. It calls `GET /v1/account/usage` of the Arkadic
@@ -56,12 +58,38 @@ function toUsage(data: unknown): ApiUsage {
 		dailyLimit: readLimit(usage, "daily_limit"),
 		minuteLimit: readLimit(usage, "minute_limit"),
 		resetsAt: readTime(usage, "resets_at"),
+		sources: readList(usage, "sources").map(toSourceUsage),
+		sourcesSince:
+			usage.sources_since === null ? null : readDate(usage, "sources_since"),
 	};
 }
 
 function toDayUsage(entry: unknown): DayUsage {
 	const day = readObject(entry);
 	return { day: readDate(day, "day"), calls: readCount(day, "calls") };
+}
+
+function toSourceUsage(entry: unknown): SourceUsage {
+	const source = readObject(entry);
+	return {
+		key: toKey(source),
+		callsToday: readCount(source, "calls_today"),
+		calls: readCount(source, "calls"),
+		refusedByDailyLimit: readCount(source, "rejected_by_daily_limit"),
+		refusedByMinuteLimit: readCount(source, "rejected_by_minute_limit"),
+	};
+}
+
+/** Returns the API key of `source`, or `null` for the connected apps. */
+function toKey(source: Record<string, unknown>): SourceUsage["key"] {
+	const kind = readText(source, "kind");
+	if (kind === "connected_apps") return null;
+	if (kind !== "api_key") throw new Error("the answer has no valid kind");
+	return {
+		id: readText(source, "key_id"),
+		name: readText(source, "name"),
+		isRevoked: readFlag(source, "is_revoked"),
+	};
 }
 
 /** Returns the limit in `field`, or `null` if the plan has no API calls. */

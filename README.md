@@ -81,7 +81,7 @@ A signed-in user finds the account page at `/account/profile`. A signed-out
 visitor who opens it goes to `/login` and returns after the sign-in. The tab at
 `/account/api-keys` creates, lists, and revokes API keys through the Arkadic API
 at `VITE_API_URL`. The tab at `/account/usage` shows the API calls of the last 30
-days and the limits of the plan. Without this variable, the site hides both tabs.
+days, the calls per API key, and the limits of the plan. Without this variable, the site hides both tabs.
 With a new key, the tab of the API keys also shows the command that connects
 Claude Code to the MCP server, at the path `/mcp` of the same address.
 [ADR 0061](./docs/adr/0061-reading-needs-no-account.md) says what needs a

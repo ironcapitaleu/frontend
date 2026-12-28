@@ -4,13 +4,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useApiUsage } from "@/hooks/useApiUsage";
 import type { UsageGateway } from "@/lib/usage/gateway";
 import { LoadFailure } from "./LoadFailure";
+import { UsageBySource } from "./UsageBySource";
 import { UsageChart } from "./UsageChart";
 import { UsageToday } from "./UsageToday";
 
 /**
  * The API calls of the signed-in account at the time of the load: today against the
- * limit, and a chart of the last 30 days. An account with no call in those days gets
- * no chart. If the load fails, the section says so and offers "Try again".
+ * limit, the calls per key, and a chart of the last 30 days. An account with no call in
+ * those days gets no chart. If the load fails, the section says so and offers "Try again".
  *
  * Pass the same `gateway` object on every render, because a new one starts a new
  * load.
@@ -57,6 +58,7 @@ export function UsageSection({
 			{state.status === "ready" && (
 				<div className="flex flex-col gap-12">
 					<UsageToday usage={state.usage} now={now} />
+					<UsageBySource usage={state.usage} />
 					{state.usage.days.some(({ calls }) => calls > 0) && (
 						<UsageChart days={state.usage.days} />
 					)}

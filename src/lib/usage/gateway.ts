@@ -9,6 +9,27 @@ export interface DayUsage {
 	readonly calls: number;
 }
 
+/**
+ * The API calls that came from one API key, or from all connected apps together,
+ * such as Claude and ChatGPT.
+ */
+export interface SourceUsage {
+	/** The API key, or `null` for the connected apps. */
+	readonly key: {
+		readonly id: string;
+		readonly name: string;
+		readonly isRevoked: boolean;
+	} | null;
+	/** The calls of today that the API answered. */
+	readonly callsToday: number;
+	/** The calls of the last 30 days that the API answered. */
+	readonly calls: number;
+	/** The calls of the last 30 days that the limit per day refused. */
+	readonly refusedByDailyLimit: number;
+	/** The calls of the last 30 days that the limit per minute refused. */
+	readonly refusedByMinuteLimit: number;
+}
+
 /** The API calls of the account. */
 export interface ApiUsage {
 	/**
@@ -27,6 +48,18 @@ export interface ApiUsage {
 	readonly minuteLimit: number | null;
 	/** When the count of today starts again at 0. */
 	readonly resetsAt: Date;
+	/**
+	 * The calls per API key and of the connected apps, the most calls first. An
+	 * active key is always in the list. A revoked key and the connected apps are in
+	 * it only if they have a count.
+	 */
+	readonly sources: readonly SourceUsage[];
+	/**
+	 * The first of the 30 days with a count per source, or `null` if there is none.
+	 * `days` can hold calls of this day, or of an earlier day, that no entry of
+	 * `sources` holds.
+	 */
+	readonly sourcesSince: IsoDate | null;
 }
 
 /**

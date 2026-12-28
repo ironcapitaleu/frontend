@@ -24,4 +24,35 @@ export const fakeUsage: ApiUsage = {
 	dailyLimit: 1234,
 	minuteLimit: 56,
 	resetsAt: new Date("2026-12-25T00:00:00Z"),
+	sources: [
+		{
+			key: { id: "key-1", name: "Screener script", isRevoked: false },
+			callsToday: 210,
+			calls: 1105,
+			refusedByDailyLimit: 0,
+			refusedByMinuteLimit: 14,
+		},
+		{
+			key: null,
+			callsToday: 132,
+			calls: 171,
+			refusedByDailyLimit: 0,
+			refusedByMinuteLimit: 0,
+		},
+		{
+			key: { id: "key-2", name: "Old laptop", isRevoked: true },
+			callsToday: 0,
+			calls: 23,
+			refusedByDailyLimit: 2,
+			refusedByMinuteLimit: 1,
+		},
+		{
+			key: { id: "key-3", name: "Test server", isRevoked: false },
+			callsToday: 0,
+			calls: 0,
+			refusedByDailyLimit: 0,
+			refusedByMinuteLimit: 0,
+		},
+	],
+	sourcesSince: "2026-12-19" as IsoDate,
 };

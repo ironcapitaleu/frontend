@@ -13,6 +13,29 @@ const USAGE = {
 	daily_limit: 1234,
 	minute_limit: 56,
 	resets_at: "2026-12-25T00:00:00Z",
+	sources: [
+		{
+			kind: "api_key",
+			key_id: "key-1",
+			name: "laptop",
+			is_revoked: true,
+			calls_today: 4,
+			calls: 5,
+			rejected_by_daily_limit: 1,
+			rejected_by_minute_limit: 2,
+		},
+		{
+			kind: "connected_apps",
+			key_id: null,
+			name: null,
+			is_revoked: false,
+			calls_today: 0,
+			calls: 2,
+			rejected_by_daily_limit: 0,
+			rejected_by_minute_limit: 0,
+		},
+	],
+	sources_since: "2026-12-24",
 };
 const signedIn = async () => "access-token";
 
@@ -43,6 +66,23 @@ describe("httpUsageGateway", () => {
 			dailyLimit: 1234,
 			minuteLimit: 56,
 			resetsAt: new Date("2026-12-25T00:00:00Z"),
+			sources: [
+				{
+					key: { id: "key-1", name: "laptop", isRevoked: true },
+					callsToday: 4,
+					calls: 5,
+					refusedByDailyLimit: 1,
+					refusedByMinuteLimit: 2,
+				},
+				{
+					key: null,
+					callsToday: 0,
+					calls: 2,
+					refusedByDailyLimit: 0,
+					refusedByMinuteLimit: 0,
+				},
+			],
+			sourcesSince: "2026-12-24",
 		};
 
 		const result = await gateway.readUsage();
@@ -78,6 +118,18 @@ describe("httpUsageGateway", () => {
 		const gateway = httpUsageGateway(BASE_URL, signedIn, send);
 
 		const expectedResult = { dailyLimit: null, minuteLimit: null };
+
+		const result = await gateway.readUsage();
+
+		expect(result).toMatchObject(expectedResult);
+	});
+
+	it("should resolve no first day when no source has a count", async () => {
+		const usage = { ...USAGE, sources: [], sources_since: null };
+		const send = answering(Response.json({ data: usage }));
+		const gateway = httpUsageGateway(BASE_URL, signedIn, send);
+
+		const expectedResult = { sources: [], sourcesSince: null };
 
 		const result = await gateway.readUsage();
 
@@ -135,6 +187,27 @@ describe("httpUsageGateway", () => {
 			"minute_limit",
 		],
 		["a limit is missing", { ...USAGE, daily_limit: undefined }, "daily_limit"],
+		["the sources are missing", { ...USAGE, sources: undefined }, "sources"],
+		[
+			"a key has no name",
+			{ ...USAGE, sources: [{ ...USAGE.sources[0], name: null }] },
+			"name",
+		],
+		[
+			"a key does not say if it is revoked",
+			{ ...USAGE, sources: [{ ...USAGE.sources[0], is_revoked: undefined }] },
+			"is_revoked",
+		],
+		[
+			"a source has an unknown kind",
+			{ ...USAGE, sources: [{ ...USAGE.sources[0], kind: "website" }] },
+			"kind",
+		],
+		[
+			"the first day of the sources is missing",
+			{ ...USAGE, sources_since: undefined },
+			"sources_since",
+		],
 		["the reset is not a time", { ...USAGE, resets_at: "soon" }, "resets_at"],
 	])("should name the field when %s", async (_condition, data, field) => {
 		const send = answering(Response.json({ data }));
