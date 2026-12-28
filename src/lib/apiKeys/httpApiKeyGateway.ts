@@ -1,5 +1,6 @@
 import {
 	type ApiKeyFailure,
+	DuplicateKeyName,
 	ExceededKeyLimit,
 	FailedApiKeyRequest,
 	MissingApiAccess,
@@ -17,6 +18,7 @@ const REQUEST_TIMEOUT_MS = 30_000;
 /** The error codes of the API that the port names, and the failure for each. */
 const FAILURES_BY_CODE: ReadonlyMap<unknown, () => ApiKeyFailure> = new Map([
 	["api_key_limit_reached", () => new ExceededKeyLimit()],
+	["api_key_name_taken", () => new DuplicateKeyName()],
 	["api_key_not_found", () => new UnknownApiKey()],
 	["plan_required", () => new MissingApiAccess()],
 ]);
