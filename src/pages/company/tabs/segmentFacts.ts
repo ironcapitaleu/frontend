@@ -16,6 +16,7 @@ import {
 	type SegmentSortField,
 	segmentMargin,
 } from "./segmentCards";
+import type { DrawnSource } from "./sourceLines";
 import {
 	type Calculation,
 	exactAmount,
@@ -41,6 +42,43 @@ interface SegmentAmount {
 	readonly calculation: Nullable<Calculation>;
 }
 
+/** The parts and the measure that a segment chart draws. */
+interface DrawnChart {
+	readonly axis: SegmentAxis;
+	/** The business segment whose parts the chart shows, or `null`. */
+	readonly parent: Nullable<string>;
+	readonly measure: SegmentSortField;
+}
+
+/**
+ * Returns the filings behind each value that a segment chart draws, one entry
+ * per value. A value that adds or divides several filed amounts is calculated.
+ */
+export function segmentSources(
+	file: CompanyFile,
+	known: readonly SegmentOrigin[],
+	chart: DrawnChart,
+): DrawnSource[] {
+	const { years, parts } = chartParts(file, chart.axis, chart.parent);
+	return parts.flatMap((part) =>
+		years.flatMap(({ endsOn }, index) => {
+			if (drawnValue(part, chart.measure, index) === null) return [];
+			const calculations = filedMeasures(chart.measure)
+				.flatMap((filed) =>
+					amountsOf(file, part, filed, known, chart.axis, endsOn),
+				)
+				.map(({ calculation }) => calculation);
+			const filings = calculations.flatMap((calculation) =>
+				(calculation?.add ?? []).map(({ accessionNumber }) => accessionNumber),
+			);
+			return {
+				filings: calculations.includes(null) ? null : filings,
+				isCalculated: calculations.length > 1,
+			};
+		}),
+	);
+}
+
 /**
  * Returns the filed facts and the calculation behind one value of a segment
  * chart. The value is the one of the part `key` in the fiscal year that ends on
@@ -52,12 +90,7 @@ interface SegmentAmount {
 export function segmentFacts(
 	file: CompanyFile,
 	known: readonly SegmentOrigin[],
-	chart: {
-		readonly axis: SegmentAxis;
-		/** The business segment whose parts the chart shows, or `null`. */
-		readonly parent: Nullable<string>;
-		readonly measure: SegmentSortField;
-	},
+	chart: DrawnChart,
 	key: string,
 	endsOn: string,
 ): ValueFacts | null {
@@ -66,14 +99,10 @@ export function segmentFacts(
 	const part = parts.find((entry) => entry.key === key);
 	if (index === -1 || part === undefined) return null;
 	const { measure } = chart;
-	const value =
-		measure === "margin"
-			? segmentMargin(part.revenue[index], part.operatingIncome[index])
-			: part[measure][index];
+	const value = drawnValue(part, measure, index);
 	if (value === null) return null;
 	const amount = exactAmount(file.company.currency);
-	const measures: readonly FiledMeasure[] =
-		measure === "margin" ? ["operatingIncome", "revenue"] : [measure];
+	const measures = filedMeasures(measure);
 	const amounts = measures.flatMap((filed) =>
 		amountsOf(file, part, filed, known, chart.axis, endsOn),
 	);
@@ -102,6 +131,22 @@ export function segmentFacts(
 				})),
 			}),
 	};
+}
+
+/** Returns the value that a chart of `measure` draws for `part` in the year at `index`. */
+function drawnValue(
+	part: SegmentPart,
+	measure: SegmentSortField,
+	index: number,
+): Nullable<number> {
+	return measure === "margin"
+		? segmentMargin(part.revenue[index], part.operatingIncome[index])
+		: part[measure][index];
+}
+
+/** Returns the filed measures that give `measure`. */
+function filedMeasures(measure: SegmentSortField): readonly FiledMeasure[] {
+	return measure === "margin" ? ["operatingIncome", "revenue"] : [measure];
 }
 
 /** Returns the sign of an amount: the revenue divides in a margin, and every other amount adds. */
