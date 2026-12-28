@@ -573,9 +573,10 @@ export function PeriodBarChart({
 								/>
 							)}
 						/>
-						{series.map(({ key, name }, seriesIndex) => (
+						{series.map(({ name }, seriesIndex) => (
 							<Bar
-								key={key}
+								// biome-ignore lint/suspicious/noArrayIndexKey: Recharts draws the bars in the order they mount. With the index as the key, a series that joins in front of the others still draws in the order of `series`.
+								key={seriesIndex}
 								name={name}
 								dataKey={(row: BarRow) =>
 									layout === "stacked"

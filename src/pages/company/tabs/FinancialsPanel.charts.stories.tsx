@@ -678,6 +678,45 @@ export const TickOrderKeepsColors: Story = {
 };
 
 /**
+ * Play test: Apple's cash flow at 1280 px. Unticking the three cash flows and
+ * ticking them again in reverse order keeps the bars of card 2.2 in the order
+ * of the table: `chart-1`, `chart-2`, `chart-3` from left to right.
+ */
+export const TickOrderKeepsBarOrder: Story = {
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		const names = [
+			"Operating cash flow",
+			"Investing cash flow",
+			"Financing cash flow",
+		];
+		for (const name of [...names, ...[...names].reverse()]) {
+			await userEvent.click(
+				canvas.getByRole("button", { name: `Chart ${name}` }),
+			);
+		}
+		const chart = canvas.getByRole("region", { name: /^2\.2 / });
+		const expectedResult = [
+			"var(--chart-1)",
+			"var(--chart-2)",
+			"var(--chart-3)",
+		];
+
+		const result = [...chart.querySelectorAll(".recharts-bar-rectangle path")]
+			.sort(
+				(a, b) =>
+					a.getBoundingClientRect().left - b.getBoundingClientRect().left,
+			)
+			.slice(0, names.length)
+			.map((bar) => bar.getAttribute("fill"));
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
  * Play test: Apple's cash flow at 1280 px. The pointer on the capital
  * expenditures step of the cash bridge lights no row of card 2.1, since the
  * table keeps that row closed under investing cash flow. The pointer on the operating
