@@ -30,7 +30,9 @@ import {
 import {
 	type Calculation,
 	factRows,
+	type FactsFigure,
 	factsFigures,
+	restsOnDerivedQuarter,
 	rowFigure,
 	statementFigures,
 	trailingFacts,
@@ -494,6 +496,76 @@ describe("valueFacts of a ratio", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+});
+
+describe("restsOnDerivedQuarter", () => {
+	const { financials } = parseCompanyFile(goldCompanyFiles.AAPL);
+	const net = {
+		name: "Net income",
+		concept: "NetIncome",
+		operator: "+",
+	} as const;
+	const cash = {
+		name: "Operating cash flow",
+		concept: "OperatingCashFlow",
+		operator: "+",
+	} as const;
+	const always = { needed: false, insteadOf: [] };
+
+	it.each<[string, FactsFigure, PeriodView, string, boolean]>([
+		[
+			"its line is filed",
+			{ key: "a", parts: [net] },
+			"quarterly",
+			"2026-06-27",
+			false,
+		],
+		[
+			"its line is derived",
+			{ key: "a", parts: [cash] },
+			"quarterly",
+			"2026-06-27",
+			true,
+		],
+		[
+			"one of two lines is derived",
+			{ key: "a", parts: [net, cash] },
+			"quarterly",
+			"2026-06-27",
+			true,
+		],
+		[
+			"its derived line does not count",
+			{
+				key: "a",
+				parts: [net, cash],
+				rest: [
+					{ ...net, ...always },
+					{ ...cash, ...always, insteadOf: ["NetIncome"] },
+				],
+			},
+			"quarterly",
+			"2026-06-27",
+			false,
+		],
+		[
+			"the period is a year",
+			{ key: "a", parts: [cash] },
+			"annual",
+			"2026-09-26",
+			false,
+		],
+	])(
+		"should say whether the value rests on a derived quarter when %s",
+		(_, figure, view, end, expectedResult) => {
+			const block = financials[view];
+			const index = block.periods.findIndex(({ endsOn }) => endsOn === end);
+
+			const result = restsOnDerivedQuarter(block, view, figure, index);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });
 
 describe("valueFacts of a return", () => {

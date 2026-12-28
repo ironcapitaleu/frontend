@@ -64,6 +64,8 @@ export interface BridgeCardProps {
 		key: string,
 		end: string,
 	) => Nullable<ValueFacts>;
+	/** Whether the value of the row `key` rests on a derived quarter in the chosen period. */
+	readonly isDerived: (key: string) => boolean;
 	readonly number: string;
 	/** The title of the card, such as `Cash Bridge`. */
 	readonly title: string;
@@ -102,6 +104,7 @@ export function BridgeCard({
 	file,
 	view,
 	factsOf,
+	isDerived,
 	number,
 	title,
 	description,
@@ -184,7 +187,7 @@ export function BridgeCard({
 										periods: [{ end: chosen }],
 										series: rows.map(({ key, value }) => ({
 											key,
-											points: [{ value, derived: bridge.derived }],
+											points: [{ value, derived: isDerived(key) }],
 										})),
 									},
 									(key, end) => factsOf(known, key, end),

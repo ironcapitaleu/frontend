@@ -17,7 +17,10 @@ import {
 	statementStory,
 	travelers,
 } from "../../../test/financialsPanelStories";
-import { alwaysFailingStatementLayoutSource } from "../../../test/fixtures/company/always-failing";
+import {
+	alwaysFailingStatementLayoutSource,
+	alwaysFailingValueOriginSource,
+} from "../../../test/fixtures/company/always-failing";
 import { oneFilingOriginSource } from "../../../test/fixtures/company/segment-origins";
 import { savedImage } from "../../../test/savedImage";
 import { ON_A_WIDE_TOUCH_SCREEN } from "../../../test/touchScreens";
@@ -583,10 +586,17 @@ export const SavedImageOfAQuarterlyBridge: Story = {
 	},
 };
 
-/** Play test: a bridge of a derived quarter whose filed facts are not known says in its image that we calculated the values. */
-export const SavedImageOfAQuarterlyBridgeWithoutFacts: Story = {
+/** Play test: if the facts do not load, the image of a fourth quarter says that we calculated each value of the bridge. */
+export const SavedImageOfAFourthQuarterWithoutFacts: Story = {
 	args: { period: "quarterly" },
 	globals: { ...WIDTHS.desktop, theme: "light" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={alwaysFailingValueOriginSource()}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
 	play: async ({ canvasElement }) => {
 		const canvas = within(canvasElement);
 		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
@@ -598,6 +608,39 @@ export const SavedImageOfAQuarterlyBridgeWithoutFacts: Story = {
 
 		const { source, note } = await savedImage(canvasElement, /^2\.3/);
 		const result = { source, note };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a third quarter files its net income but not its cash flows, so without facts the image says that we calculated some of the values. */
+export const SavedImageOfAThirdQuarterWithoutFacts: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={alwaysFailingValueOriginSource()}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+		await userEvent.click(
+			canvas.getByRole("combobox", { name: "Period of the bridge" }),
+		);
+		await userEvent.click(
+			await within(document.body).findByRole("option", { name: "Q3 FY2026" }),
+		);
+
+		const expectedResult = {
+			title: "Cash Bridge · Q3 FY2026 · USD",
+			note: "Arkadic calculated some of the values from the filings.",
+		};
+
+		const { title, note } = await savedImage(canvasElement, /^2\.3/);
+		const result = { title, note };
 
 		await expect(result).toEqual(expectedResult);
 	},

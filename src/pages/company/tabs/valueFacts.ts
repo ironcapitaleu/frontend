@@ -17,6 +17,7 @@ import type {
 	ValueOrigin,
 } from "../../../lib/company/companyFile";
 import { formatDate } from "../../../lib/company/dates";
+import { derivedQuarters } from "../../../lib/company/derivedQuarters";
 import { daysBetween } from "../../../lib/company/periodLabels";
 import type { PeriodView } from "../../../lib/company/tabs";
 import { coverage, formatMultiple, rateOnDebt } from "./capitalStructureCards";
@@ -396,6 +397,23 @@ export function valueFacts(
 					})),
 		...restNotes(figure, read),
 	};
+}
+
+/**
+ * Returns `true` when the value of `figure` in the period of `view` at `index`
+ * rests on a derived quarter. Of the lines of `rest`, it reads only the ones
+ * that count in the period.
+ */
+export function restsOnDerivedQuarter(
+	block: FinancialsBlock,
+	view: PeriodView,
+	{ parts, rest }: FactsFigure,
+	index: number,
+): boolean {
+	if (view !== "quarterly") return false;
+	const counted = rest ? countedParts(rest, lineReader(block, index)) : parts;
+	const concepts = counted.map(({ concept }) => concept);
+	return derivedQuarters(block, concepts)[index] === true;
 }
 
 /**
