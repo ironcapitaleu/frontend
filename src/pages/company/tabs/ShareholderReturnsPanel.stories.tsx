@@ -547,6 +547,24 @@ export const SavedImageOfTheShareBridge: Story = {
 	},
 };
 
+/** Play test: with a chosen class of shares, the file name of the image of card 4.2 names the class. */
+export const SavedImageOfTheBridgeOfAClass: Story = {
+	args: { file: classesOnly },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Class B" }),
+		);
+
+		const expectedResult = true;
+
+		const { name } = await savedImage(canvasElement, /^4\.2/);
+		const result = name.includes("shares-of-class-b");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: the legend of card 4.3 has no figures in the image, where no text names their year. */
 export const SavedImageWithoutTheFigures: Story = {
 	args: { file: apple },

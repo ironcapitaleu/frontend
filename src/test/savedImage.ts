@@ -11,6 +11,8 @@ interface Picture {
 	text: string;
 	/** Whether a band marks a period. */
 	hasBand: boolean;
+	/** The table rows that write figures without a bar beside them. */
+	rowsWithoutBar: number;
 	/** `true` when a mark fades in or moves, so the image can catch it unseen. */
 	isAnimated: boolean;
 }
@@ -32,6 +34,9 @@ export async function savedImage(canvasElement: HTMLElement, name: RegExp) {
 			legend: picture.querySelector('[data-slot="series-legend"]')?.textContent,
 			text: picture.textContent,
 			hasBand: picture.querySelector('[data-part="pinned"]') !== null,
+			rowsWithoutBar: [...picture.querySelectorAll("tr")].filter(
+				(row) => row.querySelector('[data-part="side-by-side"]') === null,
+			).length,
 			isAnimated: [...picture.querySelectorAll("*")].some(
 				(mark) => getComputedStyle(mark).animationName !== "none",
 			),

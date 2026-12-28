@@ -4,13 +4,13 @@ import type { FinancialsBlock } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import {
-	columnsNote,
 	appliedRatio,
 	balanceColumns,
 	bandLabelPosition,
 	bandLook,
 	bandLines,
 	blockLabel,
+	columnsNote,
 	flooredHeights,
 	rowHeights,
 	changeInAYear,
@@ -28,6 +28,7 @@ import {
 	pressRatio,
 	type RatioValue,
 	ratioChips,
+	ratioNote,
 	ratioRole,
 	ratioValues,
 	workingCapitalChip,
@@ -1699,6 +1700,27 @@ describe("columnsNote", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should give the amount of a small row when its part is open", () => {
+		const expectedResult = true;
+
+		const [owns, owes] = wholesOf({
+			Assets: 100,
+			CurrentAssets: 40,
+			Inventory: 2,
+			Liabilities: 60,
+			CurrentLiabilities: 30,
+			Equity: 40,
+		});
+		const result = columnsNote(
+			owns,
+			owes,
+			new Set(["current"]),
+			write,
+		)?.includes("Inventory $2");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should return null when each part has room for its amount", () => {
 		const expectedResult = null;
 
@@ -1710,6 +1732,25 @@ describe("columnsNote", () => {
 			Equity: 40,
 		});
 		const result = columnsNote(owns, owes, new Set(), write);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("ratioNote", () => {
+	it("should give the name, the value, and the formula when a ratio is on", () => {
+		const expectedResult =
+			"Liabilities to equity 2.00×: Total liabilities ÷ Shareholders’ equity. A faded or hatched part is not in the ratio.";
+
+		const result = ratioNote({ ratio: "liabilitiesToEquity", value: 2 });
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should return null when no ratio is on", () => {
+		const expectedResult = null;
+
+		const result = ratioNote(null);
 
 		expect(result).toBe(expectedResult);
 	});

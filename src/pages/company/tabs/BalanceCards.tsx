@@ -40,6 +40,7 @@ import {
 	type RatioChip,
 	type RatioValue,
 	ratioChips,
+	ratioNote,
 	ratioValues,
 	type Stack,
 	type StackPart,
@@ -141,7 +142,8 @@ export function OwnsAndOwesCard({
 				<StackBlock
 					key={stack.label}
 					stack={stack}
-					bar
+					bar={false}
+					axis={partAxis([owns, owes].flatMap(partsOf))}
 					format={format}
 					lit={null}
 					onLight={() => {}}
@@ -174,7 +176,13 @@ export function OwnsAndOwesCard({
 							title="What It Owns and Owes"
 							caption={`${period} · ${currency}`}
 							period={period}
-							note={columns ? columnsNote(owns, owes, open, format) : null}
+							note={
+								columns
+									? [columnsNote(owns, owes, open, format), ratioNote(applied)]
+											.filter(Boolean)
+											.join(" ") || null
+									: null
+							}
 							chart={picture}
 							sources={SOME_CALCULATED}
 						/>
@@ -503,14 +511,20 @@ function RatioFormula({
 	);
 }
 
+/** Returns the parts that a whole draws, or none for a whole without a bar. */
+function partsOf(stack: Stack): readonly StackPart[] {
+	return stack.kind === "none" ? [] : stack.parts;
+}
+
 /**
  * One whole of card 2.3: its name and total, its bar when `bar` is set, and
  * the table of its parts. A whole with a part below zero draws a bar per part
- * instead, against one zero line.
+ * instead, against one zero line. With `axis`, each whole does.
  */
 function StackBlock({
 	stack,
 	bar,
+	axis = null,
 	format,
 	lit,
 	onLight,
@@ -519,6 +533,8 @@ function StackBlock({
 }: {
 	stack: Stack;
 	bar: boolean;
+	/** The axis on which each part draws its own bar, so two wholes can share one scale. */
+	axis?: PartAxis | null;
 	format: (value: number) => string;
 	lit: string | null;
 	onLight: (part: StackPart | null) => void;
@@ -535,7 +551,7 @@ function StackBlock({
 		);
 	}
 	const sideBySide = stack.kind === "sideBySide";
-	const axis = partAxis(stack.parts);
+	const rowAxis = axis ?? (sideBySide ? partAxis(stack.parts) : null);
 	return (
 		<div className="@container/parts flex flex-col gap-2">
 			<div className="flex items-baseline justify-between text-sm">
@@ -579,7 +595,7 @@ function StackBlock({
 							onLight={onLight}
 							open={open.has(part.key)}
 							onToggle={onToggle}
-							bar={sideBySide ? axis : null}
+							bar={rowAxis}
 						/>,
 						...(open.has(part.key)
 							? part.children.map((child) => (

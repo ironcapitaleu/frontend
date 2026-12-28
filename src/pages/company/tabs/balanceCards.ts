@@ -835,6 +835,13 @@ export function columnsNote(
 	return lines.length === 0 ? null : lines.join(" ");
 }
 
+/** Returns the name, the value, and the formula of the ratio that is on, for the picture of card 2.3, or `null` when none is on. */
+export function ratioNote(applied: Nullable<RatioValue>): Nullable<string> {
+	if (applied === null) return null;
+	const { name, formula } = RATIOS[applied.ratio];
+	return `${name} ${formatRatio(applied.value)}: ${formula}. A faded or hatched part is not in the ratio.`;
+}
+
 /** Returns where the blocks of a part, or of its children, end in the column, or `null` when the column lacks the part. */
 function familyEnd(
 	blocks: readonly ColumnBlock[],

@@ -20,12 +20,12 @@ import {
 	filedSharesCompanyFile,
 	jpmorganShares,
 } from "../../../test/fixtures/company/filed-shares-company-file";
+import { oneFilingOriginSource } from "../../../test/fixtures/company/segment-origins";
 import {
 	exampleShareClasses,
 	shareClassesCompanyFile,
 	sixShareClasses,
 } from "../../../test/fixtures/company/share-classes-company-file";
-import { oneFilingOriginSource } from "../../../test/fixtures/company/segment-origins";
 import { classShareOrigins } from "../../../test/fixtures/company/share-origins";
 import { CapitalStructurePanel } from "./CapitalStructurePanel";
 import { capitalRatios } from "./capitalRatios";

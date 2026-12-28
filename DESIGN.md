@@ -595,8 +595,9 @@ has none, and neither have the ratios above the cards of the capital structure.
   and the unit, the legend, the chart, a hairline, and the foot. The large mark of
   the chart watermark (§1) lies over the chart. The picture never holds a table
   of figures, a control, or a figure above the chart. If a chart writes the amount beside each bar, as
-  a bridge does, the picture keeps the amounts. If a ratio of the balance sheet is on, the picture
-  fades the parts outside it and names the ratio. The note of the card stands
+  a bridge does, the picture keeps the amounts. If the balance sheet has a part below zero, each part of both wholes draws
+  its own bar. If a ratio of the balance sheet is on, the picture fades or hatches the parts outside
+  it, and its note names the ratio with its formula. The note of the card stands
   under the chart. If the card shows one class of shares, the title names it.
 - **The foot names the source.** The logo stands at the left. At the right, the
   first line names the filings behind the drawn values, such as "Source: 10

@@ -13,7 +13,7 @@ export interface ChartImageProps {
 	title: string;
 	/** Names the periods and the unit, such as `FY2015 to FY2026 · USD`. */
 	caption: string;
-	/** What the values rest on, such as the stock splits. A quiet line under the chart shows it. */
+	/** What a reader of the picture must know about the values, such as the stock splits or an amount without room in the chart. A quiet line under the chart shows it. */
 	note?: string | null;
 	/** The chart with its legend. */
 	chart: React.ReactNode;

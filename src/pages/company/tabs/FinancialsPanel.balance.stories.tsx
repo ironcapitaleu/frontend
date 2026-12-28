@@ -4,6 +4,7 @@ import {
 	FINANCIALS_PANEL_META,
 	type Story,
 	WIDTHS,
+	apple,
 	appleWithCurrentAssets,
 	appleWithEvenCurrentParts,
 	appleWithNegativeEquity,
@@ -18,6 +19,7 @@ import {
 	openOwnsAndOwes,
 	owesLayout,
 	pressCurrentRatio,
+	withoutLines,
 } from "../../../test/financialsPanelStories";
 import { savedImage } from "../../../test/savedImage";
 import { FinancialsPanel } from "./FinancialsPanel";
@@ -914,19 +916,22 @@ export const SavedImageOfTheColumns: Story = {
 	},
 };
 
-/** Play test: with equity below zero, the image of card 2.3 says why the parts draw side by side, on a phone in the dark theme. */
+/** Play test: with equity below zero, the image of card 2.3 says why, and draws a bar beside each amount of both wholes, on a phone in the dark theme. */
 export const SavedImageOfNegativeEquityOnPhoneDark: Story = {
 	args: { file: appleWithNegativeEquity },
 	globals: { ...WIDTHS.phone, theme: "dark" },
 	play: async ({ canvasElement }) => {
 		await openOwnsAndOwes(canvasElement);
 
-		const expectedResult = true;
+		const expectedResult = { reason: true, rowsWithoutBar: 0 };
 
-		const { text } = await savedImage(canvasElement, /^2\.3/);
-		const result = text?.includes("equity is below zero");
+		const { text, rowsWithoutBar } = await savedImage(canvasElement, /^2\.3/);
+		const result = {
+			reason: text?.includes("equity is below zero"),
+			rowsWithoutBar,
+		};
 
-		await expect(result).toBe(expectedResult);
+		await expect(result).toEqual(expectedResult);
 	},
 };
 
@@ -942,6 +947,38 @@ export const SavedImageOfASmallPart: Story = {
 		const { text } = await savedImage(canvasElement, /^2\.3/);
 		const result = text?.includes(
 			"Amounts without room in the chart: Non-current assets $20.2B.",
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a file without current liabilities has no band, so the note of the image of card 2.3 names the ratio that is on. */
+export const SavedImageOfARatioWithoutABand: Story = {
+	args: {
+		file: {
+			...apple,
+			financials: {
+				...apple.financials,
+				annual: withoutLines(
+					apple.financials.annual,
+					new Set(["CurrentLiabilities"]),
+				),
+			},
+		},
+	},
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Liabilities to equity/ }),
+		);
+
+		const expectedResult = true;
+
+		const { text } = await savedImage(canvasElement, /^2\.3/);
+		const result = text?.includes(
+			"Total liabilities ÷ Shareholders’ equity. A faded or hatched part is not in the ratio.",
 		);
 
 		await expect(result).toBe(expectedResult);
