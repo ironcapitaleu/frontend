@@ -28,10 +28,11 @@ export type AccessRequestState =
  * Reads the access request `id`. `state` is `null` during the read. `answer` sends the
  * answer of the user.
  *
- * After an answer, or if the user allowed the app before, `state` is `leaving`, and the
- * hook calls `leave` with the address of the app, as soon as `canLeave` is `true`. `pending` is `true` while an
- * answer runs. If the answer does not reach the auth service, `hasFailed` is `true`, the
- * request stays open, and the user can answer again. `retry` reads the request again.
+ * After an answer, or if the user allowed the app before, `state` is `leaving`. The hook
+ * then calls `leave` with the address of the app. While `canLeave` is `false`, this call
+ * waits. `pending` is `true` while an answer runs. If the answer does not reach the auth
+ * service, `hasFailed` is `true`, the request stays open, and the user can answer again.
+ * `retry` reads the request again.
  * If the service refuses a call for a reason that a retry cannot fix, `state` is `rejected`.
  *
  * Pass the same `gateway` on every render, because a new one starts a new read.
