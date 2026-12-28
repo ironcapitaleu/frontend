@@ -96,18 +96,18 @@ export const Default: Story = {};
 /** The data loads, so the button is out of use. */
 export const Loading: Story = { args: { rows: [], disabled: true } };
 
-/** The open sheet. Every default column has its distribution and the number of companies without a value. */
+/** The open sheet. Every default column has its distribution and the number of companies that report it. */
 export const Open: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = {
 			figures: 9,
-			missing: "1 company reports no value.",
+			coverage: "6 of 7 companies report it in US dollars.",
 		};
 
 		const sheet = await openSheet(canvasElement);
 		const result = {
 			figures: within(sheet).getAllByRole("listitem").length,
-			missing: figure(sheet, "Net debt").querySelector("p")?.textContent,
+			coverage: figure(sheet, "Net debt").querySelector("p")?.textContent,
 		};
 
 		await expect(result).toEqual(expectedResult);

@@ -11,7 +11,13 @@ import {
 	positionOf,
 	type RangeEnd,
 } from "./distribution.logic";
-import { fieldLabel, type NumericRowField, type Range } from "./screener.logic";
+import {
+	comparableRows,
+	fieldLabel,
+	isMoney,
+	type NumericRowField,
+	type Range,
+} from "./screener.logic";
 
 /** The least height of a bar that holds a company, as a share of the plot. */
 const MIN_BAR_SHARE = 0.03;
@@ -51,7 +57,8 @@ export interface DistributionProps
 
 /**
  * How the companies spread over one figure, as bars without an axis. The bars
- * of every company are grey, and the part that matches every filter is ink.
+ * of every company are grey, and the part that matches every filter is ink. For
+ * money, the bars count the companies that report in US dollars.
  *
  * A drag moves the nearer end of the range from edge to edge. It works with a
  * pointer only, so a place that shows a distribution also offers the fields
@@ -67,8 +74,14 @@ export function Distribution({
 	className,
 	...props
 }: DistributionProps) {
-	const all = useMemo(() => countBars(rows, field), [rows, field]);
-	const matching = useMemo(() => countBars(matched, field), [matched, field]);
+	const all = useMemo(
+		() => countBars(comparableRows(rows, field), field),
+		[rows, field],
+	);
+	const matching = useMemo(
+		() => countBars(comparableRows(matched, field), field),
+		[matched, field],
+	);
 	// `latest` is the range that the drag sent last. The prop can be older, because
 	// the next pointer event can come before the next render.
 	const dragged = useRef<{
@@ -98,7 +111,7 @@ export function Distribution({
 		<div
 			data-slot="distribution"
 			role="img"
-			aria-label={`Distribution of ${fieldLabel(field)}: ${count(all)} companies report it, and ${count(matching)} of them match`}
+			aria-label={`Distribution of ${fieldLabel(field)}: ${count(all)} companies report it${isMoney(field) ? " in US dollars" : ""}, and ${count(matching)} of them match`}
 			className={cn(
 				"relative h-[44px] cursor-ew-resize touch-pan-y select-none border-b border-border",
 				className,
@@ -162,7 +175,7 @@ export function Distribution({
 export interface MarkedDistributionProps {
 	/** The figure the bars count. */
 	field: NumericRowField;
-	/** The companies the bars count. */
+	/** The companies the bars count. For money, they all report in one currency. */
 	rows: readonly ScreenerRow[];
 	/** The value to mark, or `null` for none. */
 	marked: number | null;

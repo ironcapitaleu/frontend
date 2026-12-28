@@ -25,6 +25,7 @@ import { alwaysFailingScreenerSource } from "@/test/fixtures/screener/always-fai
 import { alwaysLoadedScreenerSource } from "@/test/fixtures/screener/always-loaded";
 import {
 	GOLD_SCREENER_ROWS,
+	OTHER_CURRENCY_SCREENER_ROWS,
 	STOPPED_FILER_SCREENER_ROW,
 	makeScreenerRow,
 } from "@/test/fixtures/screener/screener-rows";
@@ -77,6 +78,14 @@ const stoppedFilerSource: ScreenerSource = {
 	load: async () => ({
 		asOf: "2026-12-04",
 		rows: [...GOLD_SCREENER_ROWS, STOPPED_FILER_SCREENER_ROW],
+	}),
+};
+
+/** A source that serves the six gold companies, two companies in EUR, and one in CNY. */
+const mixedCurrencySource: ScreenerSource = {
+	load: async () => ({
+		asOf: "2026-12-04",
+		rows: [...OTHER_CURRENCY_SCREENER_ROWS, ...GOLD_SCREENER_ROWS],
 	}),
 };
 
@@ -195,6 +204,47 @@ export const StoppedFilersIncluded: Story = {
 
 		await expect(result).toBe(expectedResult);
 	},
+};
+
+/**
+ * A sort by revenue with companies in EUR and CNY. They come after the companies
+ * in US dollars, although their numbers are larger, and the line under the count
+ * says why.
+ */
+export const SortsOtherCurrenciesLast: Story = {
+	parameters: { screenerSource: mixedCurrencySource },
+	globals: { viewport: { value: "desktop", isRotated: false } },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const table = canvas.getByRole("table");
+
+		const expectedResult = ["EXCNY", "EXEUB", "EXEUR"];
+
+		await canvas.findByText(/of \d+ companies/);
+		await userEvent.click(
+			within(table).getByRole("button", { name: "Revenue" }),
+		);
+		const result = [...table.querySelectorAll("tbody tr")]
+			.slice(-3)
+			.map((row) => row.textContent?.match(/EX[A-Z]{3}/)?.[0]);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** A filter on revenue leaves out the companies in EUR and CNY, and the line under the count says how many. */
+export const FiltersAmountsInDollarsOnly: Story = {
+	parameters: {
+		screenerSource: mixedCurrencySource,
+		openedScreen: {
+			...fakeScreenSettings,
+			filters: {
+				search: "",
+				ranges: { revenueTtm: { min: 1e9, max: null } },
+			},
+		},
+	},
+	globals: { viewport: { value: "mobile1", isRotated: false } },
 };
 
 /** No company in the file is active. One line says so, and the menu "More" stays in reach. */

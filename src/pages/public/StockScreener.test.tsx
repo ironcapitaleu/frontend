@@ -16,6 +16,7 @@ import { alwaysLoadedScreenerSource } from "../../test/fixtures/screener/always-
 import {
 	GOLD_SCREENER_ROWS,
 	makeScreenerRow,
+	OTHER_CURRENCY_SCREENER_ROWS,
 	SPARSE_SCREENER_ROW,
 } from "../../test/fixtures/screener/screener-rows";
 import screenerFile from "../../test/fixtures/screener/screener.json";
@@ -62,6 +63,29 @@ function madeUpCompaniesSource(count: number): ScreenerSource {
 		}),
 	};
 }
+
+/** A source that serves the six gold companies, two companies in EUR, and one in CNY. */
+const mixedCurrencySource: ScreenerSource = {
+	load: async () => ({
+		asOf: "2026-12-04",
+		rows: [...GOLD_SCREENER_ROWS, ...OTHER_CURRENCY_SCREENER_ROWS],
+	}),
+};
+
+/** A source with one company in US dollars and one in EUR with a larger revenue. */
+const oneRowPerCurrencySource: ScreenerSource = {
+	load: async () => ({
+		asOf: "2026-12-04",
+		rows: [
+			makeScreenerRow({ cik: "0000000001", revenueTtm: 1e9 }),
+			makeScreenerRow({
+				cik: "0000000002",
+				currency: "EUR",
+				revenueTtm: 9e9,
+			}),
+		],
+	}),
+};
 
 /** 15 made-up companies: one page of 10 and 5 more. */
 const manyCompaniesSource = madeUpCompaniesSource(15);
@@ -425,7 +449,7 @@ describe("StockScreener", () => {
 		render(<StockScreener />);
 
 		const expectedResult =
-			"Amounts are in the currency that each company reports in. Flows cover the trailing twelve months. Data as of 2026-12-04.";
+			"Amounts are in the currency that each company reports in. Filters, distributions, and medians of amounts cover companies in US dollars only. Flows cover the trailing twelve months. Data as of 2026-12-04.";
 
 		const result = (await screen.findByText("2026-12-04")).parentElement
 			?.textContent;
@@ -557,6 +581,101 @@ describe("StockScreener", () => {
 			await screen.findByRole("button", { name: /^At least 0%/ }),
 		);
 		const result = screen.getByText(/matches otherwise/).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say that companies in another currency do not compare when a filter is on an amount", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: mixedCurrencySource });
+
+		const expectedResult =
+			"3 report in another currency, so their amounts do not compare.";
+
+		await screen.findByText(/of \d+ companies/);
+		await user.click(screen.getAllByRole("button", { name: "Revenue" })[0]);
+		await user.click(
+			await screen.findByRole("button", { name: /^At least 100B/ }),
+		);
+		const result = screen.getByText(/in another currency/).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should not say that companies are grouped by currency when every result has the same other currency", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: mixedCurrencySource });
+
+		const expectedResult = null;
+
+		await screen.findByText(/of \d+ companies/);
+		await limitTable(user, "EURO");
+		await user.click(
+			within(screen.getByRole("table")).getByRole("button", {
+				name: /^Revenue$/,
+			}),
+		);
+		const result = screen.queryByText(/grouped by currency/);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each([
+		[
+			"table",
+			"Median of these companies1.0B",
+			() => screen.getByRole("row", { name: /^Median/ }).textContent,
+		],
+		[
+			"list",
+			"Median of these companiesRevenue 1.0B",
+			() =>
+				screen
+					.getAllByText("Median of these companies")
+					.find(({ tagName }) => tagName === "P")?.parentElement?.textContent,
+		],
+	])(
+		"should leave other currencies out of the median revenue when the %s shows them",
+		async (_, expectedResult, medians) => {
+			render(<StockScreener />, {
+				screenerSource: oneRowPerCurrencySource,
+			});
+
+			await screen.findByText(/of \d+ companies/);
+			const result = medians()?.slice(0, expectedResult.length);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should count only companies in US dollars in the bars when the figure is money", async () => {
+		render(<StockScreener />, { screenerSource: oneRowPerCurrencySource });
+
+		const expectedResult =
+			"Distribution of Revenue: 1 companies report it in US dollars, and 1 of them match";
+
+		await screen.findByText(/of \d+ companies/);
+		const result = screen
+			.getAllByRole("img", { name: /^Distribution of Revenue:/ })[0]
+			.getAttribute("aria-label");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say why companies are grouped by currency when the table sorts by an amount", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: mixedCurrencySource });
+
+		const expectedResult =
+			"Companies are grouped by currency, US dollars first, because amounts in two currencies do not compare.";
+
+		await screen.findByText(/of \d+ companies/);
+		await user.click(
+			within(screen.getByRole("table")).getByRole("button", {
+				name: /^Revenue$/,
+			}),
+		);
+		const result = screen.getByText(/grouped by currency/).textContent;
 
 		expect(result).toBe(expectedResult);
 	});

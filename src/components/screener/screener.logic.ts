@@ -14,8 +14,8 @@ export type NumericRowField = {
 }[keyof ScreenerRow];
 
 /**
- * A range of one numeric field, in the unit of the field: an amount in units
- * of the row's currency, a share count in shares, a ratio as a fraction (`0.2`
+ * A range of one numeric field, in the unit of the field: an amount in
+ * US dollars, a share count in shares, a ratio as a fraction (`0.2`
  * means 20%). Both ends are inclusive, and `null` leaves an end open.
  */
 export interface Range {
@@ -27,9 +27,9 @@ export interface Range {
 export const OPEN_RANGE: Range = { min: null, max: null };
 
 /**
- * The filters of the screener. An amount compares as filed, whatever the
- * currency of the row. A `search` that is empty or holds only spaces means no
- * search, and spaces around the text are ignored.
+ * The filters of the screener. A range on money keeps rows in US dollars only. A
+ * `search` that is empty or holds only spaces means no search, and spaces around
+ * the text are ignored.
  */
 export interface FilterState {
 	/** Text that the name or the ticker of a row contains, in any case. */
@@ -86,6 +86,48 @@ const FIELDS: Readonly<Record<NumericRowField, FieldSpec>> = {
 	sharesOutstanding: { label: "Common shares outstanding", unit: "amount" },
 };
 
+/** The currency in which the table sorts, filters, and counts amounts of money. */
+const TABLE_CURRENCY = "USD";
+
+/** Whether a field holds money. A share count is an amount, but not money. */
+export function isMoney(field: NumericRowField): boolean {
+	return FIELDS[field].unit === "amount" && field !== "sharesOutstanding";
+}
+
+/** Whether `row` reports in a currency other than US dollars. */
+export function isInOtherCurrency(row: ScreenerRow): boolean {
+	return row.currency !== TABLE_CURRENCY;
+}
+
+/**
+ * Returns the rows whose values of `field` compare with each other. For money,
+ * these are the rows in `currency`. For any other field, it is `rows` itself.
+ *
+ * @param rows the rows to choose from, not mutated
+ * @param field the field to compare
+ * @param currency the ISO 4217 code of the currency to compare in
+ */
+export function comparableRows(
+	rows: readonly ScreenerRow[],
+	field: NumericRowField,
+	currency: string = TABLE_CURRENCY,
+): readonly ScreenerRow[] {
+	return isMoney(field)
+		? rows.filter((row) => row.currency === currency)
+		: rows;
+}
+
+/**
+ * The value of `field` in `row`, if the table can compare it: `null` for a
+ * missing value, and for money in a currency other than US dollars.
+ */
+export function comparableValue(
+	row: ScreenerRow,
+	field: NumericRowField,
+): number | null {
+	return isMoney(field) && isInOtherCurrency(row) ? null : row[field];
+}
+
 /** Every numeric field, in the order of the columns. */
 export const FIELD_ORDER = Object.keys(FIELDS) as readonly NumericRowField[];
 
@@ -131,8 +173,9 @@ export function hasStoppedFilers(rows: readonly ScreenerRow[]): boolean {
 
 /**
  * Returns the rows that match the search and every range, in input order. A
- * range excludes a row whose value is `null`. Both ends are inclusive: a row
- * whose value equals an end stays.
+ * range excludes a row whose value is `null`, and a range on money excludes a row
+ * in a currency other than US dollars. Both ends are inclusive: a row whose value
+ * equals an end stays.
  *
  * @param rows the rows to filter, not mutated
  * @param filters the filters to apply
@@ -146,13 +189,17 @@ export function filterRows(
 	return rows.filter(
 		(row) =>
 			matchesSearch(row, query) &&
-			ranges.every(([field, range]) => isWithin(row[field], range)),
+			ranges.every(([field, range]) =>
+				isWithin(comparableValue(row, field), range),
+			),
 	);
 }
 
 /**
  * Counts the rows that {@link filterRows} drops only because a value is
- * missing: each value the row has meets its range, and at least one is `null`.
+ * missing: each value the row has meets its range, and at least one is `null`. If a
+ * range is on money, a row in a currency other than US dollars does not count,
+ * because a value does not bring it back.
  *
  * @param rows the rows to count in
  * @param filters the filters to apply
@@ -166,9 +213,36 @@ export function countLeftOut(
 	return rows.filter(
 		(row) =>
 			matchesSearch(row, query) &&
+			!(isInOtherCurrency(row) && ranges.some(([field]) => isMoney(field))) &&
 			ranges.some(([field]) => row[field] === null) &&
 			ranges.every(
 				([field, range]) => row[field] === null || isWithin(row[field], range),
+			),
+	).length;
+}
+
+/**
+ * Counts the rows in a currency other than US dollars that {@link filterRows}
+ * drops for a range on money. Each value of such a row on another field meets its
+ * range or is `null`.
+ *
+ * @param rows the rows to count in
+ * @param filters the filters to apply
+ */
+export function countOtherCurrency(
+	rows: readonly ScreenerRow[],
+	filters: FilterState,
+): number {
+	const query = normalizedQuery(filters);
+	const ranges = activeRanges(filters);
+	return rows.filter(
+		(row) =>
+			isInOtherCurrency(row) &&
+			matchesSearch(row, query) &&
+			ranges.some(([field]) => isMoney(field)) &&
+			ranges.every(
+				([field, range]) =>
+					isMoney(field) || row[field] === null || isWithin(row[field], range),
 			),
 	).length;
 }
@@ -185,6 +259,10 @@ const NAME_ORDER = new Intl.Collator("en", {
  * row whose value is `null` sorts last in both directions. Rows with equal
  * values keep their input order.
  *
+ * Money in different currencies has no order. So for a field with money, the
+ * rows in US dollars come first in both directions, including those without a value.
+ * The rows of each other currency follow as a group, by the code of the currency.
+ *
  * @param rows the rows to order, not mutated
  * @param field the field to sort by
  * @param direction ascending or descending
@@ -198,7 +276,19 @@ export function sortRows(
 		const sign = direction === "asc" ? 1 : -1;
 		return [...rows].sort((a, b) => sign * NAME_ORDER.compare(a.name, b.name));
 	}
-	return sortByNullable(rows, (row) => row[field], direction);
+	if (!isMoney(field)) {
+		return sortByNullable(rows, (row) => row[field], direction);
+	}
+	const others = new Set(
+		rows.filter(isInOtherCurrency).map(({ currency }) => currency),
+	);
+	return [TABLE_CURRENCY, ...[...others].sort()].flatMap((currency) =>
+		sortByNullable(
+			comparableRows(rows, field, currency),
+			(row) => row[field],
+			direction,
+		),
+	);
 }
 
 /**

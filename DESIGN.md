@@ -1019,27 +1019,28 @@ The page has these regions, from top to bottom:
 2. **Count.** The number of matches out of the companies the screener shows, large and in Inter (§2),
    with "Clear all filters" beside it. From 768 px, the "Columns" button sits at the right end.
    The line below gives the number of companies that lack a value for one or more filters and meet
-   all the others.
+   all the others. It also says what "Amounts in One Currency" leaves out or groups.
 3. **Filter row.** One button per filter, each with a menu, and the menu "More" at the end.
-4. **Results.** The table. The first row holds the medians of the matches. The table shows 25
-   results, and a "Show more" button adds the next 25
-   ([ADR 0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md), Amendment 1). A new
-   filter or a new sort shows the first 25 again. After a press, focus moves to the first new row.
-5. **Notes.** One quiet line below the results: the currency of the amounts, the period of the
-   flows, and the `as_of` date of the file.
+4. **Results.** The table. The first row holds the medians of the matches ("Amounts in One
+   Currency"). The table shows 25 results, and a "Show more" button adds the next 25 ([ADR
+   0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md), Amendment 1). A new filter or a
+   new sort shows the first 25 again. After a press, focus moves to the first new row.
+5. **Notes.** One quiet line below the results: the currency of the amounts, the companies that the
+   filters, distributions, and medians of amounts cover, the period of the flows, and the `as_of`
+   date of the file.
 6. **Company preview.** A side sheet that opens on a selected row.
 
 **Below 768 px,** the table becomes a list. Each entry holds the name and four figures, under one
 row of column heads that sort. A head "Company" above them sorts by name. The four figures are those
 of the active filters first, then revenue, growth, operating margin, and FCF margin. If the results
-sort by another figure, it takes the last place. The first row holds the medians of the matches, and
-the heads of the figures stay in view. The filter row scrolls sideways, and a menu opens as a
-sheet from the bottom. A "Filters" button beside the count opens one sheet with the
-distributions of the default columns, and of each other figure that has a filter. The button names the
-number of filters in force. In the sheet, each figure names its range, and one line gives
-the number of companies without a value. A press on the range opens the fields "From" and "To". The sheet also
-holds "Clear all", because the line of the count has no room for it. If no company is left after it,
-the sheet goes, and the focus moves to "More".
+sort by another figure, it takes the last place. "Amounts in One Currency" holds the order of money.
+The first row holds the medians of the matches, and the heads of the figures stay in view. The
+filter row scrolls sideways, and a menu opens as a sheet from the bottom. A "Filters" button beside
+the count opens one sheet with the distributions of the default columns, and of each other figure
+that has a filter. The button names the number of filters in force. In the sheet, each figure names
+its range, and one line gives the number of companies that report the figure. A press on the range
+opens the fields "From" and "To". The sheet also holds "Clear all", because the line of the count
+has no room for it. If no company is left after it, the sheet goes, and the focus moves to "More".
 
 ### Search
 
@@ -1099,12 +1100,12 @@ result ([ADR 0057](./docs/adr/0057-screener-opens-in-alphabetical-order.md)). A 
 a number column sorts by it, largest first. A press on "Company" sorts the names from A to Z. The
 next press on the same column reverses the order. A missing value sorts last in both orders.
 
-**The head of a column holds its distribution.** The bars count the companies the screener shows.
-The part that matches every filter is drawn in ink over the full distribution in `muted-foreground`.
-A bar that holds a company draws at least 3% of the height, so no company vanishes. A head has no
-room for the note of §3
-([ADR 0039](./docs/adr/0039-small-values-draw-at-a-floor.md), Amendment 2).
-A pointer on a row marks the value of that company in each head with a thin `chart-1` line.
+**The head of a column holds its distribution.** The bars count the companies the screener shows,
+and for money only those in US dollars. The part that matches every filter is drawn in ink over the
+full distribution in `muted-foreground`. A bar that holds a company draws at least 3% of the height,
+so no company vanishes. A head has no room for the note of §3 ([ADR
+0039](./docs/adr/0039-small-values-draw-at-a-floor.md), Amendment 2). A pointer on a row marks the
+value of that company in each head with a thin `chart-1` line.
 
 ### Filters
 
@@ -1124,9 +1125,8 @@ places, and both always agree:
   sideways, and more sideways than down. So a scroll of the page that starts on the bars sets
   nothing.
 
-A range is in the unit of its field: a ratio is a fraction, and an amount is in the currency the
-company reports in. An amount compares as filed, whatever the currency. Both ends are inclusive.
-[ADR 0012](./docs/adr/0012-screener-filter-bounds.md) and its Amendment 2 record why.
+A range is in the unit of its field: a ratio is a fraction, and money is in US dollars. Both ends
+are inclusive. [ADR 0012](./docs/adr/0012-screener-filter-bounds.md) records why.
 
 - **A filter leaves out a company whose value is missing, and the page says so.** The line under
   the count gives the number of companies left out this way ("Layout"). Each menu says how many
@@ -1146,6 +1146,29 @@ company reports in. An amount compares as filed, whatever the currency. Both end
 - **A ready-made range is named after its bounds,** such as "At least 20%". It is never named after
   a strategy or a judgment. The product shows facts from filings and gives no investment advice.
 
+### Amounts in One Currency
+
+The gold files hold no exchange rates, so the screener converts nothing. It never compares money in
+one currency with money in another
+([ADR 0012](./docs/adr/0012-screener-filter-bounds.md), Amendment 3). Money is every
+amount except the common shares outstanding.
+
+- **A sort by money** places the companies in US dollars first in both orders, including those without
+  a value. The other companies follow in one group per currency, by the code of the currency. If the
+  results hold more than one currency, the line under the count says "Companies are grouped by
+  currency, US dollars first, because amounts in two currencies do not compare."
+- **A filter on money** keeps companies in US dollars only. The line under the count says how many
+  it leaves out, such as "3 report in another currency, so their amounts do not compare." It also
+  counts a company that lacks a value, if the company meets every other filter. The number of
+  companies that lack a value does not include it.
+- **The distribution and the median of money** cover the companies in US dollars. A pointer on
+  a row in another currency marks no place in these distributions. The notes under the table, the
+  menu of the figure, and the "Filters" sheet say that they cover US dollars only.
+- **The preview** compares money with the active companies in the same currency. If no other
+  company in the currency has the figure, the line says so, such as "No other active EUR company
+  reports it".
+- **Ratios and share counts** compare across every company.
+
 ### Company preview
 
 The preview is a side sheet with these parts, from top to bottom:
@@ -1155,7 +1178,8 @@ The preview is a side sheet with these parts, from top to bottom:
    ticker, the CIK, and the end of the TTM period in mono.
    The close button of the sheet sits in the top right corner.
 2. **Against all active companies.** One line per default column: the distribution with a marker
-   at this company, the share of companies that sit lower, and the value. A line with an active
+   at this company, the share of companies that sit lower, and the value. Money compares within one
+   currency, and the text above the lines says so. A line with an active
    filter also names its range. This part compares with the active companies only, so the switch
    does not change it. If the company does not report in US dollars, a line names the currency and
    says that the amounts are not converted.
