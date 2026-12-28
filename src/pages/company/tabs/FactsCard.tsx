@@ -76,7 +76,7 @@ export function ChartFactsCard({
 	factsOf,
 	period,
 	explainer,
-	leadingActions,
+	trailingActions,
 	className,
 }: {
 	card: FactsChart;
@@ -94,8 +94,8 @@ export function ChartFactsCard({
 	period?: string;
 	/** The text that the "?" of the card opens. */
 	explainer?: React.ReactNode;
-	/** Controls before the "Data" button, such as "Save as image". A chart without a value has none. */
-	leadingActions?: React.ReactNode;
+	/** Controls at the right end of the header, such as "Save as image". A chart without a value has none. */
+	trailingActions?: React.ReactNode;
 	className?: string;
 }) {
 	const { periods, series } = card.data;
@@ -132,7 +132,7 @@ export function ChartFactsCard({
 				explainer={explainer}
 				data={{ periods, series: [...series, ...(card.tableSeries ?? [])] }}
 				className={cn("min-w-0", className)}
-				leadingActions={first !== undefined && leadingActions}
+				trailingActions={first !== undefined && trailingActions}
 				actions={
 					first !== undefined && (
 						<Button

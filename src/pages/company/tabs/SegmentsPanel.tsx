@@ -338,7 +338,7 @@ function SegmentChart({
 	return (
 		<ChartFactsCard
 			card={card}
-			leadingActions={
+			trailingActions={
 				<SaveImageButton
 					image={image}
 					fileName={`${pageSymbol(file.company)}-${fileSlug(title)}.png`}

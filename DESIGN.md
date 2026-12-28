@@ -584,9 +584,9 @@ reasons.
 records how the browser makes the image. Cards 3.1, 3.2, and 3.4 of a company have the button.
 
 - **The button stands with the chart.** `SaveImageButton` is an outline button
-  left of "Data". It stays there while the card shows its table. A chart
-  without a value has no button. On a narrow card, the button takes a line
-  below, so the title keeps its room.
+  with the Lucide icon `Download`, at the right end of the card header. A tooltip
+  and the accessible name read "Save as image". The button stays while the card
+  shows its table. A chart without a value has no button.
 - **The picture is `ChartImage`.** From top to bottom it holds the name of the
   company in `font-classic` with the ticker in mono, the title with the periods
   and the unit, the legend, the chart, a hairline, and the foot. The large mark of

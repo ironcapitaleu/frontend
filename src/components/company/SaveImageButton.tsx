@@ -1,7 +1,13 @@
+import { Download } from "lucide-react";
 import * as React from "react";
 
 import { PendingButton } from "@/components/ui/pending-button";
 import { toast } from "@/components/ui/sonner";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { drawPng, type PngCamera } from "@/lib/drawPng";
 import { log } from "@/lib/log/log";
 import { saveFile } from "@/lib/saveFile";
@@ -10,6 +16,9 @@ import { TALL_BUTTON } from "./cardControls";
 
 /** The message when the browser cannot make the image. */
 export const FAILED_IMAGE = "The image did not save. Try again.";
+
+/** The name of the button, for a screen reader and in the tooltip. */
+const NAME = "Save as image";
 
 /** Props for {@link SaveImageButton}. */
 export interface SaveImageButtonProps {
@@ -22,7 +31,8 @@ export interface SaveImageButtonProps {
 }
 
 /**
- * The "Save as image" button of a chart card. A click builds the picture, draws
+ * The "Save as image" button of a chart card, a download icon with its name in a
+ * tooltip. A click builds the picture, draws
  * it as a PNG image, and saves the file. While that runs, another click does
  * nothing. If it fails, a toast says so, and the console holds the cause.
  */
@@ -47,14 +57,25 @@ export function SaveImageButton({
 		}
 	};
 	return (
-		<PendingButton
-			variant="outline"
-			size="sm"
-			className={cn("print:hidden", TALL_BUTTON)}
-			disabled={saving}
-			onClick={save}
-		>
-			Save as image
-		</PendingButton>
+		<Tooltip>
+			<TooltipTrigger
+				render={
+					<PendingButton
+						variant="outline"
+						size="icon-sm"
+						aria-label={NAME}
+						className={cn(
+							"max-md:w-11 pointer-coarse:w-11 print:hidden",
+							TALL_BUTTON,
+						)}
+						disabled={saving}
+						onClick={save}
+					>
+						<Download />
+					</PendingButton>
+				}
+			/>
+			<TooltipContent>{NAME}</TooltipContent>
+		</Tooltip>
 	);
 }

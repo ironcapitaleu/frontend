@@ -3,6 +3,7 @@ import { expect, userEvent, within } from "storybook/test";
 
 import { Button } from "@/components/ui/button";
 import { VIEWPORTS } from "@/test/viewports";
+import { SaveImageButton } from "./SaveImageButton";
 import { ChartCard, type ChartSeriesProps } from "./ChartCard";
 import { TALL_BUTTON } from "./cardControls";
 import { PeriodLineChart } from "./PeriodLineChart";
@@ -444,37 +445,41 @@ export const FocusThroughTable: Story = {
 	},
 };
 
-/** Play test: with a leading control at 390 px, "Facts" shares a line with "Data", and then with the wider "Chart". The control takes the line below. */
-export const LeadingActionsOnPhone: Story = {
+/** Play test: at 390 px, "Data", "Facts", and a trailing control share one line, and the trailing control stands last. */
+export const TrailingActionsOnPhone: Story = {
 	globals: { viewport: { value: "phone", isRotated: false } },
 	args: {
-		leadingActions: (
-			<Button variant="outline" size="sm" className={TALL_BUTTON}>
-				Save as image
-			</Button>
-		),
 		actions: (
 			<Button variant="outline" size="sm" className={TALL_BUTTON}>
 				Facts
 			</Button>
 		),
+		trailingActions: (
+			<SaveImageButton image={async () => <p>Picture</p>} fileName="a.png" />
+		),
 	},
 	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const topOf = (name: string) =>
-			canvas.getByRole("button", { name }).getBoundingClientRect().top;
+		const expectedResult = {
+			names: ["Data", "Facts", "Save as image"],
+			lines: 1,
+		};
 
-		const linesWith = (name: string) => ({
-			sharesLine: Math.abs(topOf("Facts") - topOf(name)) < 1,
-			actionIsBelow: topOf("Save as image") > topOf(name),
-		});
-		const lines = { sharesLine: true, actionIsBelow: true };
-
-		const expectedResult = { withChart: lines, withTable: lines };
-
-		const withChart = linesWith("Data");
-		await userEvent.click(canvas.getByRole("button", { name: "Data" }));
-		const result = { withChart, withTable: linesWith("Chart") };
+		const buttons = [
+			...canvasElement.querySelectorAll<HTMLElement>(
+				'[data-slot="card-action"] button',
+			),
+		].sort(
+			(first, second) =>
+				first.getBoundingClientRect().left -
+				second.getBoundingClientRect().left,
+		);
+		const tops = buttons.map((button) => button.getBoundingClientRect().top);
+		const result = {
+			names: buttons.map(
+				(button) => button.getAttribute("aria-label") ?? button.textContent,
+			),
+			lines: new Set(tops.map(Math.round)).size,
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},
