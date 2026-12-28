@@ -1019,7 +1019,7 @@ The page has these regions, from top to bottom:
 2. **Count.** The number of matches out of the companies the screener shows, large and in Inter (§2),
    with "Clear all filters" beside it. From 768 px, the "Columns" button sits at the right end.
    The line below gives the number of companies that lack a value for one or more filters and meet
-   all the others.
+   all the others. It also says what "Amounts in One Currency" leaves out or places last.
 3. **Filter row.** One button per filter, each with a menu, and the menu "More" at the end.
 4. **Results.** The table. The first row holds the medians of the matches. The table shows 25
    results, and a "Show more" button adds the next 25
@@ -1124,9 +1124,8 @@ places, and both always agree:
   sideways, and more sideways than down. So a scroll of the page that starts on the bars sets
   nothing.
 
-A range is in the unit of its field: a ratio is a fraction, and an amount is in the currency the
-company reports in. An amount compares as filed, whatever the currency. Both ends are inclusive.
-[ADR 0012](./docs/adr/0012-screener-filter-bounds.md) and its Amendment 2 record why.
+A range is in the unit of its field: a ratio is a fraction, and money is in US dollars. Both ends
+are inclusive. [ADR 0012](./docs/adr/0012-screener-filter-bounds.md) records why.
 
 - **A filter leaves out a company whose value is missing, and the page says so.** The line under
   the count gives the number of companies left out this way ("Layout"). Each menu says how many
@@ -1146,6 +1145,25 @@ company reports in. An amount compares as filed, whatever the currency. Both end
 - **A ready-made range is named after its bounds,** such as "At least 20%". It is never named after
   a strategy or a judgment. The product shows facts from filings and gives no investment advice.
 
+### Amounts in One Currency
+
+The gold files hold no exchange rates, so the screener converts nothing. It never compares money in
+one currency with money in another
+([ADR 0012](./docs/adr/0012-screener-filter-bounds.md), Amendment 3). Money is every
+amount except the common shares outstanding.
+
+- **A sort by money** places the companies in US dollars first in both orders, also those without
+  a value. The other companies follow in one group per currency, by the code of the currency. The line under
+  the count then says "Companies in another currency come last, because their amounts do not compare."
+- **A filter on money** keeps companies in US dollars only. The line under the count says how many
+  it leaves out, such as "3 report in another currency, so their amounts do not compare." It counts a
+  company only if the company has the amount and meets every other filter.
+- **The distribution and the median of money** cover the companies in US dollars. A pointer on
+  a row in another currency marks no place in these distributions.
+- **The preview** compares money with the active companies in the same currency. If no other company
+  has the currency, the line of the figure says so, such as "No other company in EUR".
+- **Ratios and share counts** compare across every company.
+
 ### Company preview
 
 The preview is a side sheet with these parts, from top to bottom:
@@ -1155,7 +1173,8 @@ The preview is a side sheet with these parts, from top to bottom:
    ticker, the CIK, and the end of the TTM period in mono.
    The close button of the sheet sits in the top right corner.
 2. **Against all active companies.** One line per default column: the distribution with a marker
-   at this company, the share of companies that sit lower, and the value. A line with an active
+   at this company, the share of companies that sit lower, and the value. Money compares within one
+   currency, and the text above the lines says so. A line with an active
    filter also names its range. This part compares with the active companies only, so the switch
    does not change it. If the company does not report in US dollars, a line names the currency and
    says that the amounts are not converted.

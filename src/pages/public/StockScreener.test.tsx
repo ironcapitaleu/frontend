@@ -16,6 +16,7 @@ import { alwaysLoadedScreenerSource } from "../../test/fixtures/screener/always-
 import {
 	GOLD_SCREENER_ROWS,
 	makeScreenerRow,
+	OTHER_CURRENCY_SCREENER_ROWS,
 	SPARSE_SCREENER_ROW,
 } from "../../test/fixtures/screener/screener-rows";
 import screenerFile from "../../test/fixtures/screener/screener.json";
@@ -62,6 +63,14 @@ function madeUpCompaniesSource(count: number): ScreenerSource {
 		}),
 	};
 }
+
+/** A source that serves the six gold companies, two companies in EUR, and one in CNY. */
+const mixedCurrencySource: ScreenerSource = {
+	load: async () => ({
+		asOf: "2026-12-04",
+		rows: [...GOLD_SCREENER_ROWS, ...OTHER_CURRENCY_SCREENER_ROWS],
+	}),
+};
 
 /** 15 made-up companies: one page of 10 and 5 more. */
 const manyCompaniesSource = madeUpCompaniesSource(15);
@@ -557,6 +566,41 @@ describe("StockScreener", () => {
 			await screen.findByRole("button", { name: /^At least 0%/ }),
 		);
 		const result = screen.getByText(/matches otherwise/).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say that companies in another currency do not compare when a filter is on an amount", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: mixedCurrencySource });
+
+		const expectedResult =
+			"3 report in another currency, so their amounts do not compare.";
+
+		await screen.findByText(/of \d+ companies/);
+		await user.click(screen.getAllByRole("button", { name: "Revenue" })[0]);
+		await user.click(
+			await screen.findByRole("button", { name: /^At least 100B/ }),
+		);
+		const result = screen.getByText(/in another currency/).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say why companies in another currency come last when the table sorts by an amount", async () => {
+		const user = userEvent.setup();
+		render(<StockScreener />, { screenerSource: mixedCurrencySource });
+
+		const expectedResult =
+			"Companies in another currency come last, because their amounts do not compare.";
+
+		await screen.findByText(/of \d+ companies/);
+		await user.click(
+			within(screen.getByRole("table")).getByRole("button", {
+				name: /^Revenue$/,
+			}),
+		);
+		const result = screen.getByText(/in another currency/).textContent;
 
 		expect(result).toBe(expectedResult);
 	});

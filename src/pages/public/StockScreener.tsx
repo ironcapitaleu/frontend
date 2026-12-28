@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router";
 
 import HomeSearch from "@/components/HomeSearch";
@@ -25,8 +25,11 @@ import {
 	clearFilter,
 	companiesShown,
 	hasStoppedFilers,
+	isInOtherCurrency,
+	isMoney,
 	countActiveFilters,
 	countLeftOut,
+	countOtherCurrency,
 	filterRows,
 	nextSortConfig,
 	setRange,
@@ -79,7 +82,8 @@ export interface StockScreenerProps {
  * The filter row above the results and the heads of the table set a range per
  * figure, and both always agree. A line under the
  * count gives the number of companies that a filter leaves out for a missing
- * value. If no company matches, the page offers to take each filter away.
+ * value or for its currency. If the reader sorts by an amount, the line says that
+ * the companies in another currency come last. If no company matches, the page offers to take each filter away.
  *
  * The results cover the active companies. If some company of the file
  * stopped filing, the menu "More" at the end of the filter row holds the
@@ -289,6 +293,14 @@ function ScreenerResults({
 		() => countLeftOut(universe, filters),
 		[universe, filters],
 	);
+	const otherCurrencyCount = useMemo(
+		() => countOtherCurrency(universe, filters),
+		[universe, filters],
+	);
+	const sortsCurrenciesApart =
+		sortConfig.field !== "name" &&
+		isMoney(sortConfig.field) &&
+		results.some(isInOtherCurrency);
 	const selectedRow = universe.find((row) => row.cik === selectedCik) ?? null;
 	const hasCompanyPage = useHasCompanyPage(selectedRow?.ticker ?? null);
 
@@ -443,12 +455,14 @@ function ScreenerResults({
 					/* The line keeps its height while the file loads. */
 					<p
 						aria-live="polite"
-						className="min-h-[24px] text-left text-sm text-muted-foreground"
+						className="min-h-[24px] max-w-none text-left text-sm text-muted-foreground"
 					>
 						{rows === null ? null : (
 							<FilterNote
 								hasRange={Object.keys(filters.ranges).length > 0}
 								leftOutCount={leftOutCount}
+								otherCurrencyCount={otherCurrencyCount}
+								sortsCurrenciesApart={sortsCurrenciesApart}
 							/>
 						)}
 					</p>
@@ -542,27 +556,56 @@ function ScreenerResults({
 	);
 }
 
-/** The line under the count: what the filters leave out for a missing value, or what the reader can do. */
+/** The line under the count: what the filters leave out, why an amount sorts some companies last, or what the reader can do. */
 function FilterNote({
 	hasRange,
 	leftOutCount,
+	otherCurrencyCount,
+	sortsCurrenciesApart,
 }: {
 	hasRange: boolean;
+	/** The companies that a filter leaves out for a missing value. */
 	leftOutCount: number;
+	/** The companies that a filter leaves out for their currency. */
+	otherCurrencyCount: number;
+	/** Whether the results sort by money and hold a company in another currency. */
+	sortsCurrenciesApart: boolean;
 }) {
-	if (!hasRange) return "Choose a filter, or sort by a column.";
-	if (leftOutCount === 0) {
-		return "No company is left out for a missing value.";
-	}
-	return (
-		<>
-			<span className="font-monospace">
-				{leftOutCount.toLocaleString("en-US")}
-			</span>{" "}
-			more{" "}
-			{leftOutCount === 1
-				? "matches otherwise, but lacks a value."
-				: "match otherwise, but lack a value."}
-		</>
-	);
+	const notes = [
+		hasRange &&
+			leftOutCount === 0 &&
+			otherCurrencyCount === 0 &&
+			"No company is left out for a missing value.",
+		leftOutCount > 0 && (
+			<>
+				<span className="font-monospace">
+					{leftOutCount.toLocaleString("en-US")}
+				</span>{" "}
+				more{" "}
+				{leftOutCount === 1
+					? "matches otherwise, but lacks a value."
+					: "match otherwise, but lack a value."}
+			</>
+		),
+		otherCurrencyCount > 0 && (
+			<>
+				<span className="font-monospace">
+					{otherCurrencyCount.toLocaleString("en-US")}
+				</span>{" "}
+				{otherCurrencyCount === 1
+					? "reports in another currency, so its amounts do not compare."
+					: "report in another currency, so their amounts do not compare."}
+			</>
+		),
+		sortsCurrenciesApart &&
+			"Companies in another currency come last, because their amounts do not compare.",
+	].filter((note) => note !== false);
+	if (notes.length === 0) return "Choose a filter, or sort by a column.";
+	return notes.map((note, index) => (
+		// biome-ignore lint/suspicious/noArrayIndexKey: the notes hold no state, and their order is fixed.
+		<Fragment key={index}>
+			{index > 0 && " "}
+			{note}
+		</Fragment>
+	));
 }

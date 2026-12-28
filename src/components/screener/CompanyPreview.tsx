@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 
 import { placeIn, type Standing, standingsOf } from "./CompanyPreview.logic";
 import { MarkedDistribution } from "./Distribution";
-import type { FilterState } from "./screener.logic";
+import { comparableRows, type FilterState } from "./screener.logic";
 
 /** Props for {@link CompanyPreview}. */
 interface CompanyPreviewProps {
@@ -52,7 +52,8 @@ interface CompanyPreviewProps {
  * mono line names the ticker, the CIK, and the end of the TTM period. "Against
  * all active companies" holds one line per default column of the table: the
  * distribution with a marker at this company, the share of companies that sit
- * lower, the value, and the range of an active filter. The footer links to the
+ * lower, the value, and the range of an active filter. An amount compares with
+ * the companies in the same currency. The footer links to the
  * company page, or shows a disabled button and "Company page coming soon" when
  * the company has no page. While `hasCompanyPage` is `null`, the button is
  * disabled and has no caption.
@@ -194,7 +195,7 @@ function Standings({
 			</h3>
 			<p className="text-left text-sm text-muted-foreground">
 				The marker is this company. The percentage counts the companies that
-				report the figure.
+				report the figure. An amount compares within one currency only.
 				{row.currency === "USD"
 					? null
 					: ` Amounts are in ${row.currency} and not converted.`}
@@ -204,7 +205,11 @@ function Standings({
 					<StandingLine
 						key={standing.field}
 						standing={standing}
-						companies={activeCompanies}
+						companies={comparableRows(
+							activeCompanies,
+							standing.field,
+							row.currency,
+						)}
 						value={row[standing.field]}
 					/>
 				))}

@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { MISSING, MISSING_INK } from "./format";
 import {
 	type FilterState,
+	comparableValue,
 	median,
 	type SortConfig,
 	type SortField,
@@ -80,7 +81,10 @@ function ScreenerList({
 		[filters, sortConfig],
 	);
 	const medians = useMemo(
-		() => columns.map(({ field }) => median(matched.map((row) => row[field]))),
+		() =>
+			columns.map(({ field }) =>
+				median(matched.map((row) => comparableValue(row, field))),
+			),
 		[columns, matched],
 	);
 
