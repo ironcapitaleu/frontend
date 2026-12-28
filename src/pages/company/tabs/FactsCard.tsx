@@ -132,18 +132,20 @@ export function ChartFactsCard({
 				explainer={explainer}
 				data={{ periods, series: [...series, ...(card.tableSeries ?? [])] }}
 				className={cn("min-w-0", className)}
-				trailingActions={first !== undefined && trailingActions}
 				actions={
 					first !== undefined && (
-						<Button
-							variant="outline"
-							size="sm"
-							className={cn("btn-tactile print:hidden", TALL_BUTTON)}
-							aria-haspopup="dialog"
-							onClick={() => show(first.key, first.end)}
-						>
-							Facts
-						</Button>
+						<>
+							<Button
+								variant="outline"
+								size="sm"
+								className={cn("btn-tactile print:hidden", TALL_BUTTON)}
+								aria-haspopup="dialog"
+								onClick={() => show(first.key, first.end)}
+							>
+								Facts
+							</Button>
+							{trailingActions}
+						</>
 					)
 				}
 				chart={
