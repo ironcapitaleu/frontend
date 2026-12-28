@@ -1595,3 +1595,17 @@ export const SavedImagesOfOneYear: Story = {
 		await expect(result).toEqual(expectedResult);
 	},
 };
+
+/** Play test: a company with six share classes folds two of them, so the image of card 5.6 says that we calculated some of the values. */
+export const SavedImageOfFoldedClasses: Story = {
+	args: { file: sixClasses },
+	play: async ({ canvasElement }) => {
+		const expectedResult =
+			"Arkadic calculated some of the values from the filings.";
+
+		const { note } = await savedImage(canvasElement, /^5\.6/);
+		const result = note;
+
+		await expect(result).toBe(expectedResult);
+	},
+};

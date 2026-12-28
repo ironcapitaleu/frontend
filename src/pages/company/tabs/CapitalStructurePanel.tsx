@@ -38,6 +38,7 @@ import { FiscalYearSwitch } from "./FiscalYearSwitch";
 import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
 import { SaveChartButton, type SaveChartButtonProps } from "./SaveChartButton";
 import {
+	MAX_CLASSES,
 	classFigures,
 	SHARE_CLASSES_TEXT,
 	shareClassesCard,
@@ -131,6 +132,11 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 					explainer={SHARE_CLASSES_TEXT}
 					lead={classLead && <LeadFigures figures={classLead} />}
 					pinned={pins}
+					// "Other classes" adds the counts of the folded classes.
+					picture={{
+						sources:
+							file.shareClasses.length > MAX_CLASSES ? SOME_CALCULATED : [],
+					}}
 				/>
 			)}
 		</div>
