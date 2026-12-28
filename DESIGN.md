@@ -2726,11 +2726,12 @@ The page has these regions, from top to bottom:
    or another currency) takes no focus, and its body is not a toggle. An
    unknown ticker leaves `focus` when the page cleans it. A failed file or
    another currency keeps its ticker in `focus`, so the focus returns when the
-   company draws. While the focus names no company that draws a line, or
-   every one, nothing fades and "Show all" hides. The chips of the focus that
-   draw a line stay pressed. A hover then previews as with no focus. A company in the currency of
-   the chart takes the focus even if it draws no line in the view, because its row in "Latest
-   Fiscal Year" takes the focus too.
+   company draws. While the focus names no loaded company in the
+   currency of the chart, or every one, nothing fades and "Show all" hides. The
+   chips of the focus in that currency stay pressed. A hover then previews as
+   with no focus. A company in that currency takes the focus even if it draws no
+   line in the view, because its row in "Latest Fiscal Year" takes the focus too.
+   The lines of the other companies then fade.
 3. **Switches.** Two toggle groups (§6): Annual and Quarterly, then Linear and
    Log. The scale group hides for operating margin.
 4. **Metric strip.** Six tabs (§6) in the order of the table under "Data".

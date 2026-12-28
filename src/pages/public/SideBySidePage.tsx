@@ -134,7 +134,8 @@ function Comparison({ listings }: { listings: readonly CompanyListing[] }) {
 	const series = useComparisonSeries(
 		view.companies.map((entry) => (entry?.known ? entry.ticker : null)),
 	);
-	// The companies that draw a line take the focus.
+	// The companies in the currency of the lowest slot take the focus, also one with
+	// no line in the view.
 	const drawing = drawnSlots(series).flatMap(({ index }) => {
 		const entry = view.companies[index];
 		return entry ? [entry.ticker] : [];
