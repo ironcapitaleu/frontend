@@ -1,6 +1,6 @@
 import { matchPath } from "react-router";
 
-import { API_KEYS_PATH, PROFILE_PATH } from "../account/paths";
+import { API_KEYS_PATH, PROFILE_PATH, USAGE_PATH } from "../account/paths";
 import type { CompanyFile } from "../company/companyFile";
 import { pageSymbol, pageTicker } from "../company/search";
 import type { FiledListing } from "../company/source";
@@ -81,6 +81,7 @@ export const PRIVATE_PAGE_TITLES: Readonly<Record<string, string>> = {
 	"/oauth/consent": "Allow Access | Arkadic",
 	[PROFILE_PATH]: "Account | Arkadic",
 	[API_KEYS_PATH]: "API Keys | Arkadic",
+	[USAGE_PATH]: "API Usage | Arkadic",
 };
 
 const COMPANY_NOT_FOUND = hiddenHead("Company Not Found | Arkadic");

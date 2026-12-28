@@ -72,22 +72,29 @@ export const ManyCallsWithANarrowComma: Story = {
 	},
 };
 
+/** One call is left, so the text has the singular. */
+export const OneCallLeft: Story = {
+	args: { usage: withCallsToday(1233) },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "1 call left today.";
+
+		const result = within(canvasElement).getByText(/left today/);
+
+		await expect(result).toHaveTextContent(expectedResult);
+	},
+};
+
 /** The account used every call of today. */
 export const NoCallsLeft: Story = {
 	args: { usage: withCallsToday(1234) },
 	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const expectedResult = {
-			text: "No calls left today. The API answers with an error until 00:00 UTC, in 9 hours. The website still works.",
-			plans: "/account/billing",
-		};
+		const expectedResult =
+			"No calls left today. The API answers with an error until 00:00 UTC, in 9 hours. The website still works.";
 
-		const result = {
-			text: canvas.getByText("No calls left today.").parentElement?.textContent,
-			plans: canvas.getByRole("link").getAttribute("href"),
-		};
+		const result = within(canvasElement).getByText("No calls left today.")
+			.parentElement?.textContent;
 
-		await expect(result).toEqual(expectedResult);
+		await expect(result).toBe(expectedResult);
 	},
 };
 
@@ -115,7 +122,7 @@ export const NoCallsToday: Story = {
 	args: { usage: withCallsToday(0) },
 	play: async ({ canvasElement }) => {
 		const expectedResult =
-			"The count starts again at 00:00 UTC, in 9 hours. All your keys share it.";
+			"You can make 56 calls per minute at most. The count starts again at 00:00 UTC, in 9 hours. All your keys and connected apps, such as Claude, share it.";
 
 		const result = canvasElement;
 
@@ -126,24 +133,15 @@ export const NoCallsToday: Story = {
 /** The plan has no API calls. The text stays the same after the reset. */
 export const NoApiCalls: Story = {
 	args: {
-		usage: { ...fakeUsage, dailyLimit: null },
+		usage: { ...fakeUsage, dailyLimit: null, minuteLimit: null },
 		now: new Date("2026-12-25T02:00:00Z"),
 	},
 	play: async ({ canvasElement }) => {
-		const canvas = within(canvasElement);
-		const expectedResult = {
-			text: "Your plan has no API calls.",
-			plans: "/account/billing",
-		};
+		const expectedResult = "TodayYour plan has no API calls.";
 
-		const result = {
-			text: canvas.getByText(/no API calls/).textContent,
-			plans: canvas
-				.getByRole("link", { name: "See plans" })
-				.getAttribute("href"),
-		};
+		const result = canvasElement.textContent;
 
-		await expect(result).toEqual(expectedResult);
+		await expect(result).toBe(expectedResult);
 	},
 };
 

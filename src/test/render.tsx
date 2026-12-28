@@ -9,6 +9,7 @@ import { CompanyGatewayProvider } from "../contexts/CompanyGatewayContext";
 import { CompanySourceProvider } from "../contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "../contexts/ScreenerSourceContext";
 import { ThemeProvider } from "../contexts/ThemeContext";
+import { UsageGatewayProvider } from "../contexts/UsageGatewayContext";
 import type { ApiKeyGateway } from "../lib/apiKeys/gateway";
 import type { AppAccessGateway } from "../lib/appAccess/gateway";
 import type { AuthGateway } from "../lib/auth/gateway";
@@ -20,6 +21,7 @@ import type {
 	ValueOriginSource,
 } from "../lib/company/source";
 import type { ScreenerSource } from "../lib/screener/source";
+import type { UsageGateway } from "../lib/usage/gateway";
 import { inMemoryApiKeys } from "./fixtures/apiKeys/in-memory";
 import { alwaysOpenAppAccess } from "./fixtures/appAccess/always-open";
 import { alwaysUnauthenticatedAuth } from "./fixtures/auth/always-unauthenticated";
@@ -31,6 +33,7 @@ import {
 	alwaysLoadedValueOriginSource,
 } from "./fixtures/company/always-loaded";
 import { alwaysLoadedScreenerSource } from "./fixtures/screener/always-loaded";
+import { alwaysLoadedUsage } from "./fixtures/usage/always-loaded";
 
 interface RenderOptions {
 	/** The auth world to arrange; defaults to signed-out. */
@@ -39,6 +42,8 @@ interface RenderOptions {
 	hasAccounts?: boolean;
 	/** The API keys to arrange, or `null` for a site without API keys. Defaults to one active and one revoked key. */
 	apiKeyGateway?: ApiKeyGateway | null;
+	/** The API calls to arrange, or `null` for a site without them. Defaults to the calls of 30 days. */
+	usageGateway?: UsageGateway | null;
 	/** The access requests of other apps to arrange. Defaults to a request that waits for an answer. */
 	appAccessGateway?: AppAccessGateway;
 	/** The company data world to arrange; defaults to a gateway that finds every company. */
@@ -61,6 +66,7 @@ interface RenderOptions {
  * Renders `ui` inside the app's real provider tree — `ThemeProvider`,
  * `AuthProvider` (with an injected {@link AuthGateway}),
  * `ApiKeyGatewayProvider` (with an injected {@link ApiKeyGateway}),
+ * `UsageGatewayProvider` (with an injected {@link UsageGateway}),
  * `AppAccessGatewayProvider` (with an injected {@link AppAccessGateway}),
  * `CompanyGatewayProvider` (with an injected {@link CompanyGateway}),
  * `CompanySourceProvider` (with an injected {@link CompanySource},
@@ -71,6 +77,7 @@ interface RenderOptions {
  * data, screener data and routing exactly as production does.
  *
  * Pass `gateway` and `hasAccounts` to arrange the auth world, `apiKeyGateway` to arrange the API keys,
+ * `usageGateway` to arrange the API calls,
  * `appAccessGateway` to arrange the access requests of other apps, `companyGateway` to arrange the
  * sample company data, `companySource` to arrange the company files,
  * `companyListSource` to arrange the list of companies,
@@ -86,6 +93,7 @@ export function render(
 		gateway = alwaysUnauthenticatedAuth(),
 		hasAccounts = true,
 		apiKeyGateway = inMemoryApiKeys(),
+		usageGateway = alwaysLoadedUsage(),
 		appAccessGateway = alwaysOpenAppAccess(),
 		companyGateway = alwaysFoundCompanyGateway(),
 		companySource = alwaysLoadedCompanySource(),
@@ -102,6 +110,7 @@ export function render(
 				gateway={gateway}
 				hasAccounts={hasAccounts}
 				apiKeyGateway={apiKeyGateway}
+				usageGateway={usageGateway}
 				appAccessGateway={appAccessGateway}
 				companyGateway={companyGateway}
 				companySource={companySource}
@@ -125,6 +134,7 @@ function AppProviders({
 	gateway,
 	hasAccounts,
 	apiKeyGateway,
+	usageGateway,
 	appAccessGateway,
 	companyGateway,
 	companySource,
@@ -139,23 +149,25 @@ function AppProviders({
 		<ThemeProvider>
 			<AuthProvider gateway={gateway} hasAccounts={hasAccounts}>
 				<ApiKeyGatewayProvider gateway={apiKeyGateway}>
-					<CompanyGatewayProvider gateway={companyGateway}>
-						<CompanySourceProvider
-							source={companySource}
-							list={companyListSource}
-							listed={companyListSource}
-							layouts={statementLayoutSource}
-							origins={valueOriginSource}
-						>
-							<ScreenerSourceProvider source={screenerSource}>
-								<MemoryRouter initialEntries={initialEntries}>
-									<AppAccessGatewayProvider gateway={appAccessGateway}>
-										{children}
-									</AppAccessGatewayProvider>
-								</MemoryRouter>
-							</ScreenerSourceProvider>
-						</CompanySourceProvider>
-					</CompanyGatewayProvider>
+					<UsageGatewayProvider gateway={usageGateway}>
+						<CompanyGatewayProvider gateway={companyGateway}>
+							<CompanySourceProvider
+								source={companySource}
+								list={companyListSource}
+								listed={companyListSource}
+								layouts={statementLayoutSource}
+								origins={valueOriginSource}
+							>
+								<ScreenerSourceProvider source={screenerSource}>
+									<MemoryRouter initialEntries={initialEntries}>
+										<AppAccessGatewayProvider gateway={appAccessGateway}>
+											{children}
+										</AppAccessGatewayProvider>
+									</MemoryRouter>
+								</ScreenerSourceProvider>
+							</CompanySourceProvider>
+						</CompanyGatewayProvider>
+					</UsageGatewayProvider>
 				</ApiKeyGatewayProvider>
 			</AuthProvider>
 		</ThemeProvider>
