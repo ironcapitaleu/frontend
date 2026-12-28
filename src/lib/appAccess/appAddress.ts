@@ -25,8 +25,8 @@ export class InvalidAppAddress extends Error {
  *
  * The app chose the address, so the site opens only `https:`, and `http:` on the
  * computer of the user, where a tool such as Claude Code listens. A `javascript:`
- * address runs code on this site. An address such as `cursor:` names no host, so the
- * user cannot tell which app gets the access.
+ * address runs code on this site. Any program can claim a scheme such as `cursor:`, so
+ * the user cannot tell which app gets the access.
  */
 export class AppAddress {
 	private readonly url: URL;

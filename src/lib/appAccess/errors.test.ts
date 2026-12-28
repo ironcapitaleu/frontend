@@ -14,4 +14,16 @@ describe("FailedAccessCall", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it.each([
+		["did not answer", new FailedAuthRequest(), true],
+		["refused the call", new FailedAuthRequest("OAuth is off"), false],
+	])(
+		"should say whether a retry can help when the service %s",
+		(_condition, cause, expectedResult) => {
+			const result = new FailedAccessCall(cause).isUnreachable;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });

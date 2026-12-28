@@ -2,11 +2,15 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
 import { expect, fn, userEvent, within } from "storybook/test";
 
-import { AppAccessGatewayContext } from "../../contexts/AppAccessGatewayContext";
+import { AppAccessGatewayProvider } from "../../contexts/AppAccessGatewayContext";
 import { AuthProvider } from "../../contexts/AuthContext";
 import { AppAddress, InvalidAppAddress } from "../../lib/appAccess/appAddress";
-import { MissingAccessRequest } from "../../lib/appAccess/errors";
+import {
+	FailedAccessCall,
+	MissingAccessRequest,
+} from "../../lib/appAccess/errors";
 import type { AppAccessGateway } from "../../lib/appAccess/gateway";
+import { FailedAuthRequest } from "../../lib/auth/errors";
 import { failSlowly } from "../../test/failSlowly";
 import { alwaysAllowedAppAccess } from "../../test/fixtures/appAccess/always-allowed";
 import { alwaysFailingAppAccess } from "../../test/fixtures/appAccess/always-failing";
@@ -33,13 +37,15 @@ const meta: Meta<typeof OAuthConsentPage> = {
 	decorators: [
 		(Story, { parameters }) => (
 			<AuthProvider gateway={signedIn}>
-				<AppAccessGatewayContext value={parameters.gateway as AppAccessGateway}>
+				<AppAccessGatewayProvider
+					gateway={parameters.gateway as AppAccessGateway}
+				>
 					<MemoryRouter initialEntries={[parameters.url as string]}>
 						<div className="min-h-screen flex flex-col">
 							<Story />
 						</div>
 					</MemoryRouter>
-				</AppAccessGatewayContext>
+				</AppAccessGatewayProvider>
 			</AuthProvider>
 		),
 	],
@@ -105,6 +111,15 @@ export const UnsafeAddress: Story = {
 	parameters: {
 		gateway: alwaysFailingAppAccess(
 			new InvalidAppAddress("unsupported-scheme"),
+		),
+	},
+};
+
+/** The auth service answers, but does not take the request, for example because its OAuth server is off. */
+export const RefusedByTheService: Story = {
+	parameters: {
+		gateway: alwaysFailingAppAccess(
+			new FailedAccessCall(new FailedAuthRequest("OAuth server is disabled")),
 		),
 	},
 };

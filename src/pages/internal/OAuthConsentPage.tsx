@@ -1,4 +1,3 @@
-import { type ReactNode, useContext } from "react";
 import { Navigate, useLocation, useSearchParams } from "react-router";
 
 import { LoadFailure } from "@/components/account/LoadFailure";
@@ -7,7 +6,7 @@ import { AccessRequestCard } from "@/components/auth/AccessRequestCard";
 import { AuthPanel } from "@/components/auth/AuthPanel";
 import { Heading } from "@/components/ui/heading";
 import { Text } from "@/components/ui/text";
-import { AppAccessGatewayContext } from "../../contexts/AppAccessGatewayContext";
+import { useAppAccessGateway } from "../../contexts/AppAccessGatewayContext";
 import { useAuthContext } from "../../contexts/AuthContext";
 import { usePageTravel } from "../../contexts/PageTravelContext";
 import { useAccessRequest } from "../../hooks/useAccessRequest";
@@ -17,6 +16,22 @@ import { signInState } from "../../lib/auth/returnPath";
 
 /** Replaces the page, so "Back" does not lead to a request that has its answer. */
 const openApp = (to: AppAddress) => window.location.replace(to.value);
+
+/** The states without a question, where only the app can start again. */
+const NOTICES = {
+	missing: {
+		title: "This request is not open",
+		text: "It expired, it already has an answer, or its link is incomplete. Go back to the app and connect to Arkadic again.",
+	},
+	unsafe: {
+		title: "We cannot open this app",
+		text: "The app gave an address that this site does not open. So we did not send the access to the app.",
+	},
+	rejected: {
+		title: "We cannot take this request now",
+		text: "This is not a problem with your connection. Go back to the app and connect to Arkadic again later.",
+	},
+};
 
 /**
  * The page where the user allows or refuses the access of another app, such as Claude,
@@ -46,7 +61,7 @@ export default function OAuthConsentPage({
 	return (
 		<AuthPanel>
 			{id === null ? (
-				<ClosedRequest />
+				<Notice {...NOTICES.missing} />
 			) : (
 				user && (
 					<Request key={user.id} id={id} email={user.email} leave={leave} />
@@ -65,11 +80,15 @@ function Request({
 	email: string | null;
 	leave: (to: AppAddress) => void;
 }) {
-	const gateway = useContext(AppAccessGatewayContext);
+	const gateway = useAppAccessGateway();
+	const { isTraveling } = usePageTravel();
 	const { state, pending, hasFailed, retry, answer } = useAccessRequest(
 		gateway,
 		id,
-		leave,
+		// The page must not pull the visitor off the page that they travel to.
+		(to) => {
+			if (!isTraveling) leave(to);
+		},
 	);
 
 	switch (state?.status) {
@@ -92,14 +111,9 @@ function Request({
 				</p>
 			);
 		case "missing":
-			return <ClosedRequest />;
 		case "unsafe":
-			return (
-				<Notice title="We cannot open this app">
-					The app gave an address that this site does not open. So we did not
-					send the access to the app.
-				</Notice>
-			);
+		case "rejected":
+			return <Notice {...NOTICES[state.status]} />;
 		case "failed":
 			return (
 				<LoadFailure
@@ -110,23 +124,14 @@ function Request({
 	}
 }
 
-function ClosedRequest() {
-	return (
-		<Notice title="This request is not open">
-			It expired, it already has an answer, or its link is incomplete. Go back
-			to the app and connect to Arkadic again.
-		</Notice>
-	);
-}
-
-function Notice({ title, children }: { title: string; children: ReactNode }) {
+function Notice({ title, text }: { title: string; text: string }) {
 	return (
 		<div role="alert" className="flex flex-col gap-4">
 			<Heading level={1} variant="section" className="text-center">
 				{title}
 			</Heading>
 			<Text font="sans" size="lg" className="text-center">
-				{children}
+				{text}
 			</Text>
 		</div>
 	);

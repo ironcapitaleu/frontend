@@ -4,7 +4,10 @@ import {
 	type AppAddress,
 	InvalidAppAddress,
 } from "../lib/appAccess/appAddress";
-import { MissingAccessRequest } from "../lib/appAccess/errors";
+import {
+	FailedAccessCall,
+	MissingAccessRequest,
+} from "../lib/appAccess/errors";
 import type {
 	AccessRequest,
 	AccessRequestAnswer,
@@ -18,6 +21,7 @@ export type AccessRequestState =
 	| { status: "leaving"; to: AppAddress }
 	| { status: "missing" }
 	| { status: "unsafe" }
+	| { status: "rejected" }
 	| { status: "failed" };
 
 /**
@@ -26,8 +30,9 @@ export type AccessRequestState =
  *
  * After an answer, or if the user allowed the app before, `state` is `leaving`, and the
  * hook calls `leave` once with the address of the app. `pending` is `true` while an
- * answer runs. If the auth service does not take the answer, `hasFailed` is `true`, the
+ * answer runs. If the answer does not reach the auth service, `hasFailed` is `true`, the
  * request stays open, and the user can answer again. `retry` reads the request again.
+ * If the service refuses a call for a reason that a retry cannot fix, `state` is `rejected`.
  *
  * Pass the same `gateway` on every render, because a new one starts a new read.
  */
@@ -82,5 +87,8 @@ function leaving(to: AppAddress): AccessRequestState {
 function stateOfFailure(error: unknown): AccessRequestState {
 	if (error instanceof MissingAccessRequest) return { status: "missing" };
 	if (error instanceof InvalidAppAddress) return { status: "unsafe" };
+	if (error instanceof FailedAccessCall && !error.isUnreachable) {
+		return { status: "rejected" };
+	}
 	return { status: "failed" };
 }

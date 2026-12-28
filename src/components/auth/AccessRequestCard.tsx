@@ -53,7 +53,7 @@ export function AccessRequestCard({
 			</dl>
 			<p className="text-left text-lg">
 				{returnAddress.isLocal
-					? "This address is a program on your computer. Allow access only if you started this sign-in there yourself."
+					? "This address belongs to a program on your computer. Allow access only if you started this sign-in there yourself."
 					: "Any app can use any name. Allow access only if you know and trust this address."}
 			</p>
 			<div className="flex flex-col gap-2">
@@ -61,7 +61,10 @@ export function AccessRequestCard({
 				<ul className="list-disc pl-5 text-left text-base">
 					<li>Read Arkadic figures</li>
 					<li>Use the calls of your account</li>
-					<li>See the email address of your account</li>
+					<li>
+						See the ID, the email address, the name, and the picture of your
+						account
+					</li>
 				</ul>
 				<p className="text-left text-base wrap-anywhere">
 					The app signs in as you{email && `, ${email}`}. It gets no access to

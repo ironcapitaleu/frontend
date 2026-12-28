@@ -15,14 +15,16 @@ https://:version.:project.pages.dev/*
 # Cloudflare Pages lets every website read every file in a browser. With this rule, a browser lets
 # only pages of the same origin read them. It does not stop a script on a server.
 #
-# No other site can show a page in a frame. Else a site can lay its own content over "Allow" on
+# No other site can show a page in a frame. Without this rule, a site can lay its own content over "Allow" on
 # `/oauth/consent`. The rule covers every path, because the app can move from any page to that one
 # without a new document.
 /*
   ! Access-Control-Allow-Origin
   Content-Security-Policy: frame-ancestors 'none'
 
-# The address of this page holds the ID of an access request, so no request names it as the referrer.
+# The address of this page holds the ID of an access request. If the browser opens the address
+# directly, no request names it as the referrer. After a sign-in that opened another page first, the
+# rule for that page applies, and other sites get only the origin.
 /oauth/consent
   Referrer-Policy: no-referrer
 

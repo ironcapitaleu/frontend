@@ -3,8 +3,11 @@ import { StrictMode } from "react";
 import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { AppAccessGatewayContext } from "../../contexts/AppAccessGatewayContext";
-import { InvalidAppAddress } from "../../lib/appAccess/appAddress";
+import {
+	type PageTravel,
+	PageTravelContext,
+} from "../../contexts/PageTravelContext";
+import { AppAddress, InvalidAppAddress } from "../../lib/appAccess/appAddress";
 import {
 	FailedAccessCall,
 	MissingAccessRequest,
@@ -18,6 +21,8 @@ import { alwaysOpenAppAccess } from "../../test/fixtures/appAccess/always-open";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import { alwaysUnauthenticatedAuth } from "../../test/fixtures/auth/always-unauthenticated";
 import { signedOutUntilSignInAuth } from "../../test/fixtures/auth/signed-out-until-sign-in";
+import { alwaysStillPage } from "../../test/fixtures/travel/always-still";
+import { alwaysTravelingPage } from "../../test/fixtures/travel/always-traveling";
 import { cleanup, render, screen } from "../../test/render";
 import AuthConfirmPage from "./AuthConfirmPage";
 import LoginPage from "./LoginPage";
@@ -31,15 +36,17 @@ function renderPage({
 	access = alwaysOpenAppAccess(),
 	auth = alwaysAuthenticatedAuth(),
 	at = REQUEST,
+	travel = alwaysStillPage(),
 }: {
 	access?: AppAccessGateway;
 	auth?: AuthGateway;
 	at?: string;
+	travel?: PageTravel;
 } = {}): string[] {
 	const opened: string[] = [];
 	render(
 		<StrictMode>
-			<AppAccessGatewayContext value={access}>
+			<PageTravelContext value={travel}>
 				<Routes>
 					<Route
 						path="/oauth/consent"
@@ -48,12 +55,16 @@ function renderPage({
 					<Route path="/login" element={<LoginPage />} />
 					<Route path="/auth/confirm" element={<AuthConfirmPage />} />
 				</Routes>
-			</AppAccessGatewayContext>
+			</PageTravelContext>
 		</StrictMode>,
-		{ gateway: auth, initialEntries: [at] },
+		{ gateway: auth, appAccessGateway: access, initialEntries: [at] },
 	);
 	return opened;
 }
+
+/** The failure of an auth service that answers, but whose OAuth server is off. */
+const refusedCall = () =>
+	new FailedAccessCall(new FailedAuthRequest("OAuth server is disabled"));
 
 const button = (name: string) => screen.findByRole("button", { name });
 const heading = (name: string) => screen.findByRole("heading", { name });
@@ -69,6 +80,37 @@ describe("OAuthConsentPage", () => {
 		const result = await screen.findByText("claude.ai");
 
 		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it.each([
+		["https://claude.ai/cb", /know and trust this address/],
+		["http://localhost:3118/cb", /started this sign-in there yourself/],
+	])(
+		"should show the matching warning when the address is %s",
+		async (address, expectedResult) => {
+			const returnAddress = AppAddress.parse(address);
+			renderPage({
+				access: alwaysOpenAppAccess({ appName: "Claude", returnAddress }),
+			});
+
+			const result = await screen.findByText(/Allow access only if/);
+
+			expect(result).toHaveTextContent(expectedResult);
+		},
+	);
+
+	it("should not open the app when the user travels to another page", async () => {
+		const opened = renderPage({
+			access: alwaysAllowedAppAccess(),
+			travel: alwaysTravelingPage(),
+		});
+
+		const expectedResult: string[] = [];
+
+		await screen.findByText("Back to claude.ai…");
+		const result = opened;
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it.each([
@@ -186,17 +228,45 @@ describe("OAuthConsentPage", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should keep the request open when the answer does not reach the service", async () => {
-		const { allow } = alwaysFailingAppAccess();
-		renderPage({ access: { ...alwaysOpenAppAccess(), allow } });
+	it.each(["Allow", "Refuse"])(
+		"should keep the request open when the answer %s does not reach the service",
+		async (name) => {
+			const { allow, refuse } = alwaysFailingAppAccess();
+			renderPage({ access: { ...alwaysOpenAppAccess(), allow, refuse } });
 
-		const expectedResult = "Your answer did not reach us. Try again.";
+			const expectedResult = "Your answer did not reach us. Try again.";
 
-		await userEvent.setup().click(await button("Allow"));
+			await userEvent.setup().click(await button(name));
+			const result = await screen.findByRole("alert");
+
+			expect(result).toHaveTextContent(expectedResult);
+		},
+	);
+
+	it("should not blame the connection when the service refuses the read", async () => {
+		renderPage({ access: alwaysFailingAppAccess(refusedCall()) });
+
+		const expectedResult = "We cannot take this request now";
+
 		const result = await screen.findByRole("alert");
 
 		expect(result).toHaveTextContent(expectedResult);
 	});
+
+	it.each(["Allow", "Refuse"])(
+		"should offer no second try when the service refuses the answer %s",
+		async (name) => {
+			const { allow, refuse } = alwaysFailingAppAccess(refusedCall());
+			renderPage({ access: { ...alwaysOpenAppAccess(), allow, refuse } });
+
+			const expectedResult = "We cannot take this request now";
+
+			await userEvent.setup().click(await button(name));
+			const result = await screen.findByRole("alert");
+
+			expect(result).toHaveTextContent(expectedResult);
+		},
+	);
 
 	it("should say that the request is not open when it closed before the answer", async () => {
 		const { allow } = alwaysFailingAppAccess(new MissingAccessRequest());

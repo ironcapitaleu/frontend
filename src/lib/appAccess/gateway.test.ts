@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { parseRequestId } from "./gateway";
 
 describe("parseRequestId", () => {
-	it("should return the ID when it has only letters, digits, and hyphens", () => {
+	it("should return the ID when it has only letters, digits, hyphens, and underscores", () => {
 		const expectedResult = "3f2A-b9_c";
 
 		const result = parseRequestId("3f2A-b9_c");

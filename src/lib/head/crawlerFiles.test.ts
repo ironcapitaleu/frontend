@@ -63,7 +63,15 @@ describe("_headers", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should keep the ID of an access request out of the referrer when the consent page sends a request", () => {
+	it("should keep every page out of a frame when another website embeds it", () => {
+		const expectedResult = "Content-Security-Policy: frame-ancestors 'none'";
+
+		const result = headerRules()["/*"];
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should keep the ID of an access request out of the referrer when the browser opens the consent page directly", () => {
 		const expectedResult = ["Referrer-Policy: no-referrer"];
 
 		const result = headerRules()["/oauth/consent"];

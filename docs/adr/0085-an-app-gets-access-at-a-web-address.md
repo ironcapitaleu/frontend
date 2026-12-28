@@ -40,8 +40,8 @@ Read on 2026-12-27.
 | B: every scheme except a list of dangerous ones | No, for a custom scheme | Only if the list misses a scheme | Can sign in |
 | C: A, and a list of known custom schemes | No, any program can claim the scheme | No | Can sign in if listed |
 
-- A gives the user one fact that a foreign app cannot invent. On the own computer, the page asks
-  whether the user started the sign-in there.
+- A gives the user one fact that a foreign app cannot invent. For an address on the
+  computer of the user, the page says to allow access only after a sign-in that the user started there.
 - B depends on a complete list of dangerous schemes for every operating system.
 - C is a small step from A, if a customer needs such an app.
 
@@ -56,7 +56,7 @@ Read on 2026-12-27.
 
 ## Sources
 
-- ([Supabase Auth, `internal/api/oauthserver/handlers.go`](https://github.com/supabase/auth/blob/master/internal/api/oauthserver/handlers.go),
+- ([Supabase Auth, `internal/api/oauthserver/service.go` at commit `59ac1a4`](https://github.com/supabase/auth/blob/59ac1a40e42d1c3bad4320bd369c53ec3a960789/internal/api/oauthserver/service.go),
   accessed 2026-12-27): `validateRedirectURI` allows custom schemes, and `http:` only on the computer
   of the user.
 - ([Supabase, OAuth 2.1 flows](https://supabase.com/docs/guides/auth/oauth-server/oauth-flows),
