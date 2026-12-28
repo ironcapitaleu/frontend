@@ -22,6 +22,7 @@ import { NewKeyStep } from "./NewKeyStep";
 export function CreateKeyDialog({
 	disabled,
 	takenNames = [],
+	onOpen,
 	onCreate,
 	focusAfterCreate,
 }: {
@@ -32,6 +33,8 @@ export function CreateKeyDialog({
 	 * make no difference. Leave it out when the names are not known.
 	 */
 	takenNames?: readonly string[];
+	/** Runs when the dialog opens, for example to load the names again. */
+	onOpen?: () => void;
 	/** Creates the key. A rejection shows an error in the dialog. */
 	onCreate: (name: ItemName) => Promise<CreatedApiKey>;
 	/**
@@ -53,7 +56,10 @@ export function CreateKeyDialog({
 		if (pending || (open && created)) return;
 		setCreated(null);
 		clearError();
-		if (next) hasRequested.current = false;
+		if (next) {
+			hasRequested.current = false;
+			onOpen?.();
+		}
 		setOpen(next);
 	};
 

@@ -13,7 +13,7 @@ import {
 	fakeActiveKey,
 	fakeRevokedKey,
 } from "../../test/fixtures/apiKeys/keys";
-import { render, screen } from "../../test/render";
+import { render, screen, waitFor } from "../../test/render";
 import { ApiKeysSection } from "./ApiKeysSection";
 
 async function submitNewKey(user: UserEvent, name: string) {
@@ -289,28 +289,49 @@ describe("ApiKeysSection", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should create a key with the name of a revoked key when the load after the revocation fails", async () => {
-		const working = inMemoryApiKeys([fakeActiveKey]);
-		let loads = 0;
-		const gateway: ApiKeyGateway = {
-			...working,
-			listKeys: async () => {
-				loads += 1;
-				if (loads > 1) throw new FailedApiKeyRequest();
-				return working.listKeys();
-			},
-		};
+	it.each([
+		["fails", () => Promise.reject(new FailedApiKeyRequest())],
+		["does not answer", () => new Promise<never>(() => {})],
+	])(
+		"should create a key with the name of a revoked key when the load after the revocation %s",
+		async (_, reload) => {
+			const working = inMemoryApiKeys([fakeActiveKey]);
+			let loads = 0;
+			const gateway: ApiKeyGateway = {
+				...working,
+				listKeys: () => {
+					loads += 1;
+					return loads > 1 ? reload() : working.listKeys();
+				},
+			};
+			render(<ApiKeysSection gateway={gateway} />);
+			const user = userEvent.setup();
+			await user.click(
+				await screen.findByRole("button", { name: "Revoke Data export" }),
+			);
+			await user.click(screen.getByRole("button", { name: "Revoke key" }));
+			await waitFor(() => {
+				if (screen.queryByRole("alertdialog")) throw new Error("still open");
+			});
+
+			const expectedResult = "Your new key: Data export";
+
+			await submitNewKey(user, fakeActiveKey.name);
+			const result = await screen.findByRole("heading", { name: /^Your new/ });
+
+			expect(result).toHaveTextContent(expectedResult);
+		},
+	);
+
+	it("should create a key with the name of a key when another tab revoked that key", async () => {
+		const gateway = inMemoryApiKeys([fakeActiveKey]);
 		render(<ApiKeysSection gateway={gateway} />);
-		const user = userEvent.setup();
-		await user.click(
-			await screen.findByRole("button", { name: "Revoke Data export" }),
-		);
-		await user.click(screen.getByRole("button", { name: "Revoke key" }));
-		await screen.findByText(/^This list can be out of date/);
+		await screen.findByRole("table", { name: "Active API keys" });
+		await gateway.revokeKey(fakeActiveKey.id);
 
 		const expectedResult = "Your new key: Data export";
 
-		await submitNewKey(user, fakeActiveKey.name);
+		await submitNewKey(userEvent.setup(), fakeActiveKey.name);
 		const result = await screen.findByRole("heading", { name: /^Your new/ });
 
 		expect(result).toHaveTextContent(expectedResult);
