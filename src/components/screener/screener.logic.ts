@@ -27,9 +27,9 @@ export interface Range {
 export const OPEN_RANGE: Range = { min: null, max: null };
 
 /**
- * The filters of the screener. A range on money keeps rows in US dollars only.
- * A `search` that is empty or holds only spaces means no
- * search, and spaces around the text are ignored.
+ * The filters of the screener. A range on money keeps rows in US dollars only. A
+ * `search` that is empty or holds only spaces means no search, and spaces around
+ * the text are ignored.
  */
 export interface FilterState {
 	/** Text that the name or the ticker of a row contains, in any case. */
@@ -89,12 +89,12 @@ const FIELDS: Readonly<Record<NumericRowField, FieldSpec>> = {
 /** The currency in which the table sorts, filters, and counts amounts of money. */
 const TABLE_CURRENCY = "USD";
 
-/** Whether a field holds money. A share count is an amount and no money. */
+/** Whether a field holds money. A share count is an amount, but not money. */
 export function isMoney(field: NumericRowField): boolean {
 	return FIELDS[field].unit === "amount" && field !== "sharesOutstanding";
 }
 
-/** Whether `row` reports in another currency than US dollars. */
+/** Whether `row` reports in a currency other than US dollars. */
 export function isInOtherCurrency(row: ScreenerRow): boolean {
 	return row.currency !== TABLE_CURRENCY;
 }
@@ -119,7 +119,7 @@ export function comparableRows(
 
 /**
  * The value of `field` in `row`, if the table can compare it: `null` for a
- * missing value, and for money in another currency than US dollars.
+ * missing value, and for money in a currency other than US dollars.
  */
 export function comparableValue(
 	row: ScreenerRow,
@@ -174,7 +174,7 @@ export function hasStoppedFilers(rows: readonly ScreenerRow[]): boolean {
 /**
  * Returns the rows that match the search and every range, in input order. A
  * range excludes a row whose value is `null`, and a range on money excludes a row
- * in another currency than US dollars. Both ends are inclusive: a row whose value
+ * in a currency other than US dollars. Both ends are inclusive: a row whose value
  * equals an end stays.
  *
  * @param rows the rows to filter, not mutated
@@ -197,7 +197,9 @@ export function filterRows(
 
 /**
  * Counts the rows that {@link filterRows} drops only because a value is
- * missing: each value the row has meets its range, and at least one is `null`.
+ * missing: each value the row has meets its range, and at least one is `null`. If a
+ * range is on money, a row in a currency other than US dollars does not count,
+ * because a value does not bring it back.
  *
  * @param rows the rows to count in
  * @param filters the filters to apply
@@ -211,18 +213,18 @@ export function countLeftOut(
 	return rows.filter(
 		(row) =>
 			matchesSearch(row, query) &&
+			!(isInOtherCurrency(row) && ranges.some(([field]) => isMoney(field))) &&
 			ranges.some(([field]) => row[field] === null) &&
 			ranges.every(
-				([field, range]) =>
-					row[field] === null || isWithin(comparableValue(row, field), range),
+				([field, range]) => row[field] === null || isWithin(row[field], range),
 			),
 	).length;
 }
 
 /**
- * Counts the rows that {@link filterRows} drops only because their money is in
- * another currency than US dollars. Such a row meets every range on another
- * field. A row that also lacks a value counts in {@link countLeftOut} at most.
+ * Counts the rows that {@link filterRows} drops only because their money is in a
+ * currency other than US dollars. Such a row meets every range on another
+ * field. A row that also lacks a value does not count.
  *
  * @param rows the rows to count in
  * @param filters the filters to apply
@@ -257,7 +259,7 @@ const NAME_ORDER = new Intl.Collator("en", {
  * values keep their input order.
  *
  * Money in different currencies has no order. So for a field with money, the
- * rows in US dollars come first in both directions, also those without a value.
+ * rows in US dollars come first in both directions, including those without a value.
  * The rows of each other currency follow as a group, by the code of the currency.
  *
  * @param rows the rows to order, not mutated

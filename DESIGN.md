@@ -1021,10 +1021,10 @@ The page has these regions, from top to bottom:
    The line below gives the number of companies that lack a value for one or more filters and meet
    all the others. It also says what "Amounts in One Currency" leaves out or places last.
 3. **Filter row.** One button per filter, each with a menu, and the menu "More" at the end.
-4. **Results.** The table. The first row holds the medians of the matches. The table shows 25
-   results, and a "Show more" button adds the next 25
-   ([ADR 0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md), Amendment 1). A new
-   filter or a new sort shows the first 25 again. After a press, focus moves to the first new row.
+4. **Results.** The table. The first row holds the medians of the matches ("Amounts in One
+   Currency"). The table shows 25 results, and a "Show more" button adds the next 25 ([ADR
+   0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md), Amendment 1). A new filter or a
+   new sort shows the first 25 again. After a press, focus moves to the first new row.
 5. **Notes.** One quiet line below the results: the currency of the amounts, the period of the
    flows, and the `as_of` date of the file.
 6. **Company preview.** A side sheet that opens on a selected row.
@@ -1032,14 +1032,14 @@ The page has these regions, from top to bottom:
 **Below 768 px,** the table becomes a list. Each entry holds the name and four figures, under one
 row of column heads that sort. A head "Company" above them sorts by name. The four figures are those
 of the active filters first, then revenue, growth, operating margin, and FCF margin. If the results
-sort by another figure, it takes the last place. The first row holds the medians of the matches, and
-the heads of the figures stay in view. The filter row scrolls sideways, and a menu opens as a
-sheet from the bottom. A "Filters" button beside the count opens one sheet with the
-distributions of the default columns, and of each other figure that has a filter. The button names the
-number of filters in force. In the sheet, each figure names its range, and one line gives
-the number of companies without a value. A press on the range opens the fields "From" and "To". The sheet also
-holds "Clear all", because the line of the count has no room for it. If no company is left after it,
-the sheet goes, and the focus moves to "More".
+sort by another figure, it takes the last place. "Amounts in One Currency" holds the order of money.
+The first row holds the medians of the matches, and the heads of the figures stay in view. The
+filter row scrolls sideways, and a menu opens as a sheet from the bottom. A "Filters" button beside
+the count opens one sheet with the distributions of the default columns, and of each other figure
+that has a filter. The button names the number of filters in force. In the sheet, each figure names
+its range, and one line gives the number of companies without a value. A press on the range opens
+the fields "From" and "To". The sheet also holds "Clear all", because the line of the count has no
+room for it. If no company is left after it, the sheet goes, and the focus moves to "More".
 
 ### Search
 
@@ -1099,12 +1099,12 @@ result ([ADR 0057](./docs/adr/0057-screener-opens-in-alphabetical-order.md)). A 
 a number column sorts by it, largest first. A press on "Company" sorts the names from A to Z. The
 next press on the same column reverses the order. A missing value sorts last in both orders.
 
-**The head of a column holds its distribution.** The bars count the companies the screener shows.
-The part that matches every filter is drawn in ink over the full distribution in `muted-foreground`.
-A bar that holds a company draws at least 3% of the height, so no company vanishes. A head has no
-room for the note of §3
-([ADR 0039](./docs/adr/0039-small-values-draw-at-a-floor.md), Amendment 2).
-A pointer on a row marks the value of that company in each head with a thin `chart-1` line.
+**The head of a column holds its distribution.** The bars count the companies the screener shows,
+and for money only those in US dollars. The part that matches every filter is drawn in ink over the
+full distribution in `muted-foreground`. A bar that holds a company draws at least 3% of the height,
+so no company vanishes. A head has no room for the note of §3 ([ADR
+0039](./docs/adr/0039-small-values-draw-at-a-floor.md), Amendment 2). A pointer on a row marks the
+value of that company in each head with a thin `chart-1` line.
 
 ### Filters
 
@@ -1152,16 +1152,19 @@ one currency with money in another
 ([ADR 0012](./docs/adr/0012-screener-filter-bounds.md), Amendment 3). Money is every
 amount except the common shares outstanding.
 
-- **A sort by money** places the companies in US dollars first in both orders, also those without
-  a value. The other companies follow in one group per currency, by the code of the currency. The line under
-  the count then says "Companies in another currency come last, because their amounts do not compare."
+- **A sort by money** places the companies in US dollars first in both orders, including those without
+  a value. The other companies follow in one group per currency, by the code of the currency. If the
+  results hold more than one currency, the line under the count says "Companies in another currency
+  come last, because their amounts do not compare."
 - **A filter on money** keeps companies in US dollars only. The line under the count says how many
   it leaves out, such as "3 report in another currency, so their amounts do not compare." It counts a
   company only if the company has the amount and meets every other filter.
 - **The distribution and the median of money** cover the companies in US dollars. A pointer on
-  a row in another currency marks no place in these distributions.
-- **The preview** compares money with the active companies in the same currency. If no other company
-  has the currency, the line of the figure says so, such as "No other company in EUR".
+  a row in another currency marks no place in these distributions. The notes under the table and the
+  menu of the figure say that they cover US dollars only.
+- **The preview** compares money with the active companies in the same currency. If no other
+  company in the currency has the figure, the line says so, such as "No other active EUR company
+  reports it".
 - **Ratios and share counts** compare across every company.
 
 ### Company preview

@@ -723,6 +723,16 @@ describe("countLeftOut", () => {
 			expected: 0,
 		},
 		{
+			label: "the ratio is missing and the money is in another currency",
+			row: { currency: "EUR", netDebt: -1 },
+			expected: 0,
+		},
+		{
+			label: "the money is missing and the company reports in another currency",
+			row: { currency: "EUR", operatingMarginTtm: 0.4 },
+			expected: 0,
+		},
+		{
 			label: "the name does not match the search",
 			row: { name: "Acme" },
 			expected: 0,

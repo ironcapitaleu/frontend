@@ -20,6 +20,7 @@ import {
 	UNEDITED,
 } from "./filterMenu.logic";
 import {
+	comparableRows,
 	describeActiveFilters,
 	type FieldUnit,
 	type FilterState,
@@ -27,6 +28,7 @@ import {
 	fieldUnit,
 	filterRows,
 	formatBound,
+	isMoney,
 	type NumericRowField,
 	OPEN_RANGE,
 	type Range,
@@ -158,10 +160,11 @@ export function RangePicker({
 			: filters;
 		return filterRows(rows, next).length;
 	}, [rows, filters, field, reading]);
-	const missingCount = React.useMemo(
-		() => countMissing(rows, field),
-		[rows, field],
-	);
+	// A range on money keeps companies in US dollars only, so the others do not count.
+	const reportedCount = React.useMemo(() => {
+		const comparable = comparableRows(rows, field);
+		return comparable.length - countMissing(comparable, field);
+	}, [rows, field]);
 	const hasError = showErrors && !reading.valid;
 
 	const pick = (next: Range) => {
@@ -273,13 +276,13 @@ export function RangePicker({
 				) : null}
 				<p className="text-left text-sm text-muted-foreground">
 					<span className="font-monospace">
-						{(rows.length - missingCount).toLocaleString("en-US")}
+						{reportedCount.toLocaleString("en-US")}
 					</span>{" "}
 					of{" "}
 					<span className="font-monospace">
 						{rows.length.toLocaleString("en-US")}
 					</span>{" "}
-					companies report it.
+					companies report it{isMoney(field) ? " in US dollars" : null}.
 				</p>
 				<div className="flex justify-between">
 					<Button

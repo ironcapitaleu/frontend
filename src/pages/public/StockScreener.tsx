@@ -25,7 +25,6 @@ import {
 	clearFilter,
 	companiesShown,
 	hasStoppedFilers,
-	isInOtherCurrency,
 	isMoney,
 	countActiveFilters,
 	countLeftOut,
@@ -80,10 +79,11 @@ export interface StockScreenerProps {
  * entry limits the table to the companies whose name or ticker holds the text.
  *
  * The filter row above the results and the heads of the table set a range per
- * figure, and both always agree. A line under the
- * count gives the number of companies that a filter leaves out for a missing
- * value or for its currency. If the reader sorts by an amount, the line says that
- * the companies in another currency come last. If no company matches, the page offers to take each filter away.
+ * figure, and both always agree. A line under the count gives the number of
+ * companies that a filter leaves out for a missing value or for its currency. If
+ * the reader sorts by an amount and the results hold more than one currency, the
+ * line says that the companies in another currency come last. If no company
+ * matches, the page offers to take each filter away.
  *
  * The results cover the active companies. If some company of the file
  * stopped filing, the menu "More" at the end of the filter row holds the
@@ -300,7 +300,7 @@ function ScreenerResults({
 	const sortsCurrenciesApart =
 		sortConfig.field !== "name" &&
 		isMoney(sortConfig.field) &&
-		results.some(isInOtherCurrency);
+		new Set(results.map(({ currency }) => currency)).size > 1;
 	const selectedRow = universe.find((row) => row.cik === selectedCik) ?? null;
 	const hasCompanyPage = useHasCompanyPage(selectedRow?.ticker ?? null);
 
@@ -530,8 +530,9 @@ function ScreenerResults({
 					) : null}
 
 					<p className="max-w-none text-left text-base text-muted-foreground">
-						Amounts are in the currency that each company reports in. Flows
-						cover the trailing twelve months.
+						Amounts are in the currency that each company reports in. Filters,
+						distributions, and medians of amounts cover companies in US dollars
+						only. Flows cover the trailing twelve months.
 						{asOf === null ? null : (
 							<>
 								{" "}
@@ -568,7 +569,7 @@ function FilterNote({
 	leftOutCount: number;
 	/** The companies that a filter leaves out for their currency. */
 	otherCurrencyCount: number;
-	/** Whether the results sort by money and hold a company in another currency. */
+	/** Whether the results sort by money and hold more than one currency. */
 	sortsCurrenciesApart: boolean;
 }) {
 	const notes = [

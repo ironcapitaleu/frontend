@@ -189,7 +189,10 @@ Part 2 of Amendment 2 stays: the page names the currency of a row that is not in
 
 ### Consequences
 
-- No filter on money finds a foreign company. The line under the count says how many it leaves out.
+- No filter on money finds a company that reports in another currency. The line under the count says how
+  many it leaves out.
+- The bars of the preview keep the scale made for US dollars. A company with 150B yen and one with 10T
+  yen sit in the same last bar. The percentage beside the bars is right.
 - A saved screen with a filter on money can match fewer companies than before.
 - A new figure in money must go through `comparableRows` or `comparableValue`.
 

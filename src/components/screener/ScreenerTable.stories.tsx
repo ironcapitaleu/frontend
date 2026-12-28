@@ -420,7 +420,7 @@ export const LargerDistribution: Story = {
 		const expectedResult = {
 			bars: 1,
 			lowestValue: 1,
-			coverage: "6 of 7 companies report it.",
+			coverage: "6 of 7 companies report it in US dollars.",
 		};
 
 		await userEvent.click(

@@ -128,7 +128,7 @@ function standingNote(
 		isInOtherCurrency(row) &&
 		!peers.some((peer) => peer.cik !== row.cik && peer[field] !== null)
 	)
-		return `No other company in ${row.currency}`;
+		return `No other active ${row.currency} company reports it`;
 	const lower = percentLower(peers, field, value);
 	return lower === null
 		? "No active company reports it"
