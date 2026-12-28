@@ -18,8 +18,8 @@ import {
 	type LadderLead,
 } from "./capitalStructureCards";
 import { chartSources } from "./chartSources";
-import { LeadFigures } from "./LeadFigures";
 import { ladderFigures } from "./ladderFacts";
+import { LeadFigures } from "./LeadFigures";
 import { SaveChartButton } from "./SaveChartButton";
 import { useFactsSheet } from "./useFactsSheet";
 import { type FactsFigure, valueFacts } from "./valueFacts";
@@ -34,8 +34,8 @@ const CASH_LINE_TEXT =
 
 /**
  * Card 5.1 (DESIGN.md §8 "Capital Structure"): the debt maturity ladder at the end
- * of the fiscal year at `year`, with the figures of `lead` above it and a dashed
- * line at the cash. A click or a tap on a bar opens the filed facts of its bucket.
+ * of the fiscal year at `year`. The figures of `lead` stand above it, and a dashed
+ * line marks the cash. A click or a tap on a bar opens the filed facts of its bucket.
  * The "Facts" button opens the nearest bucket with a value. The select of the
  * view reaches each other bucket and the cash.
  */

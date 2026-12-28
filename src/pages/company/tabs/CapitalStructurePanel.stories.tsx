@@ -15,12 +15,12 @@ import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { savedImage } from "../../../test/savedImage";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { appleDebtOrigins } from "../../../test/fixtures/company/debt-origins";
 import {
 	berkshireShares,
 	filedSharesCompanyFile,
 	jpmorganShares,
 } from "../../../test/fixtures/company/filed-shares-company-file";
-import { appleDebtOrigins } from "../../../test/fixtures/company/debt-origins";
 import { oneFilingOriginSource } from "../../../test/fixtures/company/segment-origins";
 import {
 	exampleShareClasses,
@@ -1680,6 +1680,29 @@ export const SavedImageOfTheFiledShares: Story = {
 			countsTheFolded: text?.includes("19 more not shown"),
 			hasHint: text?.includes("Click or tap"),
 		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the image of card 5.1 names the filing behind its values, and says that we calculated the cash. */
+export const SavedImageOfTheLadder: Story = {
+	args: { file: apple },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={oneFilingOriginSource(apple)}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			source: "Source: 1 quarterly report (10-Q) filed with the SEC in 2009",
+			note: "Arkadic calculated some of the values from the filings.",
+		};
+
+		const { source, note } = await savedImage(canvasElement, /^5\.1/);
+		const result = { source, note };
 
 		await expect(result).toEqual(expectedResult);
 	},

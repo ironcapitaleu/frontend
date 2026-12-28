@@ -2412,7 +2412,7 @@ holds the ladder and why it sits before Filings.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
-| 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the chosen fiscal year end, four figures above them and a dashed line at the cash | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive`, `lines.CashAndEquivalents`, `lines.ShortTermInvestments` |
+| 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the chosen fiscal year end, four figures above them and a dashed line at the cash | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive`, `lines.CashAndEquivalents`, `lines.ShortTermInvestments`, `metrics.cash_and_investments` |
 | 5.2 Liabilities and Equity | Bars per fiscal year end. The total and the equity side by side, the liabilities stacked | `lines.Liabilities`, `lines.Equity` and their parts |
 | 5.3 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.2 |
 | 5.4 Cost of Debt | Bars, one series, a percent per fiscal year | `lines.InterestExpense` over the average of `lines.LongTermDebtIncludingCurrentMaturities` at the start and the end of the year |
@@ -2483,8 +2483,8 @@ share of all the debt in the ladder, and the cash and short-term investments
 on the same date. A bucket that the company did not tag counts as none in a
 sum. The chart draws the cash as a dashed `chart-2` line, labeled with the
 amount and the date, on the scale of the bars. A "?" after the title opens
-what the ladder counts and what the line is. A click or a tap on a bar opens the
-filed facts of its bucket. "Facts" opens the nearest bucket with a value. The
+what the ladder counts and what the line is. A click or a tap on a bar opens
+"The Filed Facts of a Value" for its bucket. "Facts" opens the nearest bucket with a value. The
 select of the view reaches each other bucket and the cash. When the chosen fiscal
 year has no bucket, card 5.1 shows one line that names that fiscal year and
 draws no chart.

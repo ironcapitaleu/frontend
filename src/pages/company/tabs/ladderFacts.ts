@@ -14,8 +14,8 @@ const CASH = "Cash and short-term investments";
 
 /**
  * Returns the amounts that card 5.1 draws at the end of the fiscal year at `year`,
- * the latest when left out: each bucket with a value, nearest first, and then the
- * cash of the dashed line. The key of a bucket is its concept.
+ * the latest when left out. The buckets with a value come first, nearest first.
+ * The cash of the dashed line comes last. The key of a bucket is its concept.
  */
 export function ladderFigures(
 	file: CompanyFile,
