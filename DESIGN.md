@@ -1025,8 +1025,9 @@ The page has these regions, from top to bottom:
    Currency"). The table shows 25 results, and a "Show more" button adds the next 25 ([ADR
    0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md), Amendment 1). A new filter or a
    new sort shows the first 25 again. After a press, focus moves to the first new row.
-5. **Notes.** One quiet line below the results: the currency of the amounts, the period of the
-   flows, and the `as_of` date of the file.
+5. **Notes.** One quiet line below the results: the currency of the amounts, the companies that the
+   filters, distributions, and medians of amounts cover, the period of the flows, and the `as_of`
+   date of the file.
 6. **Company preview.** A side sheet that opens on a selected row.
 
 **Below 768 px,** the table becomes a list. Each entry holds the name and four figures, under one
@@ -1037,9 +1038,9 @@ The first row holds the medians of the matches, and the heads of the figures sta
 filter row scrolls sideways, and a menu opens as a sheet from the bottom. A "Filters" button beside
 the count opens one sheet with the distributions of the default columns, and of each other figure
 that has a filter. The button names the number of filters in force. In the sheet, each figure names
-its range, and one line gives the number of companies without a value. A press on the range opens
-the fields "From" and "To". The sheet also holds "Clear all", because the line of the count has no
-room for it. If no company is left after it, the sheet goes, and the focus moves to "More".
+its range, and one line gives the number of companies that report the figure. A press on the range
+opens the fields "From" and "To". The sheet also holds "Clear all", because the line of the count
+has no room for it. If no company is left after it, the sheet goes, and the focus moves to "More".
 
 ### Search
 
@@ -1154,8 +1155,8 @@ amount except the common shares outstanding.
 
 - **A sort by money** places the companies in US dollars first in both orders, including those without
   a value. The other companies follow in one group per currency, by the code of the currency. If the
-  results hold more than one currency, the line under the count says "Companies in another currency
-  come last, because their amounts do not compare."
+  results hold more than one currency, the line under the count says "Companies are grouped by
+  currency, US dollars first, because amounts in two currencies do not compare."
 - **A filter on money** keeps companies in US dollars only. The line under the count says how many
   it leaves out, such as "3 report in another currency, so their amounts do not compare." It counts a
   company only if the company has the amount and meets every other filter.

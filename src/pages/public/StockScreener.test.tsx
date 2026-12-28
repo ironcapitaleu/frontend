@@ -602,7 +602,7 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should not say that companies come last when every result has the same other currency", async () => {
+	it("should not say that companies are grouped by currency when every result has the same other currency", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />, { screenerSource: mixedCurrencySource });
 
@@ -615,7 +615,7 @@ describe("StockScreener", () => {
 				name: /^Revenue$/,
 			}),
 		);
-		const result = screen.queryByText(/in another currency/);
+		const result = screen.queryByText(/grouped by currency/);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -662,12 +662,12 @@ describe("StockScreener", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should say why companies in another currency come last when the table sorts by an amount", async () => {
+	it("should say why companies are grouped by currency when the table sorts by an amount", async () => {
 		const user = userEvent.setup();
 		render(<StockScreener />, { screenerSource: mixedCurrencySource });
 
 		const expectedResult =
-			"Companies in another currency come last, because their amounts do not compare.";
+			"Companies are grouped by currency, US dollars first, because amounts in two currencies do not compare.";
 
 		await screen.findByText(/of \d+ companies/);
 		await user.click(
@@ -675,7 +675,7 @@ describe("StockScreener", () => {
 				name: /^Revenue$/,
 			}),
 		);
-		const result = screen.getByText(/in another currency/).textContent;
+		const result = screen.getByText(/grouped by currency/).textContent;
 
 		expect(result).toBe(expectedResult);
 	});

@@ -82,7 +82,7 @@ export interface StockScreenerProps {
  * figure, and both always agree. A line under the count gives the number of
  * companies that a filter leaves out for a missing value or for its currency. If
  * the reader sorts by an amount and the results hold more than one currency, the
- * line says that the companies in another currency come last. If no company
+ * line says that the companies are grouped by currency. If no company
  * matches, the page offers to take each filter away.
  *
  * The results cover the active companies. If some company of the file
@@ -599,7 +599,7 @@ function FilterNote({
 			</>
 		),
 		sortsCurrenciesApart &&
-			"Companies in another currency come last, because their amounts do not compare.",
+			"Companies are grouped by currency, US dollars first, because amounts in two currencies do not compare.",
 	].filter((note) => note !== false);
 	if (notes.length === 0) return "Choose a filter, or sort by a column.";
 	return notes.map((note, index) => (

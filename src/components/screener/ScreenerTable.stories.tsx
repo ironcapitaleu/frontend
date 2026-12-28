@@ -195,7 +195,7 @@ export const WithStoppedFiler: Story = {
 	},
 };
 
-/** A company that reports in another currency than the US dollar names it after its name. */
+/** A company that reports in a currency other than US dollars has the currency after its name. */
 export const WithForeignCurrency: Story = {
 	args: {
 		rows: [...STORY_SCREENER_ROWS, EURO_ROW],
@@ -207,6 +207,23 @@ export const WithForeignCurrency: Story = {
 		const expectedResult = true;
 
 		const result = canvas.queryByText("EUR") !== null;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** A pointer on a company in another currency marks no place in the distributions of money. */
+export const PointerMarksNoOtherCurrency: Story = {
+	args: WithForeignCurrency.args,
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = 0;
+
+		await userEvent.hover(canvas.getByRole("button", { name: /EURO WORKS/ }));
+		const result = canvasElement.querySelectorAll(
+			'[data-slot="distribution-mark"]',
+		).length;
 
 		await expect(result).toBe(expectedResult);
 	},

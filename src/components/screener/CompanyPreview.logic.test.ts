@@ -101,7 +101,7 @@ describe("standingsOf", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should say that no other company has the currency when the row stands alone in it", () => {
+	it("should say that no other company in the currency reports the figure when the row stands alone in it", () => {
 		const row = makeScreenerRow({ cik: "e", currency: "EUR", revenueTtm: 5 });
 
 		const expectedResult = "No other active EUR company reports it";
