@@ -5,10 +5,7 @@ import type {
 	ShareCount,
 	ShareSplit,
 } from "../../../lib/company/companyFile";
-
-/** The line of card 1.6 that says why its chart has no total at the latest quarter. */
-export const CLASSES_ONLY_NOTE =
-	"The company files no total for the latest quarter, only its classes";
+import { countSpacing } from "./shareCounts";
 
 /** The key of the choice that holds the total of the company. */
 export const TOTAL_KEY = "total";
@@ -18,7 +15,7 @@ export interface ShareChoice {
 	readonly key: string;
 	/** The text of the button, such as `Class A`. */
 	readonly name: string;
-	/** The count at each quarter end, oldest first, adjusted for splits. */
+	/** The count at each quarter end, or at each year end of a company without quarters, oldest first, adjusted for splits. */
 	readonly counts: readonly ShareCount[];
 	/** The filed counts of the class. Missing for the total, whose `counts` come from `CompanyFile.shares`. */
 	readonly filed?: FiledShareCount;
@@ -41,7 +38,7 @@ export function shareChoices(file: CompanyFile): readonly ShareChoice[] | null {
 		.map((count) => ({
 			key: `${count.concept}/${count.member}`,
 			name: count.name ?? "",
-			counts: quarterCounts(count, file),
+			counts: periodCounts(count, file),
 			filed: count,
 		}))
 		.filter(({ counts }) =>
@@ -65,12 +62,19 @@ export function shareChoices(file: CompanyFile): readonly ShareChoice[] | null {
 			];
 }
 
-/** Returns the values of `count` at the quarter ends of the file, on the basis of the latest split. */
-function quarterCounts(
+/** Says that the company files no total at the end of its latest quarter or year. */
+export function noTotalReason(file: CompanyFile): string {
+	return `The company files no total for the latest ${countSpacing(file).period}`;
+}
+
+/** Returns the values of `count` at the quarter ends of the file, or at its year ends without quarters, on the basis of the latest split. */
+function periodCounts(
 	count: FiledShareCount,
 	file: CompanyFile,
 ): readonly ShareCount[] {
-	return file.financials.quarterly.periods.flatMap((period) => {
+	const { annual, quarterly } = file.financials;
+	const { periods } = countSpacing(file).period === "year" ? annual : quarterly;
+	return periods.flatMap((period) => {
 		const filed = count.values.find(({ endsOn }) => endsOn === period.endsOn);
 		if (filed === undefined) return [];
 		const splitFactor = factorAfter(filed, file.shareSplits);

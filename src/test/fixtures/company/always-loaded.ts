@@ -17,14 +17,15 @@ import { statementLayouts } from "./gold-statement-layouts";
 import { provenanceCompanyFile } from "./provenance-company-file";
 
 /**
- * A {@link CompanySource} fake that serves the six company files of
- * `gold-company-files.ts`. Any ticker of a company works, such as `GOOG` for
- * Alphabet. A ticker of no fixture company rejects with
+ * A {@link CompanySource} fake that serves `jsons`, by default the six company
+ * files of `gold-company-files.ts`. Any ticker of a company works, such as `GOOG` for
+ * Alphabet. A ticker of no served company rejects with
  * {@link MissingCompany}. Use it to arrange the loaded state.
  */
-export function alwaysLoadedCompanySource(): CompanySource {
-	const files: readonly CompanyFile[] =
-		Object.values(goldCompanyFiles).map(parseCompanyFile);
+export function alwaysLoadedCompanySource(
+	jsons: readonly unknown[] = Object.values(goldCompanyFiles),
+): CompanySource {
+	const files: readonly CompanyFile[] = jsons.map(parseCompanyFile);
 	return {
 		load: async (ticker) => {
 			const file = files.find((candidate) =>

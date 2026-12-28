@@ -28,7 +28,7 @@ export interface SourceLines {
 /** The first line for a chart with a value whose filing is not known. */
 export const UNKNOWN_SOURCE = "Source: SEC filings";
 
-/** A filed report. Its form can be one that no company file lists, such as `20-F`. */
+/** A filed report. Its form can be one that no company file lists, such as `6-K`. */
 interface NamedReport extends Pick<FiledReport, "accessionNumber" | "filedOn"> {
 	readonly form: string;
 }
@@ -37,7 +37,7 @@ interface NamedReport extends Pick<FiledReport, "accessionNumber" | "filedOn"> {
 type ListedForm = Exclude<ReportForm, `${string}/A`>;
 
 /** The word for each form, without its amendments. The type demands a word for every {@link ListedForm}. */
-const FORM_WORDS: Readonly<Record<ListedForm | "20-F" | "40-F", string>> = {
+const FORM_WORDS: Readonly<Record<ListedForm, string>> = {
 	"10-K": "annual",
 	"10-Q": "quarterly",
 	"10-KT": "transition",

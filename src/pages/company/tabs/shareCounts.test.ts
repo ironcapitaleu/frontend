@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { ShareCount } from "../../../lib/company/companyFile";
 import type { IsoDate } from "../../../lib/company/types";
-import { quarterChanges } from "./shareCounts";
+import { countChanges, QUARTERLY_COUNTS, YEARLY_COUNTS } from "./shareCounts";
 
 /** Returns the shares outstanding at the balance sheet date `endsOn`. */
 function sharesOn(endsOn: string, sharesOutstanding: number): ShareCount {
@@ -13,13 +13,33 @@ function sharesOn(endsOn: string, sharesOutstanding: number): ShareCount {
 	};
 }
 
-describe("quarterChanges", () => {
+describe("countChanges", () => {
+	it("should give the change against the year before when the counts are yearly", () => {
+		const counts = [sharesOn("2024-12-31", 1000), sharesOn("2025-12-31", 970)];
+
+		const expectedResult = [null, { ratio: -0.03, shares: -30 }];
+
+		const result = countChanges(counts, YEARLY_COUNTS);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give null when a year is missing between two yearly counts", () => {
+		const counts = [sharesOn("2023-12-31", 1000), sharesOn("2025-12-31", 970)];
+
+		const expectedResult = [null, null];
+
+		const result = countChanges(counts, YEARLY_COUNTS);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should give the change against the quarter before when two dates lie one quarter apart", () => {
 		const counts = [sharesOn("2025-06-28", 1000), sharesOn("2025-09-27", 970)];
 
 		const expectedResult = [null, { ratio: -0.03, shares: -30 }];
 
-		const result = quarterChanges(counts);
+		const result = countChanges(counts, QUARTERLY_COUNTS);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -29,7 +49,7 @@ describe("quarterChanges", () => {
 
 		const expectedResult = [null, null];
 
-		const result = quarterChanges(counts);
+		const result = countChanges(counts, QUARTERLY_COUNTS);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -39,7 +59,7 @@ describe("quarterChanges", () => {
 
 		const expectedResult = { ratio: -0.03, shares: -30 };
 
-		const [, result] = quarterChanges(counts);
+		const [, result] = countChanges(counts, QUARTERLY_COUNTS);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -49,7 +69,7 @@ describe("quarterChanges", () => {
 
 		const expectedResult = null;
 
-		const [, result] = quarterChanges(counts);
+		const [, result] = countChanges(counts, QUARTERLY_COUNTS);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -59,7 +79,7 @@ describe("quarterChanges", () => {
 
 		const expectedResult = [null, null];
 
-		const result = quarterChanges(counts);
+		const result = countChanges(counts, QUARTERLY_COUNTS);
 
 		expect(result).toEqual(expectedResult);
 	});
