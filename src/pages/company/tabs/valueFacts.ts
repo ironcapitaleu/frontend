@@ -401,19 +401,19 @@ export function valueFacts(
 
 /**
  * Returns `true` when the value of `figure` in the period of `view` at `index`
- * rests on a derived quarter. Of the lines of `rest`, it reads only the ones
- * that count in the period.
+ * rests on a derived quarter. For a `latestFour` figure, it reads only the
+ * quarter at `index`, not the three before it.
  */
 export function restsOnDerivedQuarter(
 	block: FinancialsBlock,
 	view: PeriodView,
-	{ parts, rest }: FactsFigure,
+	figure: FactsFigure,
 	index: number,
 ): boolean {
 	if (view !== "quarterly") return false;
-	const counted = rest ? countedParts(rest, lineReader(block, index)) : parts;
-	const concepts = counted.map(({ concept }) => concept);
-	return derivedQuarters(block, concepts)[index] === true;
+	return placedParts(block, figure, index).some(
+		({ concept, index: at }) => derivedQuarters(block, [concept])[at] === true,
+	);
 }
 
 /**

@@ -548,13 +548,6 @@ describe("restsOnDerivedQuarter", () => {
 			"2026-06-27",
 			false,
 		],
-		[
-			"the period is a year",
-			{ key: "a", parts: [cash] },
-			"annual",
-			"2026-09-26",
-			false,
-		],
 	])(
 		"should say whether the value rests on a derived quarter when %s",
 		(_, figure, view, end, expectedResult) => {
@@ -566,6 +559,22 @@ describe("restsOnDerivedQuarter", () => {
 			expect(result).toBe(expectedResult);
 		},
 	);
+
+	it("should say that the value rests on no derived quarter when the file flags its line in a year", () => {
+		const { annual } = financials;
+		const flagged = {
+			...annual,
+			derived: () => annual.periods.map(() => true),
+		};
+		const figure = { key: "a", parts: [cash] };
+		const latest = annual.periods.length - 1;
+
+		const expectedResult = false;
+
+		const result = restsOnDerivedQuarter(flagged, "annual", figure, latest);
+
+		expect(result).toBe(expectedResult);
+	});
 });
 
 describe("valueFacts of a return", () => {

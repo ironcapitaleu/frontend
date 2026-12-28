@@ -613,7 +613,31 @@ export const SavedImageOfAFourthQuarterWithoutFacts: Story = {
 	},
 };
 
-/** Play test: a third quarter files its net income but not its cash flows, so without facts the image says that we calculated some of the values. */
+/** Play test: without facts, the image of the income bridge of a fourth quarter says that we calculated each value. */
+export const SavedImageOfAnIncomeBridgeWithoutFacts: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={alwaysFailingValueOriginSource()}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Revenue to Net Income · Q4 FY2026 · USD",
+			note: "Arkadic calculated the values from the filings.",
+		};
+
+		const { title, note } = await savedImage(canvasElement, /^2\.3/);
+		const result = { title, note };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: in a third quarter, Apple files its net income but not the cash flows of the three months. Without facts, the image says that we calculated some of the values. */
 export const SavedImageOfAThirdQuarterWithoutFacts: Story = {
 	args: { period: "quarterly" },
 	globals: { ...WIDTHS.desktop, theme: "light" },
