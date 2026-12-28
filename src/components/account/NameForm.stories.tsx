@@ -61,6 +61,20 @@ export const InvalidName: Story = {
 	},
 };
 
+/** The caller refuses a valid name, and the field is marked. */
+export const RefusedName: Story = {
+	args: {
+		defaultName: "Chip makers",
+		refusalOf: () => "Another list has this name.",
+	},
+	play: async () => {
+		const result = await findField();
+		await userEvent.type(result, "{Enter}");
+
+		await expect(result).toBeInvalid();
+	},
+};
+
 /** The request failed. The name is valid, so the field has no mark. */
 export const RequestFailed: Story = {
 	args: {

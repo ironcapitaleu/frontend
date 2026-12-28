@@ -1,9 +1,17 @@
-import { ExceededKeyLimit, UnknownApiKey } from "../../../lib/apiKeys/errors";
+import {
+	DuplicateKeyName,
+	ExceededKeyLimit,
+	UnknownApiKey,
+} from "../../../lib/apiKeys/errors";
 import type { ApiKey, ApiKeyGateway } from "../../../lib/apiKeys/gateway";
+import { isSameKeyName } from "../../../lib/apiKeys/sameKeyName";
 import { fakeActiveKey, fakeRevokedKey } from "./keys";
 
 /** The full key that {@link inMemoryApiKeys} returns. It is no real key. */
 export const FAKE_SECRET = "ak_live_SAMPLE-this-is-not-a-real-key";
+
+/** The address of the MCP server that {@link inMemoryApiKeys} returns. It is made up. */
+export const FAKE_MCP_URL = "https://api.example.com/mcp";
 
 /**
  * An {@link ApiKeyGateway} fake that holds `keys` in memory, so a created key
@@ -23,6 +31,9 @@ export function inMemoryApiKeys(
 			if (maxActive !== null && active.length >= maxActive) {
 				throw new ExceededKeyLimit();
 			}
+			if (active.some((key) => isSameKeyName(key.name, name.value))) {
+				throw new DuplicateKeyName();
+			}
 			createdCount += 1;
 			const created: ApiKey = {
 				id: `created-key-${createdCount}`,
@@ -33,7 +44,7 @@ export function inMemoryApiKeys(
 				revokedAt: null,
 			};
 			held = [created, ...held];
-			return { name: name.value, secret: FAKE_SECRET };
+			return { name: name.value, secret: FAKE_SECRET, mcpUrl: FAKE_MCP_URL };
 		},
 		revokeKey: async (id) => {
 			if (!held.some((key) => key.id === id)) throw new UnknownApiKey();

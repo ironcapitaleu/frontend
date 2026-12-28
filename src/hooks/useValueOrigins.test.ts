@@ -3,7 +3,7 @@ import { createElement, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
 import { CompanySourceProvider } from "../contexts/CompanySourceContext";
-import { parseCompanyFile } from "../lib/company/parseCompanyFile";
+import { NO_ORIGINS, parseCompanyFile } from "../lib/company/parseCompanyFile";
 import type { ValueOriginSource } from "../lib/company/source";
 import { alwaysFailingValueOriginSource } from "../test/fixtures/company/always-failing";
 import { alwaysLoadedValueOriginSource } from "../test/fixtures/company/always-loaded";
@@ -59,7 +59,7 @@ describe("useValueOrigins", () => {
 		const source: ValueOriginSource = {
 			origins: async (file) => {
 				requested.push(file);
-				return [];
+				return NO_ORIGINS;
 			},
 		};
 

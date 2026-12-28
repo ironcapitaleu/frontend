@@ -3,11 +3,14 @@ import { readableName, untaggedName } from "./name";
 import type {
 	CompanyFacts,
 	CompanyFile,
+	CompanyOrigins,
 	CompanyProfile,
 	DependentCompanies,
+	FactDimension,
 	FiledFact,
 	FiledReport,
 	FiledShareCount,
+	FiledShareCountOrigin,
 	FinancialMetrics,
 	FinancialsBlock,
 	FiscalPeriod,
@@ -17,11 +20,13 @@ import type {
 	ReportForm,
 	ReportPeriod,
 	SegmentAxis,
+	SegmentOrigin,
 	SegmentsHistory,
 	ShareClass,
 	ShareKind,
 	ShareMeasure,
 	SharePlace,
+	SharesOrigin,
 	ValueOrigin,
 	ValueRule,
 } from "./companyFile";
@@ -86,6 +91,9 @@ const SEGMENT_AXES: Readonly<Record<SchemaVersion, readonly SegmentAxis[]>> = {
 	4: ALL_SEGMENT_AXES,
 };
 
+/** The measures of a segment, as `provenance.segments` names them. */
+const SEGMENT_MEASURES = ["revenue", "operating_income"] as const;
+
 const SHARE_KINDS: readonly ShareKind[] = [
 	"common",
 	"preferred",
@@ -121,6 +129,14 @@ const LEFT_OUT_REASONS: readonly LeftOutReason[] = [
  * the end of its annual period. `gold/DESIGN.md` in `arkad` sets it.
  */
 const ANNUAL_REPORT_WINDOW_DAYS = 7;
+
+/** The origins of a company whose facts are not known. */
+export const NO_ORIGINS: CompanyOrigins = {
+	values: [],
+	segments: [],
+	shares: [],
+	shareCounts: [],
+};
 
 /** A metric that the file holds. */
 type FiledMetric = Exclude<keyof FinancialMetrics, "pretaxMargin">;
@@ -652,7 +668,9 @@ function readFactsPlace(file: Record<string, unknown>): CompanyFacts {
 	return {
 		kind: "included",
 		origins:
-			file.provenance === undefined ? [] : parseValueOrigins(file.provenance),
+			file.provenance === undefined
+				? NO_ORIGINS
+				: parseCompanyOrigins(file.provenance),
 	};
 }
 
@@ -661,42 +679,53 @@ function readFactsPlace(file: Record<string, unknown>): CompanyFacts {
  * section `provenance` of several companies, each under its CIK.
  *
  * @throws InvalidCompanyFile when the file does not hold the company, or when
- * {@link parseValueOrigins} rejects its section.
- * @throws UnequalColumnLengths when two columns of `facts` differ in length.
+ * {@link parseCompanyOrigins} rejects its section.
+ * @throws UnequalColumnLengths when two columns of a table differ in length.
  */
-export function parseFactsFile(
-	json: unknown,
-	cik: string,
-): readonly ValueOrigin[] {
-	return parseValueOrigins(readObject(json, "facts file")[cik]);
+export function parseFactsFile(json: unknown, cik: string): CompanyOrigins {
+	return parseCompanyOrigins(readObject(json, "facts file")[cik]);
 }
 
 /**
  * Parses the section `provenance` of a company, as gold writes it, into the
- * origin of each value. It puts the rules and the facts that an entry names in
- * place of their keys and positions.
+ * origins of its values. The section always holds `values`. Each other
+ * list is empty if the section does not hold it.
  *
- * @throws InvalidCompanyFile when a field is missing or has the wrong type, or
- * when an origin names a rule or a fact that the section does not hold.
- * @throws UnequalColumnLengths when two columns of `facts` differ in length.
+ * @throws InvalidCompanyFile when a field is missing or has the wrong type,
+ * when an origin names a rule or a fact that the section does not hold, or when
+ * a filed share count has only one of an axis and a member.
+ * @throws UnequalColumnLengths when two columns of a table differ in length.
  */
-export function parseValueOrigins(json: unknown): readonly ValueOrigin[] {
+export function parseCompanyOrigins(json: unknown): CompanyOrigins {
 	const section = readObject(json, "provenance");
-	const rules = new Map(
-		readArray(section.rules, "provenance.rules", (entry, path) => {
-			const rule = readObject(entry, path);
-			return [
-				readString(rule.rule, `${path}.rule`),
-				{
-					formula: readString(rule.formula, `${path}.formula`),
-					reason: readString(rule.reason, `${path}.reason`),
-				},
-			] as const;
-		}),
-	);
+	const readRule = ruleReader(section);
+	return {
+		values: readValueOrigins(section, readRule),
+		segments:
+			section.segments === undefined
+				? []
+				: readSegmentOrigins(section.segments, readRule),
+		shares:
+			section.shares === undefined
+				? []
+				: readSharesOrigins(section.shares, readRule),
+		shareCounts:
+			section.share_counts === undefined
+				? []
+				: readShareCountOrigins(section.share_counts),
+	};
+}
+
+/**
+ * Reads the list `values` of `section` into the origin of each value of a line. It
+ * puts the rules and the facts that an entry names in place of their keys and
+ * positions.
+ */
+function readValueOrigins(
+	section: Record<string, unknown>,
+	readRule: RuleReader,
+): readonly ValueOrigin[] {
 	const facts = readFacts(section.facts);
-	const readRule = (entry: unknown, path: string): ValueRule =>
-		found(rules.get(readString(entry, path)), path, "a rule of the file");
 	const readFact = (entry: unknown, path: string): FiledFact =>
 		found(facts[readNumber(entry, path)], path, "the position of a fact");
 	return readArray(section.values, "provenance.values", (entry, path) => {
@@ -724,16 +753,167 @@ export function parseValueOrigins(json: unknown): readonly ValueOrigin[] {
 	});
 }
 
+/** Reads the entry of a table or a list that names a rule by its key. */
+type RuleReader = (entry: unknown, path: string) => ValueRule;
+
+/** Reads `provenance.rules`, and returns the reader that puts a rule in place of its key. */
+function ruleReader(section: Record<string, unknown>): RuleReader {
+	const rules = new Map(
+		readArray(section.rules, "provenance.rules", (entry, path) => {
+			const rule = readObject(entry, path);
+			return [
+				readString(rule.rule, `${path}.rule`),
+				{
+					formula: readString(rule.formula, `${path}.formula`),
+					reason: readString(rule.reason, `${path}.reason`),
+				},
+			] as const;
+		}),
+	);
+	return (entry, path) =>
+		found(rules.get(readString(entry, path)), path, "a rule of the file");
+}
+
+/** Reads `provenance.segments`, a table with one row per value of a segment. */
+function readSegmentOrigins(
+	value: unknown,
+	readRule: RuleReader,
+): readonly SegmentOrigin[] {
+	const { count, column } = readTable(value, "provenance.segments", "axis");
+	const axes = column("axis", readOneOf(ALL_SEGMENT_AXES));
+	const parentMembers = column("parent_member", nullable(readString));
+	const members = column("member", readString);
+	const measures = column("measure", readOneOf(SEGMENT_MEASURES));
+	const yearEnds = column("fiscal_year_end", readDate);
+	const rules = column("rule", readRule);
+	const elements = column("element", readString);
+	const values = column("value", readNumber);
+	const starts = column("period_start", nullable(readDate));
+	const ends = column("period_end", readDate);
+	const accessionNumbers = column("accession_number", readString);
+	const dimensions = column("dimensions", readDimensions);
+	return Array.from({ length: count }, (_, row) => ({
+		axis: axes[row],
+		parentMember: parentMembers[row],
+		member: members[row],
+		measure: measures[row] === "revenue" ? "revenue" : "operatingIncome",
+		yearEnd: yearEnds[row],
+		rule: rules[row],
+		fact: {
+			element: elements[row],
+			value: values[row],
+			startsOn: starts[row],
+			endsOn: ends[row],
+			accessionNumber: accessionNumbers[row],
+			dimensions: dimensions[row],
+		},
+	}));
+}
+
+/** Reads `provenance.shares`, a table with one row per count of shares. */
+function readSharesOrigins(
+	value: unknown,
+	readRule: RuleReader,
+): readonly SharesOrigin[] {
+	const { count, column } = readTable(value, "provenance.shares", "period_end");
+	const ends = column("period_end", readDate);
+	const members = column("member", nullable(readString));
+	const rules = column("rule", readRule);
+	const elements = column("element", readString);
+	const values = column("value", readNumber);
+	const laterSplits = column("later_splits", readNumber);
+	const accessionNumbers = column("accession_number", readString);
+	const dimensions = column("dimensions", readDimensions);
+	return Array.from({ length: count }, (_, row) => ({
+		endsOn: ends[row],
+		member: members[row],
+		rule: rules[row],
+		laterSplits: laterSplits[row],
+		fact: {
+			element: elements[row],
+			value: values[row],
+			startsOn: null,
+			endsOn: ends[row],
+			accessionNumber: accessionNumbers[row],
+			dimensions: dimensions[row],
+		},
+	}));
+}
+
+/**
+ * Reads `provenance.share_counts`. Each entry names one element and holds one
+ * filing per period.
+ */
+function readShareCountOrigins(
+	value: unknown,
+): readonly FiledShareCountOrigin[] {
+	return readArray(value, "provenance.share_counts", (entry, path) => {
+		const { count, column, table } = readTable(entry, path, "period_ends");
+		const member = nullable(readString)(table.member, `${path}.member`);
+		const axis = nullable(readString)(table.axis, `${path}.axis`);
+		if ((axis === null) !== (member === null)) {
+			throw new InvalidCompanyFile(
+				`${path}.axis`,
+				"consistent with the member",
+			);
+		}
+		const key = {
+			concept: readString(table.concept, `${path}.concept`),
+			place: readOneOf(SHARE_PLACES)(table.place, `${path}.place`),
+			member,
+		};
+		const element = readString(table.element, `${path}.element`);
+		const starts = column("period_starts", nullable(readDate));
+		const ends = column("period_ends", readDate);
+		const accessionNumbers = column("accession_numbers", readString);
+		return Array.from({ length: count }, (_, row) => ({
+			...key,
+			fact: {
+				element,
+				startsOn: starts[row],
+				endsOn: ends[row],
+				accessionNumber: accessionNumbers[row],
+				dimensions: axis === null || member === null ? [] : [{ axis, member }],
+			},
+		}));
+	}).flat();
+}
+
+/** Reads the axes and the members of one fact. */
+function readDimensions(
+	value: unknown,
+	path: string,
+): readonly FactDimension[] {
+	return readArray(value, path, (entry, entryPath) => {
+		const dimension = readObject(entry, entryPath);
+		return {
+			axis: readString(dimension.axis, `${entryPath}.axis`),
+			member: readString(dimension.member, `${entryPath}.member`),
+		};
+	});
+}
+
+/**
+ * Reads the object `value` as a table. `column` reads one column, and checks
+ * that it is as long as the column `first`.
+ */
+function readTable(value: unknown, path: string, first: string) {
+	const table = readObject(value, path);
+	const count = readArray(table[first], `${path}.${first}`, () => null).length;
+	return {
+		table,
+		count,
+		column: <T>(
+			key: string,
+			read: (entry: unknown, path: string) => T,
+		): readonly T[] => readColumn(table[key], `${path}.${key}`, count, read),
+	};
+}
+
 /** Reads `provenance.facts`, a table with one row per filed fact. */
 function readFacts(value: unknown): readonly FiledFact[] {
-	const path = "provenance.facts";
-	const facts = readObject(value, path);
-	const elements = readArray(facts.element, `${path}.element`, readString);
-	const column = <T>(
-		key: string,
-		read: (entry: unknown, path: string) => T,
-	): readonly T[] =>
-		readColumn(facts[key], `${path}.${key}`, elements.length, read);
+	const { column } = readTable(value, "provenance.facts", "element");
+	const elements = column("element", readString);
 	const values = column("value", readNumber);
 	const starts = column("period_start", nullable(readDate));
 	const ends = column("period_end", readDate);

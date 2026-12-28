@@ -10,8 +10,11 @@ import {
 import {
 	type ChartReference,
 	PeriodBarChart,
+	type PeriodBarChartProps,
 } from "../../../components/company/PeriodBarChart";
 import { MISSING, MISSING_INK } from "../../../components/screener/format";
+import type { CompanyFile } from "../../../lib/company/companyFile";
+import { SOME_CALCULATED } from "../../../lib/company/sourceLines";
 import { capitalRatios } from "./capitalRatios";
 import { CapitalRatioStrip } from "./CapitalRatioStrip";
 import type { TabPanelProps } from "./index";
@@ -28,11 +31,15 @@ import {
 	pinnedYear,
 	switchYears,
 } from "./capitalStructureCards";
+import { hasValues } from "./chartSeries";
+import { FactsCard } from "./FactsCard";
 import { FiledSharesCard } from "./FiledSharesCard";
 import { filedSharesCard } from "./filedShares";
 import { FiscalYearSwitch } from "./FiscalYearSwitch";
 import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
+import { SaveChartButton, type SaveChartButtonProps } from "./SaveChartButton";
 import {
+	MAX_CLASSES,
 	classFigures,
 	SHARE_CLASSES_TEXT,
 	shareClassesCard,
@@ -95,47 +102,119 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 			) : (
 				<CapitalChart
 					card={ladder}
+					file={file}
 					tableOrder="oldestFirst"
 					explainer={
 						cashLine === null ? LADDER_TEXT : `${LADDER_TEXT} ${CASH_LINE_TEXT}`
 					}
 					lead={lead && <LeadFigures figures={lead.figures} />}
 					reference={cashLine}
+					picture={{
+						period: file.financials.annual.periods[year]?.label,
+						sources: lead?.addsCash ? SOME_CALCULATED : [],
+					}}
 				/>
 			)}
 			<FundingBarsCard file={file} pinned={pins} />
 			<FundingDonutCard file={file} year={year} />
-			<CapitalChart card={cost} explainer={COST_OF_DEBT_TEXT} pinned={pins} />
-			<CapitalChart card={coverage} pinned={pins} />
-			{filedShares && <FiledSharesCard card={filedShares} />}
+			<InterestChart
+				card={cost}
+				file={file}
+				explainer={COST_OF_DEBT_TEXT}
+				pinned={pins}
+			/>
+			<InterestChart card={coverage} file={file} pinned={pins} />
+			{filedShares && <FiledSharesCard card={filedShares} file={file} />}
 			{filedShares === null && classes && (
 				<CapitalChart
 					card={classes}
+					file={file}
 					explainer={SHARE_CLASSES_TEXT}
 					lead={classLead && <LeadFigures figures={classLead} />}
 					pinned={pins}
+					// "Other classes" adds the counts of the folded classes.
+					picture={{
+						sources:
+							file.shareClasses.length > MAX_CLASSES ? SOME_CALCULATED : [],
+					}}
 				/>
 			)}
 		</div>
 	);
 }
 
+/** Card 5.4 or 5.5, whose bars open their filed facts. "Facts" opens the chosen fiscal year. */
+function InterestChart({
+	card,
+	file,
+	explainer,
+	pinned,
+}: {
+	card: CapitalCard;
+	file: CompanyFile;
+	explainer?: React.ReactNode;
+	pinned: readonly string[];
+}) {
+	const bars = (
+		controls?: Pick<PeriodBarChartProps, "pinned" | "onBarClick">,
+	) => (
+		<PeriodBarChart
+			periods={card.data.periods}
+			series={card.data.series}
+			label={card.label}
+			layout={card.layout}
+			formatTick={card.formatTick}
+			{...controls}
+		/>
+	);
+	return (
+		<FactsCard
+			card={{ ...card, form: "bars" }}
+			file={file}
+			tab="capitalStructure"
+			view="annual"
+			period={pinned[0]}
+			explainer={explainer}
+			// The band marks the year of the switch, which the picture does not show.
+			picture={bars()}
+			chart={(onBarClick) => bars({ pinned, onBarClick })}
+		/>
+	);
+}
+
+/** A bar chart whose values open no filed facts, such as card 5.1. */
 function CapitalChart({
 	card,
+	file,
 	tableOrder,
 	explainer,
 	lead,
 	reference,
 	pinned,
+	picture,
 }: {
 	card: CapitalCard;
+	file: CompanyFile;
 	tableOrder?: TableOrder;
 	explainer?: React.ReactNode;
 	lead?: React.ReactNode;
 	reference?: ChartReference | null;
 	/** The end dates of the periods that draw a band, such as the chosen fiscal year. */
 	pinned?: readonly string[];
+	/** What the saved picture says besides the card: its one period, and what its values rest on. */
+	picture?: Pick<SaveChartButtonProps, "period" | "sources">;
 }) {
+	const bars = (controls?: Pick<PeriodBarChartProps, "pinned">) => (
+		<PeriodBarChart
+			periods={card.data.periods}
+			series={card.data.series}
+			label={card.label}
+			layout={card.layout}
+			formatTick={card.formatTick}
+			reference={reference}
+			{...controls}
+		/>
+	);
 	return (
 		<ChartCard
 			number={card.number}
@@ -149,16 +228,19 @@ function CapitalChart({
 			explainer={explainer}
 			lead={lead}
 			className="min-w-0"
-			chart={
-				<PeriodBarChart
-					periods={card.data.periods}
-					series={card.data.series}
-					label={card.label}
-					layout={card.layout}
-					formatTick={card.formatTick}
-					reference={reference}
-					pinned={pinned}
-				/>
+			chart={bars({ pinned })}
+			actions={
+				hasValues(card.data) && (
+					<SaveChartButton
+						file={file}
+						tab="capitalStructure"
+						title={card.title}
+						caption={card.caption}
+						chart={bars()}
+						sources={[]}
+						{...picture}
+					/>
+				)
 			}
 		/>
 	);

@@ -148,6 +148,24 @@ describe("tabFiguresOf", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it("should show each product once when the company files it inside a segment too", () => {
+		const file = appleWithProducts();
+		const { segments } = file.segments;
+		const inAmericas = segments
+			.filter(({ axis }) => axis === "product")
+			.map((product) => ({ ...product, parentMember: "AmericasSegment" }));
+		const withBoth = {
+			...file,
+			segments: { ...file.segments, segments: [...segments, ...inAmericas] },
+		};
+
+		const expectedResult = tabFiguresOf(file, "segments");
+
+		const result = tabFiguresOf(withBoth, "segments");
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should add the revenue by product when the company reports products", () => {
 		const expectedResult = [...SEGMENT_TITLES, "Revenue by product"];
 

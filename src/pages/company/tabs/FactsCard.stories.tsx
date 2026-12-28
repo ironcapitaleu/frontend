@@ -12,7 +12,10 @@ import {
 import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import type { ValueOriginSource } from "../../../lib/company/source";
 import type { PeriodView } from "../../../lib/company/tabs";
-import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import {
+	NO_ORIGINS,
+	parseCompanyFile,
+} from "../../../lib/company/parseCompanyFile";
 import { headerControls } from "../../../test/cardControls";
 import { failingOnceValueOriginSource } from "../../../test/fixtures/company/failing-once";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
@@ -31,7 +34,7 @@ function cardOf(view: PeriodView, file = snowflake, wanted = "1.4") {
 	const chart: React.ComponentProps<typeof FactsCard>["chart"] = (
 		onBarClick,
 	) => <OverviewChart card={card} onBarClick={onBarClick} />;
-	return { file, view, card, chart };
+	return { file, tab: "overview" as const, view, card, chart };
 }
 
 /** The file of Snowflake without a free cash flow, and with `returns` as its shareholder returns. */
@@ -210,7 +213,7 @@ const requested: string[] = [];
 const recordingOrigins: ValueOriginSource = {
 	origins: async ({ company }) => {
 		requested.push(company.cik);
-		return [];
+		return NO_ORIGINS;
 	},
 };
 
@@ -481,6 +484,7 @@ export const HeaderButtonsOnPhone: Story = {
 		const expectedResult = [
 			{ name: "Data", isTall: true },
 			{ name: "Facts", isTall: true },
+			{ name: "Save as image", isTall: true },
 		];
 
 		const result = headerControls(canvasElement);

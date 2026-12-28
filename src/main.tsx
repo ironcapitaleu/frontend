@@ -3,6 +3,8 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 
 import App from "./App.tsx";
+import { ApiKeyGatewayProvider } from "./contexts/ApiKeyGatewayContext";
+import { AppAccessGatewayProvider } from "./contexts/AppAccessGatewayContext";
 import { AuthProvider } from "./contexts/AuthContext";
 import { CompanyGatewayProvider } from "./contexts/CompanyGatewayContext";
 import { CompanySourceProvider } from "./contexts/CompanySourceContext";
@@ -18,15 +20,19 @@ createRoot(rootElement).render(
 	<StrictMode>
 		<ThemeProvider>
 			<AuthProvider>
-				<CompanyGatewayProvider>
-					<CompanySourceProvider>
-						<ScreenerSourceProvider>
-							<BrowserRouter>
-								<App />
-							</BrowserRouter>
-						</ScreenerSourceProvider>
-					</CompanySourceProvider>
-				</CompanyGatewayProvider>
+				<ApiKeyGatewayProvider>
+					<CompanyGatewayProvider>
+						<CompanySourceProvider>
+							<ScreenerSourceProvider>
+								<BrowserRouter>
+									<AppAccessGatewayProvider>
+										<App />
+									</AppAccessGatewayProvider>
+								</BrowserRouter>
+							</ScreenerSourceProvider>
+						</CompanySourceProvider>
+					</CompanyGatewayProvider>
+				</ApiKeyGatewayProvider>
 			</AuthProvider>
 		</ThemeProvider>
 	</StrictMode>,

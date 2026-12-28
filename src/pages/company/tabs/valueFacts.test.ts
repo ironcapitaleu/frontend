@@ -1,9 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
-import type { ValueOrigin } from "../../../lib/company/companyFile";
+import type {
+	DimensionalFact,
+	ValueOrigin,
+} from "../../../lib/company/companyFile";
 import {
 	parseCompanyFile,
-	parseValueOrigins,
+	parseCompanyOrigins,
 } from "../../../lib/company/parseCompanyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
 import type { IsoDate } from "../../../lib/company/types";
@@ -15,7 +18,7 @@ import {
 	jpmorganCompanyFile,
 	travelersCompanyFile,
 } from "../../../test/fixtures/company/template-company-files";
-import { FACTS_CARDS, overviewCards } from "./overviewCards";
+import { overviewCards } from "./overviewCards";
 import { STATEMENTS, type StatementKey } from "./statementTable";
 import {
 	allNodes,
@@ -25,7 +28,11 @@ import {
 	TTM,
 } from "./statementTree";
 import {
+	type Calculation,
+	factRows,
+	type FactsFigure,
 	factsFigures,
+	restsOnDerivedQuarter,
 	rowFigure,
 	statementFigures,
 	trailingFacts,
@@ -58,7 +65,7 @@ function factsOf(
 	figure = FREE_CASH_FLOW,
 	endsOn = "2026-01-31",
 ) {
-	const origins = parseValueOrigins(file.provenance);
+	const origins = parseCompanyOrigins(file.provenance).values;
 	return valueFacts(parseCompanyFile(file), origins, view, figure, endsOn);
 }
 
@@ -347,7 +354,7 @@ describe("valueFacts", () => {
 
 		const result = valueFacts(
 			parseCompanyFile(withCash),
-			parseValueOrigins(file.provenance),
+			parseCompanyOrigins(file.provenance).values,
 			"annual",
 			CASH_AND_INVESTMENTS,
 			"2026-01-31",
@@ -488,6 +495,72 @@ describe("valueFacts of a ratio", () => {
 		};
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("restsOnDerivedQuarter", () => {
+	const { financials } = parseCompanyFile(goldCompanyFiles.AAPL);
+	const net = {
+		name: "Net income",
+		concept: "NetIncome",
+		operator: "+",
+	} as const;
+	const cash = {
+		name: "Operating cash flow",
+		concept: "OperatingCashFlow",
+		operator: "+",
+	} as const;
+	const always = { needed: false, insteadOf: [] };
+
+	it.each<[string, FactsFigure, boolean]>([
+		["its line is filed", { key: "a", parts: [net] }, false],
+		["its line is derived", { key: "a", parts: [cash] }, true],
+		["one of two lines is derived", { key: "a", parts: [net, cash] }, true],
+		[
+			"its derived line does not count",
+			{
+				key: "a",
+				parts: [net, cash],
+				rest: [
+					{ ...net, ...always },
+					{ ...cash, ...always, insteadOf: ["NetIncome"] },
+				],
+			},
+			false,
+		],
+	])(
+		"should say whether the value rests on a derived quarter when %s",
+		(_, figure, expectedResult) => {
+			const { quarterly } = financials;
+			const index = quarterly.periods.findIndex(
+				({ endsOn }) => endsOn === "2026-06-27",
+			);
+
+			const result = restsOnDerivedQuarter(
+				quarterly,
+				"quarterly",
+				figure,
+				index,
+			);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should say that the value rests on no derived quarter when the file flags its line in a year", () => {
+		const { annual } = financials;
+		const flagged = {
+			...annual,
+			derived: () => annual.periods.map(() => true),
+		};
+		const figure = { key: "a", parts: [cash] };
+		const latest = annual.periods.length - 1;
+
+		const expectedResult = false;
+
+		const result = restsOnDerivedQuarter(flagged, "annual", figure, latest);
+
+		expect(result).toBe(expectedResult);
 	});
 });
 
@@ -678,6 +751,94 @@ describe("valueFacts of a return", () => {
 	});
 });
 
+describe("valueFacts of the interest expense", () => {
+	const ENDS = ["2025-01-31", "2026-01-31"] as IsoDate[];
+
+	/** The view of the figure `key` for FY2026, with an operating income of $50 and a free cash flow of $24. */
+	function interestFacts(key: string, interest: number) {
+		const file = provenanceCompanyFile();
+		const twice = (value: number) => ENDS.map(() => value);
+		const annual = {
+			period_ends: [...ENDS],
+			lines: {
+				InterestExpense: twice(interest),
+				OperatingIncome: twice(50),
+				OperatingCashFlow: twice(30),
+				CapitalExpenditures: twice(6),
+				LongTermDebtIncludingCurrentMaturities: [100, 300],
+			},
+			derived: {},
+			metrics: { ...minimalMetrics(ENDS.length), free_cash_flow: twice(24) },
+		};
+		const [figure] = factsFigures([{ key }]);
+		return valueFacts(
+			parseCompanyFile({
+				...file,
+				financials: { ...file.financials, annual },
+			}),
+			[],
+			"annual",
+			figure,
+			ENDS[1],
+		);
+	}
+
+	it.each([
+		{
+			key: "costOfDebt",
+			value: "2.0%",
+			lines: [
+				["+", "Interest expense", "$4"],
+				["÷", "Average long-term debt, ($100 + $300) ÷ 2", "$200"],
+			],
+		},
+		{
+			key: "operatingCoverage",
+			value: "12.5×",
+			lines: [
+				["+", "Operating income", "$50"],
+				["÷", "Interest expense", "$4"],
+			],
+		},
+		{
+			key: "cashCoverage",
+			value: "6.0×",
+			lines: [
+				["+", "Free cash flow, $30 − $6", "$24"],
+				["÷", "Interest expense", "$4"],
+			],
+		},
+	])(
+		"should write the calculation when the figure is $key",
+		({ key, ...expectedResult }) => {
+			const interest = 4;
+
+			const facts = interestFacts(key, interest);
+			const result = {
+				value: facts?.value,
+				lines: (facts?.lines ?? facts?.parts)?.map(
+					({ operator, name, value }) => [operator, name, value],
+				),
+			};
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each(["costOfDebt", "operatingCoverage", "cashCoverage"])(
+		"should return null when the interest expense is zero and the figure is %s",
+		(key) => {
+			const interest = 0;
+
+			const expectedResult = null;
+
+			const result = interestFacts(key, interest);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+});
+
 describe("valueFacts of a figure without a metric", () => {
 	it("should take the value from the line when the figure names no metric", () => {
 		const file = provenanceCompanyFile();
@@ -691,17 +852,17 @@ describe("valueFacts of a figure without a metric", () => {
 });
 
 describe("factsFigures", () => {
-	it.each(FACTS_CARDS)(
-		"should have a figure for each series when card %s opens its filed facts",
-		(wanted) => {
-			const file = parseCompanyFile(provenanceCompanyFile());
-			const series = overviewCards(file, "annual").find(
-				({ number }) => number === wanted,
-			)?.data.series;
+	const statementCards = overviewCards(
+		parseCompanyFile(provenanceCompanyFile()),
+		"annual",
+	).filter(({ number }) => number !== "1.6");
 
-			const expectedResult = series?.map(({ key }) => key);
+	it.each(statementCards)(
+		"should have a figure for each series when card $number opens its filed facts",
+		({ data: { series } }) => {
+			const expectedResult = series.map(({ key }) => key);
 
-			const result = factsFigures(series ?? []).map(({ key }) => key);
+			const result = factsFigures(series).map(({ key }) => key);
 
 			expect(result).toEqual(expectedResult);
 		},
@@ -1224,5 +1385,53 @@ describe("trailingFacts", () => {
 		const result = trailingFactsOf("income", "Revenue", { quarters });
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("Calculation", () => {
+	it("should reject the facts when it adds two facts of parts of the company", () => {
+		type ExpectedResult = false;
+
+		type Result = readonly [
+			DimensionalFact,
+			DimensionalFact,
+		] extends Calculation["add"]
+			? true
+			: false;
+
+		expectTypeOf<Result>().toEqualTypeOf<ExpectedResult>();
+	});
+});
+
+describe("factRows", () => {
+	it("should name the segment of the file, or the member as filed, when two facts differ only in the member", () => {
+		const file = parseCompanyFile(goldCompanyFiles.GOOGL);
+		const calculationOf = (member: string): Calculation => ({
+			rules: [],
+			add: [
+				{
+					element: "Revenues",
+					value: 1,
+					startsOn: "2025-01-01" as IsoDate,
+					endsOn: "2025-12-31" as IsoDate,
+					accessionNumber: "0000000000-26-000001",
+					dimensions: [{ axis: "Geographical", member }],
+				},
+			],
+			subtract: [],
+			leftOut: [],
+		});
+		const calculations = [calculationOf("US"), calculationOf("LATAM")];
+
+		const expectedResult = [
+			"Geographical: United States",
+			"Geographical: LATAM",
+		];
+
+		const result = factRows(file, calculations, String).map(
+			({ covers }) => covers,
+		);
+
+		expect(result).toEqual(expectedResult);
 	});
 });

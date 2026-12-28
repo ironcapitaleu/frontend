@@ -49,18 +49,25 @@ import {
 	ROW_LABEL_WIDTH,
 	WRAPPED_ROW_LABEL,
 } from "../../../components/company/format";
-import { PeriodBarChart } from "../../../components/company/PeriodBarChart";
+import {
+	PeriodBarChart,
+	type PeriodBarChartProps,
+} from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import { NO_VALUES } from "../../../components/company/periodChart";
 import type {
 	CompanyFile,
 	SegmentAxis,
 } from "../../../lib/company/companyFile";
+import { SOME_CALCULATED } from "../../../lib/company/sourceLines";
 import { DependentCompaniesCard } from "./DependentCompaniesCard";
+import { ChartFactsCard } from "./FactsCard";
+import { drawsCalculated } from "./flowLinks";
 import type { TabPanelProps } from "./index";
 import { revenueSourcesCard } from "./industryFlow";
 import { LargeCustomersCard } from "./LargeCustomersCard";
 import { operatingIncomeFlowCard } from "./operatingIncomeFlow";
+import { SaveChartButton } from "./SaveChartButton";
 import {
 	AXIS_LABELS,
 	ENTRY_NOUN,
@@ -75,6 +82,7 @@ import {
 	type SwitchAxis,
 	segmentsWithParts,
 } from "./segmentCards";
+import { segmentFacts } from "./segmentFacts";
 import { type SegmentFlowCard, segmentFlowCard } from "./segmentFlow";
 
 /** The line that a company with no segments shows in place of the cards. */
@@ -144,6 +152,11 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 		);
 	}
 	const [revenue, operatingIncome] = cards.charts;
+	const shown = {
+		file,
+		axis: parent === null ? axis : ("subsegment" as const),
+		parent,
+	};
 	return (
 		<div ref={panelRef} className="flex flex-col gap-6">
 			{parent !== null ? (
@@ -160,21 +173,16 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 				)
 			)}
 			<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
-				<SegmentChart card={revenue} />
-				<SegmentChart card={operatingIncome} />
+				<SegmentChart card={revenue} {...shown} />
+				<SegmentChart card={operatingIncome} {...shown} />
 				<SegmentTable
 					key={`${axis}:${parent ?? ""}`}
 					card={cards.table}
 					withParts={axis === "business" && parent === null ? withParts : null}
 					onOpenParts={setOpened}
 				/>
-				<SegmentChart card={cards.margins} />
-				<SegmentFlow
-					file={file}
-					axis={parent === null ? axis : "subsegment"}
-					parent={parent}
-					position={5}
-				/>
+				<SegmentChart card={cards.margins} {...shown} />
+				<SegmentFlow {...shown} position={5} />
 				{parent === null && (
 					<CustomerCards file={file} position={flowShows ? 6 : 5} />
 				)}
@@ -269,37 +277,70 @@ function AxisSwitch({
 	);
 }
 
-function SegmentChart({ card }: { card: SegmentChartCard }) {
+/** Card 3.1, 3.2, or 3.4. Its values open their filed facts, and "Save as image" saves the chart. */
+function SegmentChart({
+	card,
+	file,
+	axis,
+	parent,
+}: {
+	card: SegmentChartCard;
+	file: CompanyFile;
+	axis: SegmentAxis;
+	parent: string | null;
+}) {
 	const { periods, series } = card.data;
+	const drawn = { axis, parent, measure: card.measure };
+	const parentName = parent === null ? null : segmentName(file, parent);
+	const chart = (onBarClick?: PeriodBarChartProps["onBarClick"]) =>
+		card.form === "lines" ? (
+			<PeriodLineChart
+				periods={periods}
+				series={series}
+				label={card.label}
+				formatTick={card.formatTick}
+				bounds={card.bounds}
+			/>
+		) : (
+			<PeriodBarChart
+				periods={periods}
+				series={series}
+				label={card.label}
+				layout={card.form}
+				formatTick={card.formatTick}
+				onBarClick={onBarClick}
+			/>
+		);
+	const title = pictureTitle(card.title, axis, parentName);
 	return (
-		<ChartCard
-			number={card.number}
-			title={card.title}
-			caption={card.caption}
-			note={card.note}
-			data={card.data}
-			className="min-w-0"
-			chart={
-				card.form === "lines" ? (
-					<PeriodLineChart
-						periods={periods}
-						series={series}
-						label={card.label}
-						formatTick={card.formatTick}
-						bounds={card.bounds}
-					/>
-				) : (
-					<PeriodBarChart
-						periods={periods}
-						series={series}
-						label={card.label}
-						layout={card.form}
-						formatTick={card.formatTick}
-					/>
-				)
+		<ChartFactsCard
+			card={card}
+			tab="segments"
+			pictureTitle={title}
+			opensOnBarClick={card.form !== "lines"}
+			file={file}
+			factsOf={({ segments }, key, end) =>
+				segmentFacts(file, segments, drawn, key, end)
 			}
+			chart={chart}
 		/>
 	);
+}
+
+/**
+ * Returns the title of the saved picture. The picture has no switch and no
+ * title of the parts view, so its title names the geographic view, or the
+ * segment `parentName` whose parts it shows.
+ */
+function pictureTitle(
+	title: string,
+	axis: SegmentAxis | null,
+	parentName: string | null,
+): string {
+	if (parentName !== null) return `${title} of ${parentName}`;
+	return axis === "geographic"
+		? title.replace("Segment", "Geographic Segment")
+		: title;
 }
 
 /** What card 3.5 can show: the flow from the revenue sources, from the revenue of the parts, or from their operating income. */
@@ -335,6 +376,11 @@ function SegmentFlow({
 		() => flowsOf(file, axis, parent, chosen, phone),
 		[file, axis, parent, chosen, phone],
 	);
+	// The picture draws the desktop layout on every screen, so it takes the flow of a desktop.
+	const wideFlows = React.useMemo(
+		() => (phone ? flowsOf(file, axis, parent, chosen, false) : flows),
+		[file, axis, parent, chosen, phone, flows],
+	);
 	const opening = React.useMemo(
 		() => openingMeasure(file, axis, parent),
 		[file, axis, parent],
@@ -346,14 +392,10 @@ function SegmentFlow({
 	if (shown === undefined) return null;
 	const { card } = shown;
 	const { content, year } = card;
-	const flow = content.kind === "flow" && {
-		flow: content.flow,
-		label: card.label,
-		period: year.label,
-		format: amountFormat(file.company.currency),
-		whole: card.whole,
-		wholeName: card.wholeName,
-	};
+	const flow = flowProps(card, file.company.currency);
+	const wideCard =
+		wideFlows.find(({ measure }) => measure === shown.measure)?.card ?? card;
+	const wideFlow = flowProps(wideCard, file.company.currency);
 	return (
 		<ChartCard
 			number={`3.${position}`}
@@ -401,27 +443,70 @@ function SegmentFlow({
 			}
 			table={flow ? <FlowTable {...flow} /> : null}
 			actions={
-				<Select
-					value={year.end}
-					onValueChange={(next) => setChosen(String(next))}
-				>
-					<SelectTrigger
-						aria-label="Fiscal year of the flow"
-						className={cn("btn-tactile font-monospace", TALL_SELECT)}
+				<>
+					<Select
+						value={year.end}
+						onValueChange={(next) => setChosen(String(next))}
 					>
-						<SelectValue>{() => year.label}</SelectValue>
-					</SelectTrigger>
-					<SelectContent>
-						{card.years.map(({ endsOn, label }) => (
-							<SelectItem key={endsOn} value={endsOn}>
-								{label}
-							</SelectItem>
-						))}
-					</SelectContent>
-				</Select>
+						<SelectTrigger
+							aria-label="Fiscal year of the flow"
+							className={cn("btn-tactile font-monospace", TALL_SELECT)}
+						>
+							<SelectValue>{() => year.label}</SelectValue>
+						</SelectTrigger>
+						<SelectContent>
+							{card.years.map(({ endsOn, label }) => (
+								<SelectItem key={endsOn} value={endsOn}>
+									{label}
+								</SelectItem>
+							))}
+						</SelectContent>
+					</Select>
+					{wideFlow && (
+						<SaveChartButton
+							file={file}
+							tab="segments"
+							title={pictureTitle(
+								card.title,
+								axis,
+								parent === null ? null : segmentName(file, parent),
+							)}
+							caption={card.caption}
+							period={year.label}
+							note={
+								wideCard.content.kind === "flow"
+									? wideCard.content.note
+									: undefined
+							}
+							chart={<FlowChart {...wideFlow} isWide />}
+							sources={
+								wideCard.content.kind === "flow" &&
+								drawsCalculated(wideCard.content)
+									? SOME_CALCULATED
+									: []
+							}
+						/>
+					)}
+				</>
 			}
 		/>
 	);
+}
+
+/** Returns the props that draw the flow of `card`, or `null` when its year has none. */
+function flowProps(
+	{ content, label, year, whole, wholeName }: SegmentFlowCard,
+	currency: string,
+) {
+	if (content.kind !== "flow") return null;
+	return {
+		flow: content.flow,
+		label,
+		period: year.label,
+		format: amountFormat(currency),
+		whole,
+		wholeName,
+	};
 }
 
 /** Returns the flows that card 3.5 can show, in the order of its switch. */

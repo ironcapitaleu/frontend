@@ -6,11 +6,13 @@ import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { bankCompanyFile } from "../../../test/fixtures/company/bank-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { appleShareOrigins } from "../../../test/fixtures/company/share-origins";
 import {
 	minimalCompanyFile,
 	minimalMetrics,
 } from "../../../test/fixtures/company/minimal-company-file";
 import { totalDebtCompanyFile } from "../../../test/fixtures/company/total-debt-company-file";
+import { savedImage } from "../../../test/savedImage";
 import { OverviewPanel } from "./OverviewPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
@@ -429,6 +431,48 @@ export const ReturnFactsInTheQuarterlyView: Story = {
 	},
 };
 
+/** Play test: the view of card 1.6 multiplies the filed shares of June 2020 by the 4-for-1 split, at 1280 px. */
+export const FactsOfTheShares: Story = {
+	globals: { ...desktop, theme: "light" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider
+				origins={{ origins: async () => appleShareOrigins() }}
+			>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "1.6 Common Shares Outstanding",
+		});
+
+		const expectedResult = [
+			"Shares as filed4,283,939,000",
+			"Stock splits after the filing× times 4",
+		];
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const sheet = await screen.findByRole("dialog");
+		await userEvent.click(
+			within(sheet).getByRole("combobox", { name: "Period" }),
+		);
+		await userEvent.click(
+			await screen.findByRole("option", { name: "Q3 FY2020" }),
+		);
+		const splits = await within(sheet).findByText(
+			"Stock splits after the filing",
+		);
+		const [filed] = within(sheet).getAllByText("Shares as filed");
+		const result = [filed, splits].map(
+			(name) => name.parentElement?.textContent,
+		);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: Amazon at 390 px, in the dark theme. Card 1.8 gives returns below zero for FY2022, a year with a loss. */
 export const AmazonReturnsOfALoss: Story = {
 	args: { file: amazon },
@@ -540,4 +584,26 @@ export const BankAnnualOnPhone: Story = {
 export const BankWithOneMarginOnPhone: Story = {
 	args: { file: bankWithoutPretaxIncome },
 	globals: { ...phone, theme: "light" },
+};
+
+/** Play test: the image of a chart of quarters names the quarterly view, in the address and in the name of the file. */
+export const SavedImageOfQuarters: Story = {
+	args: { period: "quarterly" },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			name: "AAPL-margins-quarterly.png",
+			namesQuarterlyView: true,
+		};
+
+		const { name, text } = await savedImage(canvasElement, /^1\.2/);
+		const result = {
+			name,
+			namesQuarterlyView: text?.includes(
+				"arkadic.com/companies/AAPL?period=quarterly",
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
 };

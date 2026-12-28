@@ -8,11 +8,9 @@ import {
 import { useValueOrigins } from "../../../hooks/useValueOrigins";
 import type {
 	CompanyFile,
-	ValueOrigin,
+	CompanyOrigins,
 } from "../../../lib/company/companyFile";
-import type { FactsFigure } from "./valueFacts";
-
-const NO_ORIGINS: readonly ValueOrigin[] = [];
+import { NO_ORIGINS } from "../../../lib/company/parseCompanyFile";
 
 /**
  * Holds the {@link ValueFactsSheet} of a card. `show` opens the view of one
@@ -20,7 +18,7 @@ const NO_ORIGINS: readonly ValueOrigin[] = [];
  * `null` without a figure or a period. The first `show` loads the facts of the
  * company.
  */
-export function useFactsSheet({
+export function useFactsSheet<Figure extends { readonly key: string }>({
 	file,
 	factsOf,
 	figures,
@@ -30,11 +28,11 @@ export function useFactsSheet({
 	file: CompanyFile;
 	/** Returns the facts of `figure` in the period with the key `end`, from the origins that are `known`. */
 	factsOf: (
-		known: readonly ValueOrigin[],
-		figure: FactsFigure,
+		known: CompanyOrigins,
+		figure: Figure,
 		end: string,
 	) => ValueFacts | null;
-	figures: readonly FactsFigure[];
+	figures: readonly Figure[];
 	/** The key and the name of each figure, as the card names it. */
 	names: readonly FactsChoice[];
 	/** The key and the label of each period with a value, newest first. The key is the end date, or `TTM`. */

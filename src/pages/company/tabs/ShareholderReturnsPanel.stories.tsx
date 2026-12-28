@@ -9,6 +9,8 @@ import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { classesOnlyCompanyFile } from "../../../test/fixtures/company/classes-only-company-file";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { provenanceCompanyFile } from "../../../test/fixtures/company/provenance-company-file";
+import { classShareOrigins } from "../../../test/fixtures/company/share-origins";
+import { savedImage } from "../../../test/savedImage";
 import { ShareholderReturnsPanel } from "./ShareholderReturnsPanel";
 
 const apple = parseCompanyFile(goldCompanyFiles.AAPL);
@@ -58,7 +60,8 @@ const phone = { viewport: { value: "phone", isRotated: false } };
 /**
  * Shareholder returns cards 4.1 to 4.4 on the gold company files of Apple,
  * Meta, and Amazon. Each company shows in both themes at 1280 px and at
- * 390 px. Snowflake shows the filed facts of card 4.4.
+ * 390 px. Snowflake shows the filed facts of cards 4.3 and 4.4. A
+ * made-up company with two classes shows those of card 4.1.
  */
 const meta: Meta<typeof ShareholderReturnsPanel> = {
 	title: "Pages/CompanyPage/ShareholderReturnsPanel",
@@ -266,6 +269,69 @@ export const AmazonOnPhoneDark: Story = {
 	globals: { ...phone, theme: "dark" },
 };
 
+const classAFacts = {
+	origins: async () => classShareOrigins("Class A", "2025-09-30"),
+};
+
+/** Play test: at 390 px in the dark theme, "Facts" of card 4.1 opens the count of the class that the reader picked. */
+export const FactsOfAClassOnPhoneDark: Story = {
+	args: { file: classesOnly },
+	globals: { ...phone, theme: "dark" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={classAFacts}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: SHARE_COUNT,
+		});
+
+		const expectedResult = [
+			"Shares outstanding of Class A, Q3 FY2025",
+			"520",
+			"Statement class of stock: Class A",
+		];
+
+		await userEvent.click(
+			within(card).getByRole("button", { name: "Class A" }),
+		);
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const result = [
+			within(dialog).getByRole("heading", { level: 2 }).textContent,
+			dialog.querySelector('[aria-live="polite"]')?.textContent,
+			(await within(dialog).findByText(/^Statement class/)).textContent,
+		];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: at 390 px, "Facts" of card 4.3 opens the latest repurchases. */
+export const FactsOfCard43: Story = {
+	args: { file: snowflake },
+	globals: { ...phone, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "4.3 Repurchases vs Stock-Based Compensation",
+		});
+
+		const expectedResult = ["Repurchases, FY2026", "$873,537,000"];
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const result = [
+			within(dialog).getByRole("heading", { level: 2 }).textContent,
+			dialog.querySelector('[aria-live="polite"]')?.textContent,
+		];
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** Play test: "Facts" of card 4.4 opens the latest free cash flow, and its select opens the cash returned. */
 export const FactsOfCard44: Story = {
 	args: { file: snowflake },
@@ -419,6 +485,95 @@ export const LeavesRoomForTheFigures: Story = {
 		});
 		const result =
 			label.getBoundingClientRect().width < (window.innerWidth * 2) / 3;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: with a chosen class of shares, the title and the file name of the image of card 4.1 name the class, at 1280 px. */
+export const SavedImageOfAClass: Story = {
+	args: { file: classesOnly },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Common Shares Outstanding of Class B",
+			name: "common-shares-outstanding-of-class-b.png",
+		};
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Class B" }),
+		);
+		const { name, title } = await savedImage(canvasElement, /^4\.1/);
+		const result = {
+			title: title?.split(" · ")[0],
+			name: name.slice(name.indexOf("-") + 1),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on a phone in the dark theme, card 4.4 saves an image. Its values have no known facts, so the picture claims no count of filings. */
+export const SavedImageOfCashReturnedOnPhoneDark: Story = {
+	args: { file: apple },
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title: "Free Cash Flow vs Cash Returned",
+			source: "Source: SEC filings",
+		};
+
+		const { title, source } = await savedImage(canvasElement, /^4\.4/);
+		const result = { title: title?.split(" · ")[0], source };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: card 4.2 saves its bridge, and the note says that we calculated the changes. */
+export const SavedImageOfTheShareBridge: Story = {
+	args: { file: apple },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			source: "Source: SEC filings",
+			note: "Arkadic calculated some of the values from the filings.",
+		};
+
+		const { source, note } = await savedImage(canvasElement, /^4\.2/);
+		const result = { source, note };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: with a chosen class of shares, the file name of the image of card 4.2 names the class. */
+export const SavedImageOfTheBridgeOfAClass: Story = {
+	args: { file: classesOnly },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Class B" }),
+		);
+
+		const expectedResult = true;
+
+		const { name } = await savedImage(canvasElement, /^4\.2/);
+		const result = name.includes("shares-of-class-b");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the legend of card 4.3 has no figures in the image, where no text names their year. */
+export const SavedImageWithoutTheFigures: Story = {
+	args: { file: apple },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "RepurchasesStock-based compensation";
+
+		const { legend } = await savedImage(canvasElement, /^4\.3/);
+		const result = legend;
 
 		await expect(result).toBe(expectedResult);
 	},

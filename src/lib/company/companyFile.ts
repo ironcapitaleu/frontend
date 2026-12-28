@@ -31,12 +31,12 @@ export interface CompanyFile {
 }
 
 /**
- * Where the filed facts behind the values of `financials` are. A value without an
+ * Where the filed facts behind the values of the company file are. A value without an
  * origin has no known facts.
  */
 export type CompanyFacts =
-	/** The company file holds the origins. The list is empty when it names no facts. */
-	| { readonly kind: "included"; readonly origins: readonly ValueOrigin[] }
+	/** The company file holds the origins. Each list is empty when it names no facts. */
+	| { readonly kind: "included"; readonly origins: CompanyOrigins }
 	/** A facts file holds the origins of several companies, at `path` under the folder of the gold files. */
 	| { readonly kind: "separate"; readonly path: string };
 
@@ -315,6 +315,65 @@ export interface FiledReport {
 }
 
 /**
+ * The filed facts behind the values of one company, one list per section of the
+ * company file. A list is empty when the facts of its section are not known.
+ */
+export interface CompanyOrigins {
+	readonly values: readonly ValueOrigin[];
+	readonly segments: readonly SegmentOrigin[];
+	readonly shares: readonly SharesOrigin[];
+	readonly shareCounts: readonly FiledShareCountOrigin[];
+}
+
+/** The filed fact that a value of a segment copies. */
+export interface SegmentOrigin {
+	readonly axis: SegmentAxis;
+	/** The business segment that holds the entry, as in {@link Segment}. */
+	readonly parentMember: Nullable<string>;
+	readonly member: string;
+	readonly measure: "revenue" | "operatingIncome";
+	/** The end of the fiscal year of the value. */
+	readonly yearEnd: IsoDate;
+	readonly rule: ValueRule;
+	readonly fact: DimensionalFact;
+}
+
+/** The filed fact behind a count of `CompanyFile.shares`. */
+export interface SharesOrigin {
+	/** The date of the count. */
+	readonly endsOn: IsoDate;
+	/** The class of the count, or `null` for the total of the date. */
+	readonly member: Nullable<string>;
+	readonly rule: ValueRule;
+	readonly fact: DimensionalFact;
+	/** The ratio of the splits after the filing. The fact times this ratio, rounded to a whole share, gives the count. */
+	readonly laterSplits: number;
+}
+
+/** The filed fact that a count of `CompanyFile.filedShareCounts` copies. */
+export interface FiledShareCountOrigin {
+	/** The standard concept, such as `CommonTreasurySharesHeld`. */
+	readonly concept: string;
+	readonly place: SharePlace;
+	/** `null` for the place `company`. */
+	readonly member: Nullable<string>;
+	/** The fact without its value, which the count holds. */
+	readonly fact: Omit<DimensionalFact, "value">;
+}
+
+/** A filed fact that can cover a part of the company. */
+export interface DimensionalFact extends FiledFact {
+	/** Each axis and member of the fact. Empty for a fact of the whole company. */
+	readonly dimensions: readonly FactDimension[];
+}
+
+/** One axis of a fact and its member, such as `BusinessSegments` and `Cloud`. */
+export interface FactDimension {
+	readonly axis: string;
+	readonly member: string;
+}
+
+/**
  * The origin of one value of a line in `financials`: the filed facts and the
  * rules behind it. The facts of `add` minus the facts of `subtract` give the
  * value. `gold/DESIGN.md` in `arkad`, "`provenance`", defines it.
@@ -341,12 +400,15 @@ export interface ValueRule {
 	readonly reason: string;
 }
 
-/** One amount as the company filed it, in the currency of the company. */
+/**
+ * One amount as the company filed it: money in the currency of the company, or
+ * a number of shares.
+ */
 export interface FiledFact {
 	/** The element, of US GAAP or of the company, such as `NetCashProvidedByUsedInOperatingActivities`. */
 	readonly element: string;
 	readonly value: number;
-	/** The first day of the period, or `null` for a balance at `endsOn`. */
+	/** The first day of the period. `null` for a balance at `endsOn`, and where the filing gives none. */
 	readonly startsOn: Nullable<IsoDate>;
 	readonly endsOn: IsoDate;
 	/** The filing that holds the fact. */

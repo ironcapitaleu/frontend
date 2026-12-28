@@ -9,9 +9,14 @@ import {
 	within,
 } from "storybook/test";
 
+import type { ApiKeyGateway } from "../../lib/apiKeys/gateway";
 import { alwaysFailingApiKeys } from "../../test/fixtures/apiKeys/always-failing";
 import { inMemoryApiKeys } from "../../test/fixtures/apiKeys/in-memory";
 import { CreateKeyDialog } from "./CreateKeyDialog";
+
+/** Creates the key in an account without keys, so each story can use the same name. */
+const createInNewAccount: ApiKeyGateway["createKey"] = (name) =>
+	inMemoryApiKeys([]).createKey(name);
 
 /**
  * The dialog that creates an API key and shows the full key once. The key here
@@ -21,7 +26,7 @@ const meta: Meta<typeof CreateKeyDialog> = {
 	title: "Components/Account/CreateKeyDialog",
 	component: CreateKeyDialog,
 	tags: ["autodocs"],
-	args: { onCreate: inMemoryApiKeys().createKey },
+	args: { onCreate: createInNewAccount },
 };
 
 export default meta;
@@ -70,7 +75,21 @@ export const NameRefused: Story = {
 	},
 };
 
-const createKey = fn(inMemoryApiKeys().createKey);
+/** Another active key has the name. The error is part of the description of the field. */
+export const NameTaken: Story = {
+	args: { takenNames: ["Data export"] },
+	play: async ({ canvasElement }) => {
+		const expectedResult =
+			"Name the place that uses the key. 1 to 100 characters. You already have an active key with this name. Choose another name.";
+
+		const dialog = await submitName(canvasElement, "Data export");
+		const result = dialog.getByRole("textbox", { name: "Name" });
+
+		await expect(result).toHaveAccessibleDescription(expectedResult);
+	},
+};
+
+const createKey = fn(createInNewAccount);
 
 /** The user cancels and presses Enter while the dialog closes. No key is created. */
 export const EnterIgnoredAfterCancel: Story = {
@@ -115,7 +134,7 @@ export const CreationFailed: Story = {
 	},
 };
 
-/** The second step shows the full key once. */
+/** The second step shows the full key once, and the command that connects Claude Code. */
 export const KeyShown: Story = {
 	play: async ({ canvasElement }) => {
 		const expectedResult = "Your new key: Data export";
@@ -159,6 +178,32 @@ export const KeyShownOnPhone: Story = {
 	globals: { viewport: { value: "mobile1", isRotated: false } },
 };
 
+/** The user copies the command, and the button of the key stays as it is. */
+export const CommandCopied: Story = {
+	beforeEach: () => {
+		const accepted = spyOn(
+			navigator.clipboard,
+			"writeText",
+		).mockResolvedValue();
+		return () => accepted.mockRestore();
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = ["Copy key", "Download .env file", "Copied"];
+
+		const dialog = await submitName(canvasElement, "Data export");
+		await userEvent.click(
+			await dialog.findByRole("button", { name: "Copy command" }),
+		);
+		await dialog.findByRole("button", { name: "Copied" });
+		const result = dialog
+			.getAllByRole("button")
+			.map((button) => button.textContent)
+			.slice(0, 3);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
 /** The browser refuses the clipboard, so the user copies the key by hand. */
 export const CopyFailed: Story = {
 	beforeEach: () => {
@@ -199,7 +244,10 @@ export const CopyFailedOnShortScreen: Story = {
 		await userEvent.click(
 			await dialog.findByRole("button", { name: "Copy key" }),
 		);
-		await dialog.findByRole("alert");
+		await userEvent.click(dialog.getByRole("button", { name: "Copy command" }));
+		await waitFor(() => {
+			if (dialog.getAllByRole("alert").length < 2) throw new Error("one alert");
+		});
 
 		const button = await dialog.findByRole("button", {
 			name: "I stored the key",

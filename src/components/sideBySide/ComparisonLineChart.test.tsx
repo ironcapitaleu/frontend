@@ -20,6 +20,7 @@ function lineOf(
 		points: points.map(([periodEnd, value]) => ({
 			periodEnd: periodEnd as IsoDate,
 			value,
+			isCalculated: false,
 		})),
 		format: (value) => `$${value}B`,
 	};

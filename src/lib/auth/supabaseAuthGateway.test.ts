@@ -8,7 +8,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { Email } from "../domain/email";
 import { FailedAuthRequest, InvalidSignInCode } from "./errors";
 import type { AuthUser } from "./gateway";
-import { supabaseAuthGateway } from "./supabaseAuthGateway";
+import {
+	supabaseAccessToken,
+	supabaseAuthGateway,
+} from "./supabaseAuthGateway";
 
 // The adapter is the one place the vendor is named, so its test mocks the vendor
 // module directly (the interim seam TESTING.md allows for vendor-coupled code)
@@ -668,5 +671,34 @@ describe("supabaseAuthGateway", () => {
 
 			expect(result).toBe(expectedResult);
 		});
+	});
+});
+
+describe("supabaseAccessToken", () => {
+	it.each([
+		["a user is signed in", { access_token: "access-token" }, "access-token"],
+		["nobody is signed in", null, null],
+	])(
+		"should resolve the token of the session when %s",
+		async (_condition, session, expectedResult) => {
+			auth.getSession.mockResolvedValue({ data: { session }, error: null });
+
+			const result = await supabaseAccessToken();
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should reject with an auth failure when Supabase cannot get a new token", async () => {
+		auth.getSession.mockResolvedValue({
+			data: { session: null },
+			error: new AuthRetryableFetchError("Failed to fetch", 0),
+		});
+
+		const expectedResult = FailedAuthRequest;
+
+		const result = await supabaseAccessToken().catch((error) => error);
+
+		expect(result).toBeInstanceOf(expectedResult);
 	});
 });

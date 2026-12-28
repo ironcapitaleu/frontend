@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 
+import { FailedAuthRequest } from "../auth/errors";
 import {
+	DuplicateKeyName,
 	ExceededKeyLimit,
 	FailedApiKeyRequest,
 	MissingApiAccess,
@@ -27,6 +29,10 @@ describe("The API key failures", () => {
 			"[ExceededKeyLimit] The account can hold no more active API keys",
 		],
 		[
+			new DuplicateKeyName(),
+			"[DuplicateKeyName] Another active API key has this name",
+		],
+		[
 			new UnknownApiKey(),
 			"[UnknownApiKey] The account has no API key with this ID",
 		],
@@ -43,6 +49,17 @@ describe("The API key failures", () => {
 });
 
 describe("toApiKeyFailure", () => {
+	it("should name the auth failure as the cause when the sign-in fails", () => {
+		const error = new FailedAuthRequest("Failed to fetch");
+
+		const expectedResult =
+			"[FailedApiKeyRequest] The request about the API keys did not complete, Caused by: [FailedAuthRequest] The auth request could not be completed, Reason: 'Failed to fetch'";
+
+		const result = toApiKeyFailure(error).message;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should return the same failure when it is one already", () => {
 		const failure = new UnknownApiKey();
 

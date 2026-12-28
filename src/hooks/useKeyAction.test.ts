@@ -2,6 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
 import {
+	DuplicateKeyName,
 	ExceededKeyLimit,
 	FailedApiKeyRequest,
 	MissingApiAccess,
@@ -14,6 +15,11 @@ describe("useKeyAction", () => {
 			"the account is full",
 			new ExceededKeyLimit(),
 			"Your account can hold no more active keys. Revoke one to create another.",
+		],
+		[
+			"another active key has the name",
+			new DuplicateKeyName(),
+			"You already have an active key with this name. Choose another name.",
 		],
 		[
 			"the request fails",

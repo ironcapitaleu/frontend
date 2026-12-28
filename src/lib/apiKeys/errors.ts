@@ -1,6 +1,10 @@
+import { AuthFailure } from "../auth/errors";
+
 /**
  * Base class for the errors that an `ApiKeyGateway` rejects with. Subclasses
- * supply their bracketed name, a description, and an optional reason.
+ * supply their bracketed name, a description, and an optional reason. If there
+ * is no reason and the cause is an {@link AuthFailure}, the message ends with
+ * the message of the cause.
  */
 export abstract class ApiKeyFailure extends Error {
 	protected constructor(
@@ -9,10 +13,13 @@ export abstract class ApiKeyFailure extends Error {
 		reason: string | null = null,
 		cause?: unknown,
 	) {
+		const detail = reason
+			? `, Reason: '${reason}'`
+			: cause instanceof AuthFailure
+				? `, Caused by: ${cause.message}`
+				: "";
 		super(
-			reason
-				? `[${name}] ${description}, Reason: '${reason}'`
-				: `[${name}] ${description}`,
+			`[${name}] ${description}${detail}`,
 			cause === undefined ? undefined : { cause },
 		);
 		this.name = name;
@@ -26,7 +33,7 @@ export abstract class ApiKeyFailure extends Error {
 export class FailedApiKeyRequest extends ApiKeyFailure {
 	/**
 	 * @param reason The detail of the failure, such as `HTTP status 503`.
-	 * @param cause The error that the request threw, kept as `cause` for its stack.
+	 * @param cause The error that the request threw, kept as `cause`.
 	 */
 	constructor(reason: string | null = null, cause?: unknown) {
 		super(
@@ -52,6 +59,13 @@ export class ExceededKeyLimit extends ApiKeyFailure {
 	}
 }
 
+/** Error indicating that another active key of the account has the name. */
+export class DuplicateKeyName extends ApiKeyFailure {
+	constructor() {
+		super("DuplicateKeyName", "Another active API key has this name");
+	}
+}
+
 /** Error indicating that the account has no key with the given ID. */
 export class UnknownApiKey extends ApiKeyFailure {
 	constructor() {
@@ -62,6 +76,7 @@ export class UnknownApiKey extends ApiKeyFailure {
 /** Returns `error` as an {@link ApiKeyFailure}, and wraps any other value. */
 export function toApiKeyFailure(error: unknown): ApiKeyFailure {
 	if (error instanceof ApiKeyFailure) return error;
+	if (error instanceof AuthFailure) return new FailedApiKeyRequest(null, error);
 	return new FailedApiKeyRequest(
 		error instanceof Error ? error.message : null,
 		error,

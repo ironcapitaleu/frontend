@@ -81,6 +81,10 @@ export const AXIS_LABELS: Record<SwitchAxis, string> = {
 export interface SegmentPart {
 	readonly key: string;
 	readonly name: string;
+	/** The business segment that holds the part. `null` when the file names none, and for every product. */
+	readonly parentMember?: Nullable<string>;
+	/** The parts that the fold adds. Only the {@link OTHER_NAME} part has them. */
+	readonly folded?: readonly SegmentPart[];
 	/** One value per fiscal year of the window. */
 	readonly revenue: readonly Nullable<number>[];
 	readonly operatingIncome: readonly Nullable<number>[];
@@ -91,6 +95,8 @@ export interface SegmentChartCard {
 	/** The number of the card, such as `3.1`. */
 	readonly number: string;
 	readonly title: string;
+	/** What the chart shows of each part. */
+	readonly measure: SegmentSortField;
 	/** Names the fiscal years and the unit, such as `FY2015 to FY2026 · USD`. */
 	readonly caption: string;
 	/** Names the chart for a screen reader, such as `Revenue by segment, FY2015 to FY2026`. */
@@ -210,6 +216,7 @@ export function segmentParts(
 		.map((segment) => ({
 			key: segment.member,
 			name: segment.name,
+			parentMember: segment.parentMember,
 			revenue: segment.revenue.slice(window.from, window.to),
 			operatingIncome: segment.operatingIncome.slice(window.from, window.to),
 		}))
@@ -245,10 +252,31 @@ export function foldParts(parts: readonly SegmentPart[]): SegmentPart[] {
 		{
 			key: OTHER_KEY,
 			name: OTHER_NAME,
+			folded,
 			revenue: yearsOf("revenue"),
 			operatingIncome: yearsOf("operatingIncome"),
 		},
 	];
+}
+
+/**
+ * Returns the fiscal years that the charts of `axis` show, and their parts, with
+ * one value per year. With `parent`, the parts are those of that business segment.
+ */
+export function chartParts(
+	file: CompanyFile,
+	axis: SegmentAxis,
+	parent: Nullable<string>,
+): {
+	readonly years: readonly FiscalPeriod[];
+	readonly parts: readonly SegmentPart[];
+} {
+	const history = partsOf(file.segments, parent);
+	const window = segmentWindow(history, axis) ?? { from: 0, to: 0 };
+	return {
+		years: history.fiscalYears.slice(window.from, window.to),
+		parts: segmentParts(history, axis, window),
+	};
 }
 
 /**
@@ -274,10 +302,7 @@ export function segmentCards(
 	axis: SegmentAxis,
 	parent: Nullable<string> = null,
 ): SegmentCards {
-	const history = partsOf(file.segments, parent);
-	const window = segmentWindow(history, axis) ?? { from: 0, to: 0 };
-	const years = history.fiscalYears.slice(window.from, window.to);
-	const parts = segmentParts(history, axis, window);
+	const { years, parts } = chartParts(file, axis, parent);
 	const span = periodSpan(years);
 	const currency = file.company.currency;
 	const formatAmount = amountFormat(currency);
@@ -318,6 +343,7 @@ export function segmentCards(
 			card(
 				{
 					number: "3.1",
+					measure: "revenue",
 					title: `Revenue by ${noun}`,
 					form: parts.some(({ revenue }) =>
 						revenue.some((value) => value !== null && value < 0),
@@ -333,6 +359,7 @@ export function segmentCards(
 			card(
 				{
 					number: "3.2",
+					measure: "operatingIncome",
 					title: `Operating Income by ${noun}`,
 					form: "grouped",
 					...incomeNote,
@@ -347,6 +374,7 @@ export function segmentCards(
 		margins: card(
 			{
 				number: "3.4",
+				measure: "margin",
 				title: `Operating Margin by ${noun}`,
 				form: "lines",
 				formatTick: formatPercentTick,
@@ -393,21 +421,85 @@ export function segmentsWithParts(
 }
 
 /**
- * Keeps the `subsegment` entries of `parent` and drops the other
- * `subsegment` entries. With a `null` parent, it keeps every entry.
+ * Returns the entries that the charts can add up. It keeps the `subsegment`
+ * entries of `parent` and drops the others. With a `null` parent, it keeps them
+ * all. Each product has one entry, as {@link productTotals} says.
  */
 export function partsOf(
 	history: SegmentsHistory,
 	parent: Nullable<string>,
 ): SegmentsHistory {
-	if (parent === null) return history;
+	const { segments } = history;
 	return {
 		...history,
-		segments: history.segments.filter(
-			(segment) =>
-				segment.axis !== "subsegment" || segment.parentMember === parent,
-		),
+		segments: [
+			...segments.filter(
+				({ axis, parentMember }) =>
+					axis !== "product" &&
+					(axis !== "subsegment" || parent === null || parentMember === parent),
+			),
+			...productTotals(segments.filter(({ axis }) => axis === "product")),
+		],
 	};
+}
+
+/**
+ * Returns one entry per product. Each year adds up the entries that
+ * {@link productsIn} returns for it. A product without a value has no entry.
+ */
+function productTotals(products: readonly Segment[]): readonly Segment[] {
+	const members = [...new Set(products.map(({ member }) => member))];
+	const counted = (products[0]?.revenue ?? []).map((_, year) =>
+		productsIn(products, year),
+	);
+	return members
+		.map((member): Segment => {
+			const entries = products.filter((entry) => entry.member === member);
+			const totals = (field: "revenue" | "operatingIncome") =>
+				counted.map((ofYear, year) => {
+					const values = ofYear
+						.filter((entry) => entry.member === member)
+						.map((entry) => entry[field][year])
+						.filter((value) => value !== null);
+					return values.length === 0
+						? null
+						: values.reduce((total, value) => total + value, 0);
+				});
+			return {
+				...entries[0],
+				parentMember: null,
+				revenue: totals("revenue"),
+				operatingIncome: totals("operatingIncome"),
+			};
+		})
+		.filter((entry) =>
+			entry.revenue.some((_, year) => hasValueIn(entry, year)),
+		);
+}
+
+/**
+ * Returns the entries of `products` that count in `year`. A company can file a
+ * product for the whole company, and again inside each business segment, so only
+ * one of the two lists counts. It is the list of the whole company if it holds a
+ * revenue other than zero, or if the segments hold no revenue. A company can file
+ * one zero for the whole company and its real products inside the segments.
+ */
+export function productsIn(
+	products: readonly Segment[],
+	year: number,
+): readonly Segment[] {
+	const ofCompany = products.filter(
+		({ parentMember }) => parentMember === null,
+	);
+	if (ofCompany.some(({ revenue }) => (revenue[year] ?? 0) !== 0)) {
+		return ofCompany;
+	}
+	const ofSegments = products.filter(
+		({ parentMember }) => parentMember !== null,
+	);
+	return ofSegments.some(({ revenue }) => revenue[year] !== null)
+		? ofSegments
+		: ofCompany;
 }
 
 /**

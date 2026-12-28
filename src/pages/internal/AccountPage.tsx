@@ -1,48 +1,20 @@
-import { Navigate, useLocation } from "react-router";
-
 import { AccountCardTitle } from "@/components/account/AccountCardTitle";
+import { useAccountUser } from "@/components/account/AccountLayout";
 import {
 	Card,
 	CardContent,
 	CardDescription,
 	CardHeader,
 } from "@/components/ui/card";
-import { Heading } from "@/components/ui/heading";
 import { PendingButton } from "@/components/ui/pending-button";
-import { useAuthContext } from "../../contexts/AuthContext";
-import { usePageTravel } from "../../contexts/PageTravelContext";
 import { useSignOut } from "../../hooks/useSignOut";
-import { signInState } from "../../lib/auth/returnPath";
 
 /**
  * The account page of a signed-in user, at `/account/profile`: the email of the
  * account, "Sign out", and "Sign out on all devices".
- *
- * A signed-out visitor goes to the sign-in page and returns after the sign-in.
- * While the first lookup of the user runs, the page shows its title alone.
  */
 export default function AccountPage() {
-	const { user, loading } = useAuthContext();
-	const location = useLocation();
-	const { isTraveling } = usePageTravel();
-
-	// A page that the visitor left stays mounted during the travel to the home
-	// page. A redirect from it pulls the visitor off the home page.
-	if (!loading && user === null && !isTraveling) {
-		return <Navigate to="/login" replace state={signInState(location)} />;
-	}
-
-	return (
-		<div className="w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-9">
-			<Heading level={1} variant="hero" className="text-4xl md:text-5xl">
-				Account
-			</Heading>
-			{user && <Profile email={user.email} />}
-		</div>
-	);
-}
-
-function Profile({ email }: { email: string | null }) {
+	const { email } = useAccountUser();
 	const { pending, signOut, signOutEverywhere } = useSignOut();
 
 	return (

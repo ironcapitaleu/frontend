@@ -51,7 +51,7 @@ describe("failingOnceValueOriginSource", () => {
 
 		const expectedResult = 4;
 
-		const result = (await source.origins(FILE)).length;
+		const result = (await source.origins(FILE)).values.length;
 
 		expect(result).toBe(expectedResult);
 	});

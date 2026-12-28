@@ -9,6 +9,7 @@ import type {
 } from "../../../components/company/ValueFactsSheet";
 import type {
 	CompanyFile,
+	DimensionalFact,
 	FiledFact,
 	FinancialMetrics,
 	FinancialsBlock,
@@ -16,8 +17,10 @@ import type {
 	ValueOrigin,
 } from "../../../lib/company/companyFile";
 import { formatDate } from "../../../lib/company/dates";
+import { derivedQuarters } from "../../../lib/company/derivedQuarters";
 import { daysBetween } from "../../../lib/company/periodLabels";
 import type { PeriodView } from "../../../lib/company/tabs";
+import { coverage, formatMultiple, rateOnDebt } from "./capitalStructureCards";
 import {
 	balanceAtStart,
 	formatPercent,
@@ -67,8 +70,8 @@ export interface FactsFigure {
 	 * `growth` is the one line of the figure over the same line a year before,
 	 * less 100%. `return` is its first line over the average of its balance at
 	 * the start and at the end of the year. `latestFour` is the sum of its lines in
-	 * a quarter and the three before it. `margin` is the free cash flow over the
-	 * revenue, and the calculation writes the free cash flow as one amount. A margin
+	 * a quarter and the three before it. `margin` is the free cash flow over its last
+	 * line, and the calculation writes the free cash flow as one amount. A margin
 	 * of one line needs no kind.
 	 */
 	readonly kind?: "growth" | "return" | "latestFour" | "margin";
@@ -77,6 +80,11 @@ export interface FactsFigure {
 	 * second line of the figure, less each later line.
 	 */
 	readonly balance?: string;
+	/**
+	 * `multiple` divides by the last line, which must be above zero, and the value
+	 * reads as a multiple, such as `12.3×`. Without it, a ratio reads in percent.
+	 */
+	readonly unit?: "multiple";
 }
 
 /** One line of a figure in one period of a block. */
@@ -102,26 +110,30 @@ function shareOfRevenue(
 	};
 }
 
-/** A figure that is the net income over the average of `balance` in a year. */
+/** A line of the statements, with the name that the calculation gives it. */
+type NamedLine = Pick<FactsFigure["parts"][number], "name" | "concept">;
+
+/** A figure that is `gain`, the net income by default, over the average of `balance` in a year. */
 function returnOn(
 	key: string,
 	balance: string,
-	[line, ...others]: readonly {
-		readonly name: string;
-		readonly concept: string;
-	}[],
+	[line, ...others]: readonly NamedLine[],
+	gain: NamedLine = { name: "Net income", concept: "NetIncome" },
 ): FactsFigure {
 	return {
 		key,
 		kind: "return",
 		balance,
 		parts: [
-			{ name: "Net income", concept: "NetIncome", operator: "+" },
+			{ ...gain, operator: "+" },
 			{ ...line, operator: "÷" },
 			...others.map((other) => ({ ...other, operator: "−" as const })),
 		],
 	};
 }
+
+/** The interest expense. Card 5.5 divides by it, and card 5.4 divides it by the average debt. */
+const INTEREST = { name: "Interest expense", concept: "InterestExpense" };
 
 /** The lines of the free cash flow. */
 const FREE_CASH_FLOW = [
@@ -236,6 +248,32 @@ const FIGURES: readonly FactsFigure[] = [
 	...[LONG_TERM_PART, TOTAL_DEBT].map(({ key, name, line }) =>
 		lineFigure(key, name, line),
 	),
+	lineFigure("repurchases", "Repurchases", "ShareRepurchases"),
+	lineFigure(
+		"stockBasedCompensation",
+		"Stock-based compensation",
+		"ShareBasedCompensation",
+	),
+	returnOn(
+		"costOfDebt",
+		"long-term debt",
+		[{ name: TOTAL_DEBT.name, concept: TOTAL_DEBT.line }],
+		INTEREST,
+	),
+	{
+		key: "operatingCoverage",
+		unit: "multiple",
+		parts: [
+			{ name: "Operating income", concept: "OperatingIncome", operator: "+" },
+			{ ...INTEREST, operator: "÷" },
+		],
+	},
+	{
+		key: "cashCoverage",
+		unit: "multiple",
+		kind: "margin",
+		parts: [...FREE_CASH_FLOW, { ...INTEREST, operator: "÷" }],
+	},
 ];
 
 /** Returns the figures of `series`, in its order, without a series that has none. */
@@ -297,6 +335,20 @@ const LEFT_OUT_TEXT: Readonly<Record<LeftOutReason, string>> = {
 /** The text for a reason that the app does not know. */
 const UNKNOWN_REASON = "The page does not know the reason.";
 
+/** A filed fact of the whole company, which has no axis and no member. */
+interface CompanyFact extends FiledFact {
+	readonly dimensions?: never;
+}
+
+/** The rules and the filed facts that give one amount. */
+export interface Calculation {
+	readonly rules: ValueOrigin["rules"];
+	/** Facts of the whole company, or the one fact of a part of the company. */
+	readonly add: readonly CompanyFact[] | readonly [DimensionalFact];
+	readonly subtract: ValueOrigin["subtract"];
+	readonly leftOut: ValueOrigin["leftOut"];
+}
+
 /** A fact with the sign that it has in a calculation. */
 interface SignedFact {
 	readonly fact: FiledFact;
@@ -329,25 +381,44 @@ export function valueFacts(
 	const read = lineReader(block, index);
 	const placed = placedParts(block, figure, index);
 	const hasDivisor = placed.some(({ operator }) => operator === "÷");
+	const ratio = figure.unit === "multiple" ? formatMultiple : formatPercent;
 	return {
 		value:
-			figure.kind === "growth" || hasDivisor
-				? formatPercent(value)
-				: amount(value),
+			figure.kind === "growth" || hasDivisor ? ratio(value) : amount(value),
 		...partRows(file, known, view, placed, amount),
 		...(figure.kind === "return" && averageRows(block, figure, index, amount)),
 		...(figure.kind === "margin" && marginRows(placed, read, amount)),
 		...(figure.kind === "growth" &&
 			(hasDivisor
 				? { less: { name: "The year before", value: formatPercent(1) } }
-				: { notes: ["Our data has no value for the year before."] })),
+				: {
+						lacksAmount: true,
+						notes: ["Our data has no value for the year before."],
+					})),
 		...restNotes(figure, read),
 	};
 }
 
 /**
- * Writes the free cash flow with its formula, and the revenue that divides it, so
- * the revenue does not seem to divide the capital expenditures alone. The caller
+ * Returns `true` when the value of `figure` in the period of `view` at `index`
+ * rests on a derived quarter. For a `latestFour` figure, it reads only the
+ * quarter at `index`, not the three before it.
+ */
+export function restsOnDerivedQuarter(
+	block: FinancialsBlock,
+	view: PeriodView,
+	figure: FactsFigure,
+	index: number,
+): boolean {
+	if (view !== "quarterly") return false;
+	return placedParts(block, figure, index).some(
+		({ concept, index: at }) => derivedQuarters(block, [concept])[at] === true,
+	);
+}
+
+/**
+ * Writes the free cash flow with its formula, and the line that divides it, so
+ * the line does not seem to divide the capital expenditures alone. The caller
  * makes sure that each line has a value.
  */
 function marginRows(
@@ -355,7 +426,7 @@ function marginRows(
 	read: LineReader,
 	amount: (value: number) => string,
 ): Pick<ValueFacts, "lines"> {
-	const [cash, spent, revenue] = placed.map(
+	const [cash, spent, divisor] = placed.map(
 		({ concept }) => read(concept) ?? 0,
 	);
 	return {
@@ -365,7 +436,7 @@ function marginRows(
 				operator: "+",
 				value: amount(cash - spent),
 			},
-			{ name: "Revenue", operator: "÷", value: amount(revenue) },
+			{ name: placed[2].name, operator: "÷", value: amount(divisor) },
 		],
 	};
 }
@@ -496,22 +567,27 @@ function partRows(
 					name,
 					operator,
 					value: amount(partValue),
-					origin:
-						origin === undefined
-							? null
-							: {
-									rules: origin.rules.map(({ formula, reason }) => ({
-										formula: formula.replaceAll(" - ", " − "),
-										reason,
-									})),
-									steps: steps(origin, amount),
-									leftOut: leftOutRows(origin, amount),
-								},
+					origin: origin === undefined ? null : originRows(origin, amount),
 				},
 			];
 		},
 	);
 	return { facts: factRows(file, origins, amount), parts };
+}
+
+/** Writes the rules, the steps, and the facts that do not count of one line. */
+export function originRows(
+	calculation: Calculation,
+	amount: (value: number) => string,
+): NonNullable<PartRow["origin"]> {
+	return {
+		rules: calculation.rules.map(({ formula, reason }) => ({
+			formula: formula.replaceAll(" - ", " − "),
+			reason,
+		})),
+		steps: steps(calculation, amount),
+		leftOut: leftOutRows(calculation, amount),
+	};
 }
 
 /** Returns the value of `figure` in the period at `index`, as its card shows it. A sum of four quarters is in {@link trailingFacts}. */
@@ -520,13 +596,22 @@ function figureValue(
 	figure: FactsFigure,
 	index: number,
 ): number | null {
-	const { kind, metric, parts, rest } = figure;
+	const { kind, metric, parts, rest, unit } = figure;
 	if (rest !== undefined) return restOf(rest, lineReader(block, index));
 	const first = block.line(parts[0].concept)[index] ?? null;
 	if (kind === "return") {
 		const balance = balanceOf(block, figure);
 		const start = balanceAtStart(block.periods, balance, index);
-		return overAverage(first, start, balance[index] ?? null);
+		const end = balance[index] ?? null;
+		return parts[0].concept === INTEREST.concept
+			? rateOnDebt(first, start, end)
+			: overAverage(first, start, end);
+	}
+	if (unit === "multiple") {
+		const { freeCashFlow } = block.metrics;
+		const covering = kind === "margin" ? freeCashFlow[index] : first;
+		const divisor = block.line(parts[parts.length - 1].concept)[index];
+		return coverage(covering ?? null, divisor ?? null);
 	}
 	return metric === undefined ? first : (block.metrics[metric][index] ?? null);
 }
@@ -667,7 +752,7 @@ function growthBaseIndex(
  * that subtracts a fact and adds another.
  */
 function steps(
-	{ add, subtract }: ValueOrigin,
+	{ add, subtract }: Calculation,
 	amount: (value: number) => string,
 ): StepRow[] {
 	const signed: SignedFact[] = [
@@ -702,7 +787,7 @@ function steps(
 }
 
 function leftOutRows(
-	{ leftOut }: ValueOrigin,
+	{ leftOut }: Calculation,
 	amount: (value: number) => string,
 ): LeftOutRow[] {
 	return [...leftOut]
@@ -717,13 +802,16 @@ function leftOutRows(
 		}));
 }
 
-/** Lists every fact of `origins` once, the facts that count first in each origin. */
-function factRows(
+/**
+ * Lists every fact of `origins` once, the facts that count first in each origin.
+ * A fact with dimensions names its axes and members in `covers`.
+ */
+export function factRows(
 	file: CompanyFile,
-	origins: readonly ValueOrigin[],
+	origins: readonly Calculation[],
 	amount: (value: number) => string,
 ): FactRow[] {
-	const facts = new Set(
+	const facts = new Set<FiledFact | DimensionalFact>(
 		origins.flatMap(({ add, subtract, leftOut }) => [
 			...add,
 			...subtract,
@@ -737,6 +825,7 @@ function factRows(
 		return {
 			name: elementWords(fact.element),
 			element: fact.element,
+			...("dimensions" in fact && { covers: coversText(file, fact) }),
 			period: periodText(fact),
 			value: amount(fact.value),
 			filing:
@@ -746,6 +835,46 @@ function factRows(
 			url: edgarFilingIndexUrl(file.company.cik, fact.accessionNumber),
 		};
 	});
+}
+
+/** Writes the axes and the members of a fact, such as `Business segments: Cloud`. */
+function coversText(
+	file: CompanyFile,
+	{ dimensions, endsOn }: DimensionalFact,
+): string {
+	return dimensions
+		.map(
+			({ axis, member }) =>
+				`${elementWords(axis)}: ${memberName(file, member, endsOn)}`,
+		)
+		.join(", ");
+}
+
+/**
+ * Returns the name of the segment `member` in `file`. The member reads as filed
+ * when the file does not name it, because it can be a code, such as `EMEA`. It
+ * also reads as filed when another member of its axis has the same name and a
+ * value in the fiscal year that ends on `yearEnd`. If the file has no such year,
+ * another member with the same name is enough.
+ */
+export function memberName(
+	file: CompanyFile,
+	member: string,
+	yearEnd: string,
+): string {
+	const { fiscalYears, segments } = file.segments;
+	const segment = segments.find((entry) => entry.member === member);
+	if (segment === undefined) return member;
+	const year = fiscalYears.findIndex(({ endsOn }) => endsOn === yearEnd);
+	const isShared = segments.some(
+		({ axis, name, member: other, revenue, operatingIncome }) =>
+			axis === segment.axis &&
+			name === segment.name &&
+			other !== member &&
+			(year === -1 ||
+				(revenue[year] ?? operatingIncome[year] ?? null) !== null),
+	);
+	return isShared ? member : segment.name;
 }
 
 /** Writes the period of a fact, or the date of a balance, which has no first day. */
@@ -759,7 +888,7 @@ function periodText({ startsOn, endsOn }: FiledFact): string {
  * Writes an amount in full, such as `$1,120,314,000`, so that it matches the
  * filing. An amount with cents has two decimals, such as `$150.50`.
  */
-function exactAmount(currency: string): (value: number) => string {
+export function exactAmount(currency: string): (value: number) => string {
 	const withDecimals = (decimals: number) =>
 		new Intl.NumberFormat("en-US", {
 			style: "currency",

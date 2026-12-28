@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
+import { render } from "../../../test/render";
 import { FundingDonutCard } from "./FundingCards";
 
 /** A company file of two fiscal years that holds parts of the liabilities, but no total of them. */

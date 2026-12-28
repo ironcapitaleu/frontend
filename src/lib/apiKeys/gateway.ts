@@ -1,6 +1,7 @@
 import type { ItemName } from "../domain/itemName";
 import type {
 	ApiKeyFailure,
+	DuplicateKeyName,
 	ExceededKeyLimit,
 	MissingApiAccess,
 	UnknownApiKey,
@@ -24,6 +25,8 @@ export interface CreatedApiKey {
 	name: string;
 	/** The full key. Show it once, and never store or log it. */
 	secret: string;
+	/** The address of the MCP server that accepts the key. */
+	mcpUrl: string;
 }
 
 /** The keys of the account. */
@@ -48,9 +51,10 @@ export interface ApiKeyGateway {
 	/** Resolves the keys of the account. */
 	listKeys(): Promise<ApiKeyList>;
 	/**
-	 * Creates an active key with the name `name`. Two keys can have the same name.
-	 * Rejects with {@link ExceededKeyLimit} when the account can hold no more
-	 * active keys.
+	 * Creates an active key with the name `name`. Rejects with
+	 * {@link DuplicateKeyName} when another active key has the name, where upper
+	 * and lower case and spaces at the ends make no difference. Rejects with
+	 * {@link ExceededKeyLimit} when the account can hold no more active keys.
 	 */
 	createKey(name: ItemName): Promise<CreatedApiKey>;
 	/**

@@ -22,27 +22,29 @@ import { cn } from "@/lib/utils";
 import { TALL_SELECT } from "./cardControls";
 
 /** The sign of an amount in a calculation. */
-export type Operator = "+" | "−" | "÷";
+export type Operator = "+" | "−" | "÷" | "×";
 
 /** How a screen reader says a sign that prints. */
-const SPOKEN = { "−": "minus", "÷": "divided by" } as const;
+const SPOKEN = { "−": "minus", "÷": "divided by", "×": "times" } as const;
 
 /** The filed facts and the calculation behind one value, as text ready to print. */
 export interface ValueFacts {
 	/** The name of the value in this period, when the select can have another one. */
 	readonly name?: string;
-	/** The value in full, such as `$1,120,314,000`, or a ratio in percent. */
+	/** The value in full, such as `$1,120,314,000`, a ratio in percent, or a multiple, such as `12.3×`. */
 	readonly value: string;
 	/** The filed facts behind the value. Empty when the company file names none. */
 	readonly facts: readonly FactRow[];
 	/** The lines that the value adds, subtracts, or divides by, in the order of its formula. */
 	readonly parts: readonly PartRow[];
-	/** The lines at the top of the calculation, in place of `parts`. Examples are the sum of four quarters and the average of a balance. The name of such a line holds its formula. */
+	/** The lines at the top of the calculation, in place of `parts`. Examples are the sum of four quarters and the average of a balance. The name of a sum or an average holds its formula. */
 	readonly lines?: readonly Omit<PartRow, "origin">[];
 	/** What the calculation subtracts last, such as the 100% of the year before in a growth. */
 	readonly less?: { readonly name: string; readonly value: string };
 	/** Sentences under the result, such as one that names a line that the calculation misses. */
 	readonly notes?: readonly string[];
+	/** `true` when the value rests on an amount that our data does not hold, such as the revenue of the year before. */
+	readonly lacksAmount?: boolean;
 }
 
 /** One amount as the company filed it. */
@@ -51,6 +53,8 @@ export interface FactRow {
 	readonly name: string;
 	/** The element, of US GAAP or of the company, such as `PaymentsToDevelopSoftware`. */
 	readonly element: string;
+	/** The part of the company that the fact covers, such as `Business segments: Cloud`. Without it, or empty, the fact covers the whole company. */
+	readonly covers?: string;
 	readonly period: string;
 	readonly value: string;
 	/** Such as `10-K, filed 20 Mar 2026`. */
@@ -331,13 +335,18 @@ function FiledFacts({ facts }: { facts: readonly FactRow[] }) {
 				<ul className="flex flex-col divide-y divide-border text-sm">
 					{facts.map((fact) => (
 						<li
-							key={`${fact.element} ${fact.period} ${fact.filing}`}
+							key={`${fact.element} ${fact.covers} ${fact.period} ${fact.filing}`}
 							className="flex flex-col gap-1 py-3 first:pt-0"
 						>
 							<AmountLine name={fact.name} value={fact.value} />
 							<p className="text-left font-monospace text-xs text-muted-foreground wrap-anywhere">
 								{fact.element}
 							</p>
+							{fact.covers && (
+								<p className="text-left text-sm text-muted-foreground wrap-anywhere">
+									{fact.covers}
+								</p>
+							)}
 							<p className="flex flex-wrap items-center justify-between gap-x-4 text-left text-sm text-muted-foreground">
 								<span>{fact.period}</span>
 								{fact.url === null ? (

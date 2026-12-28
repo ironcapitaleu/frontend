@@ -122,7 +122,8 @@ least 120 px wide.
 - **Chart watermark:** `ChartWatermark` puts a strip under a chart with the
   logo, the source and the link, and the mark beside the name large over the
   chart, in the text color at 9 % opacity on light and 13 % on dark. A crop
-  through the middle of the chart keeps a piece of the mark.
+  through the middle of the chart keeps a piece of the mark. The image that
+  "Save as image" saves (§3 "Charts") carries the same large mark.
 
 - **Slides:** the layouts in `src/components/slides` are 16:9 frames that
   size their text in `cqw`, so a slide reads the same at any width. Slides are
@@ -475,8 +476,12 @@ stands above it.
   height equally. A lone part on a side is such a bar. The note still shows.
 - **A raised mark says so.** When a mark draws taller than its value, a line
   under the chart says "Small parts draw taller than their value". A raised
-  mark takes no hatch, since the hatch means a derived value. The balance
-  sheet of card 2.3 needs no note, since its table states every amount.
+  mark takes no hatch, since the hatch means a derived value. On the
+  page, the balance sheet of card 2.3 needs no note, since its table states every
+  amount. Its picture has no table, so the note also gives each amount that has
+  no room in the columns. A horizontal bar can have its amount beside it, as in a
+  bridge. Such a bar draws at least 0.5% of the width of its cell, on its side of
+  the zero line. It needs no note.
 - **The text keeps the true value.** The tooltip, the "Data" table, and a
   legend that lists the parts of the latest period write the true value and
   share of each part, such as "Class A 481,584 · 0.03%".
@@ -578,6 +583,38 @@ reasons.
 - **Each control in a card header has a tap target at least 44 px tall** on a
   phone and on each touch screen. "Data", "Facts", and the select of a period
   are that tall. The "?" keeps its small circle inside a larger hit area.
+
+**Save as image.** [ADR 0086](./docs/adr/0086-a-saved-chart-draws-again-off-the-screen.md)
+records how the browser makes the image. Each chart of a company has the button. A table
+has none, and neither have the ratios above the cards of the capital structure.
+
+- **The button stands with the chart.** `SaveImageButton` is an outline button
+  with the Lucide icon `Download`, at the right end of the card header. A tooltip
+  and the accessible name read "Save as image". The button stays while the card
+  shows its table. A chart without a value has no button.
+- **The picture is `ChartImage`.** From top to bottom it holds the name of the
+  company in `font-classic` with the ticker in mono, the title with the periods
+  and the unit, the legend, the chart, a hairline, and the foot. The large mark of
+  the chart watermark (§1) lies over the chart. The picture never holds a table
+  of figures, a control, or a figure above the chart. If a chart writes the amount beside each bar, as
+  a bridge does, the picture keeps the amounts. If a whole of the balance sheet does not stack, each part of both wholes draws
+  its own bar, on one scale. If a ratio of the balance sheet is on, the picture fades or hatches the parts outside
+  it. The note names the ratio with its formula. The note of the card stands
+  under the chart. If the card shows one class of shares, the title names it.
+- **The foot names the source.** The logo stands at the left. At the right, the
+  first line names the filings behind the drawn values, such as "Source: 10
+  annual reports (10-K) filed with the SEC, 2017 to 2026". If one value has no
+  known filing, the line reads "Source: SEC filings". If Arkadic
+  calculated values, a quiet line says so. The last line holds the address of the page. If the
+  Annual / Quarterly switch of the tab sets the chart to quarters, the address opens that view.
+- **The size is the same on every screen.** The picture is 800 px wide and saves
+  at two pixels per CSS pixel. It follows the theme of the reader. It shows every
+  series in its full color, also while the legend focuses one. A chart that draws fewer
+  periods on a phone also saves fewer there, and the title names them. The flow of the segments saves its
+  desktop layout on every screen.
+- **A failure says so.** If the browser cannot make the image, a toast reads "The
+  image did not save. Try again." If only the filed facts fail, the image saves
+  with "Source: SEC filings".
 
 **Focus.** [ADR 0009](./docs/adr/0009-legend-focus-fades-the-other-series.md)
 records why the legend focuses a series by fading the others.
@@ -1290,8 +1327,10 @@ and "Class A and Class B", so a sum of counts can be wrong. A file without the s
 filed count and no split.
 
 A file of version 4 can hold the section `provenance`: the filed facts and the
-rules behind the values of 17 lines of the statements, such as the revenue. A file without the section, or a value without an entry in it,
-has no known origin. In place of the section, the file can hold `provenance_path`,
+rules behind the values of 17 lines of the statements, such as the revenue. It can
+also name the filed facts of the segments and of the share counts. A file without
+the section, or a value without an entry in it, has no known origin. In place of
+the section, the file can hold `provenance_path`,
 the path of a facts file. That file holds the section of several companies, each
 under its CIK. The `ValueOriginSource` port serves the
 origins from either place, and the page asks it only after a reader opens the facts
@@ -1315,7 +1354,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Large customers | `large_customers` | Segments |
 | Dependent companies | `dependent_companies` | Segments |
 | Filings | `filings` | Filings |
-| Facts | `provenance` or `provenance_path` | Overview, Financials, Shareholder returns |
+| Facts | `provenance` or `provenance_path` | Overview, Financials, Segments, Shareholder returns, Capital structure |
 
 The `StatementLayoutSource` port serves the rows of the three statements for each
 industry template, from `layouts.json` of schema version 1. `fileCompanySource`
@@ -1515,7 +1554,8 @@ SEC. It is a sheet at the right, and at the bottom on a phone.
 It keeps two parts apart, each under the 2 px rule of §4:
 
 - **Filed facts** lists each fact as the company filed it: the element in words
-  and as filed, the amount, the period, and a link to the filing.
+  and as filed, the amount, the period, and a link to the filing. A fact of a part of
+  the company also names its axes and members, such as "Business segments: Cloud".
 - **Our calculation** shows how the lines of the value give its result. For each line
   it shows the formula, the reason of the formula, the facts that count, and the
   facts that do not count with the reason. A ratio divides by its last line. A
@@ -1554,7 +1594,7 @@ under the chart names each split that `split_factor` shows, such as
 "Data" table of card 1.7 adds `lines.ResearchDevelopment` and
 `lines.Revenue`.
 
-**The filed facts.** Cards 1.1 to 1.5, 1.7, and 1.8 open "The Filed Facts of a Value".
+**The filed facts.** Each card opens "The Filed Facts of a Value".
 A click or a tap on a bar opens it for the value of the bar. A line chart opens it
 only with the button, because a click on one of several lines sets that line apart. A
 hint under a bar chart of two or more series names the click. Card 1.3 has no hint.
@@ -1562,9 +1602,11 @@ With the hint, its row grows in the quarterly view and the page moves. The "Fact
 button beside "Data" opens it for the latest value of the first series. If the first
 series has no value, the button takes the next series that has one. An example is a
 bank, which has no free cash flow. The selects of the view reach every other value.
-The total long-term debt has no known facts, so its view says so. The view of the
+The view of the
 return on tangible equity shows the goodwill and the intangible assets that it
-subtracts, and says that their filed facts are not known.
+subtracts, and says that their filed facts are not known. The view of card 1.6 shows the
+number of shares as filed, times the stock splits after the filing. If the result is not a
+whole number, the view says that the card rounds it.
 
 **The debt line.** Card 1.5, "Free Cash Flow vs Debt", and "Change in a Year" draw
 `lines.LongTermDebt`, the long-term debt without the part due within a year.
@@ -2064,7 +2106,23 @@ On the Product axis, the titles name a product, such as "3.1 Revenue by
 Product", and the first column of card 3.3 reads "Product". Companies report
 revenue only per product, so cards 3.2 and 3.4 show no values. A muted note
 under cards 3.2, 3.3, and 3.4 says "Companies report no operating income per
-product."
+product." A company can file a product for the whole company, and again inside each
+business segment. In a year in which a product of the whole company holds a revenue other than
+zero, the cards show only those products. In another year, a product is the sum over the business
+segments. If no segment holds a revenue in that year, a zero of the whole company stays.
+
+**The filed facts.** Cards 3.1, 3.2, and 3.4 open "The Filed Facts of a Value". A click
+or a tap on a bar of cards 3.1 and 3.2 opens it for the value of the bar. With two or more
+segments, a hint under the chart says so. The "Facts" button opens it for the latest value of
+the first segment that has one. A
+margin shows the operating income and the revenue that divides it. "Other" shows each
+segment that it adds. If only business segments
+file a product, the view shows the amount of each segment.
+
+**The saved image.** In the view of the parts of one segment, the title of the picture names the
+segment, such as "Revenue by Business Line of Google Services". In the geographic view, it reads
+"Revenue by Geographic Segment", because the picture has no switch that says so. The name of the
+file follows the title.
 
 Card 3.3 shows a figure column only if one of its rows holds a value. So a
 company that reports no operating income per segment gets the column "Revenue"
@@ -2261,6 +2319,11 @@ for splits, and the card calculates no sum of the classes
 the picked class too. Card 1.6 then reads "The company files no
 total for the latest quarter, only its classes." under its chart.
 
+The "Facts" button of card 4.1 opens "The Filed Facts of a Value" for the latest quarter, and
+its select reaches the others. The view shows the total, or the class that the reader picked.
+It calculates the count as the view of card 1.6 does. A bar opens nothing, because a drag on
+the bars picks the range. Card 4.2 steps between the same counts, so it has no button of its own.
+
 **Card 4.2.** The bridge covers the range of card 4.1, or the latest four
 quarters without one. It starts at the first count, steps by each change, and
 ends at the last count. A range of up to eight quarters takes a step per
@@ -2274,7 +2337,9 @@ each count ends in a break mark.
 **Card 4.3.** A faint tint fills the room between the lines, in the color of
 the line on top. Under the legend focus, a piece of the tint fades with the
 line on top of it. The legend states the latest value of each line in large
-mono figures, and a year with no value reads `—`.
+mono figures, and a year with no value reads `—`. The "Facts" button opens "The Filed
+Facts of a Value" for the latest repurchases, and its selects reach the stock-based
+compensation and every other year.
 
 **Card 4.4.** The card states the share of free cash flow returned in the
 latest year that has one, in large mono figures, such as `75.1%` of free cash
@@ -2407,6 +2472,9 @@ Card 5.5 draws the operating income and the free cash flow over the interest
 expense side by side. A multiple reads a dimmed `—` when an input is
 missing, or when the interest expense is not above zero. Its "Data" table
 adds the three amounts under the multiples.
+A click or a tap on a bar of card 5.4 or 5.5 opens "The Filed Facts of a Value".
+The "Facts" button opens the chosen fiscal year, or the latest year with a value if
+the chosen one has none.
 Card 5.6 gives one row to each share count that the company files, at the
 latest six fiscal year ends. It calculates no sum, because two counts can hold
 the same share, such as Class A and "Class A and Class B"
@@ -2441,6 +2509,10 @@ exact count.
   no count of its concept on the company or a class reaches the latest year.
   Its name ends in "from the equity statement". A component stays out when
   another component holds all its values.
+- **The filed facts.** A click or a tap on a bar opens "The Filed Facts of a Value" for the
+  value of the bar, and a hint under the rows says so. The "Facts" button opens the first row
+  with a value at the chosen fiscal year. If no row has one, it opens the latest value of the
+  first row. The selects reach every row and year, including a row behind "Show N more".
 
 For a file with no filed share counts, card 5.6 stacks the shares outstanding
 of each class at each balance sheet date of `shares`. The counts are adjusted
@@ -2634,6 +2706,11 @@ The page has these regions, from top to bottom:
    range in its caption, and the "Data" button. One line per company. Under
    the plot, one muted line names the source: the 10-K and 10-Q filings of
    each company, through the gold files of `as_of`.
+   Once every file has loaded, this chart and the three small charts have "Save as image" (§3
+   "Charts"). The picture names the companies in slot order. A legend of names replaces the
+   readout strip. If a company has no value for the figure, a line under the chart names it. No
+   company fades, so the address leaves out `focus`. The address opens the chart as the main
+   chart. On the log scale, the title says so.
 6. **Three small charts.** The first three of operating margin, net income,
    free cash flow, and revenue that are not the metric of the main chart, on a
    linear axis. They carry no legend and no direct labels, because the chips

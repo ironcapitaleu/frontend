@@ -80,7 +80,11 @@ describe("toComparisonCompany", () => {
 	});
 
 	it("should keep a missing value as null when the company files no capital expenditures for a year", () => {
-		const expectedResult = { periodEnd: "2016-01-31", value: null };
+		const expectedResult = {
+			periodEnd: "2016-01-31",
+			value: null,
+			isCalculated: false,
+		};
 
 		const result = toComparisonCompany(nvidia, "NVDA").series.annual[
 			"capital-expenditures"
@@ -88,6 +92,22 @@ describe("toComparisonCompany", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it.each<[string, ComparisonMetric, "annual" | "quarterly", boolean]>([
+		["a year copies a filed line", "revenue", "annual", false],
+		["a quarter is derived", "capital-expenditures", "quarterly", true],
+		["a metric is a ratio", "operating-margin", "annual", true],
+	])(
+		"should say whether a value is calculated when %s",
+		(_, metric, period, isCalculated) => {
+			const expectedResult = isCalculated;
+
+			const { series } = toComparisonCompany(apple, "AAPL");
+			const result = series[period][metric].some((point) => point.isCalculated);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 
 	it("should copy the name, main ticker, currency, fiscal year end month, and as of day when given Apple", () => {
 		const expectedResult = {
