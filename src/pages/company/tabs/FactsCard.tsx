@@ -10,8 +10,8 @@ import type {
 	CompanyOrigins,
 } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
-import { cn } from "../../../lib/utils";
 import type { TabKey } from "../../../lib/company/types";
+import { cn } from "../../../lib/utils";
 import { chartSources } from "./chartSources";
 import type { OverviewCard } from "./overviewCards";
 import { SaveChartButton } from "./SaveChartButton";
