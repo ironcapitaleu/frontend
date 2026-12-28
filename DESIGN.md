@@ -479,9 +479,9 @@ stands above it.
   mark takes no hatch, since the hatch means a derived value. On the
   page, the balance sheet of card 2.3 needs no note, since its table states every
   amount. Its picture has no table, so the note also gives each amount that has
-  no room in the columns. A horizontal bar with its amount beside it, as in a
-  bridge, draws at least 0.5% of the width of its cell on its side of the zero
-  line, and needs no note.
+  no room in the columns. A horizontal bar can have its amount beside it, as in a
+  bridge. Such a bar draws at least 0.5% of the width of its cell, on its side of
+  the zero line. It needs no note.
 - **The text keeps the true value.** The tooltip, the "Data" table, and a
   legend that lists the parts of the latest period write the true value and
   share of each part, such as "Class A 481,584 · 0.03%".
@@ -599,7 +599,7 @@ has none, and neither have the ratios above the cards of the capital structure.
   of figures, a control, or a figure above the chart. If a chart writes the amount beside each bar, as
   a bridge does, the picture keeps the amounts. If a whole of the balance sheet does not stack, each part of both wholes draws
   its own bar, on one scale. If a ratio of the balance sheet is on, the picture fades or hatches the parts outside
-  it, and its note names the ratio with its formula. The note of the card stands
+  it. The note names the ratio with its formula. The note of the card stands
   under the chart. If the card shows one class of shares, the title names it.
 - **The foot names the source.** The logo stands at the left. At the right, the
   first line names the filings behind the drawn values, such as "Source: 10
