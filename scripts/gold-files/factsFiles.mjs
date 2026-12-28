@@ -11,7 +11,7 @@ const FACTS_FILES = 2000;
 const PARALLEL_FILES = 16;
 
 /**
- * Moves the filed facts, the section `provenance` of each company file, into the facts files, so a
+ * Moves the filed facts, the section `provenance` of each company file, into the facts files. So a
  * page downloads them only when a reader opens them or saves a chart that names its filings. A
  * company file with facts then holds `provenance_path`, the path of its facts file. Each facts
  * file holds the sections of its companies by CIK. If a section names no value, the step drops it.
