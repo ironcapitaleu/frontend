@@ -45,6 +45,11 @@ runs on every push. It skips the unit and story tests if the PR changes only tex
 
 **When to run:** After completing a logical unit of work (a feature, a refactor, a bug fix) — not after every single file save. Use judgement: a one-line typo fix doesn't need the full suite, but any change touching logic, dependencies, or configuration does.
 
+**While you work, run only the quick check:** the tests of the modules that you change, for example
+`npx vitest run --project unit src/lib/domain/email`. Do not start the full suite after each edit.
+Start it before the PR. If you have a concrete reason to expect a break in another module, start it
+earlier.
+
 ### Codebase-Wide Propagation
 
 When making a change that applies to multiple places (renaming a pattern, replacing a dependency,
