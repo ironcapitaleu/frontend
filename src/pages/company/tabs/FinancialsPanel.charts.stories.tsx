@@ -704,13 +704,18 @@ export const TickOrderKeepsBarOrder: Story = {
 			"var(--chart-3)",
 		];
 
-		const result = [...chart.querySelectorAll(".recharts-bar-rectangle path")]
-			.sort(
-				(a, b) =>
-					a.getBoundingClientRect().left - b.getBoundingClientRect().left,
-			)
-			.slice(0, names.length)
-			.map((bar) => bar.getAttribute("fill"));
+		const result = await waitFor(() => {
+			const bars = [...chart.querySelectorAll('[data-period="0"]')];
+			if (bars.length < names.length) {
+				throw new Error("Not every bar has drawn yet");
+			}
+			return bars
+				.sort(
+					(a, b) =>
+						a.getBoundingClientRect().left - b.getBoundingClientRect().left,
+				)
+				.map((bar) => bar.getAttribute("fill"));
+		});
 
 		await expect(result).toEqual(expectedResult);
 	},
