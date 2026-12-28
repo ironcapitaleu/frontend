@@ -127,8 +127,8 @@ Docs drift is a review item. The binding rules:
    - Check stories exist for every meaningful state; add missing ones (match the existing
      story files' style — argTypes with descriptions, story-level JSDoc).
    - Check the sync rules — does this change ripple into README/DESIGN.md/sitemap?
-4. Verify: `npm run typing:check`, `npm run lint:check`, and `npm run test:storybook` (stories
-   must build and pass their play tests).
+4. Verify: `npm run typing:check`, `npm run lint:check`, and the quick check of the changed stories
+   (`AGENTS.md`, "Pre-Push Verification"). They must build and pass their play tests.
 
 ### For "Check" mode:
 
