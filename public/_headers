@@ -24,7 +24,7 @@ https://:version.:project.pages.dev/*
 
 # The address of this page holds the ID of an access request. If the browser opens the address
 # directly, no request names it as the referrer. After a sign-in that opened another page first, the
-# rule for that page applies, and other sites get only the origin.
+# default of the browser applies, and other sites get only the origin.
 /oauth/consent
   Referrer-Policy: no-referrer
 

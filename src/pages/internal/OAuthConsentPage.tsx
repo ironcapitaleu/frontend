@@ -85,10 +85,9 @@ function Request({
 	const { state, pending, hasFailed, retry, answer } = useAccessRequest(
 		gateway,
 		id,
-		// The page must not pull the visitor off the page that they travel to.
-		(to) => {
-			if (!isTraveling) leave(to);
-		},
+		leave,
+		// The page waits for the end of a travel. If the visitor left it, it unmounts then.
+		!isTraveling,
 	);
 
 	switch (state?.status) {

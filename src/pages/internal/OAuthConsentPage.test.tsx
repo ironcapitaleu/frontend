@@ -99,7 +99,7 @@ describe("OAuthConsentPage", () => {
 		},
 	);
 
-	it("should not open the app when the user travels to another page", async () => {
+	it("should not open the app when a travel runs", async () => {
 		const opened = renderPage({
 			access: alwaysAllowedAppAccess(),
 			travel: alwaysTravelingPage(),
@@ -108,6 +108,29 @@ describe("OAuthConsentPage", () => {
 		const expectedResult: string[] = [];
 
 		await screen.findByText("Back to claude.ai…");
+		const result = opened;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should open the app when the travel to the page ends after the answer", async () => {
+		const opened: string[] = [];
+		const leave = (to: AppAddress) => opened.push(to.value);
+		const stage = (travel: PageTravel) => (
+			<PageTravelContext value={travel}>
+				<OAuthConsentPage leave={leave} />
+			</PageTravelContext>
+		);
+		const { rerender } = render(stage(alwaysTravelingPage()), {
+			gateway: alwaysAuthenticatedAuth(),
+			appAccessGateway: alwaysAllowedAppAccess(),
+			initialEntries: [REQUEST],
+		});
+		await screen.findByText("Back to claude.ai…");
+
+		const expectedResult = ["https://claude.ai/api/mcp/auth_callback"];
+
+		rerender(stage(alwaysStillPage()));
 		const result = opened;
 
 		expect(result).toEqual(expectedResult);

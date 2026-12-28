@@ -60,7 +60,7 @@ export function AccessRequestCard({
 				<p className="text-left text-base">If you allow it, the app can:</p>
 				<ul className="list-disc pl-5 text-left text-base">
 					<li>Read Arkadic figures</li>
-					<li>Use the calls of your account</li>
+					<li>Use the API calls of your account</li>
 					<li>
 						See the ID, the email address, the name, and the picture of your
 						account

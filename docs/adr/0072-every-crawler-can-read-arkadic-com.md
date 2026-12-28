@@ -201,7 +201,7 @@ This replaces the consequence of Amendment 1 that another website can show a who
 
 - No website, including one of the company, can embed a page of the site. A widget for other websites
   needs its own rule.
-- A crawler does not read this header, so search engines and AI tools see the same pages.
+- The header controls only frames in a browser. It does not change the text of a page.
 
 ## Options Considered
 

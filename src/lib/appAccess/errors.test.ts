@@ -19,7 +19,7 @@ describe("FailedAccessCall", () => {
 		["did not answer", new FailedAuthRequest(), true],
 		["refused the call", new FailedAuthRequest("OAuth is off"), false],
 	])(
-		"should say whether a retry can help when the service %s",
+		"should say whether the service was unreachable when the service %s",
 		(_condition, cause, expectedResult) => {
 			const result = new FailedAccessCall(cause).isUnreachable;
 

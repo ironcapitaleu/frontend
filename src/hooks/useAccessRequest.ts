@@ -29,7 +29,7 @@ export type AccessRequestState =
  * answer of the user.
  *
  * After an answer, or if the user allowed the app before, `state` is `leaving`, and the
- * hook calls `leave` once with the address of the app. `pending` is `true` while an
+ * hook calls `leave` with the address of the app, as soon as `canLeave` is `true`. `pending` is `true` while an
  * answer runs. If the answer does not reach the auth service, `hasFailed` is `true`, the
  * request stays open, and the user can answer again. `retry` reads the request again.
  * If the service refuses a call for a reason that a retry cannot fix, `state` is `rejected`.
@@ -40,6 +40,7 @@ export function useAccessRequest(
 	gateway: AppAccessGateway,
 	id: string,
 	leave: (to: AppAddress) => void,
+	canLeave: boolean,
 ) {
 	const [pending, setPending] = useState(false);
 	const [hasFailed, setHasFailed] = useState(false);
@@ -61,8 +62,8 @@ export function useAccessRequest(
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: A new callback must not leave again
 	useEffect(() => {
-		if (state?.status === "leaving") leave(state.to);
-	}, [state]);
+		if (canLeave && state?.status === "leaving") leave(state.to);
+	}, [state, canLeave]);
 
 	const answer = async (send: "allow" | "refuse") => {
 		setPending(true);
