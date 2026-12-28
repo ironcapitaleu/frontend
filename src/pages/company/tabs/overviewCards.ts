@@ -26,7 +26,7 @@ import {
 } from "./chartSeries";
 import { debtLine } from "./debtLine";
 import { NO_OPERATING_MARGIN_NOTE, notReportedIn } from "./notReported";
-import { CLASSES_ONLY_NOTE, shareChoices } from "./shareChoices";
+import { noTotalReason, shareChoices } from "./shareChoices";
 
 /** Writes a share count in a short form with two decimals. */
 const SHARE_COUNT = new Intl.NumberFormat("en-US", {
@@ -344,7 +344,7 @@ function periodCard(
 /**
  * Draws card 1.6, the common shares outstanding at every balance sheet date, on the
  * basis of the latest split. A note under the chart names each split. If the
- * company files no total for the latest quarter, the note says so first.
+ * company files no total for the latest quarter or year, the note says so first.
  */
 function sharesCard(file: CompanyFile): OverviewCard {
 	const { shares } = file;
@@ -360,7 +360,10 @@ function sharesCard(file: CompanyFile): OverviewCard {
 			"shares, adjusted for stock splits",
 		].join(" · "),
 		note:
-			[shareChoices(file) && `${CLASSES_ONLY_NOTE}.`, splitNote(shares)]
+			[
+				shareChoices(file) && `${noTotalReason(file)}, only its classes.`,
+				splitNote(shares),
+			]
 				.filter((part) => part !== null)
 				.join(" ") || null,
 		label: span === "" ? name : `${name}, ${span}`,

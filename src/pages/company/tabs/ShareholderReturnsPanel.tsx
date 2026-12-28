@@ -26,7 +26,12 @@ import { ChartFactsCard, FactsCard } from "./FactsCard";
 import type { TabPanelProps } from "./index";
 import { SaveChartButton } from "./SaveChartButton";
 import { latestYearStart, shareBridge, shareBridgeAxis } from "./shareBridge";
-import { type ShareChoice, shareChoices, TOTAL_KEY } from "./shareChoices";
+import {
+	noTotalReason,
+	type ShareChoice,
+	shareChoices,
+	TOTAL_KEY,
+} from "./shareChoices";
 import {
 	type CashReturnedCard,
 	type ShareBridgeCard,
@@ -53,8 +58,8 @@ const RETURN_COLORS = ["var(--positive)", "var(--negative)"];
  * The panel of Shareholder returns (DESIGN.md §8 "Shareholder Returns"):
  * cards 4.1 and 4.2 across the full width, then cards 4.3 and 4.4 in two
  * columns on a desktop. Below 1024 px the cards stack in the order of their
- * numbers. The range that the reader picks on card 4.1 sets the quarters of
- * card 4.2. When the company files no total for the latest quarter, the reader
+ * numbers. The range that the reader picks on card 4.1 sets the periods of
+ * card 4.2. When the company files no total for the latest quarter or year, the reader
  * picks one class on card 4.1, and both cards count it.
  */
 export function ShareholderReturnsPanel({ file }: TabPanelProps) {
@@ -93,6 +98,7 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 					choice && (
 						<ClassPicker
 							choices={choices}
+							reason={noTotalReason(file)}
 							value={choice.key}
 							onChange={(key) => {
 								setPicked(key);
@@ -123,8 +129,9 @@ export function ShareholderReturnsPanel({ file }: TabPanelProps) {
 
 /**
  * Card 4.1: the common shares outstanding as bars from zero, the latest in
- * `primary`, over the change against the quarter before. A hover on a change
- * lights its quarter and the quarter before it in the bars above. A drag
+ * `primary`, over the change against the quarter before, or against the year
+ * before for a company without quarters. A hover on a change lights its period
+ * and the period before it in the bars above. A drag
  * across the shares picks a range: a readout above the bars states its
  * change, and the changes outside it fade. Only the "Facts" button opens the
  * filed facts.
@@ -140,13 +147,13 @@ function ShareCount({
 }: {
 	card: ShareCountCard;
 	file: CompanyFile;
-	/** The count that the reader picked, or `undefined` when the company files a total for the latest quarter. */
+	/** The count that the reader picked, or `undefined` when the company files a total for the latest quarter or year. */
 	choice: ShareChoice | undefined;
 	range: PeriodRange | null;
 	onRange: (range: PeriodRange | null) => void;
 	/** Card 4.2, where a click keeps the range. */
 	keepRangeOn: readonly React.RefObject<HTMLElement | null>[];
-	/** The switch between the classes, when the company files no total for the latest quarter. */
+	/** The switch between the classes, when the company files no total for the latest quarter or year. */
 	picker: React.ReactNode;
 }) {
 	const [lit, setLit] = React.useState<readonly string[] | null>(null);
@@ -197,9 +204,7 @@ function ShareCount({
 						onRange={onRange}
 						keepRangeOn={keepRangeOn}
 					/>
-					<p className="text-xs text-muted-foreground">
-						Change against the quarter before
-					</p>
+					<p className="text-xs text-muted-foreground">{card.changeTitle}</p>
 					<PeriodBarChart
 						periods={card.changes.periods}
 						series={card.changes.series}
@@ -223,15 +228,17 @@ function ShareCount({
  */
 function ClassPicker({
 	choices,
+	reason,
 	value,
 	onChange,
 }: {
 	choices: readonly ShareChoice[];
+	/** Says why the card counts a class, such as `The company files no total for the latest quarter`. */
+	reason: string;
 	/** The key of the pressed class. */
 	value: string;
 	onChange: (key: string) => void;
 }) {
-	const reason = "The company files no total for the latest quarter";
 	if (choices.length === 1) {
 		return (
 			<p className="pb-2 text-left text-sm text-muted-foreground">
@@ -350,7 +357,7 @@ function ShareBridge({
 	const first =
 		picked && picked.first >= 0 ? picked.first : latestYearStart(counts);
 	const last = picked && picked.last >= 0 ? picked.last : counts.length - 1;
-	const bridge = shareBridge(counts, first, last);
+	const bridge = shareBridge(counts, first, last, card.spacing);
 	if (bridge === null) return null;
 	const years = `${counts[first].period.label} to ${counts[last].period.label}`;
 	const caption = `${years} · ${card.unit}`;

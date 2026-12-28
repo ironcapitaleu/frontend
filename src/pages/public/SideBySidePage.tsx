@@ -602,8 +602,8 @@ function MainChart({
 			)}
 			{series.settled && asOf && (
 				<p className="text-xs text-muted-foreground">
-					Source: the 10-K and 10-Q filings of each company, through the gold
-					files of <span className="font-monospace">{asOf}</span>.
+					Source: the annual and quarterly reports of each company, through the
+					gold files of <span className="font-monospace">{asOf}</span>.
 				</p>
 			)}
 		</div>
