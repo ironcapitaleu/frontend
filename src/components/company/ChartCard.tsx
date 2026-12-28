@@ -129,7 +129,7 @@ interface ChartCardBaseProps
 	tableOrder?: TableOrder;
 	/** Controls after the "Data" button, such as the "Sources" chip. */
 	actions?: React.ReactNode;
-	/** Controls before the "Data" button, such as "Save as image". On a phone they take a line below the button. */
+	/** Controls before the "Data" button, such as "Save as image". On a narrow card they take a line below the button. */
 	leadingActions?: React.ReactNode;
 	/** What the card counts, in a few sentences. A "?" after the title opens it under the caption. */
 	explainer?: React.ReactNode;
@@ -217,9 +217,9 @@ export function ChartCard({
 				<CardAction
 					className={cn(
 						"flex items-center gap-2",
-						// On a phone the extra controls take a line below, so the title keeps its room.
+						// On a narrow card the extra controls take a line below, so the title keeps its room.
 						leadingActions &&
-							"max-md:max-w-36 max-md:flex-wrap-reverse max-md:justify-end",
+							"@max-[560px]/card-header:max-w-36 @max-[560px]/card-header:flex-wrap-reverse @max-[560px]/card-header:justify-end",
 					)}
 				>
 					{leadingActions}

@@ -444,7 +444,7 @@ export const FocusThroughTable: Story = {
 	},
 };
 
-/** Play test: with a leading control at 390 px, "Data" and "Facts" share a line, and the control takes the line below. */
+/** Play test: with a leading control at 390 px, "Facts" shares a line with "Data", and then with the wider "Chart". The control takes the line below. */
 export const LeadingActionsOnPhone: Story = {
 	globals: { viewport: { value: "phone", isRotated: false } },
 	args: {
@@ -464,12 +464,17 @@ export const LeadingActionsOnPhone: Story = {
 		const topOf = (name: string) =>
 			canvas.getByRole("button", { name }).getBoundingClientRect().top;
 
-		const expectedResult = { sharesLine: true, actionIsBelow: true };
+		const linesWith = (name: string) => ({
+			sharesLine: Math.abs(topOf("Facts") - topOf(name)) < 1,
+			actionIsBelow: topOf("Save as image") > topOf(name),
+		});
+		const lines = { sharesLine: true, actionIsBelow: true };
 
-		const result = {
-			sharesLine: Math.abs(topOf("Facts") - topOf("Data")) < 1,
-			actionIsBelow: topOf("Save as image") > topOf("Data"),
-		};
+		const expectedResult = { withChart: lines, withTable: lines };
+
+		const withChart = linesWith("Data");
+		await userEvent.click(canvas.getByRole("button", { name: "Data" }));
+		const result = { withChart, withTable: linesWith("Chart") };
 
 		await expect(result).toEqual(expectedResult);
 	},

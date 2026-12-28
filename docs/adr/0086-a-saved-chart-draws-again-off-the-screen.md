@@ -44,8 +44,10 @@ exported directly when you see it".
 - **Reason:** the button showed only while the card showed its table. A reader who sees the chart
   and wants an image of it does not look for the button behind "Data".
 - **Decision:** "Save as image" shows with the chart, left of "Data", and stays there with the table.
-- **Consequences:** the chart is on the page at the click. Option A still holds, because it gives the
-  same 800 pixel picture on a phone. Each card with the button has one more control in its header.
+- **Consequences:** the chart is on the page at the click only while the card shows it. Option A
+  still holds for two reasons. It needs no chart on the page, so the button also works with the
+  table. It also gives the same 800 pixel picture on a phone. Each card with the button has one
+  more control in its header.
 - **New fact:** the owner saved images in Safari and in Firefox on arkadic.dev, and reported that both
   "seem to work fine". This answers the open question below.
 

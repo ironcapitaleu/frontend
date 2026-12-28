@@ -83,6 +83,11 @@ const VIEWPORTS = {
 		styles: { width: "390px", height: "844px" },
 		type: "mobile",
 	},
+	tablet: {
+		name: "Tablet",
+		styles: { width: "1024px", height: "768px" },
+		type: "tablet",
+	},
 	desktop: {
 		name: "Desktop",
 		styles: { width: "1280px", height: "1024px" },
@@ -268,7 +273,7 @@ const withOneFiling: Story["decorators"] = [
 	),
 ];
 
-/** Presses "Save as image" on the card `name`, and returns the saved file: its name, its type, its pixel width, and the title and the source in the picture. */
+/** Presses "Save as image" on the card `name` and returns the saved file. The result holds the name, the type, and the pixel width of the file, and the title and the source in the picture. */
 async function savedImage(canvasElement: HTMLElement, name: RegExp) {
 	const saved: Blob[] = [];
 	const names: string[] = [];
@@ -447,6 +452,49 @@ export const SaveButtonOnEachChart: Story = {
 			await userEvent.click(button);
 		}
 		const result = { withChart, withTable: cardsWithButton() };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on the "Product" axis, only card 3.1 has values, so it alone shows "Save as image", at 1280 px. */
+export const NoSaveButtonWithoutValues: Story = {
+	args: { file: appleWithProducts() },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+
+		const expectedResult = 1;
+
+		await userEvent.click(canvas.getByRole("button", { name: "Product" }));
+		const result = canvas.getAllByRole("button", {
+			name: "Save as image",
+		}).length;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: in two columns at 1024 px, the titles of cards 3.1 and 3.2 keep one line, so their charts start at the same height. */
+export const ChartsLevelInTwoNarrowColumns: Story = {
+	globals: {
+		viewport: { value: "tablet", isRotated: false },
+		theme: "light",
+	},
+	play: async ({ canvasElement }) => {
+		const topsOfTitleAndChart = (name: RegExp) => {
+			const card = within(canvasElement).getByRole("region", { name });
+			const chart = card.querySelector(".recharts-wrapper");
+			if (chart === null) throw new Error("The chart has not drawn yet");
+			return {
+				titleHeight: within(card).getByRole("heading").offsetHeight,
+				chartTop: Math.round(chart.getBoundingClientRect().top),
+			};
+		};
+
+		const expectedResult = await waitFor(() => topsOfTitleAndChart(/^3\.1/));
+
+		const result = await waitFor(() => topsOfTitleAndChart(/^3\.2/));
 
 		await expect(result).toEqual(expectedResult);
 	},
