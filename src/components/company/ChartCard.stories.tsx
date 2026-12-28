@@ -1,7 +1,10 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 
+import { Button } from "@/components/ui/button";
+import { VIEWPORTS } from "@/test/viewports";
 import { ChartCard, type ChartSeriesProps } from "./ChartCard";
+import { TALL_BUTTON } from "./cardControls";
 import { PeriodLineChart } from "./PeriodLineChart";
 
 const percent = (value: number) => `${value.toFixed(1)}%`;
@@ -84,6 +87,7 @@ const meta: Meta<typeof ChartCard> = {
 	title: "Company/ChartCard",
 	component: ChartCard,
 	tags: ["autodocs"],
+	parameters: { viewport: { options: VIEWPORTS } },
 	args: {
 		number: "1.7",
 		title: "Research and Development",
@@ -437,5 +441,38 @@ export const FocusThroughTable: Story = {
 
 			await expect(result).toBe(expectedResult);
 		});
+	},
+};
+
+/** Play test: with controls for the table at 390 px, "Chart" stays on the line of "Data", and the control takes the line below. */
+export const TableActionsOnPhone: Story = {
+	globals: { viewport: { value: "phone", isRotated: false } },
+	args: {
+		tableActions: (
+			<Button variant="outline" size="sm" className={TALL_BUTTON}>
+				Save as image
+			</Button>
+		),
+		actions: (
+			<Button variant="outline" size="sm" className={TALL_BUTTON}>
+				Facts
+			</Button>
+		),
+	},
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const topOf = (name: string) =>
+			canvas.getByRole("button", { name }).getBoundingClientRect().top;
+
+		const expectedResult = { chartStays: true, actionIsBelow: true };
+
+		const before = topOf("Data");
+		await openTable(canvasElement);
+		const result = {
+			chartStays: Math.abs(topOf("Chart") - before) < 1,
+			actionIsBelow: topOf("Save as image") > before,
+		};
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
