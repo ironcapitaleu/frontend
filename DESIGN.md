@@ -1635,6 +1635,13 @@ Card 1.2 of a bank leaves out a margin that has no value in any period, unless
 neither margin has one. The caption names a margin that stands alone, such as
 `Net margin, share of revenue`, because a chart of one series has no legend.
 
+Some companies report no operating income, such as an oil company that subtracts
+all costs in one step. If the file proves it with the latest annual report
+(`not_reported`), the note of card 1.2 says that there is no operating margin, and
+a line under the table of card 2.1 says "Operating income: not reported" and links the
+report. Without a proof the page gives no reason. A bank, whose statement has no
+such row, gets neither.
+
 ### Financials
 
 The statement switch (Income statement, Balance sheet, Cash flow) sits above

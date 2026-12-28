@@ -11,6 +11,11 @@ import type { IsoDate, Nullable } from "./types";
 export interface CompanyFile {
 	readonly company: CompanyProfile;
 	readonly financials: FinancialsHistory;
+	/**
+	 * The standard concepts that the latest annual report provably does not
+	 * report. Empty when the file names none, which gives no reason for a missing value.
+	 */
+	readonly notReported: readonly NotReportedConcept[];
 	readonly shares: readonly ShareCount[];
 	/** The classes of the common shares, by `member`. Empty when the file holds no class. */
 	readonly shareClasses: readonly ShareClass[];
@@ -75,6 +80,14 @@ export interface FiscalPeriod {
 	readonly endsOn: IsoDate;
 	/** Such as `FY2026` or `Q3 FY2026`. `periodLabels.ts` holds the rule. */
 	readonly label: string;
+}
+
+/** A standard concept that a filing provably does not report. */
+export interface NotReportedConcept {
+	/** Such as `OperatingIncome`. */
+	readonly concept: string;
+	/** The annual report that proves it. */
+	readonly accessionNumber: string;
 }
 
 /** The statements and the metrics of a company, by fiscal year and by quarter. */

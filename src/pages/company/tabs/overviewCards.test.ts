@@ -10,6 +10,7 @@ import {
 	minimalCompanyFile,
 	minimalMetrics,
 } from "../../../test/fixtures/company/minimal-company-file";
+import { noOperatingIncomeCompanyFile } from "../../../test/fixtures/company/no-operating-income-company-file";
 import { totalDebtCompanyFile } from "../../../test/fixtures/company/total-debt-company-file";
 import {
 	formatShares,
@@ -845,3 +846,44 @@ describe("card 1.2", () => {
 		},
 	);
 });
+
+describe("the note of card 1.2", () => {
+	it("should say that there is no operating margin when the annual report shows no operating income", () => {
+		const file = parseCompanyFile(noOperatingIncomeCompanyFile());
+
+		const expectedResult =
+			"The latest annual report does not show an operating income, so it gives no operating margin.";
+
+		const result = marginNote(file);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should be empty when the file does not say why the value is missing", () => {
+		const { not_reported: _, ...json } = noOperatingIncomeCompanyFile();
+
+		const expectedResult = null;
+
+		const result = marginNote(parseCompanyFile(json));
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should be empty when a bank reports no operating income", () => {
+		const { not_reported } = noOperatingIncomeCompanyFile();
+
+		const expectedResult = null;
+
+		const result = marginNote(
+			parseCompanyFile({ ...bankCompanyFile(), not_reported }),
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+/** Returns the note of card 1.2 in the annual view. */
+function marginNote(file: ReturnType<typeof parseCompanyFile>) {
+	return overviewCards(file, "annual").find(({ number }) => number === "1.2")
+		?.note;
+}

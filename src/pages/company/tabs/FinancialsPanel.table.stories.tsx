@@ -33,6 +33,8 @@ import {
 	statementTableOf,
 	trendsFitStory,
 } from "../../../test/financialsPanelStories";
+import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import { noOperatingIncomeCompanyFile } from "../../../test/fixtures/company/no-operating-income-company-file";
 import { FinancialsPanel } from "./FinancialsPanel";
 
 /**
@@ -48,6 +50,8 @@ const meta: Meta<typeof FinancialsPanel> = {
 };
 
 export default meta;
+
+const noOperatingIncome = parseCompanyFile(noOperatingIncomeCompanyFile());
 
 /**
  * Play test: Apple's quarterly income statement at 1280 px. Q4 FY2026 is a
@@ -900,4 +904,31 @@ export const OtherRowOpensFacts: Story = {
 
 		await expect(result).toEqual(expectedResult);
 	},
+};
+
+/**
+ * Play test: a company that reports no operating income, at 1280 px. The table
+ * has no such row, and the line under it links the annual report that proves it.
+ */
+export const NoOperatingIncome: Story = {
+	args: { file: noOperatingIncome },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult =
+			"https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm";
+
+		const result = (
+			await within(canvasElement).findByRole("link", {
+				name: /latest annual report/,
+			})
+		).getAttribute("href");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** A company that reports no operating income, at 390 px, in the dark theme. */
+export const NoOperatingIncomeOnPhone: Story = {
+	args: { file: noOperatingIncome },
+	globals: { ...WIDTHS.phone, theme: "dark" },
 };

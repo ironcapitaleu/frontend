@@ -17,6 +17,7 @@ import type {
 	IndustryTemplate,
 	LargeCustomer,
 	LeftOutReason,
+	NotReportedConcept,
 	ReportForm,
 	ReportPeriod,
 	SegmentAxis,
@@ -165,7 +166,8 @@ type Labeler = (endsOn: IsoDate) => string;
  * file of version 4 also holds the industry template of the company, which can be
  * `null`. The parser ignores the template of a segment. A file without
  * `large_customers` holds no large customer. A file without `dependent_companies`
- * names no dependent company. The filed facts are in `provenance`, or in the file
+ * names no dependent company. A file without `not_reported` gives no reason for a
+ * missing value. The filed facts are in `provenance`, or in the file
  * that `provenance_path` names. A file with neither key holds no facts.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
@@ -202,6 +204,7 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 				quarterLabel,
 			),
 		},
+		notReported: readNotReported(file.not_reported),
 		...readShares(file.shares, quarterLabel),
 		...readShareCounts(file.share_counts),
 		segments: readSegments(file.segments, version),
@@ -570,6 +573,18 @@ function readCik(value: unknown, path: string): string {
 		throw new InvalidCompanyFile(path, "a CIK of ten digits");
 	}
 	return value;
+}
+
+/** Reads the concepts that the company does not report. The key is optional, so a missing value gives an empty list. */
+function readNotReported(value: unknown): readonly NotReportedConcept[] {
+	if (value === undefined) return [];
+	return readArray(value, "not_reported", (entry, path) => {
+		const { concept, accession_number } = readObject(entry, path);
+		return {
+			concept: readString(concept, `${path}.concept`),
+			accessionNumber: readString(accession_number, `${path}.accession_number`),
+		};
+	});
 }
 
 /** Reads the large customers. The key is optional, so a missing value gives an empty list. */
