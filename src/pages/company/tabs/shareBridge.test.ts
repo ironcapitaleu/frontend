@@ -210,6 +210,7 @@ describe("shareBridge", () => {
 
 	it("should count one quarter when a yearly count comes one month after a year end", () => {
 		const shares = [
+			["FY2021", "2021-12-31"],
 			["FY2022", "2022-12-31"],
 			["FY2023", "2023-12-31"],
 			["FY2024", "2024-12-31"],
@@ -224,8 +225,8 @@ describe("shareBridge", () => {
 
 		const expectedResult = "FY2025 (1 q)";
 
-		const bridge = shareBridge(shares, 0, 3, YEARLY_COUNTS);
-		const result = bridgeRows(bridge ?? never())[3].label;
+		const bridge = shareBridge(shares, 0, 4, YEARLY_COUNTS);
+		const result = bridgeRows(bridge ?? never())[4].label;
 
 		expect(result).toBe(expectedResult);
 	});
