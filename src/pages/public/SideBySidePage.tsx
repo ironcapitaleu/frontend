@@ -2,8 +2,10 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 
 import { ChartCard } from "@/components/company/ChartCard";
+import { ChartImage } from "@/components/company/ChartImage";
 import { formatInUnit } from "@/components/company/format";
 import { PeriodSwitch } from "@/components/company/PeriodSwitch";
+import { SaveImageButton } from "@/components/company/SaveImageButton";
 import {
 	CompanyChip,
 	type CompanyChipStatus,
@@ -29,6 +31,9 @@ import {
 	useComparisonSeries,
 } from "@/hooks/useComparisonSeries";
 import type { CompanyListing } from "@/lib/company/source";
+import { sourceLines } from "@/lib/company/sourceLines";
+import { CANONICAL_ORIGIN } from "@/lib/head/pageHead";
+import { fileSlug } from "@/lib/saveFile";
 import {
 	addCompany,
 	lowestFreeSlot,
@@ -567,6 +572,15 @@ function MainChart({
 						: `Loading ${loading.length} of ${fetched} companies`
 				}
 				data={comparisonTable(lines, view.period)}
+				actions={
+					series.settled && (
+						<SaveComparison
+							view={{ ...view, scale: margin ? "linear" : scale }}
+							lines={lines}
+							unit={unitOf(series, view.metric)}
+						/>
+					)
+				}
 				chart={
 					series.settled ? (
 						<ComparisonLineChart
@@ -597,6 +611,76 @@ function MainChart({
 }
 
 /**
+ * The "Save as image" button of a chart of the page. The picture names the
+ * companies, and its address opens the view with the chart as the main chart.
+ * A chart without a value has no button.
+ */
+function SaveComparison({
+	view,
+	lines,
+	unit,
+}: {
+	/** The view that draws the chart as the main chart. */
+	view: SideBySideView;
+	lines: readonly ComparisonLine[];
+	/** The unit of the values, such as `USD`. */
+	unit: string;
+}) {
+	const { metric, period, scale } = view;
+	const range = rangeOf(
+		lines,
+		period === "annual" ? "fiscal years" : "quarters",
+	);
+	if (range === "") return null;
+	const title = METRIC_LABELS[metric];
+	// The picture shows each company in its full color, so its address names no focus.
+	const query = writeSideBySideQuery({ ...view, focus: [] });
+	const address = `${new URL(CANONICAL_ORIGIN).host}/side-by-side?${query}`;
+	const drawn = lines.flatMap(({ points }) =>
+		points.flatMap(({ value, isCalculated }) =>
+			value === null ? [] : [{ filings: null, isCalculated }],
+		),
+	);
+	const empty = lines.filter(({ points }) =>
+		points.every(({ value }) => value === null),
+	);
+	const image = async () => (
+		<ChartImage
+			company={lines.map(({ name }) => name).join(", ")}
+			ticker={null}
+			title={title}
+			caption={[range, unit, scale === "log" && "log scale"]
+				.filter(Boolean)
+				.join(" · ")}
+			chart={
+				<ComparisonLineChart
+					label={`${title}, ${range}`}
+					lines={lines}
+					period={period}
+					scale={scale}
+					size="image"
+					formatTick={
+						metric === "operating-margin" ? formatPercentTick : undefined
+					}
+				/>
+			}
+			note={
+				empty.length === 0
+					? null
+					: `The company files hold no value for ${empty.map(({ name }) => name).join(", ")} in these periods.`
+			}
+			lines={sourceLines(drawn, [], address)}
+		/>
+	);
+	return (
+		<SaveImageButton
+			image={image}
+			fileName={`${lines.map(({ ticker }) => ticker).join("-")}-${fileSlug(title)}${period === "quarterly" ? "-quarterly" : ""}.png`}
+		/>
+	);
+}
+
+/**
  * The three small charts under the main chart (DESIGN.md §9, region 6), on a
  * linear axis with no readout strip. They wait for every company file, as the
  * main chart does, and hold their grid lines while the files load.
@@ -623,6 +707,15 @@ function SmallCharts({
 						title={METRIC_LABELS[metric]}
 						caption={series.settled ? unitOf(series, metric) : "Loading"}
 						data={comparisonTable(lines, view.period)}
+						actions={
+							series.settled && (
+								<SaveComparison
+									view={{ ...view, metric, scale: "linear" }}
+									lines={lines}
+									unit={unitOf(series, metric)}
+								/>
+							)
+						}
 						chart={
 							series.settled ? (
 								<ComparisonLineChart

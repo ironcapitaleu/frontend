@@ -11,12 +11,16 @@ import type {
 import { NO_ORIGINS } from "../../../lib/company/parseCompanyFile";
 import { pageSymbol, pageTicker } from "../../../lib/company/search";
 import {
+	type DrawnSource,
+	sourceLines,
+} from "../../../lib/company/sourceLines";
+import {
 	COMPANY_TABS,
 	type PeriodView,
 	tabPath,
 } from "../../../lib/company/tabs";
 import type { TabKey } from "../../../lib/company/types";
-import { type DrawnSource, sourceLines } from "./sourceLines";
+import { fileSlug } from "../../../lib/saveFile";
 
 /** Props for {@link SaveChartButton}. */
 export interface SaveChartButtonProps {
@@ -77,14 +81,6 @@ export function SaveChartButton({
 			fileName={`${pageSymbol(file.company)}-${fileSlug(title)}${view === "quarterly" ? "-quarterly" : ""}.png`}
 		/>
 	);
-}
-
-/** Writes `title` as a part of a file name, such as `revenue-by-segment`. */
-function fileSlug(title: string): string {
-	return title
-		.toLowerCase()
-		.replace(/[^a-z0-9]+/g, "-")
-		.replace(/^-|-$/g, "");
 }
 
 /** Returns the address of a tab as a saved chart writes it, such as `arkadic.com/companies/AAPL/segments`. */

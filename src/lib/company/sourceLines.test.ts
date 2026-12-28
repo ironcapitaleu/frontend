@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import type { IsoDate } from "../../../lib/company/types";
 import { type DrawnSource, sourceLines } from "./sourceLines";
+import type { IsoDate } from "./types";
 
 const ADDRESS = "arkadic.com/companies/AAPL/segments";
 

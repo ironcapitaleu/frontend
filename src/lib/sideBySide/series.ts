@@ -1,4 +1,5 @@
 import type { CompanyFile, FinancialsBlock } from "../company/companyFile";
+import { derivedQuarters } from "../company/derivedQuarters";
 import type { IsoDate, Nullable } from "../company/types";
 import type { SideBySideMetric, SideBySidePeriod } from "./url";
 
@@ -9,6 +10,8 @@ export type ComparisonMetric = SideBySideMetric | "revenue-growth";
 export interface SeriesPoint {
 	readonly periodEnd: IsoDate;
 	readonly value: Nullable<number>;
+	/** Whether the value is a sum, a ratio, or a derived quarter, and not one filed amount. */
+	readonly isCalculated: boolean;
 }
 
 /** The series of every {@link ComparisonMetric} for one length of period, oldest period first. */
@@ -41,17 +44,17 @@ const WINDOW_YEARS: Readonly<Record<SideBySidePeriod, number>> = {
 	quarterly: 5,
 };
 
-/** Reads the values of one metric from a block of the company file. */
-const METRIC_VALUES: Readonly<
+/** Where the values of each metric come from: the filed line of that name, or a sum or a ratio that the file holds. */
+const METRIC_SOURCES: Readonly<
 	Record<
 		ComparisonMetric,
-		(block: FinancialsBlock) => readonly Nullable<number>[]
+		string | ((block: FinancialsBlock) => readonly Nullable<number>[])
 	>
 > = {
-	revenue: (block) => block.line("Revenue"),
-	"operating-income": (block) => block.line("OperatingIncome"),
-	"net-income": (block) => block.line("NetIncome"),
-	"capital-expenditures": (block) => block.line("CapitalExpenditures"),
+	revenue: "Revenue",
+	"operating-income": "OperatingIncome",
+	"net-income": "NetIncome",
+	"capital-expenditures": "CapitalExpenditures",
 	"free-cash-flow": (block) => block.metrics.freeCashFlow,
 	"operating-margin": (block) => block.metrics.operatingMargin,
 	"revenue-growth": (block) => block.metrics.revenueGrowth,
@@ -104,10 +107,14 @@ function toMetricSeries(block: FinancialsBlock, start: string): MetricSeries {
 		period.endsOn >= start ? [{ periodEnd: period.endsOn, index }] : [],
 	);
 	const series = (metric: ComparisonMetric): readonly SeriesPoint[] => {
-		const values = METRIC_VALUES[metric](block);
+		const source = METRIC_SOURCES[metric];
+		const isFiled = typeof source === "string";
+		const values = isFiled ? block.line(source) : source(block);
+		const derived = isFiled ? derivedQuarters(block, [source]) : null;
 		return inWindow.map(({ periodEnd, index }) => ({
 			periodEnd,
 			value: values[index],
+			isCalculated: derived === null || derived[index],
 		}));
 	};
 	return {

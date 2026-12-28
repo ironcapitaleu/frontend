@@ -1,9 +1,9 @@
 import type { ChartSeriesProps } from "../../../components/company/ChartCard";
 import type { ValueFacts } from "../../../components/company/ValueFactsSheet";
 import type { CompanyFile } from "../../../lib/company/companyFile";
+import type { DrawnSource } from "../../../lib/company/sourceLines";
 import type { Nullable } from "../../../lib/company/types";
 import { edgarFilingIndexUrl } from "./filingsTable";
-import type { DrawnSource } from "./sourceLines";
 
 /**
  * Returns the filings behind each value that a chart draws, one entry per

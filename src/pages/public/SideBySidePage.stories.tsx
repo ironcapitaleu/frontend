@@ -4,13 +4,19 @@ import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CompanySourceProvider } from "../../contexts/CompanySourceContext";
 import { FailedCompanyRequest } from "../../lib/company/errors";
-import type { CompanySource } from "../../lib/company/source";
+import { parseCompanyFile } from "../../lib/company/parseCompanyFile";
+import type {
+	CompanyListSource,
+	CompanySource,
+} from "../../lib/company/source";
 import { alwaysFailingCompanyListSource } from "../../test/fixtures/company/always-failing";
 import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
 } from "../../test/fixtures/company/always-loaded";
+import { jpmorganCompanyFile } from "../../test/fixtures/company/template-company-files";
 import { clickOnLine, waitForLines } from "../../test/lineTargets";
+import { savedImage } from "../../test/savedImage";
 import { VIEWPORTS } from "../../test/viewports";
 import SideBySidePage from "./SideBySidePage";
 
@@ -26,6 +32,25 @@ const failingMetaSource: CompanySource = {
 		ticker.value === "META"
 			? Promise.reject(new FailedCompanyRequest())
 			: loadedSource.load(ticker),
+};
+
+/** A source with JPMorgan Chase, a bank, which files no operating income. */
+const bankSource: CompanySource = {
+	load: (ticker) =>
+		ticker.value === "JPM"
+			? Promise.resolve(parseCompanyFile(jpmorganCompanyFile))
+			: loadedSource.load(ticker),
+};
+
+/** The list of {@link listSource} with JPMorgan Chase. */
+const bankListSource: CompanyListSource = {
+	list: async () => {
+		const listings = await listSource.list();
+		return [
+			...listings,
+			{ ...listings[0], name: "JPMORGAN CHASE & CO", tickers: ["JPM"] },
+		];
+	},
 };
 
 const desktop = { viewport: { value: "desktop", isRotated: false } };
@@ -496,5 +521,113 @@ export const AddLimits: Story = {
 
 			await expect(result).toBe(expectedResult);
 		});
+	},
+};
+
+/** Play test: the image of a small chart names the companies, its foot says that we calculated the margins, and its address opens that chart as the main chart. */
+export const SavedImageOfASmallChart: Story = {
+	parameters: {
+		path: "/side-by-side?companies=AAPL,MSFT&period=quarterly&focus=AAPL",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			name: "AAPL-MSFT-operating-margin-quarterly.png",
+			legend: "APPLE INC.MICROSOFT CORP",
+			hasAddress: true,
+			hasHint: false,
+			isCalculated: true,
+		};
+
+		await within(canvasElement).findAllByRole("button", {
+			name: "Save as image",
+		});
+		const { name, legend, text } = await savedImage(
+			canvasElement,
+			/^Operating margin/,
+		);
+		const result = {
+			name,
+			legend,
+			hasAddress: text?.endsWith(
+				"arkadic.com/side-by-side?companies=AAPL,MSFT&metric=operating-margin&period=quarterly",
+			),
+			hasHint: text?.includes("to read a quarter"),
+			isCalculated: text?.includes(
+				"Arkadic calculated the values from the filings.",
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: on a phone in the dark theme, the title of the image says that the main chart uses the log scale. */
+export const SavedImageOnLogOnPhoneDark: Story = {
+	parameters: {
+		path: "/side-by-side?companies=AAPL,MSFT&scale=log",
+		viewport: { options: VIEWPORTS },
+	},
+	globals: { viewport: { value: "phone", isRotated: false }, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			title:
+				"Revenue · fiscal years that end in 2016 to 2026 · USD · log scale",
+			hasAddress: true,
+		};
+
+		await within(canvasElement).findAllByRole("button", {
+			name: "Save as image",
+		});
+		const { title, text } = await savedImage(canvasElement, /^Revenue/);
+		const result = {
+			title,
+			hasAddress: text?.endsWith(
+				"arkadic.com/side-by-side?companies=AAPL,MSFT&scale=log",
+			),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the image of a quarterly amount says that we calculated some of the quarters. */
+export const SavedImageOfDerivedQuarters: Story = {
+	parameters: {
+		path: "/side-by-side?companies=AAPL,MSFT&metric=capital-expenditures&period=quarterly",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		await within(canvasElement).findAllByRole("button", {
+			name: "Save as image",
+		});
+		const { text } = await savedImage(canvasElement, /^Capital expenditures/);
+		const result = text?.includes(
+			"Arkadic calculated some of the values from the filings.",
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a bank files no operating income, so the image of the margins says that the bank has no value. */
+export const SavedImageWithAnEmptyLine: Story = {
+	parameters: {
+		companySource: bankSource,
+		companyListSource: bankListSource,
+		path: "/side-by-side?companies=AAPL,JPM",
+	},
+	play: async ({ canvasElement }) => {
+		const expectedResult = true;
+
+		await within(canvasElement).findAllByRole("button", {
+			name: "Save as image",
+		});
+		const { text } = await savedImage(canvasElement, /^Operating margin/);
+		const result = text?.includes(
+			"The company files hold no value for JPMORGAN CHASE & CO in these periods.",
+		);
+
+		await expect(result).toBe(expectedResult);
 	},
 };
