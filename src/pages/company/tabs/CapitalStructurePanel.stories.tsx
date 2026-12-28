@@ -1685,7 +1685,7 @@ export const SavedImageOfTheFiledShares: Story = {
 	},
 };
 
-/** Play test: the image of card 5.1 names the filing behind its values, and says that we calculated the cash. */
+/** Play test: the image of card 5.1 names the filing behind its values, and says that we calculated some of them. */
 export const SavedImageOfTheLadder: Story = {
 	args: { file: apple },
 	decorators: [
