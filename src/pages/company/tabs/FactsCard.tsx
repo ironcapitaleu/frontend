@@ -145,34 +145,32 @@ export function ChartFactsCard({
 				explainer={explainer}
 				data={{ periods, series: [...series, ...(card.tableSeries ?? [])] }}
 				className={cn("min-w-0", className)}
-				trailingActions={
-					first !== undefined && (
-						<SaveChartButton
-							file={file}
-							tab={tab}
-							title={pictureTitle}
-							caption={card.caption}
-							note={card.note}
-							chart={picture ?? chart(() => {})}
-							sourcesOf={(known) =>
-								chartSources(file, card.data, (key, end) =>
-									factsOf(known, key, end),
-								)
-							}
-						/>
-					)
-				}
 				actions={
 					first !== undefined && (
-						<Button
-							variant="outline"
-							size="sm"
-							className={cn("btn-tactile print:hidden", TALL_BUTTON)}
-							aria-haspopup="dialog"
-							onClick={() => show(first.key, first.end)}
-						>
-							Facts
-						</Button>
+						<>
+							<Button
+								variant="outline"
+								size="sm"
+								className={cn("btn-tactile print:hidden", TALL_BUTTON)}
+								aria-haspopup="dialog"
+								onClick={() => show(first.key, first.end)}
+							>
+								Facts
+							</Button>
+							<SaveChartButton
+								file={file}
+								tab={tab}
+								title={pictureTitle}
+								caption={card.caption}
+								note={card.note}
+								chart={picture ?? chart(() => {})}
+								sourcesOf={(known) =>
+									chartSources(file, card.data, (key, end) =>
+										factsOf(known, key, end),
+									)
+								}
+							/>
+						</>
 					)
 				}
 				chart={
