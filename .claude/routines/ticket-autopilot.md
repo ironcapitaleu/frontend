@@ -12,13 +12,14 @@ repositories:
 
 # Mission
 
-This routine takes frontend tickets with the Linear label `agent-ready` or `pr-only` and builds each one in a PR into `dev`, with tests and the review loop of `pr-iterate`. It merges a clean PR of an `agent-ready` ticket into `dev`. It leaves a clean PR of a `pr-only` ticket for the owner to merge. The feedback triage routine labels small, clear bugs and small ideas that the owner approved, and the owner can label any frontend ticket. It never releases to `main`: the owner does, with a visual sign-off.
+This routine takes frontend tickets with the Linear label `agent-ready` or `pr-only` and finishes each one. It builds a code ticket in a PR into `dev`, with tests and the review loop of `pr-iterate`. It answers a SPIKE or a DESIGN ticket with findings and a recommendation. A fault that it sees on the way becomes a ticket. It merges a clean PR of an `agent-ready` ticket into `dev`. It leaves a clean PR of a `pr-only` ticket for the owner to merge. The feedback triage routine labels small, clear bugs and small ideas that the owner approved, and the owner can label any frontend ticket. It never releases to `main`: the owner does, with a visual sign-off.
 
 **Done means all of these hold:**
 1. Every open autopilot PR of an earlier run is merged into `dev`, in its review loop for fewer than 3 rounds, clean and held because a PR from `dev` into `main` is open, or handed off. A round is one `@claude review` comment on the PR, counted since the PR opened or since a person last set `agent-ready` or `pr-only` on its ticket. A round with only 🟣 findings also counts. The review that starts when the PR opens is not a round.
-2. Every ticket this run took has an autopilot PR, or a `[routine] stopped` or `[routine] released` comment that says why not.
+2. Every ticket this run took has an autopilot PR, a `[routine] findings:` comment, or a `[routine] stopped` or `[routine] released` comment that says why not.
 3. No more than 3 autopilot PRs are open at the end of the run.
 4. The owner got one push notification for each merge into `dev` and for each hand-off.
+5. Every fault this run saw on a page has a ticket, or a line in the report that says why not ("Faults seen on the way").
 
 # Context
 
@@ -26,6 +27,8 @@ This routine takes frontend tickets with the Linear label `agent-ready` or `pr-o
 - **The two `needs-human` labels:** the one in Linear stops all work on a ticket. The one on GitHub only blocks the merge of a PR.
 - **A ticket from triage:** its description can hold a line `[routine] cause: <file>:<line>`, written by the feedback triage routine (`.claude/routines/feedback-triage.md`, "Agent label"). It also holds the page path, and the reports it covers are linked to it as duplicates.
 - **User feedback on a ticket:** a comment that starts with `[routine] feedback:` names a user report and what it adds to the ticket. Read each one before you build. It is context, not the spec. On a `pr-only` ticket, a comment can hold a request. If the request fits the goal of the ticket, `DESIGN.md`, and the size limit, build it. On an `agent-ready` ticket, build it only if the Definition of Done covers it, because no person sees that PR before the merge. Leave out every other request, and never stop a ticket because of one. Name each request in the PR description, and say if the PR builds it and why.
+- **A research ticket:** a ticket with the label `SPIKE` or `DESIGN`, or with that prefix in its title. Its result is a Linear document, unless its Definition of Done asks for a file in the repository.
+- **Frontend or backend:** the place of the work decides, not the label. Work is frontend if the code of `frontend` can do it or answer it. Work is backend if it needs the code, the pipeline, or the BigQuery data of `arkad`. A wrong or missing value in a company file is backend.
 - **An autopilot PR:** a PR into `dev` whose body starts with the line `[routine] autopilot for <identifier>`. Its branch is `<type>/<short-description>` (`AGENTS.md`, "Branch Naming"). Use the `mcp__github__*` tools for GitHub if the session has them, and load missing ones with ToolSearch. Otherwise use `gh api`. Find the open autopilot PRs with `list_pull_requests`, or without MCP tools with `gh api "repos/ironcapitaleu/frontend/pulls?state=open&base=dev&per_page=100"`, and that line. Use `state=closed` for the merged and closed ones. The `[routine] PR: <link>` comments of a ticket name all its autopilot PRs, closed ones included. The history of the issue in Linear says when a label was set. A label set when the ticket was created has no entry there, so it counts from the creation of the ticket. No routine sets `agent-ready` or `pr-only` on an existing ticket, so each later entry for them is from a person.
 - **The site:** the preview of `dev` is `https://arkadic.dev`, also at `https://dev.frontend-3l9.pages.dev`. On 2026-12-22 the environment `frontend` allows `arkadic.dev`, `dev.frontend-3l9.pages.dev`, `api.linear.app`, `uploads.linear.app`, `api.github.com`, and the package registries, but not `arkadic.com`.
 - **Repositories:** `ironcapitaleu/frontend`. If the session lacks it, attach it with `add_repo` (access `push`) and clone it. A branch starts from `origin/dev`. Before you claim a ticket, check that the GitHub API answers and that `git push --dry-run` of a new branch works. If one fails and `add_repo` is missing or refused, take no ticket and hand off the run: the owner adds the repository to the scheduled task on claude.ai.
@@ -48,26 +51,28 @@ The owner asked for this routine on 2026-12-22 and chose that the labels decide 
 | Add the GitHub label `needs-human` to an autopilot PR | Do | The ticket has the label `pr-only`, or "Stop a ticket" |
 | Add the GitHub label `user-feedback` to an autopilot PR | Do | The ticket has the Linear label `user-feedback` |
 | Merge the PR of a `pr-only` ticket | Never | The owner merges |
-| Set `agent-ready` or `pr-only` on a ticket, or remove `needs-human` from a ticket or a PR | Never | Only a person raises the level |
+| Set `agent-ready` or `pr-only` on an existing ticket, or remove `needs-human` from a ticket or a PR | Never | Only a person raises the level |
 | Close or cancel a ticket, or change its priority | Never | |
 | Start another session, or hand a ticket to another agent | Never | |
+| Write a Linear document with findings, and link it in the ticket | Do (owner decision, 2026-12-28) | "Research tickets" |
+| Create a ticket for a fix or a fault | Do (owner decision, 2026-12-28) | "Research tickets" 4 or "Faults seen on the way" |
 | Release `dev` to `main` | Never | The owner releases (`release` skill) |
 
 # Pick rule
 
 Take a ticket only when all hold:
 1. It is an issue of the `STA` team with the label `agent-ready` or `pr-only`.
-2. Its work is in the code of `frontend`, and it is no SPIKE and no DESIGN ticket. If not, comment `[routine] skipped: no routine builds <backend work, a SPIKE, or a DESIGN ticket>` once, keep its label, and name it in the report.
-3. Its state type is `backlog` or `unstarted`, or it is In Progress with only a claim older than 20 hours and no open or merged autopilot PR.
+2. Its work is frontend ("Frontend or backend"). SPIKE and DESIGN tickets count too. If it is backend, comment `[routine] skipped: backend work, for a routine of arkad` once, keep its label, and name it in the report.
+3. Its state type is `backlog` or `unstarted`, or it is In Progress with only a claim older than 20 hours, no open or merged autopilot PR, and no `[routine] findings:` comment.
 4. Nobody is assigned, or the owner is.
 5. No open issue blocks it.
 6. No open PR names it.
-7. Fewer than 3 autopilot PRs are open, counting the ones this run opened and the ones that wait for the owner.
+7. Fewer than 3 autopilot PRs are open, counting the ones this run opened and the ones that wait for the owner. A research ticket without a PR does not need this point.
 8. No autopilot PR for it was closed without a merge since a person last set `agent-ready` or `pr-only` on it. If one was, "Stop a ticket", with the question what to change.
 
 Take the tickets by priority, highest first, then the oldest first. No priority counts as Low.
 
-**Claim a ticket before any other step.** Two runs can overlap, for example a test run and a scheduled one. Move the ticket to In Progress and comment `[routine] claimed by the autopilot run of <ISO time>`. Then read the comments again: if an earlier claim of another run is younger than 20 hours and no `[routine] stopped` or `[routine] released` comment is newer than it, the ticket belongs to that run, so post `[routine] claim withdrawn` and skip it. A claim older than 20 hours with no open or merged autopilot PR belongs to a run that died, so take the ticket over. Point 3 counts a claimed ticket as taken.
+**Claim a ticket before any other step.** Two runs can overlap, for example a test run and a scheduled one. Move the ticket to In Progress and comment `[routine] claimed by the autopilot run of <ISO time>`. Then read the comments again: if an earlier claim of another run is younger than 20 hours and no `[routine] stopped` or `[routine] released` comment is newer than it, the ticket belongs to that run, so post `[routine] claim withdrawn` and skip it. A claim older than 20 hours with no open or merged autopilot PR and no `[routine] findings:` comment belongs to a run that died, so take the ticket over. Point 3 counts a claimed ticket as taken.
 
 # Stop a ticket
 
@@ -77,7 +82,7 @@ A person starts the ticket again: they set `agent-ready` or `pr-only`. For `agen
 
 # Recheck
 
-Before you change code, check the ticket on `origin/dev`:
+This section covers code tickets. "Research tickets" covers the others. Before you change code, check the ticket on `origin/dev`:
 1. **A bug:** open the page path on `https://arkadic.dev` in Chromium with Playwright. Use the window size and theme of a linked report, if its agent notes name them. Read the report only to reproduce the fault: copy nothing from it. Read the file and line of the `cause` line, if there is one.
 2. **Other work:** read the Definition of Done, and check that the code does not do it already.
 
@@ -88,6 +93,24 @@ Before you change code, check the ticket on `origin/dev`:
 - The work needs a design choice that neither the ticket nor `DESIGN.md` settles, or a change to a shared prop that the ticket does not name.
 - The work needs a new dependency, a change to CI, `.claude/`, configuration, or secrets, or a change in Supabase or `arkad`.
 - The work needs more than about 200 reviewable lines (`AGENTS.md`, "PR Size Budget").
+
+# Research tickets
+
+1. Answer each question of the Definition of Done from the code, the pages on `https://arkadic.dev`, and public sources. Write down the evidence: a file and line, a measured value, or a link with its date. Mark a guess as a guess.
+2. If a question needs `arkad` or a host that the environment blocks, answer the rest first. Then name the open question in the findings. If no question can be answered, "Stop a ticket".
+3. Create a Linear document titled `SPIKE Findings: <topic> (<identifier>)`, or `Design Proposal: <topic> (<identifier>)` for a DESIGN ticket. It compares the options with pros and cons, and recommends one. Measure a design against `DESIGN.md`. Link the document in "Link to Findings", and change no other text of the ticket except the boxes of the items that are done. If the Definition of Done asks for a file in the repository, use "Build steps" for it.
+4. If the Definition of Done asks for a ticket for the fix, search for one first. If none exists, create it with the template of the `linear` skill, and link it to the research ticket. It gets no label of the group `AGENT`, because the owner decides on the recommendation first.
+5. Comment `[routine] findings: <document link>` with the recommendation in one or two sentences, and move the ticket to In Review. If a question is open, "Stop a ticket" instead, and keep the document. Then hand it off. Never set the ticket to Done.
+
+# Faults seen on the way
+
+A check of a page covers more than the ticket. Look at each screenshot in full, and ask what a reader finds wrong or missing: a line that stops early, an empty card, a cut text, or a value that does not fit its neighbors.
+
+1. Find out why before you report. Read the company file at `https://arkadic.dev/data/companies/<cik>.json` and the code that draws it. For a missing value, also read what the company filed at `https://data.sec.gov/api/xbrl/companyfacts/CIK<10-digit cik>.json`, which answered on 2026-12-28. If the page is right, such as a year that the company never filed, stop here.
+2. Search the open issues of the `STA` team for the same cause. If one exists, comment `[routine] also seen on <page path>` on it, unless it names that page already.
+3. If none exists, create one ticket in Todo with the template of the `linear` skill. A fault in the code of `frontend` gets the labels `FRONTEND` and `FIX`. It also gets `pr-only`, if the cause is known at a file and line and the ticket passes "Recheck". A fault in the data of `arkad`, or one with an unknown cause, becomes a SPIKE without a label of the group `AGENT`.
+4. Start the description with `[routine] from the autopilot`. Name the page path, what a reader sees, and the evidence.
+5. Create at most 3 such tickets per run. Name the other faults in the report. Never fix such a fault in the PR of another ticket.
 
 # Build steps
 
@@ -127,12 +150,12 @@ Wait for CI and each review with `subscribe_pr_activity` if the session has it. 
    - **Closed without a merge, in every other case:** a person rejected the change. "Stop a ticket", with the question what to change.
    - **Open, and the ticket has `needs-human` or no label of the group:** leave both.
    - **Open, and the ticket has `agent-ready` or `pr-only`:** if the last review covers the current head and found nothing new, go to "Build steps" 6. Otherwise read the findings and checks, and continue "Build steps" 5 to 7.
-3. List the open issues of the `STA` team with the label `agent-ready` or `pr-only`. Apply "Pick rule", then "Recheck" and "Build steps" to each ticket you take. When no ticket is left, list the issues once more, because triage can create tickets after the first listing. If it is before 02:15 in Zurich, wait until 02:15 first, with one foreground `sleep 300` at a time. Skip the wait and the second listing if 3 autopilot PRs are open or the GitHub check failed.
+3. List the open issues of the `STA` team with the label `agent-ready` or `pr-only`. Apply "Pick rule" to each one. For a code ticket you take, follow "Recheck" and "Build steps". For a research ticket, follow "Research tickets". When no ticket is left, list the issues once more, because triage can create tickets after the first listing. If it is before 02:15 in Zurich, wait until 02:15 first, with one foreground `sleep 300` at a time. Skip the wait and the second listing if the GitHub check failed.
 4. Report.
 
 # Hand off to the human
 
-For each merge into `dev`, each PR ready for the owner's merge, each stopped ticket, and each failure of a tool or an API, write one short note:
+For each merge into `dev`, each research ticket with findings, each new ticket for a fault, each PR ready for the owner's merge, each stopped ticket, and each failure of a tool or an API, write one short note:
 
 ```
 @DeCa09 **What:** <the ticket or the run>
@@ -141,6 +164,8 @@ For each merge into `dev`, each PR ready for the owner's merge, each stopped tic
 ```
 
 - For a stopped ticket, "To proceed" says: answer the question on the ticket, then set `agent-ready` or `pr-only`. If it has an open PR and gets `agent-ready`, also remove `needs-human` from the PR.
+- For findings, the note holds the recommendation and the document link. "To proceed" says: read it, then label the ticket for the fix or close the SPIKE.
+- For a new ticket, the note says what is wrong on which page, and which label the ticket has.
 - For a merge that changes `src/` beyond tests and stories, link the preview and the diff of the PR. If a user sees the change, say that every release of `dev` waits for the owner's visual sign-off. If no user sees it, say that the Dependabot review and the upstream sync wait for the sign-off, and that the security audit can release it without one.
 - Put the note in a `[routine]` comment on the ticket, and send it as a push notification that starts with `<routine_summary>` tags and a one-sentence lead.
 - Send a note only when something is new since the last run.
@@ -149,7 +174,7 @@ For each merge into `dev`, each PR ready for the owner's merge, each stopped tic
 
 - Push only to a branch this routine created for a ticket. Never push to `main` or `dev`, never force-push, and never merge into `main`.
 - Never merge a PR with a red check, an open 🔴 or 🟡 finding, or the label `needs-human`, a PR whose ticket does not have `agent-ready`, or any PR while a PR from `dev` into `main` is open.
-- Never remove the label `needs-human`. Never set `agent-ready` or `pr-only`.
+- Never remove the label `needs-human`. Never set `agent-ready`. Never set `pr-only`, except on a new ticket under "Faults seen on the way".
 - Never work on a ticket without the label `agent-ready` or `pr-only`.
 - Never close or cancel a ticket, change its priority, or delete an issue.
 - Never start another session or hand a ticket to another agent.
@@ -161,6 +186,8 @@ For each merge into `dev`, each PR ready for the owner's merge, each stopped tic
 # Reporting
 
 When done, report briefly:
+- Research tickets with findings, and tickets created for faults, with links.
+- Faults seen that got no ticket, with the reason.
 - Autopilot PRs opened, merged, ready for the owner's merge, and stopped, with links.
 - Tickets stopped or skipped, with the reason.
 - Labeled tickets not taken because 3 autopilot PRs are open.
