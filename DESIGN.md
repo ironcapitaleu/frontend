@@ -476,8 +476,12 @@ stands above it.
   height equally. A lone part on a side is such a bar. The note still shows.
 - **A raised mark says so.** When a mark draws taller than its value, a line
   under the chart says "Small parts draw taller than their value". A raised
-  mark takes no hatch, since the hatch means a derived value. The balance
-  sheet of card 2.3 needs no note, since its table states every amount.
+  mark takes no hatch, since the hatch means a derived value. On the
+  page, the balance sheet of card 2.3 needs no note, since its table states every
+  amount. Its picture has no table, so the note also gives each amount that has
+  no room in the columns. A horizontal bar with its amount beside it, as in a
+  bridge, draws at least 0.5% of the width of its cell on its side of the zero
+  line, and needs no note.
 - **The text keeps the true value.** The tooltip, the "Data" table, and a
   legend that lists the parts of the latest period write the true value and
   share of each part, such as "Class A 481,584 · 0.03%".
@@ -581,9 +585,8 @@ reasons.
   are that tall. The "?" keeps its small circle inside a larger hit area.
 
 **Save as image.** [ADR 0086](./docs/adr/0086-a-saved-chart-draws-again-off-the-screen.md)
-records how the browser makes the image. These cards of a company have the button: 1.1 to 1.8,
-2.2, 2.4 of the income statement and of the cash flow, 3.1, 3.2, 3.4, the flow of the segments,
-4.1, 4.3, 4.4, 5.1 to 5.5, and the bars of the share classes. A table has no button.
+records how the browser makes the image. Each chart of a company has the button. A table
+has none, and neither have the ratios above the cards of the capital structure.
 
 - **The button stands with the chart.** `SaveImageButton` is an outline button
   with the Lucide icon `Download`, at the right end of the card header. A tooltip
@@ -593,7 +596,10 @@ records how the browser makes the image. These cards of a company have the butto
   company in `font-classic` with the ticker in mono, the title with the periods
   and the unit, the legend, the chart, a hairline, and the foot. The large mark of
   the chart watermark (§1) lies over the chart. The picture never holds a table
-  of figures, a control, or a figure above the chart. The note of the card stands
+  of figures, a control, or a figure above the chart. If a chart writes the amount beside each bar, as
+  a bridge does, the picture keeps the amounts. If a whole of the balance sheet does not stack, each part of both wholes draws
+  its own bar, on one scale. If a ratio of the balance sheet is on, the picture fades or hatches the parts outside
+  it, and its note names the ratio with its formula. The note of the card stands
   under the chart. If the card shows one class of shares, the title names it.
 - **The foot names the source.** The logo stands at the left. At the right, the
   first line names the filings behind the drawn values, such as "Source: 10

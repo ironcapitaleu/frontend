@@ -15,6 +15,9 @@ import {
 	CardDescription,
 	CardHeader,
 } from "../../../components/ui/card";
+import type { CompanyFile } from "../../../lib/company/companyFile";
+import { SOME_CALCULATED } from "../../../lib/company/sourceLines";
+import type { PeriodView } from "../../../lib/company/tabs";
 import { cn } from "../../../lib/utils";
 import {
 	type BalanceRatio,
@@ -24,6 +27,7 @@ import {
 	bandLook,
 	bandLines,
 	type ColumnBlock,
+	columnsNote,
 	foldBack,
 	lockedHint,
 	openWholeParts,
@@ -36,6 +40,7 @@ import {
 	type RatioChip,
 	type RatioValue,
 	ratioChips,
+	ratioNote,
 	ratioValues,
 	type Stack,
 	type StackPart,
@@ -45,6 +50,8 @@ import {
 	workingCapitalChip,
 	type YearChange,
 } from "./balanceCards";
+import { type BridgeAxis, barSpan, placeOnAxis, withRoom } from "./cashBridge";
+import { SaveChartButton } from "./SaveChartButton";
 
 /** Writes a share of a whole as a whole percent, such as `42%`. */
 const PERCENT = new Intl.NumberFormat("en-US", {
@@ -54,6 +61,8 @@ const PERCENT = new Intl.NumberFormat("en-US", {
 
 /** What both cards of the balance sheet take besides their figures. */
 interface BalanceCardProps {
+	readonly file: CompanyFile;
+	readonly view: PeriodView;
 	readonly number: string;
 	/** The label of the period that the cards state, such as `FY2026`. */
 	readonly period: string;
@@ -87,6 +96,8 @@ export function OwnsAndOwesCard({
 	period,
 	format,
 	currency,
+	file,
+	view,
 	onLightRow,
 	stacks,
 }: BalanceCardProps & { readonly stacks: OwnsAndOwes }) {
@@ -114,6 +125,34 @@ export function OwnsAndOwesCard({
 		columns && workingCapital !== null
 			? workingCapitalChip(workingCapital, applied, format)
 			: null;
+	const picture = columns ? (
+		<BalanceColumns
+			owns={owns}
+			owes={owes}
+			workingCapital={workingCapital}
+			applied={applied}
+			format={format}
+			lit={null}
+			onLight={() => {}}
+			open={open}
+			onToggle={() => {}}
+		/>
+	) : (
+		<div className="flex flex-col gap-6">
+			{[owns, owes].map((stack) => (
+				<StackBlock
+					key={stack.label}
+					stack={stack}
+					bar={false}
+					axis={partAxis([owns, owes].flatMap(partsOf))}
+					format={format}
+					lit={null}
+					onLight={() => {}}
+					open={NONE_OPEN}
+				/>
+			))}
+		</div>
+	);
 	const press = (chip: RatioChip) => {
 		const next = pressRatio(chip, open);
 		setOpen(next.open);
@@ -128,7 +167,28 @@ export function OwnsAndOwesCard({
 					title="What It Owns and Owes"
 				/>
 				<CardDescription>Share of the whole · {currency}</CardDescription>
-				<CardAction className="font-monospace text-sm">{period}</CardAction>
+				<CardAction className="flex items-center gap-2 font-monospace text-sm">
+					{period}
+					{(owns.kind !== "none" || owes.kind !== "none") && (
+						<SaveChartButton
+							file={file}
+							tab="financials"
+							view={view}
+							title="What It Owns and Owes"
+							caption={`${period} · ${currency}`}
+							period={period}
+							note={
+								columns
+									? [columnsNote(owns, owes, open, format), ratioNote(applied)]
+											.filter(Boolean)
+											.join(" ") || null
+									: null
+							}
+							chart={picture}
+							sources={SOME_CALCULATED}
+						/>
+					)}
+				</CardAction>
 			</CardHeader>
 			<CardContent
 				ref={scopeRef}
@@ -189,6 +249,9 @@ export function OwnsAndOwesCard({
 		</Card>
 	);
 }
+
+/** No part of a whole is open. */
+const NONE_OPEN: ReadonlySet<string> = new Set();
 
 /** The height of the columns of card 2.3: 18rem, so a part of 15% holds two lines of `text-xs`. */
 const COLUMN_HEIGHT = "h-72";
@@ -449,14 +512,20 @@ function RatioFormula({
 	);
 }
 
+/** Returns the parts that a whole draws, or none for a whole without a bar. */
+function partsOf(stack: Stack): readonly StackPart[] {
+	return stack.kind === "none" ? [] : stack.parts;
+}
+
 /**
  * One whole of card 2.3: its name and total, its bar when `bar` is set, and
  * the table of its parts. A whole with a part below zero draws a bar per part
- * instead, against one zero line.
+ * instead, against one zero line. With `axis`, each whole does.
  */
 function StackBlock({
 	stack,
 	bar,
+	axis = null,
 	format,
 	lit,
 	onLight,
@@ -465,11 +534,14 @@ function StackBlock({
 }: {
 	stack: Stack;
 	bar: boolean;
+	/** The axis on which each part draws its own bar, so two wholes can share one scale. */
+	axis?: BridgeAxis | null;
 	format: (value: number) => string;
 	lit: string | null;
 	onLight: (part: StackPart | null) => void;
 	open: ReadonlySet<string>;
-	onToggle: (part: StackPart) => void;
+	/** Opens or folds the parts of a part. Without it, the row is plain text. */
+	onToggle?: (part: StackPart) => void;
 }) {
 	if (stack.kind === "none") {
 		return (
@@ -480,7 +552,7 @@ function StackBlock({
 		);
 	}
 	const sideBySide = stack.kind === "sideBySide";
-	const axis = partAxis(stack.parts);
+	const rowAxis = axis ?? (sideBySide ? partAxis(stack.parts) : null);
 	return (
 		<div className="@container/parts flex flex-col gap-2">
 			<div className="flex items-baseline justify-between text-sm">
@@ -524,7 +596,7 @@ function StackBlock({
 							onLight={onLight}
 							open={open.has(part.key)}
 							onToggle={onToggle}
-							bar={sideBySide ? axis : null}
+							bar={rowAxis}
 						/>,
 						...(open.has(part.key)
 							? part.children.map((child) => (
@@ -567,8 +639,9 @@ function PartRow({
 	lit: string | null;
 	onLight: (part: StackPart | null) => void;
 	open: boolean;
-	onToggle: (part: StackPart) => void;
-	bar: PartAxis | null;
+	/** Opens or folds the parts of a part. Without it, the row is plain text. */
+	onToggle?: (part: StackPart) => void;
+	bar: BridgeAxis | null;
 }) {
 	const name = (
 		<span className="flex items-center gap-2">
@@ -595,7 +668,7 @@ function PartRow({
 					part.parent === null ? "pl-1" : "pl-6",
 				)}
 			>
-				{part.children.length > 0 ? (
+				{part.children.length > 0 && onToggle !== undefined ? (
 					<button
 						type="button"
 						aria-expanded={open}
@@ -628,41 +701,37 @@ function PartRow({
 	);
 }
 
-/** The lowest and the highest value of the parts, zero included. */
-interface PartAxis {
-	readonly low: number;
-	readonly high: number;
-}
-
-function partAxis(parts: readonly StackPart[]): PartAxis {
+/** Returns the axis from the lowest to the highest value of the parts, zero included. */
+function partAxis(parts: readonly StackPart[]): BridgeAxis {
 	const values = parts.map(({ value }) => value);
-	return { low: Math.min(0, ...values), high: Math.max(0, ...values) };
+	return withRoom({
+		low: Math.min(0, ...values),
+		high: Math.max(0, ...values),
+	});
 }
 
 /** What the bar of one part takes: its value, the axis of its whole, and its color. */
 interface PartBarProps {
 	readonly value: number;
-	readonly axis: PartAxis;
+	readonly axis: BridgeAxis;
 	readonly color: string;
 }
 
 /** The bar of one part against the zero line of its whole. A screen reader skips it. */
 function PartBar({ value, axis, color }: PartBarProps) {
-	const span = axis.high - axis.low || 1;
-	const zero = (-axis.low / span) * 100;
-	const left = ((Math.min(0, value) - axis.low) / span) * 100;
+	const { left, width } = barSpan({ from: 0, to: value }, axis);
 	return (
 		<td aria-hidden="true" className="relative w-1/6 py-1 @lg/parts:w-2/5">
 			<span
 				className="absolute inset-y-0 w-px bg-foreground"
-				style={{ left: `${zero}%` }}
+				style={{ left: `${placeOnAxis(0, axis)}%` }}
 			/>
 			<span
 				data-part="side-by-side"
 				className="relative block h-4 rounded-[2px]"
 				style={{
 					marginLeft: `${left}%`,
-					width: `${Math.max((Math.abs(value) / span) * 100, 0.5)}%`,
+					width: `${width}%`,
 					background: color,
 				}}
 			/>
@@ -683,13 +752,19 @@ export function ChangeInAYearCard({
 	period,
 	format,
 	currency,
+	file,
+	view,
 	onLightRow,
 	changes,
 }: BalanceCardProps & { readonly changes: readonly YearChange[] }) {
 	const titleId = React.useId();
-	const largest = Math.max(
-		...changes.map(({ change }) => Math.abs(change ?? 0)),
-		0,
+	const table = (onLight: (row: string | null) => void) => (
+		<ChangeTable
+			changes={changes}
+			format={format}
+			labelledBy={titleId}
+			onLightRow={onLight}
+		/>
 	);
 	return (
 		<Card role="region" aria-labelledby={titleId} className="min-w-0">
@@ -698,6 +773,20 @@ export function ChangeInAYearCard({
 				<CardDescription>
 					{period} against a year before · {currency}
 				</CardDescription>
+				{changes.some(({ change }) => change !== null) && (
+					<CardAction>
+						<SaveChartButton
+							file={file}
+							tab="financials"
+							view={view}
+							title="Change in a Year"
+							caption={`${period} against a year before · ${currency}`}
+							period={period}
+							chart={table(() => {})}
+							sources={[{ filings: null, isCalculated: true }]}
+						/>
+					</CardAction>
+				)}
 			</CardHeader>
 			<CardContent>
 				{changes.length === 0 ? (
@@ -705,26 +794,50 @@ export function ChangeInAYearCard({
 						The company file holds no period a year before {period}.
 					</p>
 				) : (
-					<table
-						aria-labelledby={titleId}
-						className="w-full text-sm"
-						onMouseLeave={() => onLightRow(null)}
-					>
-						<tbody>
-							{changes.map((row) => (
-								<ChangeRow
-									key={row.key}
-									row={row}
-									largest={largest}
-									format={format}
-									onLight={() => onLightRow(row.row)}
-								/>
-							))}
-						</tbody>
-					</table>
+					table(onLightRow)
 				)}
 			</CardContent>
 		</Card>
+	);
+}
+
+/** The bars of card 2.4, on one scale. */
+function ChangeTable({
+	changes,
+	format,
+	labelledBy,
+	onLightRow,
+}: {
+	changes: readonly YearChange[];
+	format: (value: number) => string;
+	/** The id of the element that names the table. */
+	labelledBy: string;
+	onLightRow: (row: string | null) => void;
+}) {
+	const largest = Math.max(
+		...changes.map(({ change }) => Math.abs(change ?? 0)),
+		0,
+	);
+	return (
+		<div className="@container/change">
+			<table
+				aria-labelledby={labelledBy}
+				className="w-full text-sm"
+				onMouseLeave={() => onLightRow(null)}
+			>
+				<tbody>
+					{changes.map((row) => (
+						<ChangeRow
+							key={row.key}
+							row={row}
+							largest={largest}
+							format={format}
+							onLight={() => onLightRow(row.row)}
+						/>
+					))}
+				</tbody>
+			</table>
+		</div>
 	);
 }
 
@@ -741,13 +854,14 @@ function ChangeRow({
 	onLight: () => void;
 }) {
 	const { change } = row;
-	const width =
-		change === null || largest === 0 ? 0 : (Math.abs(change) / largest) * 50;
+	const { left, width } = change
+		? barSpan({ from: 0, to: change }, { low: -largest, high: largest })
+		: { left: 50, width: 0 };
 	return (
 		<tr className="hover:bg-accent" onMouseEnter={onLight}>
 			<th
 				scope="row"
-				className="w-32 py-2 pl-1 pr-3 text-left font-normal md:w-52"
+				className="w-32 py-2 pl-1 pr-3 text-left font-normal @md/change:w-52"
 			>
 				{row.label}
 			</th>
@@ -761,8 +875,8 @@ function ChangeRow({
 							change >= 0 ? "bg-chart-1" : "bg-chart-3",
 						)}
 						style={{
-							marginLeft: change >= 0 ? "50%" : `${50 - width}%`,
-							width: `${Math.max(width, change === 0 ? 0 : 0.5)}%`,
+							marginLeft: `${left}%`,
+							width: `${width}%`,
 						}}
 					/>
 				)}

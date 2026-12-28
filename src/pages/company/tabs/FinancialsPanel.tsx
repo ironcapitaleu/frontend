@@ -19,6 +19,7 @@ import { usePhone } from "../../../hooks/usePhone";
 import { useStatementLayouts } from "../../../hooks/useStatementLayouts";
 import type {
 	CompanyFile,
+	CompanyOrigins,
 	FinancialsBlock,
 } from "../../../lib/company/companyFile";
 import type {
@@ -416,6 +417,8 @@ function BalancePair({
 		period: period.label,
 		format: amountFormat(file.company.currency),
 		currency: file.company.currency,
+		file,
+		view,
 		onLightRow,
 	};
 	return (
@@ -469,11 +472,18 @@ function CashFlowPair({
 			valueFacts(file, values, view, figure, end),
 		...choices,
 	});
+	const factsOf = ({ values }: CompanyOrigins, key: string, end: string) => {
+		const figure = choices.figures.find((one) => one.key === key);
+		return figure ? valueFacts(file, values, view, figure, end) : null;
+	};
 	if (chosen === undefined) return null;
 	const { currency } = file.company;
 	return (
 		<div className="grid gap-6 md:grid-cols-2 md:items-start">
 			<BridgeCard
+				file={file}
+				view={view}
+				factsOf={factsOf}
 				number="2.3"
 				title="Cash Bridge"
 				description="From net income to the net change in cash"
@@ -546,13 +556,14 @@ function IncomePair({
 			}),
 		[block, layout, followsLayout, view, periods],
 	);
+	const factsOf = ({ values }: CompanyOrigins, key: string, end: string) => {
+		const figure = figureAt(key, end);
+		const shown = figure && valueFacts(file, values, view, figure, end);
+		return shown && { ...shown, name: figure.label };
+	};
 	const facts = useFactsSheet({
 		file,
-		factsOf: ({ values }, { key }, end) => {
-			const figure = figureAt(key, end);
-			const shown = figure && valueFacts(file, values, view, figure, end);
-			return shown && { ...shown, name: figure.label };
-		},
+		factsOf: (known, { key }, end) => factsOf(known, key, end),
 		...choices,
 	});
 	if (chosen === undefined) return null;
@@ -573,6 +584,9 @@ function IncomePair({
 			className={cn("grid gap-6 md:items-start", hasCosts && "md:grid-cols-2")}
 		>
 			<BridgeCard
+				file={file}
+				view={view}
+				factsOf={factsOf}
 				number="2.3"
 				title="Revenue to Net Income"
 				description="Where the revenue of the period goes"

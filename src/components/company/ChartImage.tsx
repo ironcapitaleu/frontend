@@ -13,7 +13,7 @@ export interface ChartImageProps {
 	title: string;
 	/** Names the periods and the unit, such as `FY2015 to FY2026 · USD`. */
 	caption: string;
-	/** What the values rest on, such as the stock splits. A quiet line under the chart shows it. */
+	/** What a reader of the picture must know about the values, such as the stock splits or an amount without room in the chart. A quiet line under the chart shows it. */
 	note?: string | null;
 	/** The chart with its legend. */
 	chart: React.ReactNode;
@@ -60,8 +60,8 @@ export function ChartImage({
 			<div className="mt-1.5 text-lg text-muted-foreground">
 				{`${title} · ${caption}`}
 			</div>
-			{/* A touch screen makes the entries of a legend taller. The image has no touch. */}
-			<div className="relative mt-6 [&_[data-slot=parts-donut]_button]:min-h-8 [&_[data-slot=series-legend]_button]:min-h-0">
+			{/* A touch screen makes the entries of a legend taller. The image has no touch. A mark that fades in is blank in the image, so no mark is animated. */}
+			<div className="relative mt-6 [&_*]:animate-none! [&_[data-slot=parts-donut]_button]:min-h-8 [&_[data-slot=series-legend]_button]:min-h-0">
 				{chart}
 				<WatermarkLogo />
 			</div>

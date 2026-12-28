@@ -18,6 +18,8 @@ import {
 	travelers,
 } from "../../../test/financialsPanelStories";
 import { alwaysFailingStatementLayoutSource } from "../../../test/fixtures/company/always-failing";
+import { oneFilingOriginSource } from "../../../test/fixtures/company/segment-origins";
+import { savedImage } from "../../../test/savedImage";
 import { ON_A_WIDE_TOUCH_SCREEN } from "../../../test/touchScreens";
 import { FinancialsPanel } from "./FinancialsPanel";
 
@@ -533,11 +535,49 @@ export const HeaderControlsOnTouchScreen: Story = {
 			{ name: "Save as image", isTall: true },
 			{ name: "Facts", isTall: true },
 			{ name: "Period of the bridge", isTall: true },
+			{ name: "Save as image", isTall: true },
 			{ name: "Data", isTall: true },
 			{ name: "Save as image", isTall: true },
 		];
 
 		const result = headerControls(canvasElement);
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a quarterly bridge saves an image that names its quarter and its filing, and whose address opens the quarterly view. */
+export const SavedImageOfAQuarterlyBridge: Story = {
+	args: { period: "quarterly" },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	decorators: [
+		(Story, { args }) => (
+			<CompanySourceProvider origins={oneFilingOriginSource(args.file)}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		await userEvent.click(canvas.getByRole("button", { name: "Cash flow" }));
+
+		const expectedResult = {
+			title: "Cash Bridge · Q4 FY2026 · USD",
+			source: "Source: 1 quarterly report (10-Q) filed with the SEC in 2009",
+			opensQuarters: true,
+			name: "AAPL-cash-bridge-q4-fy2026-quarterly.png",
+		};
+
+		const { title, name, source, text } = await savedImage(
+			canvasElement,
+			/^2\.3/,
+		);
+		const result = {
+			title,
+			source,
+			opensQuarters: text?.includes("period=quarterly"),
+			name,
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},

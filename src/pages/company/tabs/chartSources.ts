@@ -1,9 +1,17 @@
-import type { ChartSeriesProps } from "../../../components/company/ChartCard";
 import type { ValueFacts } from "../../../components/company/ValueFactsSheet";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import type { DrawnSource } from "../../../lib/company/sourceLines";
 import type { Nullable } from "../../../lib/company/types";
 import { edgarFilingIndexUrl } from "./filingsTable";
+
+/** The values that a chart draws: one point of each series in each period. */
+export interface DrawnValues {
+	readonly periods: readonly { readonly end: string }[];
+	readonly series: readonly {
+		readonly key: string;
+		readonly points: readonly { readonly value: Nullable<number> }[];
+	}[];
+}
 
 /**
  * Returns the filings behind each value that a chart draws, one entry per
@@ -12,7 +20,7 @@ import { edgarFilingIndexUrl } from "./filingsTable";
  */
 export function chartSources(
 	file: CompanyFile,
-	{ periods, series }: ChartSeriesProps,
+	{ periods, series }: DrawnValues,
 	factsOf: (key: string, end: string) => Nullable<ValueFacts>,
 ): DrawnSource[] {
 	const filingAt = new Map(

@@ -1,9 +1,12 @@
 import type { Meta } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
+
+import type { CompanyFile } from "../../../lib/company/companyFile";
 import {
 	FINANCIALS_PANEL_META,
 	type Story,
 	WIDTHS,
+	apple,
 	appleWithCurrentAssets,
 	appleWithEvenCurrentParts,
 	appleWithNegativeEquity,
@@ -18,8 +21,42 @@ import {
 	openOwnsAndOwes,
 	owesLayout,
 	pressCurrentRatio,
+	withoutLines,
 } from "../../../test/financialsPanelStories";
+import { savedImage } from "../../../test/savedImage";
 import { FinancialsPanel } from "./FinancialsPanel";
+
+/** Apple's file with an equity of -$1M, far below 0.5% of the other parts. */
+const appleWithTinyNegativeEquity: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) =>
+				concept === "Equity"
+					? apple.financials.annual.periods.map(() => -1_000_000)
+					: apple.financials.annual.line(concept),
+		},
+	},
+};
+
+/** Apple's file with receivables that fall by $1M in each year. */
+const appleWithSmallDrop: CompanyFile = {
+	...apple,
+	financials: {
+		...apple.financials,
+		annual: {
+			...apple.financials.annual,
+			line: (concept) =>
+				concept === "AccountsReceivable"
+					? apple.financials.annual.periods.map(
+							(_, index) => 40_000_000_000 - index * 1_000_000,
+						)
+					: apple.financials.annual.line(concept),
+		},
+	},
+};
 
 /**
  * Card 2.3 of the balance sheet on the gold company file of Apple: the columns
@@ -887,5 +924,167 @@ export const BalanceColumnsThinBand: Story = {
 		);
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: card 2.3 of the balance sheet saves its columns at 1280 px. No block fades in, so the image is not blank. */
+export const SavedImageOfTheColumns: Story = {
+	args: { file: appleWithCurrentAssets },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = {
+			title: "What It Owns and Owes",
+			source: "Source: SEC filings",
+			isAnimated: false,
+		};
+
+		const { title, source, isAnimated } = await savedImage(
+			canvasElement,
+			/^2\.3/,
+		);
+		const result = { title: title?.split(" · ")[0], source, isAnimated };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: with equity below zero, the image of card 2.3 says why, and draws a bar beside each amount of both wholes, on a phone in the dark theme. */
+export const SavedImageOfNegativeEquityOnPhoneDark: Story = {
+	args: { file: appleWithNegativeEquity },
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = { reason: true, rowsWithoutBar: 0 };
+
+		const { text, rowsWithoutBar } = await savedImage(canvasElement, /^2\.3/);
+		const result = {
+			reason: text?.includes("equity is below zero"),
+			rowsWithoutBar,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: with equity just below zero, the bar of the equity stays visible and below the zero line in the image of card 2.3, and the bars of both wholes share one scale. */
+export const SavedImageOfTinyNegativeEquity: Story = {
+	args: { file: appleWithTinyNegativeEquity },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await openOwnsAndOwes(canvasElement);
+		const { annual } = apple.financials;
+		const latestOf = (concept: string) => annual.line(concept).at(-1) ?? 0;
+
+		const expectedResult = {
+			isVisible: true,
+			staysBelowZero: true,
+			sharesTheScale: true,
+		};
+
+		const { bars = [] } = await savedImage(canvasElement, /^2\.3/);
+		const [currentAssets, , currentLiabilities, , equity] = bars;
+		const result = {
+			isVisible: equity.width >= 1,
+			staysBelowZero: equity.right <= equity.zero + 0.5,
+			sharesTheScale:
+				Math.abs(
+					currentAssets.width / currentLiabilities.width -
+						latestOf("CurrentAssets") / latestOf("CurrentLiabilities"),
+				) < 0.02,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a small drop next to large changes stays visible and below the zero line in the image of card 2.4. */
+export const SavedImageOfASmallDrop: Story = {
+	args: { file: appleWithSmallDrop },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = { isVisible: true, staysBelowZero: true };
+
+		const { bars = [] } = await savedImage(canvasElement, /^2\.4/);
+		const [, receivables] = bars;
+		const result = {
+			isVisible: receivables.width >= 1,
+			staysBelowZero: receivables.right <= receivables.zero + 0.5,
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: a part of 5% has no room for its amount, so the image of card 2.3 gives the amount under the columns. */
+export const SavedImageOfASmallPart: Story = {
+	args: { file: appleWithCurrentAssets },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = true;
+
+		const { text } = await savedImage(canvasElement, /^2\.3/);
+		const result = text?.includes(
+			"Amounts without room in the chart: Non-current assets $20.2B.",
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: a file without current liabilities has no band, so the note of the image of card 2.3 names the ratio that is on. */
+export const SavedImageOfARatioWithoutABand: Story = {
+	args: {
+		file: {
+			...apple,
+			financials: {
+				...apple.financials,
+				annual: withoutLines(
+					apple.financials.annual,
+					new Set(["CurrentLiabilities"]),
+				),
+			},
+		},
+	},
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const card = await openOwnsAndOwes(canvasElement);
+		await userEvent.click(
+			within(card).getByRole("button", { name: /^Liabilities to equity/ }),
+		);
+
+		const expectedResult = true;
+
+		const { text } = await savedImage(canvasElement, /^2\.3/);
+		const result = text?.includes(
+			"Total liabilities ÷ Shareholders’ equity. A faded or hatched part is not in the ratio.",
+		);
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: card 2.4 of the balance sheet saves its bars, and the note says that we calculated each change. */
+export const SavedImageOfTheChange: Story = {
+	args: { file: appleWithCurrentAssets },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await openOwnsAndOwes(canvasElement);
+
+		const expectedResult = {
+			title: "Change in a Year",
+			note: "Arkadic calculated the values from the filings.",
+		};
+
+		const { title, note } = await savedImage(canvasElement, /^2\.4/);
+		const result = { title: title?.split(" · ")[0], note };
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
