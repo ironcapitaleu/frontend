@@ -203,6 +203,43 @@ This replaces the consequence of Amendment 1 that another website can show a who
   needs its own rule.
 - The header controls only frames in a browser. It does not change the text of a page.
 
+## Amendment 5: ElevenLabs and Sofya Stay Out
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-29 |
+| Decided by | The owner, in the chat. The question was "Should I add ElevenLabs and Sofya to `robots.txt` and open the pull request against `dev`?", and the answer was "yes". The agent recommended the names |
+| Ticket | ([STA-1073](https://linear.app/state-machine/issue/STA-1073), accessed 2026-12-29) |
+
+**Reason.** On 2026-12-29 Cloudflare listed the names of the crawlers that read arkadic.com. Two of them
+bring no visitor. ElevenLabs trains AI models with the pages that `ElevenlabsCrawler` collects, so the rule
+of Amendment 2 applies. Sofya sells search and the content of web pages to AI apps through an API.
+
+**Decision.** `robots.txt` also refuses two names. Every other crawler stays allowed, except the names of
+Amendments 2 and 3.
+
+| Name | Why it stays out | What stays allowed |
+| ---- | ---------------- | ------------------ |
+| `ElevenlabsCrawler` | The pages can train the models of ElevenLabs | `ElevenlabsBot`, which reads pages for the agents of ElevenLabs |
+| `SofyaBot` | Sofya sells the content of the pages, and the agent found no benefit for the site | |
+
+`ExaSearchBot` stays allowed. Exa runs a search for AI apps, and its users can find and cite a page of the site.
+
+**Consequences.**
+
+- An AI app that searches with Sofya finds less of the site.
+- The agent found no statement on whether `SofyaBot` obeys the file. The owner also refuses both names with a
+  firewall rule in Cloudflare. That rule covers arkadic.com only, and it is not in this repository.
+- A crawler can send another name. Neither the file nor the rule stops it.
+
+**Sources**, all accessed 2026-12-29, as excerpts in a web search:
+
+- ElevenLabs: the purpose of both crawlers, and the rule for `robots.txt`
+  ([ElevenLabs bots](https://elevenlabs.io/docs/bots.md)).
+- Exa: the purpose of `ExaSearchBot`, and its rule for `robots.txt` ([ExaSearchBot](https://crawler.exa.ai/)).
+- Sofya: a directory of crawlers describes its business
+  ([SofyaBot](https://docs.centinelanalytica.com/crawlers/sofyabot)). The agent did not read a page of Sofya.
+
 ## Options Considered
 
 | Option | Search engines list the site | AI tools can cite the site | AI models can train on the pages |
