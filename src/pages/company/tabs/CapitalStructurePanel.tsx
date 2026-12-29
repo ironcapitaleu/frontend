@@ -2,17 +2,11 @@ import * as React from "react";
 
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Text } from "@/components/ui/text";
+import { CardHeading, ChartCard } from "../../../components/company/ChartCard";
 import {
-	CardHeading,
-	ChartCard,
-	type TableOrder,
-} from "../../../components/company/ChartCard";
-import {
-	type ChartReference,
 	PeriodBarChart,
 	type PeriodBarChartProps,
 } from "../../../components/company/PeriodBarChart";
-import { MISSING, MISSING_INK } from "../../../components/screener/format";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { SOME_CALCULATED } from "../../../lib/company/sourceLines";
 import { capitalRatios } from "./capitalRatios";
@@ -24,7 +18,6 @@ import {
 	costOfDebtCard,
 	interestCoverageCard,
 	LADDER_HEADING,
-	type LeadFigure,
 	ladderLead,
 	maturityLadderCard,
 	noLadderLine,
@@ -37,6 +30,8 @@ import { FiledSharesCard } from "./FiledSharesCard";
 import { filedSharesCard } from "./filedShares";
 import { FiscalYearSwitch } from "./FiscalYearSwitch";
 import { FundingBarsCard, FundingDonutCard } from "./FundingCards";
+import { LadderCard } from "./LadderCard";
+import { LeadFigures } from "./LeadFigures";
 import { SaveChartButton, type SaveChartButtonProps } from "./SaveChartButton";
 import {
 	MAX_CLASSES,
@@ -57,7 +52,8 @@ import { useChosenYear } from "./useChosenYear";
  * and the free cash flow over the interest expense. Card 5.6 gives the
  * filed share counts by kind and class at the chosen fiscal year. For a file
  * with no filed share counts, it stacks the shares of each class per quarter
- * end, with the figures of each class above. That stack shows only for a
+ * end. A company without quarters gets one stack per year end. The figures of
+ * each class stand above. That stack shows only for a
  * company with two or more classes. Cards 5.2, 5.4 and 5.5, and the stack of
  * card 5.6, draw a band behind the chosen year.
  * The tab has no Annual / Quarterly switch. On a desktop the cards fill two
@@ -77,11 +73,6 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 		() => ladderLead(file, year, ladder),
 		[file, year, ladder],
 	);
-	const cashLine = React.useMemo(
-		() =>
-			lead?.cash == null ? null : { value: lead.cash, label: lead.cashLabel },
-		[lead],
-	);
 	const cost = React.useMemo(() => costOfDebtCard(file), [file]);
 	const coverage = React.useMemo(() => interestCoverageCard(file), [file]);
 	const filedShares = React.useMemo(
@@ -100,20 +91,7 @@ export function CapitalStructurePanel({ file }: TabPanelProps) {
 			{ladder === null ? (
 				<NoLadderCard line={noLadderLine(file, year)} />
 			) : (
-				<CapitalChart
-					card={ladder}
-					file={file}
-					tableOrder="oldestFirst"
-					explainer={
-						cashLine === null ? LADDER_TEXT : `${LADDER_TEXT} ${CASH_LINE_TEXT}`
-					}
-					lead={lead && <LeadFigures figures={lead.figures} />}
-					reference={cashLine}
-					picture={{
-						period: file.financials.annual.periods[year]?.label,
-						sources: lead?.addsCash ? SOME_CALCULATED : [],
-					}}
-				/>
+				<LadderCard card={ladder} lead={lead} file={file} year={year} />
 			)}
 			<FundingBarsCard file={file} pinned={pins} />
 			<FundingDonutCard file={file} year={year} />
@@ -182,27 +160,23 @@ function InterestChart({
 	);
 }
 
-/** A bar chart whose values open no filed facts, such as card 5.1. */
+/** Card 5.6 for a file with no filed share counts, whose bars open no filed facts. */
 function CapitalChart({
 	card,
 	file,
-	tableOrder,
 	explainer,
 	lead,
-	reference,
 	pinned,
 	picture,
 }: {
 	card: CapitalCard;
 	file: CompanyFile;
-	tableOrder?: TableOrder;
 	explainer?: React.ReactNode;
 	lead?: React.ReactNode;
-	reference?: ChartReference | null;
 	/** The end dates of the periods that draw a band, such as the chosen fiscal year. */
 	pinned?: readonly string[];
-	/** What the saved picture says besides the card: its one period, and what its values rest on. */
-	picture?: Pick<SaveChartButtonProps, "period" | "sources">;
+	/** What the values of the saved picture rest on. */
+	picture?: Pick<SaveChartButtonProps, "sources">;
 }) {
 	const bars = (controls?: Pick<PeriodBarChartProps, "pinned">) => (
 		<PeriodBarChart
@@ -211,7 +185,6 @@ function CapitalChart({
 			label={card.label}
 			layout={card.layout}
 			formatTick={card.formatTick}
-			reference={reference}
 			{...controls}
 		/>
 	);
@@ -224,7 +197,6 @@ function CapitalChart({
 				periods: card.data.periods,
 				series: [...card.data.series, ...(card.tableSeries ?? [])],
 			}}
-			tableOrder={tableOrder}
 			explainer={explainer}
 			lead={lead}
 			className="min-w-0"
@@ -243,49 +215,6 @@ function CapitalChart({
 				)
 			}
 		/>
-	);
-}
-
-/** What card 5.1 counts, under its "?". */
-const LADDER_TEXT =
-	"The principal of long-term debt that falls due in each fiscal year after the balance sheet date, as the company states it in the notes to its 10-K. The bars hold the principal only, not the interest on it.";
-
-/** What the dashed line of card 5.1 shows, under its "?" when the file has cash. */
-const CASH_LINE_TEXT =
-	"The dashed line is the cash, cash equivalents and short-term investments on the same balance sheet date.";
-
-/** The columns of {@link LeadFigures} from 640 px, by the count of figures. */
-const WIDE_COLUMNS: Readonly<Record<number, string>> = {
-	3: "sm:grid-cols-3",
-	4: "sm:grid-cols-4",
-	5: "sm:grid-cols-5",
-};
-
-/**
- * The figures above a chart, such as the debt due within one, three and five
- * years above the ladder, or the classes above card 5.6. Two columns on a
- * phone, and from 640 px one column per figure, five at most.
- */
-function LeadFigures({ figures }: { figures: readonly LeadFigure[] }) {
-	return (
-		<dl
-			className={`mb-6 grid grid-cols-2 border-y border-border ${WIDE_COLUMNS[figures.length] ?? ""}`}
-		>
-			{figures.map((figure) => (
-				<div
-					key={figure.label}
-					className="flex flex-col gap-1 border-border py-3 pr-3 [&:nth-child(even)]:border-l [&:nth-child(even)]:pl-3 sm:[&:not(:first-child)]:border-l sm:[&:not(:first-child)]:pl-4"
-				>
-					<dt className="text-sm text-muted-foreground">{figure.label}</dt>
-					<dd
-						className={`font-monospace text-xl font-medium ${figure.value === MISSING ? MISSING_INK : ""}`}
-					>
-						{figure.value}
-					</dd>
-					<dd className="text-sm">{figure.note}</dd>
-				</div>
-			))}
-		</dl>
 	);
 }
 

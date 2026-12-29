@@ -112,7 +112,7 @@ describe("removeCompany", () => {
 });
 
 describe("nextFocus", () => {
-	it("should keep a ticker that draws no line after the next focus when another chip is clicked", () => {
+	it("should keep a ticker that cannot take the focus after the next focus when another chip is clicked", () => {
 		const focus = ["META"];
 
 		const expectedResult = ["AAPL", "META"];
@@ -122,7 +122,7 @@ describe("nextFocus", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should drop a ticker that draws a line when the next focus leaves it out", () => {
+	it("should drop a ticker that can take the focus when the next focus leaves it out", () => {
 		const focus = ["AAPL", "NVDA"];
 
 		const expectedResult = ["NVDA"];
@@ -132,7 +132,7 @@ describe("nextFocus", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should clear a ticker that draws no line when the next focus is empty", () => {
+	it("should clear a ticker that cannot take the focus when the next focus is empty", () => {
 		const focus = ["AAPL", "META"];
 
 		const expectedResult: string[] = [];

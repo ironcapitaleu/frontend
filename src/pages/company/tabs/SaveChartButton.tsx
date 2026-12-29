@@ -33,9 +33,9 @@ export interface SaveChartButtonProps {
 	title: string;
 	/** Names the periods and the unit. */
 	caption: string;
-	/** The one period of the chart, such as `FY2026`. The name of the file ends in it, so each period keeps its own file. */
+	/** The period or the range that the reader chose, such as `FY2026`. The name of the file ends in it, so each choice keeps its own file. */
 	period?: string;
-	/** What the values rest on, such as the stock splits. */
+	/** What a reader of the picture must know about the values, such as the stock splits or an amount without room in the chart. */
 	note?: string | null;
 	/** The chart with its legend, without a control. */
 	chart: React.ReactNode;

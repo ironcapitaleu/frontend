@@ -60,6 +60,25 @@ export const STOPPED_FILER_SCREENER_ROW: ScreenerRow = makeScreenerRow({
 	revenueTtm: 310_000_000,
 });
 
+/** Two made-up companies that report in EUR and one that reports in CNY. Each amount is larger than those of the gold companies. */
+export const OTHER_CURRENCY_SCREENER_ROWS: readonly ScreenerRow[] = [
+	{ cik: "0000000004", ticker: "EXEUR", name: "EURO CORP", currency: "EUR" },
+	{
+		cik: "0000000005",
+		ticker: "EXEUB",
+		name: "SECOND EURO CORP",
+		currency: "EUR",
+	},
+	{ cik: "0000000006", ticker: "EXCNY", name: "YUAN CORP", currency: "CNY" },
+].map((company, index) =>
+	makeScreenerRow({
+		...company,
+		revenueTtm: (index + 1) * 1e12,
+		operatingMarginTtm: 0.2,
+		netDebt: (index + 1) * 1e11,
+	}),
+);
+
 /** The six gold companies and {@link SPARSE_SCREENER_ROW}, for stories. */
 export const STORY_SCREENER_ROWS: readonly ScreenerRow[] = [
 	...GOLD_SCREENER_ROWS,

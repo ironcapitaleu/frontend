@@ -89,6 +89,39 @@ describe("standingsOf", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should compare an amount with the companies in the same currency when the row reports in euros", () => {
+		const row = makeScreenerRow({ cik: "e", currency: "EUR", revenueTtm: 5 });
+		const smaller = { ...row, cik: "f", revenueTtm: 4 };
+		const dollars = withRevenues(1, 2, 3);
+
+		const expectedResult = "50% sit lower";
+
+		const result = revenueOf(row, [row, smaller, ...dollars]).note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say that no other company in the currency reports the figure when the row stands alone in it", () => {
+		const row = makeScreenerRow({ cik: "e", currency: "EUR", revenueTtm: 5 });
+
+		const expectedResult = "No other active EUR company reports it";
+
+		const result = revenueOf(row, [row, ...withRevenues(1, 2)]).note;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say that no other company in the currency reports the figure when the only one lacks it", () => {
+		const row = makeScreenerRow({ cik: "e", currency: "EUR", revenueTtm: 5 });
+		const other = { ...row, cik: "f", revenueTtm: null };
+
+		const expectedResult = "No other active EUR company reports it";
+
+		const result = revenueOf(row, [row, other]).note;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should write a ratio as the table does when the company reports it", () => {
 		const row = makeScreenerRow({ revenueGrowthTtm: 0.151 });
 

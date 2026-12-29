@@ -15,11 +15,13 @@ import { COMPANY_TABS } from "../../../lib/company/tabs";
 import { pointerAtMiddle } from "../../../test/pointerAtMiddle";
 import { savedImage } from "../../../test/savedImage";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
+import { appleDebtOrigins } from "../../../test/fixtures/company/debt-origins";
 import {
 	berkshireShares,
 	filedSharesCompanyFile,
 	jpmorganShares,
 } from "../../../test/fixtures/company/filed-shares-company-file";
+import { oneFilingOriginSource } from "../../../test/fixtures/company/segment-origins";
 import {
 	exampleShareClasses,
 	shareClassesCompanyFile,
@@ -958,6 +960,82 @@ export const AppleCoverageFactsOnPhoneDark: Story = {
 	},
 };
 
+/** Play test: Apple at 1280 px. "Facts" of card 5.1 opens the nearest bucket at the chosen fiscal year. */
+export const AppleLadderFacts: Story = {
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const canvas = within(canvasElement);
+		const card = canvas.getByRole("region", {
+			name: "5.1 Debt Maturity Ladder",
+		});
+
+		const expectedResult = [
+			"Debt due in FY2025, end of FY2024",
+			"$10,930,000,000",
+		];
+
+		await userEvent.click(canvas.getByRole("button", { name: "FY2024" }));
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 390 px, in the dark theme. A tap on the last bar of card 5.1 opens the debt due after five years. */
+export const AppleLadderBarOnPhoneDark: Story = {
+	globals: { ...phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.1 Debt Maturity Ladder",
+		});
+
+		const expectedResult = [
+			"Debt due after FY2031, end of FY2026",
+			"$45,506,000,000",
+		];
+
+		const bar = await waitFor(() => {
+			const mark = card.querySelector('[data-mark][data-period="5"]');
+			if (!mark) throw new Error("The bar has not drawn yet");
+			return mark;
+		});
+		pointerAtMiddle(bar, "click");
+		const result = await openFacts();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: Apple at 1280 px, in the dark theme. The view of card 5.1 links the filed fact of a bucket to its filing. */
+export const AppleLadderFiledFact: Story = {
+	globals: { ...desktop, theme: "dark" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider
+				origins={{ origins: async () => appleDebtOrigins() }}
+			>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const card = within(canvasElement).getByRole("region", {
+			name: "5.1 Debt Maturity Ladder",
+		});
+
+		const expectedResult =
+			"https://www.sec.gov/Archives/edgar/data/320193/000032019326000026/0000320193-26-000026-index.htm";
+
+		await userEvent.click(within(card).getByRole("button", { name: "Facts" }));
+		const dialog = await screen.findByRole("dialog");
+		const link = await within(dialog).findByRole("link");
+		const result = link.getAttribute("href");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: NVIDIA at 1280 px, in the light theme. Card 5.1 says that the file holds no ladder. */
 export const NoLadder: Story = {
 	args: { file: nvidia },
@@ -1571,6 +1649,62 @@ export const SavedImageOfALevel: Story = {
 		const result = title?.split(" · ")[0];
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the image of card 5.6 names its year in the file name, says that classes can overlap, counts the series that the card folds, and has no hint to click. */
+export const SavedImageOfTheFiledShares: Story = {
+	args: { file: jpmorgan },
+	globals: { ...desktop, theme: "light" },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={oneFilingOriginSource(jpmorgan)}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			year: "fy2025.png",
+			source: "Source: 1 annual report (10-K) filed with the SEC in 2026",
+			warnsOfOverlap: true,
+			countsTheFolded: true,
+			hasHint: false,
+		};
+
+		const { name, source, text } = await savedImage(canvasElement, /^5\.6/);
+		const result = {
+			year: name.split("-").at(-1),
+			source,
+			warnsOfOverlap: text?.includes("Classes can overlap"),
+			countsTheFolded: text?.includes("19 more not shown"),
+			hasHint: text?.includes("Click or tap"),
+		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: the image of card 5.1 names the filing behind its values, and says that we calculated some of them. */
+export const SavedImageOfTheLadder: Story = {
+	args: { file: apple },
+	decorators: [
+		(Story) => (
+			<CompanySourceProvider origins={oneFilingOriginSource(apple)}>
+				<Story />
+			</CompanySourceProvider>
+		),
+	],
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			source: "Source: 1 quarterly report (10-Q) filed with the SEC in 2009",
+			note: "Arkadic calculated some of the values from the filings.",
+		};
+
+		const { source, note } = await savedImage(canvasElement, /^5\.1/);
+		const result = { source, note };
+
+		await expect(result).toEqual(expectedResult);
 	},
 };
 

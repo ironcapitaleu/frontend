@@ -80,9 +80,10 @@ account for a new email.
 A signed-in user finds the account page at `/account/profile`. A signed-out
 visitor who opens it goes to `/login` and returns after the sign-in. The tab at
 `/account/api-keys` creates, lists, and revokes API keys through the Arkadic API
-at `VITE_API_URL`. Without this variable, the site hides the tab. With a new key, the
-tab also shows the command that connects Claude Code to the MCP server, at the path
-`/mcp` of the same address.
+at `VITE_API_URL`. The tab at `/account/usage` shows the API calls of the last 30
+days, the calls per API key, and the limits of the plan. Without this variable, the site hides both tabs.
+With a new key, the tab of the API keys also shows the command that connects
+Claude Code to the MCP server, at the path `/mcp` of the same address.
 [ADR 0061](./docs/adr/0061-reading-needs-no-account.md) says what needs a
 sign-in, [ADR 0062](./docs/adr/0062-account-area-under-account.md) says where a
 screen of the account lives, and
@@ -225,8 +226,9 @@ Financials tab needs it. The fixtures in `scripts/gold-files/fixtures/` are a co
 `gold/fixtures/` of `arkad`.
 
 Then `fetch.mjs` moves the section `provenance` of each company file into
-`/data/facts/<n>.json`, so a page downloads the filed facts only when a reader
-opens them. `<n>` is the CIK modulo 2,000. A facts file holds the sections of its
+`/data/facts/<n>.json`. So a page downloads the filed facts only when a reader
+opens them or saves a chart that names its filings. `<n>` is the CIK
+modulo 2,000. A facts file holds the sections of its
 companies by CIK, and the company file names it in `provenance_path`. If a section
 names no value, the step drops it. If the parser of the page rejects a section, the
 section stays in its company file. If the sitemap lists that company, the sitemap step
@@ -292,7 +294,7 @@ The Financials tab of the company page reads that port. `fileCompanySource` also
 implements the `ValueOriginSource` port. It returns the filed facts of a company
 from its company file, or from the facts file that `provenance_path` names. The tabs
 Overview, Financials, Segments, Shareholder returns, and Capital structure read that port
-when a reader opens the facts.
+when a reader opens the facts or saves a chart that names its filings.
 
 ### Project Structure
 

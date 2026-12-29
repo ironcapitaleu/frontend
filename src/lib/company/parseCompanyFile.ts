@@ -1,4 +1,5 @@
 import { isCik } from "../domain/cik";
+import { isAnnualOnly } from "./annualOnly";
 import { readableName, untaggedName } from "./name";
 import type {
 	CompanyFacts,
@@ -17,6 +18,7 @@ import type {
 	IndustryTemplate,
 	LargeCustomer,
 	LeftOutReason,
+	NotReportedConcept,
 	ReportForm,
 	ReportPeriod,
 	SegmentAxis,
@@ -64,6 +66,10 @@ const REPORT_FORMS: readonly ReportForm[] = [
 	"10-Q/A",
 	"10-KT/A",
 	"10-QT/A",
+	"20-F",
+	"20-F/A",
+	"40-F",
+	"40-F/A",
 ];
 
 const REPORT_PERIODS: readonly ReportPeriod[] = ["FY", "Q1", "Q2", "Q3", "Q4"];
@@ -165,7 +171,8 @@ type Labeler = (endsOn: IsoDate) => string;
  * file of version 4 also holds the industry template of the company, which can be
  * `null`. The parser ignores the template of a segment. A file without
  * `large_customers` holds no large customer. A file without `dependent_companies`
- * names no dependent company. The filed facts are in `provenance`, or in the file
+ * names no dependent company. A file without `not_reported` gives no reason for a
+ * missing value. The filed facts are in `provenance`, or in the file
  * that `provenance_path` names. A file with neither key holds no facts.
  *
  * @throws UnexpectedSchemaVersion when `schema_version` is not 2, 3, or 4.
@@ -192,17 +199,19 @@ export function parseCompanyFile(json: unknown): CompanyFile {
 		latestAnnualReport(filings),
 		company.fiscalYearEndMonth ?? CALENDAR_YEAR_END_MONTH,
 	);
+	const quarterly = readBlock(
+		financials.quarterly,
+		"financials.quarterly",
+		quarterLabel,
+	);
+	const countLabel = isAnnualOnly({ annual, quarterly })
+		? yearEndLabeler(annual.periods, quarterLabel)
+		: quarterLabel;
 	return {
 		company,
-		financials: {
-			annual,
-			quarterly: readBlock(
-				financials.quarterly,
-				"financials.quarterly",
-				quarterLabel,
-			),
-		},
-		...readShares(file.shares, quarterLabel),
+		financials: { annual, quarterly },
+		notReported: readNotReported(file.not_reported),
+		...readShares(file.shares, countLabel),
 		...readShareCounts(file.share_counts),
 		segments: readSegments(file.segments, version),
 		largeCustomers: readLargeCustomers(file.large_customers),
@@ -237,6 +246,20 @@ function quarterLabeler(
 			yearEnd === null ? fallbackMonth : labelYearEndMonth(yearEnd);
 		return fiscalQuarterLabel(endsOn, yearEndMonth);
 	};
+}
+
+/**
+ * Labels a date that ends one of `annualPeriods` by its fiscal year, and any
+ * other date by `otherLabel`. A share count of a company without quarters then
+ * reads `FY2025` and not `Q4 FY2025`.
+ */
+function yearEndLabeler(
+	annualPeriods: readonly FiscalPeriod[],
+	otherLabel: Labeler,
+): Labeler {
+	return (endsOn) =>
+		annualPeriods.find((period) => period.endsOn === endsOn)?.label ??
+		otherLabel(endsOn);
 }
 
 /**
@@ -570,6 +593,18 @@ function readCik(value: unknown, path: string): string {
 		throw new InvalidCompanyFile(path, "a CIK of ten digits");
 	}
 	return value;
+}
+
+/** Reads the concepts that the company does not report. The key is optional, so a missing value gives an empty list. */
+function readNotReported(value: unknown): readonly NotReportedConcept[] {
+	if (value === undefined) return [];
+	return readArray(value, "not_reported", (entry, path) => {
+		const { concept, accession_number } = readObject(entry, path);
+		return {
+			concept: readString(concept, `${path}.concept`),
+			accessionNumber: readString(accession_number, `${path}.accession_number`),
+		};
+	});
 }
 
 /** Reads the large customers. The key is optional, so a missing value gives an empty list. */

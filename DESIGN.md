@@ -272,6 +272,7 @@ so that light and dark theming keeps working.
 | `muted-foreground` | warm grey | mid grey | Secondary text. Reaches 4.5:1 on `background`, `muted`, `stripe`, and `accent`. |
 | `accent` | a step darker than `stripe` | a step lighter than `muted` | Hover fills and the selected table row. |
 | `destructive` | red | red | Errors and dangerous actions. |
+| `warning` | dark yellow | yellow | The fill of a meter from 80% of its limit. At the limit, the fill is `destructive`. Reaches 3:1 on `card` and `muted`, so never for text: a text in `foreground` names the warning. |
 | `positive` / `negative` | green / red | green / red | Gains and losses in data. Not for UI state. Same lightness and chroma, so neither outweighs the other. |
 | `feedback-data` / `feedback-bug` / `feedback-idea` | navy / red / dark yellow | navy / red / yellow | The icon of each kind of feedback, and the tint and border of the picked kind. Each reaches 3:1 on `popover`. Never for other UI. |
 | `border` / `input` | warm hairline | dark hairline | Hairlines and field borders. |
@@ -412,11 +413,13 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 - **Grid lines** are horizontal `border` hairlines. A chart has no vertical
   grid lines and no axis line, except the zero line, a 1 px rule in
   `foreground`.
-- **Axis text** is `muted-foreground` in mono at `text-xs`. Value ticks are
+- **Axis text** is `muted-foreground` in mono at 12 px. Value ticks are
   round numbers in a short form, such as `100B` or `25%`, with no currency
   symbol. The caption of the chart names the unit and the ISO code of the
   currency, such as `USD`. The tooltip and the "Data" table write an amount
-  with the symbol of that currency, such as `$416.2B` or `€750.0M`.
+  with the symbol of that currency, such as `$416.2B` or `€750.0M`. The value
+  axis is 48 px wide, and wider only if a longer tick, such as `1000000%`,
+  needs the room.
 - **Period labels** on the axis of a chart of one company name the fiscal
   year with two digits, such as `FY25`. A quarterly axis prints one label per
   fiscal year, at the latest quarter of that year in the chart. When the
@@ -476,8 +479,12 @@ stands above it.
   height equally. A lone part on a side is such a bar. The note still shows.
 - **A raised mark says so.** When a mark draws taller than its value, a line
   under the chart says "Small parts draw taller than their value". A raised
-  mark takes no hatch, since the hatch means a derived value. The balance
-  sheet of card 2.3 needs no note, since its table states every amount.
+  mark takes no hatch, since the hatch means a derived value. On the
+  page, the balance sheet of card 2.3 needs no note, since its table states every
+  amount. Its picture has no table, so the note also gives each amount that has
+  no room in the columns. A horizontal bar can have its amount beside it, as in a
+  bridge. Such a bar draws at least 0.5% of the width of its cell, on its side of
+  the zero line. It needs no note.
 - **The text keeps the true value.** The tooltip, the "Data" table, and a
   legend that lists the parts of the latest period write the true value and
   share of each part, such as "Class A 481,584 · 0.03%".
@@ -581,9 +588,8 @@ reasons.
   are that tall. The "?" keeps its small circle inside a larger hit area.
 
 **Save as image.** [ADR 0086](./docs/adr/0086-a-saved-chart-draws-again-off-the-screen.md)
-records how the browser makes the image. These cards of a company have the button: 1.1 to 1.8,
-2.2, 2.4 of the income statement and of the cash flow, 3.1, 3.2, 3.4, the flow of the segments,
-4.1, 4.3, 4.4, 5.1 to 5.5, and the bars of the share classes. A table has no button.
+records how the browser makes the image. Each chart of a company has the button. A table
+has none, and neither have the ratios above the cards of the capital structure.
 
 - **The button stands with the chart.** `SaveImageButton` is an outline button
   with the Lucide icon `Download`, at the right end of the card header. A tooltip
@@ -593,7 +599,10 @@ records how the browser makes the image. These cards of a company have the butto
   company in `font-classic` with the ticker in mono, the title with the periods
   and the unit, the legend, the chart, a hairline, and the foot. The large mark of
   the chart watermark (§1) lies over the chart. The picture never holds a table
-  of figures, a control, or a figure above the chart. The note of the card stands
+  of figures, a control, or a figure above the chart. If a chart writes the amount beside each bar, as
+  a bridge does, the picture keeps the amounts. If a whole of the balance sheet does not stack, each part of both wholes draws
+  its own bar, on one scale. If a ratio of the balance sheet is on, the picture fades or hatches the parts outside
+  it. The note names the ratio with its formula. The note of the card stands
   under the chart. If the card shows one class of shares, the title names it.
 - **The foot names the source.** The logo stands at the left. At the right, the
   first line names the filings behind the drawn values, such as "Source: 10
@@ -1013,27 +1022,28 @@ The page has these regions, from top to bottom:
 2. **Count.** The number of matches out of the companies the screener shows, large and in Inter (§2),
    with "Clear all filters" beside it. From 768 px, the "Columns" button sits at the right end.
    The line below gives the number of companies that lack a value for one or more filters and meet
-   all the others.
+   all the others. It also says what "Amounts in One Currency" leaves out or groups.
 3. **Filter row.** One button per filter, each with a menu, and the menu "More" at the end.
-4. **Results.** The table. The first row holds the medians of the matches. The table shows 25
-   results, and a "Show more" button adds the next 25
-   ([ADR 0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md), Amendment 1). A new
-   filter or a new sort shows the first 25 again. After a press, focus moves to the first new row.
-5. **Notes.** One quiet line below the results: the currency of the amounts, the period of the
-   flows, and the `as_of` date of the file.
+4. **Results.** The table. The first row holds the medians of the matches ("Amounts in One
+   Currency"). The table shows 25 results, and a "Show more" button adds the next 25 ([ADR
+   0014](./docs/adr/0014-screener-shows-results-in-steps-of-100.md), Amendment 1). A new filter or a
+   new sort shows the first 25 again. After a press, focus moves to the first new row.
+5. **Notes.** One quiet line below the results: the currency of the amounts, the companies that the
+   filters, distributions, and medians of amounts cover, the period of the flows, and the `as_of`
+   date of the file.
 6. **Company preview.** A side sheet that opens on a selected row.
 
 **Below 768 px,** the table becomes a list. Each entry holds the name and four figures, under one
 row of column heads that sort. A head "Company" above them sorts by name. The four figures are those
 of the active filters first, then revenue, growth, operating margin, and FCF margin. If the results
-sort by another figure, it takes the last place. The first row holds the medians of the matches, and
-the heads of the figures stay in view. The filter row scrolls sideways, and a menu opens as a
-sheet from the bottom. A "Filters" button beside the count opens one sheet with the
-distributions of the default columns, and of each other figure that has a filter. The button names the
-number of filters in force. In the sheet, each figure names its range, and one line gives
-the number of companies without a value. A press on the range opens the fields "From" and "To". The sheet also
-holds "Clear all", because the line of the count has no room for it. If no company is left after it,
-the sheet goes, and the focus moves to "More".
+sort by another figure, it takes the last place. "Amounts in One Currency" holds the order of money.
+The first row holds the medians of the matches, and the heads of the figures stay in view. The
+filter row scrolls sideways, and a menu opens as a sheet from the bottom. A "Filters" button beside
+the count opens one sheet with the distributions of the default columns, and of each other figure
+that has a filter. The button names the number of filters in force. In the sheet, each figure names
+its range, and one line gives the number of companies that report the figure. A press on the range
+opens the fields "From" and "To". The sheet also holds "Clear all", because the line of the count
+has no room for it. If no company is left after it, the sheet goes, and the focus moves to "More".
 
 ### Search
 
@@ -1093,12 +1103,12 @@ result ([ADR 0057](./docs/adr/0057-screener-opens-in-alphabetical-order.md)). A 
 a number column sorts by it, largest first. A press on "Company" sorts the names from A to Z. The
 next press on the same column reverses the order. A missing value sorts last in both orders.
 
-**The head of a column holds its distribution.** The bars count the companies the screener shows.
-The part that matches every filter is drawn in ink over the full distribution in `muted-foreground`.
-A bar that holds a company draws at least 3% of the height, so no company vanishes. A head has no
-room for the note of §3
-([ADR 0039](./docs/adr/0039-small-values-draw-at-a-floor.md), Amendment 2).
-A pointer on a row marks the value of that company in each head with a thin `chart-1` line.
+**The head of a column holds its distribution.** The bars count the companies the screener shows,
+and for money only those in US dollars. The part that matches every filter is drawn in ink over the
+full distribution in `muted-foreground`. A bar that holds a company draws at least 3% of the height,
+so no company vanishes. A head has no room for the note of §3 ([ADR
+0039](./docs/adr/0039-small-values-draw-at-a-floor.md), Amendment 2). A pointer on a row marks the
+value of that company in each head with a thin `chart-1` line.
 
 ### Filters
 
@@ -1118,9 +1128,8 @@ places, and both always agree:
   sideways, and more sideways than down. So a scroll of the page that starts on the bars sets
   nothing.
 
-A range is in the unit of its field: a ratio is a fraction, and an amount is in the currency the
-company reports in. An amount compares as filed, whatever the currency. Both ends are inclusive.
-[ADR 0012](./docs/adr/0012-screener-filter-bounds.md) and its Amendment 2 record why.
+A range is in the unit of its field: a ratio is a fraction, and money is in US dollars. Both ends
+are inclusive. [ADR 0012](./docs/adr/0012-screener-filter-bounds.md) records why.
 
 - **A filter leaves out a company whose value is missing, and the page says so.** The line under
   the count gives the number of companies left out this way ("Layout"). Each menu says how many
@@ -1140,6 +1149,29 @@ company reports in. An amount compares as filed, whatever the currency. Both end
 - **A ready-made range is named after its bounds,** such as "At least 20%". It is never named after
   a strategy or a judgment. The product shows facts from filings and gives no investment advice.
 
+### Amounts in One Currency
+
+The gold files hold no exchange rates, so the screener converts nothing. It never compares money in
+one currency with money in another
+([ADR 0012](./docs/adr/0012-screener-filter-bounds.md), Amendment 3). Money is every
+amount except the common shares outstanding.
+
+- **A sort by money** places the companies in US dollars first in both orders, including those without
+  a value. The other companies follow in one group per currency, by the code of the currency. If the
+  results hold more than one currency, the line under the count says "Companies are grouped by
+  currency, US dollars first, because amounts in two currencies do not compare."
+- **A filter on money** keeps companies in US dollars only. The line under the count says how many
+  it leaves out, such as "3 report in another currency, so their amounts do not compare." It also
+  counts a company that lacks a value, if the company meets every other filter. The number of
+  companies that lack a value does not include it.
+- **The distribution and the median of money** cover the companies in US dollars. A pointer on
+  a row in another currency marks no place in these distributions. The notes under the table, the
+  menu of the figure, and the "Filters" sheet say that they cover US dollars only.
+- **The preview** compares money with the active companies in the same currency. If no other
+  company in the currency has the figure, the line says so, such as "No other active EUR company
+  reports it".
+- **Ratios and share counts** compare across every company.
+
 ### Company preview
 
 The preview is a side sheet with these parts, from top to bottom:
@@ -1149,7 +1181,8 @@ The preview is a side sheet with these parts, from top to bottom:
    ticker, the CIK, and the end of the TTM period in mono.
    The close button of the sheet sits in the top right corner.
 2. **Against all active companies.** One line per default column: the distribution with a marker
-   at this company, the share of companies that sit lower, and the value. A line with an active
+   at this company, the share of companies that sit lower, and the value. Money compares within one
+   currency, and the text above the lines says so. A line with an active
    filter also names its range. This part compares with the active companies only, so the switch
    does not change it. If the company does not report in US dollars, a line names the currency and
    says that the amounts are not converted.
@@ -1312,6 +1345,9 @@ that name this company as a large customer in their latest annual report. `compa
 with the largest shares, and `count` is the number of all that gold finds. A file without the key
 has no such company.
 
+A file of version 4 can also hold the list `not_reported`. Each entry names a concept that
+the latest annual report does not show, and the accession number of that report.
+
 A file of version 3 or 4 can hold the section `share_counts`. Its list `counts`
 has one entry per concept, place, and member. An entry covers common,
 preferred, redeemable, or treasury shares, or the shares bought back over a
@@ -1321,13 +1357,14 @@ and "Class A and Class B", so a sum of counts can be wrong. A file without the s
 filed count and no split.
 
 A file of version 4 can hold the section `provenance`: the filed facts and the
-rules behind the values of 17 lines of the statements, such as the revenue. It can
+rules behind the values of lines of the statements, such as the revenue. It can
 also name the filed facts of the segments and of the share counts. A file without
 the section, or a value without an entry in it, has no known origin. In place of
 the section, the file can hold `provenance_path`,
 the path of a facts file. That file holds the section of several companies, each
 under its CIK. The `ValueOriginSource` port serves the
-origins from either place, and the page asks it only after a reader opens the facts
+origins from either place. The page asks it only after a reader opens the facts
+or saves a chart that names its filings
 ([ADR 0081](./docs/adr/0081-the-filed-facts-load-on-a-click.md)).
 
 The `CompanySource` port serves the company file (AGENTS.md "Dependency
@@ -1347,6 +1384,7 @@ the hook `useCompanyFile` reads through it. `parseCompanyFile` in
 | Segments | `segments` | Segments |
 | Large customers | `large_customers` | Segments |
 | Dependent companies | `dependent_companies` | Segments |
+| Not reported | `not_reported` | Overview, Financials |
 | Filings | `filings` | Filings |
 | Facts | `provenance` or `provenance_path` | Overview, Financials, Segments, Shareholder returns, Capital structure |
 
@@ -1440,6 +1478,15 @@ never sees the summary: the page opens with its loader.
   Shareholder returns, and Capital structure show no switch and are annual
   only. The file holds segments by fiscal year only. Most quarterly repurchases and dividends are
   derived quarters, such as 38 of Apple's 51.
+- **A company without quarters is annual only.** An example is a foreign company
+  that reports on form 20-F or 40-F. If a company file has fiscal years and no
+  quarters, a muted line takes the place of the switch: "Annual figures only.
+  This company files no quarterly reports in a form that we can read." If the
+  file lists a 10-Q, the line reads "Annual figures only. We found no quarterly
+  figures in the reports of this company." Every chart shows the annual view,
+  and `?period=quarterly` has no effect.
+  [ADR 0087](./docs/adr/0087-the-data-decides-that-a-company-is-annual-only.md)
+  records why.
 - **The period window.** An annual chart shows every fiscal year of the file,
   from 2014. A quarterly chart shows the latest 20 quarters, five fiscal
   years. On a phone, the charts of Financials show the latest 5 fiscal years
@@ -1470,7 +1517,9 @@ never sees the summary: the page opens with its loader.
     dated the same way. Without such a filing it takes
     `fiscal_year_end_month`, or calendar quarters when that is `null`.
 
-  The shares outstanding take the label of a quarter.
+  The shares outstanding take the label of a quarter. For a company without
+  quarters, a count at a fiscal year end takes the label of the year, such as
+  `FY2025`.
 - **A missing value and a derived quarter** follow §3 "Charts": a missing
   value draws nothing and reads as a dimmed `—`, and a derived quarter draws
   hatched and takes a dotted underline in a table. A line under the statement
@@ -1634,6 +1683,16 @@ income, the equity, the assets, the goodwill, and the intangible assets.
 Card 1.2 of a bank leaves out a margin that has no value in any period, unless
 neither margin has one. The caption names a margin that stands alone, such as
 `Net margin, share of revenue`, because a chart of one series has no legend.
+
+Some companies report no operating income, such as an oil company that subtracts
+all costs in one step. The file proves it with the latest annual report
+(`not_reported`). The note of card 1.2 then says that the year of that report has
+no operating margin. The chart can still show the margin of earlier years.
+A line under the table of card 2.1 says "Operating income: not reported in the latest
+annual report" and links the report. The table can still show the row for earlier
+years. Without a proof the page gives no reason. An insurer gets only the note,
+because its statement has no such row. A bank gets neither, because its card 1.2 has
+no operating margin.
 
 ### Financials
 
@@ -2301,6 +2360,11 @@ latest count in Inter (§2). A click on the plot, a click outside it, or `Escape
 range. Only a chart of levels takes a range, and a chart that pins periods
 takes none ([ADR 0026](./docs/adr/0026-pick-a-range-on-charts-of-levels.md)).
 
+For a company without quarters, cards 4.1 and 4.2 count per fiscal year end. The
+caption says "year ends", and a change is against the year before, 350 to 380
+days earlier. Card 4.2 takes one step per year, and covers the latest year without
+a range. The texts below then say "latest year" in place of "latest quarter".
+
 When a company files its classes for a later quarter end than its total, card
 4.1 shows one class at a time. A line says "The company files no total for the
 latest quarter, so the card shows one class at a time", and a row of buttons
@@ -2351,13 +2415,13 @@ holds the ladder and why it sits before Filings.
 
 | Card | Form and series | Gold field |
 | ---- | --------------- | ---------- |
-| 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the chosen fiscal year end, four figures above them and a dashed line at the cash | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive`, `lines.CashAndEquivalents`, `lines.ShortTermInvestments` |
+| 5.1 Debt Maturity Ladder | Bars, one series, one bar per maturity bucket of the chosen fiscal year end, four figures above them and a dashed line at the cash | `lines.DebtDueInYearOne` to `lines.DebtDueInYearFive`, `lines.DebtDueAfterYearFive`, `lines.CashAndEquivalents`, `lines.ShortTermInvestments`, `metrics.cash_and_investments` |
 | 5.2 Liabilities and Equity | Bars per fiscal year end. The total and the equity side by side, the liabilities stacked | `lines.Liabilities`, `lines.Equity` and their parts |
 | 5.3 Liabilities and Equity in One Year | A ring of the parts at one fiscal year end | The same as 5.2 |
 | 5.4 Cost of Debt | Bars, one series, a percent per fiscal year | `lines.InterestExpense` over the average of `lines.LongTermDebtIncludingCurrentMaturities` at the start and the end of the year |
 | 5.5 Interest Coverage | Bars, two series side by side, a multiple per fiscal year | `lines.OperatingIncome` and `metrics.free_cash_flow`, each over `lines.InterestExpense` |
 | 5.6 Shares by Kind and Class | One row per filed share count, with small bars per fiscal year end on its own scale. It spans both columns | `share_counts` |
-| 5.6 Share Classes, for a file with no filed share counts | Bars per quarter end, the classes stacked. Only for a company with two or more classes | `shares.classes`, and `shares.shares_outstanding` in the "Data" table |
+| 5.6 Share Classes, for a file with no filed share counts | Bars per quarter end, or per fiscal year end for a company without quarters, the classes stacked. Only for a company with two or more classes | `shares.classes`, and `shares.shares_outstanding` in the "Data" table |
 
 A fiscal year switch opens the tab, across both columns. It offers the
 latest five fiscal years in `font-monospace`, oldest first, and opens on the
@@ -2422,7 +2486,9 @@ share of all the debt in the ladder, and the cash and short-term investments
 on the same date. A bucket that the company did not tag counts as none in a
 sum. The chart draws the cash as a dashed `chart-2` line, labeled with the
 amount and the date, on the scale of the bars. A "?" after the title opens
-what the ladder counts and what the line is. When the chosen fiscal
+what the ladder counts and what the line is. A click or a tap on a bar opens
+"The Filed Facts of a Value" for its bucket. "Facts" opens the nearest bucket with a value. The
+select of the view reaches each other bucket and the cash. When the chosen fiscal
 year has no bucket, card 5.1 shows one line that names that fiscal year and
 draws no chart.
 Cards 5.2 and 5.3 open on the total: the liabilities and the equity. On
@@ -2541,7 +2607,7 @@ fiscal year.
 
 | Card | Form | Gold field |
 | ---- | ---- | ---------- |
-| 6.1 Filings We Read | Filter chips by form, each with its count, above a table, newest first | `filings` |
+| 6.1 Filings We Read | The annual and quarterly reports, also on forms 20-F and 40-F. Filter chips by form, each with its count, above a table, newest first | `filings` |
 
 An "All" chip comes first and shows every filing. Pressing the selected form
 chip again also shows every filing. Each row shows the form, the fiscal period
@@ -2686,20 +2752,25 @@ The page has these regions, from top to bottom:
    legend of every chart of the page. A chip is two buttons side by side: its
    body, a toggle with `aria-pressed`, and its ×. A hover on the body previews
    the focus, and a click sets it, as on a legend entry (§3 "Focus"). The ×
-   removes the company. A chip with no line (an unknown ticker, a failed file,
-   or another currency) takes no focus, and its body is not a toggle. An
+   removes the company. A chip of an unknown ticker, a failed file, or
+   another currency takes no focus, and its body is not a toggle. An
    unknown ticker leaves `focus` when the page cleans it. A failed file or
    another currency keeps its ticker in `focus`, so the focus returns when the
-   company draws. While the focus names no company that draws a line, or
-   every one, nothing fades and "Show all" hides. The chips of the focus that
-   draw a line stay pressed. A hover then previews as with no focus.
+   company can take it. While the focus names no loaded company in the
+   currency of the chart, or every one, nothing fades and "Show all" hides. The
+   chips of the focus in that currency stay pressed. A hover then previews as
+   with no focus. A company in that currency takes the focus even if it draws no
+   line in the view, because its row in "Latest Fiscal Year" takes the focus too.
+   The lines of the other companies then fade.
 3. **Switches.** Two toggle groups (§6): Annual and Quarterly, then Linear and
    Log. The scale group hides for operating margin.
 4. **Metric strip.** Six tabs (§6) in the order of the table under "Data".
 5. **Main chart.** A section titled with the metric, with the unit and the
    range in its caption, and the "Data" button. One line per company. Under
-   the plot, one muted line names the source: the 10-K and 10-Q filings of
-   each company, through the gold files of `as_of`.
+   the plot, one muted line names the source: the periodic reports of each
+   company, through the gold files of `as_of`. In the quarterly view, a second line names
+   each company with fiscal years but no quarters in the range, such as a foreign company
+   that files annual reports only.
    Once every file has loaded, this chart and the three small charts have "Save as image" (§3
    "Charts"). The picture names the companies in slot order. A legend of names replaces the
    readout strip. If a company has no value for the figure, a line under the chart names it. No
@@ -2718,8 +2789,7 @@ The page has these regions, from top to bottom:
    returns to the slot order. The fiscal year end sorts by date. A missing
    value goes last. The header and the cells of the sorted column take a 40%
    `accent` tint, and the header carries `aria-sort`. The company name links
-   to its company page (§8). A company in another currency takes no row, as
-   it draws no line. Below 768 px
+   to its company page (§8). A company in another currency takes no row. Below 768 px
    the table scrolls sideways and the company column stays in place. A long
    company name wraps at the widths of a "Data" table (§3 "Charts"). A row
    fades with the focus, as a line does.

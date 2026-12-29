@@ -530,6 +530,41 @@ export const SavedImageOfCashReturnedOnPhoneDark: Story = {
 	},
 };
 
+/** Play test: card 4.2 saves its bridge, and the note says that we calculated the changes. */
+export const SavedImageOfTheShareBridge: Story = {
+	args: { file: apple },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult = {
+			source: "Source: SEC filings",
+			note: "Arkadic calculated some of the values from the filings.",
+		};
+
+		const { source, note } = await savedImage(canvasElement, /^4\.2/);
+		const result = { source, note };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Play test: with a chosen class of shares, the file name of the image of card 4.2 names the class. */
+export const SavedImageOfTheBridgeOfAClass: Story = {
+	args: { file: classesOnly },
+	globals: { ...desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Class B" }),
+		);
+
+		const expectedResult = true;
+
+		const { name } = await savedImage(canvasElement, /^4\.2/);
+		const result = name.includes("shares-of-class-b");
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: the legend of card 4.3 has no figures in the image, where no text names their year. */
 export const SavedImageWithoutTheFigures: Story = {
 	args: { file: apple },

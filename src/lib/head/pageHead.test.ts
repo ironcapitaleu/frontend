@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { SITEMAP_MEMBERS } from "../../pages/public/sitemap";
 import { appRoutes } from "../../test/routeTable";
-import { API_KEYS_PATH, PROFILE_PATH } from "../account/paths";
+import { API_KEYS_PATH, PROFILE_PATH, USAGE_PATH } from "../account/paths";
 import type { FiledListing } from "../company/source";
 import {
 	companyAddress,
@@ -92,6 +92,7 @@ describe("pageHead", () => {
 		"/oauth/consent",
 		PROFILE_PATH,
 		API_KEYS_PATH,
+		USAGE_PATH,
 		"/no-such-page",
 		"/constructor",
 	])("should hide the page from search engines when the path is %s", (path) => {

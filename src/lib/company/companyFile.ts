@@ -11,6 +11,11 @@ import type { IsoDate, Nullable } from "./types";
 export interface CompanyFile {
 	readonly company: CompanyProfile;
 	readonly financials: FinancialsHistory;
+	/**
+	 * The standard concepts that the latest annual report provably does not
+	 * report. Empty when the file names none, which gives no reason for a missing value.
+	 */
+	readonly notReported: readonly NotReportedConcept[];
 	readonly shares: readonly ShareCount[];
 	/** The classes of the common shares, by `member`. Empty when the file holds no class. */
 	readonly shareClasses: readonly ShareClass[];
@@ -75,6 +80,14 @@ export interface FiscalPeriod {
 	readonly endsOn: IsoDate;
 	/** Such as `FY2026` or `Q3 FY2026`. `periodLabels.ts` holds the rule. */
 	readonly label: string;
+}
+
+/** A standard concept that a filing provably does not report. */
+export interface NotReportedConcept {
+	/** Such as `OperatingIncome`. */
+	readonly concept: string;
+	/** The annual report that proves it. */
+	readonly accessionNumber: string;
 }
 
 /** The statements and the metrics of a company, by fiscal year and by quarter. */
@@ -285,7 +298,10 @@ export interface DependentCompany {
 	readonly accessionNumber: string;
 }
 
-/** The form of a periodic report: a 10-K, a 10-Q, a transition report, or an amendment. */
+/**
+ * The form of a periodic report, or of an amendment of one. A foreign company files
+ * its annual report on form 20-F, and a Canadian one can use 40-F.
+ */
 export type ReportForm =
 	| "10-K"
 	| "10-Q"
@@ -294,12 +310,16 @@ export type ReportForm =
 	| "10-K/A"
 	| "10-Q/A"
 	| "10-KT/A"
-	| "10-QT/A";
+	| "10-QT/A"
+	| "20-F"
+	| "20-F/A"
+	| "40-F"
+	| "40-F/A";
 
 /** The fiscal period that a report names: the year, or a quarter. */
 export type ReportPeriod = "FY" | "Q1" | "Q2" | "Q3" | "Q4";
 
-/** One 10-K or 10-Q filing of the company, or an amendment of one. */
+/** One periodic report of the company, on one of the forms of {@link ReportForm}. */
 export interface FiledReport {
 	/** Such as `0000320193-26-000026`. */
 	readonly accessionNumber: string;

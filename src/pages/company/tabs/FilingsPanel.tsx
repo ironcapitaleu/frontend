@@ -31,8 +31,8 @@ import type { TabPanelProps } from "./index";
 const TAP_TARGET = "min-h-11 md:min-h-0";
 
 /**
- * The panel of Filings (DESIGN.md §8 "Filings"): card 6.1 lists the 10-K and
- * 10-Q filings of the company file, newest first, filtered by a row of form
+ * The panel of Filings (DESIGN.md §8 "Filings"): card 6.1 lists the annual
+ * and quarterly reports of the company file, newest first, filtered by a row of form
  * chips.
  */
 export function FilingsPanel({ file }: TabPanelProps) {
@@ -50,13 +50,13 @@ export function FilingsPanel({ file }: TabPanelProps) {
 				tab="filings"
 				position={1}
 				title="Filings We Read"
-				caption={`10-K and 10-Q filings, newest first · ${rows.length} ${rows.length === 1 ? "filing" : "filings"}`}
+				caption={`Annual and quarterly reports, newest first · ${rows.length} ${rows.length === 1 ? "filing" : "filings"}`}
 				span={2}
 				className="min-w-0"
 			>
 				{rows.length === 0 ? (
 					<Text font="sans" className="text-left">
-						The company file lists no 10-K or 10-Q filing.
+						The company file lists no annual or quarterly report.
 					</Text>
 				) : (
 					<div className="flex flex-col gap-3">

@@ -106,6 +106,7 @@ describe("sourceLines", () => {
 
 	it.each([
 		["20-F", "1 annual report (20-F)"],
+		["40-F/A", "1 amended annual report (40-F/A)"],
 		["6-K", "1 other report (6-K)"],
 	])(
 		"should name the form that the company filed when it is %s",

@@ -1,7 +1,41 @@
-import type { ShareCount } from "../../../lib/company/companyFile";
+import { isAnnualOnly } from "../../../lib/company/annualOnly";
+import type { CompanyFile, ShareCount } from "../../../lib/company/companyFile";
+import { YEAR_DAYS } from "./chartSeries";
 
-/** The most days between two balance sheet dates that count as one quarter apart (DESIGN.md §8 "Shareholder Returns"). */
-export const QUARTER_GAP_DAYS = 120;
+/** How far apart the share counts of a company lie (DESIGN.md §8 "Shareholder Returns"). */
+export interface CountSpacing {
+	/** The period between two counts, as the cards name it. */
+	readonly period: "quarter" | "year";
+	/** The quarters of one step between two counts. */
+	readonly quarters: number;
+	/** The fewest days between two balance sheet dates that count as one period apart. */
+	readonly leastDays: number;
+	/** The most days between two balance sheet dates that count as one period apart. */
+	readonly mostDays: number;
+}
+
+/** The spacing of a company that reports each quarter. */
+export const QUARTERLY_COUNTS: CountSpacing = {
+	period: "quarter",
+	quarters: 1,
+	leastDays: 0,
+	mostDays: 120,
+};
+
+/** The spacing of a company without quarters. */
+export const YEARLY_COUNTS: CountSpacing = {
+	period: "year",
+	quarters: 4,
+	leastDays: YEAR_DAYS.least,
+	mostDays: YEAR_DAYS.most,
+};
+
+/** Returns the spacing of the share counts of `file`. */
+export function countSpacing(
+	file: Pick<CompanyFile, "financials">,
+): CountSpacing {
+	return isAnnualOnly(file.financials) ? YEARLY_COUNTS : QUARTERLY_COUNTS;
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -16,22 +50,18 @@ export interface ShareChange {
 /**
  * Returns the change in shares outstanding at each date of `counts` against
  * the date before it, in the same order. The first date gets `null`. So does
- * a date more than {@link QUARTER_GAP_DAYS} days after the date before it,
- * since a gap in the file is no quarter, and a date whose count before is not
- * above zero.
+ * a date whose distance from the date before it is outside the limits of
+ * `spacing`. A date whose count before is not above zero also gets `null`.
  */
-export function quarterChanges(
+export function countChanges(
 	counts: readonly ShareCount[],
+	spacing: CountSpacing,
 ): (ShareChange | null)[] {
 	return counts.map((count, index) => {
 		const before = counts[index - 1];
-		if (
-			before === undefined ||
-			before.sharesOutstanding <= 0 ||
-			daysBetween(before.period.endsOn, count.period.endsOn) > QUARTER_GAP_DAYS
-		) {
-			return null;
-		}
+		if (before === undefined || before.sharesOutstanding <= 0) return null;
+		const days = daysBetween(before.period.endsOn, count.period.endsOn);
+		if (days < spacing.leastDays || days > spacing.mostDays) return null;
 		const shares = count.sharesOutstanding - before.sharesOutstanding;
 		return { ratio: shares / before.sharesOutstanding, shares };
 	});

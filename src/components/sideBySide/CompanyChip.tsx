@@ -29,8 +29,8 @@ export interface CompanyChipProps {
 	/** Removes the company and frees its slot. */
 	onRemove: () => void;
 	/**
-	 * The focus of a company that draws a line. With it, the body of the chip is
-	 * a toggle button. Leave it out for a chip with no line.
+	 * The focus of a company that can take it. With it, the body of the chip is
+	 * a toggle button. Leave it out for a company that takes no focus.
 	 */
 	focus?: CompanyChipFocus;
 }

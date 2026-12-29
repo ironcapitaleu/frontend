@@ -46,6 +46,7 @@ import {
 	stackParts,
 	type TooltipRow,
 	tooltipRows,
+	valueAxisWidth,
 	valueExtent,
 	valueTicks,
 } from "./periodChart";
@@ -71,7 +72,7 @@ const ZERO_LINE = 1;
 /** The room between the bars of a period and the tooltip, in px. */
 const TOOLTIP_CLEARANCE = 12;
 
-/** Axis text is mono at `text-xs`. ChartContainer sets the `muted-foreground` fill. */
+/** Axis text is mono at 12 px. ChartContainer sets the `muted-foreground` fill. */
 const AXIS_TEXT = { fontFamily: "var(--font-monospace)", fontSize: 12 };
 
 const COMPACT = new Intl.NumberFormat("en-US", {
@@ -554,7 +555,7 @@ export function PeriodBarChart({
 							interval={0}
 							tickFormatter={formatTick}
 							tick={AXIS_TEXT}
-							width={48}
+							width={valueAxisWidth(ticks.map(formatTick))}
 						/>
 						<Tooltip
 							isAnimationActive={false}
@@ -572,9 +573,10 @@ export function PeriodBarChart({
 								/>
 							)}
 						/>
-						{series.map(({ key, name }, seriesIndex) => (
+						{series.map(({ name }, seriesIndex) => (
 							<Bar
-								key={key}
+								// biome-ignore lint/suspicious/noArrayIndexKey: Recharts draws the bars in the order they mount. With the index as the key, a series that joins in front of the others still draws in the order of `series`.
+								key={seriesIndex}
 								name={name}
 								dataKey={(row: BarRow) =>
 									layout === "stacked"
