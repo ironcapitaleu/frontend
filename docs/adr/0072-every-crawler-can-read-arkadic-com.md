@@ -211,9 +211,12 @@ This replaces the consequence of Amendment 1 that another website can show a who
 | Decided by | The owner, in the chat. The question was "Should I add ElevenLabs and Sofya to `robots.txt` and open the pull request against `dev`?", and the answer was "yes". The agent recommended the names |
 | Ticket | ([STA-1073](https://linear.app/state-machine/issue/STA-1073), accessed 2026-12-29) |
 
-**Reason.** On 2026-12-29 Cloudflare listed the names of the crawlers that read arkadic.com. Two of them
-bring no visitor. ElevenLabs trains AI models with the pages that `ElevenlabsCrawler` collects, so the rule
-of Amendment 2 applies. Sofya sells search and the content of web pages to AI apps through an API.
+**Reason.** On 2026-12-29 Cloudflare listed the names of the crawlers that read arkadic.com. The
+agent found no sign that two of them bring a visitor, and did not measure it. The pages that
+`ElevenlabsCrawler` collects can train the models of ElevenLabs, so the rule of Amendment 2 applies. Sofya
+sells search and the content of web pages to AI apps through an API. The block of `SofyaBot` is an exception
+to the rule that a name for AI search stays allowed. Exa says that its users can find and cite a page. The
+agent found no such statement of Sofya.
 
 **Decision.** `robots.txt` also refuses two names. Every other crawler stays allowed, except the names of
 Amendments 2 and 3.
@@ -230,6 +233,10 @@ Amendments 2 and 3.
 - An AI app that searches with Sofya finds less of the site.
 - The agent found no statement on whether `SofyaBot` obeys the file. The owner also refuses both names with a
   firewall rule in Cloudflare. That rule covers arkadic.com only, and it is not in this repository.
+- For these two names, the firewall rule replaces point 2 of the decision. The assumption that no setting of
+  the zone stops an AI crawler no longer holds, and the open question on firewall rules has its answer.
+- To allow one of the names again, change `robots.txt`, its test, and the firewall rule.
+- On arkadic.dev, `SofyaBot` does not see the header `noindex` ([ADR 0073](0073-only-arkadic-com-belongs-in-search.md), Amendment 3).
 - A crawler can send another name. Neither the file nor the rule stops it.
 
 **Sources**, all accessed 2026-12-29, as excerpts in a web search:

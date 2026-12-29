@@ -199,7 +199,7 @@ says why. "Deployment" above says how most parts work.
 | Address of a company page | `src/lib/company/search.ts` | [ADR 0018](./docs/adr/0018-company-page-by-cik.md) |
 | Lists of the pages | `public/sitemap.xml`, `scripts/gold-files/sitemap.mjs` | None |
 | Notice to Bing about changed pages, every three hours | `.github/workflows/index-now.yaml`, `scripts/index-now/` | [ADR 0074](./docs/adr/0074-a-scheduled-job-tells-indexnow.md) |
-| Which crawlers can read the site | `public/robots.txt` | [ADR 0072](./docs/adr/0072-every-crawler-can-read-arkadic-com.md), Amendments 2, 3, and 5 |
+| Which crawlers can read the site | `public/robots.txt`, and a firewall rule in Cloudflare for `ElevenlabsCrawler` and `SofyaBot` | [ADR 0072](./docs/adr/0072-every-crawler-can-read-arkadic-com.md), Amendments 2, 3, and 5 |
 | Which websites can read the files in a browser | `public/_headers` | [ADR 0072](./docs/adr/0072-every-crawler-can-read-arkadic-com.md), Amendment 1 |
 | Which host belongs in search | `public/_headers` | [ADR 0073](./docs/adr/0073-only-arkadic-com-belongs-in-search.md) |
 

@@ -59,6 +59,22 @@ primary source of the search engine Yep, and `YepBot` is its second crawler
 **Consequences.** `AhrefsBot` does not see the header `noindex`. If `YepBot` does not read
 the page either, Yep can list an address of arkadic.dev or `pages.dev` that another site links to.
 
+## Amendment 3: `robots.txt` Also Blocks the Crawler of Sofya
+
+| Field | Value |
+| ----- | ----- |
+| Date | 2026-12-29 |
+| Decided by | The agent of PR #935, within its task: keep the block of `SofyaBot` with its effect on these hosts. The owner chose the name before the review named this effect ([ADR 0072](0072-every-crawler-can-read-arkadic-com.md), Amendment 5) |
+| Ticket | ([STA-1073](https://linear.app/state-machine/issue/STA-1073), accessed 2026-12-29) |
+
+**Reason.** `robots.txt` refuses `SofyaBot`, and every host serves the same file. Sofya sells search to AI apps.
+
+**Decision.** `robots.txt` blocks no search engine on these hosts, except `AhrefsBot` of Yep and `SofyaBot`.
+`YepBot` stays allowed. This replaces the decision of Amendment 2.
+
+**Consequences.** `SofyaBot` does not see the header `noindex`. Sofya can list an address of arkadic.dev
+or `pages.dev` that another site links to.
+
 ## Options Considered
 
 | Option | A search engine reads the copies | A search engine can list the copies |
