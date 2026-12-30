@@ -120,7 +120,7 @@ const LEVELS: Readonly<
 				key: "otherNonCurrent",
 				name: "Other non-current liabilities",
 				values: (line) =>
-					rest(line("NonCurrentLiabilities"), [line("LongTermDebt")]),
+					rest(nonCurrentLiabilities(line), [line("LongTermDebt")]),
 			},
 		],
 	},
@@ -297,9 +297,21 @@ export function ringName(opened: readonly FundingSide[]): string {
  * maturities, less the long-term debt. It is `null` where either is missing.
  */
 function currentDebt(line: Lines): readonly (number | null)[] {
-	return sum(
+	return difference(
 		line("LongTermDebtIncludingCurrentMaturities"),
-		line("LongTermDebt").map((value) => (value === null ? null : -value)),
+		line("LongTermDebt"),
+	);
+}
+
+/**
+ * The non-current liabilities: their line, or the total liabilities less the
+ * current liabilities in a year where the file lacks that line. The value is
+ * `null` where the total or the current liabilities are missing too.
+ */
+function nonCurrentLiabilities(line: Lines): readonly (number | null)[] {
+	const derived = difference(line("Liabilities"), line("CurrentLiabilities"));
+	return line("NonCurrentLiabilities").map(
+		(value, index) => value ?? derived[index] ?? null,
 	);
 }
 
@@ -327,6 +339,17 @@ function sum(
 		const other = b[index] ?? null;
 		return value === null || other === null ? null : value + other;
 	});
+}
+
+/** Returns `a` less `b` in each year, or `null` where either is missing. */
+function difference(
+	a: readonly (number | null)[],
+	b: readonly (number | null)[],
+): (number | null)[] {
+	return sum(
+		a,
+		b.map((value) => (value === null ? null : -value)),
+	);
 }
 
 /**
