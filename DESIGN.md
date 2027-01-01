@@ -331,6 +331,10 @@ The chart tokens name series.
 
 ### Charts
 
+**Draw order.** A chart on the screen draws before the page shows. The charts below the screen
+draw right after that, one at a time, and a print draws all of them at once. `ChartContainer` does
+this for each chart. Give the container a fixed height, so that nothing moves when a chart draws.
+
 These rules hold for every chart of the product: the company page (§8), the
 screener (§7), and Side by Side (§9). A page section adds rules for its own
 charts and never breaks these. The charts use shadcn Chart on Recharts
