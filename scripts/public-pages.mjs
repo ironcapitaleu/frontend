@@ -2,8 +2,9 @@
 // of the public pages.
 //
 // - `app.html` and `404.html` are copies of the built `index.html`, without the
-//   text of a page. `public/_redirects` and the function of the company pages
-//   use `app.html`.
+//   text of a page. `public/_redirects` uses `app.html`.
+// - `app-company.html` is `app.html` with links to the code of the company page.
+//   The function of the company pages uses it.
 // - Each page of the sitemap gets its own file, such as `about.html`, with its
 //   title and its text. The home page takes the place of `index.html`. The page
 //   `/companies` gets its companies from the file that `fetch.mjs` wrote.
@@ -16,11 +17,18 @@ import { readFile, writeFile } from "node:fs/promises";
 import { withAppModules } from "./appModules.mjs";
 import { LISTED_FILE } from "./gold-files/listedFile.mjs";
 import { log } from "./gold-files/log.mjs";
+import { withPagePreloads } from "./pagePreloads.mjs";
 
 const OUTPUT_DIR = "dist";
 
+/** The module of the company page, as the manifest of the build names it. */
+const COMPANY_PAGE = "src/pages/company/CompanyPage.tsx";
+
 try {
 	const appHtml = await readFile(`${OUTPUT_DIR}/index.html`, "utf8");
+	const manifest = JSON.parse(
+		await readFile(`${OUTPUT_DIR}/.vite/manifest.json`, "utf8"),
+	);
 	const listed = JSON.parse(
 		await readFile(`${OUTPUT_DIR}/data/${LISTED_FILE}`, "utf8"),
 	);
@@ -35,6 +43,7 @@ try {
 	const files = [
 		["/app", appHtml],
 		["/404", appHtml],
+		["/app-company", withPagePreloads(appHtml, manifest, COMPANY_PAGE)],
 		...pages.map(({ path, html }) => [path === "/" ? "/index" : path, html]),
 	];
 	await Promise.all(

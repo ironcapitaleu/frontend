@@ -205,6 +205,27 @@ describe("fileCompanySource", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
+	it.each([
+		["AAPL", ["/data/companies/0000320193.json"]],
+		["MSFT", ["/data/companies.json", "/data/companies/0000789019.json"]],
+	])(
+		"should ask the list for the CIK of %s only when the host named another company",
+		async (ticker, files) => {
+			const requested: string[] = [];
+			const source = fileCompanySource({
+				fetchFile: servingFixtures(requested),
+				served: { symbol: "AAPL", cik: "0000320193" },
+			});
+
+			const expectedResult = files;
+
+			await source.load(Ticker.parse(ticker)).catch(() => null);
+			const result = requested;
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
 	it("should resolve the company file of the CIK that companies.json lists when loaded with a main ticker", async () => {
 		const source = fileCompanySource({ fetchFile: servingFixtures() });
 

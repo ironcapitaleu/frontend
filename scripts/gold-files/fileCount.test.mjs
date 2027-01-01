@@ -60,7 +60,13 @@ describe("checkPagesFileLimit", () => {
 });
 
 describe("checkPageFiles", () => {
-	const PAGES = ["app.html", "404.html", "index.html", "about.html"];
+	const PAGES = [
+		"app.html",
+		"app-company.html",
+		"404.html",
+		"index.html",
+		"about.html",
+	];
 
 	/** Writes a build output with a sitemap of two pages, without the file `missing`. */
 	async function outputWithout(missing) {

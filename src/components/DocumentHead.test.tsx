@@ -71,6 +71,18 @@ describe("DocumentHead", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should not load the list of companies when the company file still loads", () => {
+		const list = vi.fn(() => new Promise<never>(() => {}));
+		const pendingSource = { load: () => new Promise<never>(() => {}) };
+		renderAt("/companies/AAPL", { list }, pendingSource);
+
+		const expectedResult = 0;
+
+		const result = list.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should write the description and the canonical link when the page has them", () => {
 		renderAt("/contact");
 
