@@ -2,7 +2,7 @@
 // company pages, their tabs, and the statements of a test, `dist/sitemap-companies.xml`,
 // from the gold files that the build serves. `public/robots.txt` names the file for the crawlers.
 //
-// The step logs the number of addresses and of companies in the test, and each company file that the app cannot
+// The step logs the number of addresses and of companies in the test that have a statement page, and each company file that the app cannot
 // read. The sitemap lists such a company at Overview alone. The step exits with 1 on
 // a failure, so the build fails and Pages keeps the last good deployment.
 
@@ -60,8 +60,11 @@ try {
 		{
 			target: TARGET,
 			addresses: count,
-			testCompanies: listed.filter(({ cik }) => STATEMENT_TEST_CIKS.has(cik))
-				.length,
+			testCompanies: listed.filter(
+				({ cik }) =>
+					STATEMENT_TEST_CIKS.has(cik) &&
+					pages.get(cik)?.some(({ statement }) => statement !== undefined),
+			).length,
 		},
 	);
 } catch (error) {

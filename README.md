@@ -254,7 +254,7 @@ version 2, such as the fixture, has no filing date, so its addresses carry no `l
 - The file holds no address, or more than 50,000. A company takes five addresses at
   most, and seven in the test.
 - The app can read no company file. If it cannot read some of them, the sitemap lists these companies
-  without their tabs, and the log names each one.
+  at Overview alone, and the log names each one.
 - `screener.json` has a schema version later than 2, and no column `active` or no column
   `latest_filed`.
 
