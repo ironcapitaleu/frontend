@@ -32,6 +32,21 @@ whose subject is the balance sheet or the cash flow of a company.
    looks the same, and it opens the address of the chosen statement.
 4. **The sitemap does not list the new addresses.** STA-1219 tests them with a group of companies first.
 
+## Amendment 1: The Sitemap Lists the Statements of 100 Companies
+
+2027-01-01. Decided by the agent of STA-1219, within the test that the owner asked for.
+
+- **Reason:** no link leads to the balance sheet and the cash flow, so the sitemap decides which
+  companies take part in the test.
+- **Decision:** the sitemap lists the two pages for 100 companies. This replaces decision 4 for them.
+  They come from the 4,093 listed companies with a revenue, equity, and a free cash flow in US
+  dollars. These are sorted by revenue and cut into 100 blocks. Each block gives two neighbours, and
+  chance puts one into the test and one into the control group. Nine companies with other attention,
+  such as a chart post, are left out.
+- **Consequences:** the list stays as it is while the test runs. The control group and the result are
+  in the experiment log of the Linear project "Organic Growth". The build logs how many companies of
+  the test the sitemap holds, so a company that leaves the list shows.
+
 ## Options Considered
 
 Read on 2027-01-01.

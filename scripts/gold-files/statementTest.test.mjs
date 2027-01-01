@@ -7,7 +7,7 @@ const [TEST_CIK] = STATEMENT_TEST_CIKS;
 const OTHER_CIK = "0000320193";
 
 describe("STATEMENT_TEST_CIKS", () => {
-	it("should hold 100 companies when the test runs", () => {
+	it("should hold 100 different companies when the list is read", () => {
 		const expectedResult = 100;
 
 		const result = STATEMENT_TEST_CIKS.size;
@@ -15,7 +15,7 @@ describe("STATEMENT_TEST_CIKS", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should write each CIK with ten digits when the gold files do", () => {
+	it("should find no malformed CIK when each one needs ten digits", () => {
 		const expectedResult = [];
 
 		const result = [...STATEMENT_TEST_CIKS].filter(
