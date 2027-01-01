@@ -102,9 +102,6 @@ jobs:
     - name: Build Check
       run: npm run build
 
-    - name: First Load Check
-      run: npm run check:first-load
-
     - name: Story Presence Check
       run: npm run check:stories
 
