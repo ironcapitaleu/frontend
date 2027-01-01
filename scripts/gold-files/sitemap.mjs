@@ -2,16 +2,17 @@
 // company pages, their tabs, and the statements of a test, `dist/sitemap-companies.xml`,
 // from the gold files that the build serves. `public/robots.txt` names the file for the crawlers.
 //
-// The step logs the number of addresses and of companies in the test that have a statement page, and each company file that the app cannot
-// read. The sitemap lists such a company at Overview alone. The step exits with 1 on
-// a failure, so the build fails and Pages keeps the last good deployment.
+// The step logs the number of addresses, and the number of test companies with a statement
+// page. It also logs each company file that the app cannot read. The sitemap lists such a
+// company at Overview alone. The step exits with 1 on a failure, so the build fails and
+// Pages keeps the last good deployment.
 
 import { readFile, writeFile } from "node:fs/promises";
 
 import { withAppModules } from "../appModules.mjs";
 import { buildCompanySitemap, listedCompanies } from "./companySitemap.mjs";
 import { log } from "./log.mjs";
-import { pagesInSitemap, STATEMENT_TEST_CIKS } from "./statementTest.mjs";
+import { countTestCompanies, pagesInSitemap } from "./statementTest.mjs";
 import { tabsByCik } from "./tabsByCik.mjs";
 
 const DATA_DIR = "dist/data";
@@ -60,11 +61,7 @@ try {
 		{
 			target: TARGET,
 			addresses: count,
-			testCompanies: listed.filter(
-				({ cik }) =>
-					STATEMENT_TEST_CIKS.has(cik) &&
-					pages.get(cik)?.some(({ statement }) => statement !== undefined),
-			).length,
+			testCompanies: countTestCompanies(pages),
 		},
 	);
 } catch (error) {

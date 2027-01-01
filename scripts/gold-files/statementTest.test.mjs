@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { pagesInSitemap, STATEMENT_TEST_CIKS } from "./statementTest.mjs";
+import {
+	countTestCompanies,
+	pagesInSitemap,
+	STATEMENT_TEST_CIKS,
+} from "./statementTest.mjs";
 
-const [TEST_CIK] = STATEMENT_TEST_CIKS;
+const [TEST_CIK, SECOND_TEST_CIK] = STATEMENT_TEST_CIKS;
 /** Apple is not in the test. */
 const OTHER_CIK = "0000320193";
 
@@ -41,5 +45,32 @@ describe("pagesInSitemap", () => {
 		const result = pagesInSitemap(OTHER_CIK, ["financials"], ["balance-sheet"]);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("countTestCompanies", () => {
+	it("should leave out a company of the test when it has no statement page", () => {
+		const pages = new Map([
+			[TEST_CIK, [{ segment: "balance-sheet", statement: "balance" }]],
+			[SECOND_TEST_CIK, [{ segment: "financials" }]],
+		]);
+
+		const expectedResult = 1;
+
+		const result = countTestCompanies(pages);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should leave out a company when it is not in the test", () => {
+		const pages = new Map([
+			[OTHER_CIK, [{ segment: "balance-sheet", statement: "balance" }]],
+		]);
+
+		const expectedResult = 0;
+
+		const result = countTestCompanies(pages);
+
+		expect(result).toBe(expectedResult);
 	});
 });

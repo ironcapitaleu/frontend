@@ -120,3 +120,17 @@ export const STATEMENT_TEST_CIKS = new Set([
 export function pagesInSitemap(cik, tabs, statements) {
 	return STATEMENT_TEST_CIKS.has(cik) ? [...tabs, ...statements] : [...tabs];
 }
+
+/**
+ * Counts the companies of the test that have at least one statement page.
+ *
+ * @param {ReadonlyMap<string, readonly { statement?: string }[]>} pages The pages by CIK.
+ * @returns {number}
+ */
+export function countTestCompanies(pages) {
+	return [...pages].filter(
+		([cik, ownPages]) =>
+			STATEMENT_TEST_CIKS.has(cik) &&
+			ownPages.some(({ statement }) => statement !== undefined),
+	).length;
+}
