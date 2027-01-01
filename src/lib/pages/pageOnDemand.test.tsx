@@ -1,4 +1,4 @@
-import { act, Suspense } from "react";
+import { act, type ReactNode, Suspense } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { RouteErrorBoundary } from "@/components/status/RouteErrorBoundary";
@@ -62,6 +62,29 @@ describe("pageOnDemand", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
+	it("should load its code again when the visitor comes back after a failure", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		const Page = pageOnDemand(
+			vi.fn().mockRejectedValueOnce(new Error("404")).mockResolvedValue(module),
+		);
+		const pageAt = (path: string, page: ReactNode) => (
+			<RouteErrorBoundary path={path} fallback={() => <p>Error</p>}>
+				{page}
+			</RouteErrorBoundary>
+		);
+		const { rerender } = await act(async () =>
+			render(pageAt("/about", <Page />)),
+		);
+		await act(async () => rerender(pageAt("/", <p>Home</p>)));
+
+		const expectedResult = "Page";
+
+		await act(async () => rerender(pageAt("/about", <Page />)));
+		const result = screen.getByText(/Page|Error/);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
 	it("should import its code once when it loads twice", async () => {
 		const importPage = vi.fn(async () => module);
 		const Page = pageOnDemand(importPage);
@@ -94,9 +117,10 @@ describe("pageOnDemand", () => {
 		const Page = pageOnDemand(importPage);
 		await Page.load().catch(() => {});
 
-		const expectedResult = undefined;
+		const expectedResult = 2;
 
-		const result = await Page.load();
+		await Page.load();
+		const result = importPage.mock.calls.length;
 
 		expect(result).toBe(expectedResult);
 	});

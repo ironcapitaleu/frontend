@@ -6,6 +6,7 @@ import { Logo } from "@/components/ui/logo";
 import { CompanySourceProvider } from "@/contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "@/contexts/ScreenerSourceContext";
 import { BUILD_IN_PLAYED_KEY } from "@/lib/brand/buildIn";
+import { pageOnDemand } from "@/lib/pages/pageOnDemand";
 import type { ScreenerSource } from "@/lib/screener/source";
 import HomePage from "@/pages/public/HomePage";
 import StockScreener from "@/pages/public/StockScreener";
@@ -32,6 +33,7 @@ function Frame() {
 				</Link>
 				<Link to="/screener">Screener</Link>
 				<Link to="/about">About</Link>
+				<Link to="/slow">Slow page</Link>
 			</header>
 			<main className="flex flex-1 flex-col">
 				<PageStage />
@@ -52,6 +54,17 @@ function AboutPage() {
 	);
 }
 
+/** Ends the wait for the code of {@link SlowPage}. */
+let finishSlowPage = () => {};
+
+/** A page whose code arrives when the story calls `finishSlowPage`. */
+const SlowPage = pageOnDemand(
+	() =>
+		new Promise((resolve) => {
+			finishSlowPage = () => resolve({ default: AboutPage });
+		}),
+);
+
 /** The site with the home page, the screener, and a page without the search. */
 function Stage({ source }: { source: ScreenerSource }) {
 	return (
@@ -63,6 +76,7 @@ function Stage({ source }: { source: ScreenerSource }) {
 							<Route path="/" element={<HomePage />} />
 							<Route path="/screener" element={<StockScreener />} />
 							<Route path="/about" element={<AboutPage />} />
+							<Route path="/slow" element={<SlowPage />} />
 						</Route>
 					</Routes>
 				</MemoryRouter>
@@ -514,6 +528,27 @@ export const StopsForAnotherPage: Story = {
 						.opacity,
 			),
 		};
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * The home page stays alone on the screen while the browser loads the code of the next page. The
+ * travel starts when the code is there.
+ */
+export const WaitsForTheCodeOfThePage: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = { during: { "/": true }, after: { "/slow": true } };
+
+		// `userEvent` runs in `act`, and React then never renders the page that waited for its code.
+		within(canvasElement).getByRole("link", { name: "Slow page" }).click();
+		await new Promise((resolve) => setTimeout(resolve, 300));
+		const during = pagesOf(canvasElement);
+		finishSlowPage();
+		await within(canvasElement).findByTestId("address");
+		await travelEnded(canvasElement);
+		const result = { during, after: pagesOf(canvasElement) };
 
 		await expect(result).toEqual(expectedResult);
 	},

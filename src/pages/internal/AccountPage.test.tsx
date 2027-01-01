@@ -3,10 +3,10 @@ import { Route, Routes } from "react-router";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
 import App from "../../App";
-import { loadEveryPage } from "../../lib/pages/pageOnDemand";
 import { AccountLayout } from "../../components/account/AccountLayout";
 import { Toaster, toast } from "../../components/ui/sonner";
 import { PageTravelContext } from "../../contexts/PageTravelContext";
+import { loadEveryPage } from "../../lib/pages/pageOnDemand";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import { alwaysFailingAuth } from "../../test/fixtures/auth/always-failing";
 import { signedInUntilSignOutAuth } from "../../test/fixtures/auth/signed-in-until-sign-out";

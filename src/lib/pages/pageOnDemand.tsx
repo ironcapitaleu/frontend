@@ -1,10 +1,10 @@
 import { type ComponentType, use } from "react";
 
-/** The code of a page could not be loaded, for example because a new release replaced its file. */
+/** The code of a page did not load, for example because a new release replaced its file. */
 export class FailedPageLoad extends Error {
 	constructor(cause: unknown) {
 		super(
-			`[FailedPageLoad] The code of the page could not be loaded, Caused by: ${cause}`,
+			`[FailedPageLoad] The code of the page did not load, Caused by: ${cause}`,
 			{ cause },
 		);
 		this.name = "FailedPageLoad";
@@ -15,6 +15,8 @@ export class FailedPageLoad extends Error {
 export type PageOnDemand = ComponentType & {
 	/** Loads the code of the page, and does nothing if it is there. A failed load can run again. */
 	readonly load: () => Promise<void>;
+	/** Lets the next render load the code again if the last load failed. */
+	readonly forgetFailure: () => void;
 };
 
 const pagesOnDemand: PageOnDemand[] = [];
@@ -24,8 +26,8 @@ const pagesOnDemand: PageOnDemand[] = [];
  * there. So a change of page in a transition keeps the old page on the screen, and the mark can
  * travel between the two. A page with loaded code renders at once.
  *
- * The app has no `Suspense` around the pages, because a fallback shows the footer under an empty
- * page, and the footer then jumps.
+ * The app has no `Suspense` around the pages, because on the first load a fallback shows the footer
+ * under an empty page, and the footer then jumps.
  *
  * @param importPage - Imports the module that holds the page as its default export.
  * @throws FailedPageLoad during the render, if the code does not load.
@@ -53,6 +55,10 @@ export function pageOnDemand(
 		return loading;
 	}
 
+	function forgetFailure(): void {
+		if (loading === null) shown = null;
+	}
+
 	// biome-ignore lint/correctness/noComponentHookFactories: each call runs once, at the top of a module, so the component keeps its identity.
 	function Page() {
 		if (Loaded === null) shown ??= load();
@@ -61,7 +67,7 @@ export function pageOnDemand(
 		return Loaded === null ? null : <Loaded />;
 	}
 
-	const page = Object.assign(Page, { load });
+	const page = Object.assign(Page, { load, forgetFailure });
 	pagesOnDemand.push(page);
 	return page;
 }
@@ -73,4 +79,9 @@ export function pageOnDemand(
  */
 export async function loadEveryPage(): Promise<void> {
 	await Promise.all(pagesOnDemand.map(({ load }) => load()));
+}
+
+/** Lets each page whose code did not load try again on its next render. */
+export function forgetFailedPages(): void {
+	for (const { forgetFailure } of pagesOnDemand) forgetFailure();
 }

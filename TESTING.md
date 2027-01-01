@@ -414,6 +414,8 @@ A UI change is complete when:
 `src/test/` holds code that tests share. The shared setup keeps the Arrange phase uniform and
 short. The main parts of the folder:
 
+- **`beforeAll(loadEveryPage)`** in each test file that renders the whole `App`. A page loads its own
+  code when it opens, so without this line a test reads the screen before the page is there.
 - **A custom `render()`** that wraps the subject in the app's real providers —
   `AuthProvider` and a router (`MemoryRouter` for unit tests). Prefer it over
   bare `@testing-library/react` `render` for anything that consumes auth or

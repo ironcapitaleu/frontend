@@ -30,7 +30,8 @@ one render. The choice binds every page of `src/App.tsx` and every test that ren
 2. **A page waits without a fallback.** No `Suspense` stands around the pages. On a change of page,
    the old page stays until the new one is ready, and the travel of the mark then runs as before.
 3. **The code of the other pages loads after the first use of the page,** such as a move of the
-   pointer or a touch. A visitor who only reads the first page does not load it.
+   pointer or a touch, and never before the code of the first page is there. A visitor who only reads
+   the first page does not load it.
 4. **A page whose code does not load shows the error page.** "Try again" loads the document again,
    because only a new document knows the new names of the files.
 
@@ -71,7 +72,9 @@ part of the page shows.
 
 Two forms of the chosen option lost:
 
-- **`React.lazy` with a fallback:** the footer shows under an empty page and then jumps. A `lazy` page
+- **`React.lazy` with a fallback:** around one page, the mark travels to an empty page, because the
+  fallback does not wait for the code. Around all pages, the first load shows the footer under an empty
+  page, and the footer then jumps. A `lazy` page
   also waits for one moment when its code is already there, so a test needs a wait in each case.
 - **The code of the other pages right after the first page:** the load takes bandwidth from the data
   of the first page. PageSpeed also counts it as unused code.
@@ -83,7 +86,10 @@ Two forms of the chosen option lost:
 - A company page gains nothing. It loads the app, its code, the list of companies, and the
   company file one after the other. STA-1221 covers that in a second change.
 - If a visitor opens another page before its code is there, the press has no visible effect until the
-  code arrives.
+  code arrives. A second press on the same link during the wait adds a second entry to the history, so
+  Back then needs two presses.
+- The code of the other pages can still compete with the data of the first page, if the visitor uses
+  the page before its data is there.
 - A visitor with an old document can meet the error page after a release. One press loads the new one.
 - A test that renders the whole app loads the pages first.
 
