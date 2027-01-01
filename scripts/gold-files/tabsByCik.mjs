@@ -1,12 +1,12 @@
 import { InvalidCompanySitemap } from "./errors.mjs";
 
 /**
- * Finds the tabs of each company. A company whose file fails gets no entry, and the log names it.
+ * Finds the pages of each company. A company whose file fails gets no entry, and the log names it.
  * It reads one file at a time, so it never holds the data of all companies in memory.
  *
  * @template T
  * @param {readonly string[]} ciks
- * @param {(cik: string) => Promise<T[]>} readTabs Reads the file of a company and returns its tabs.
+ * @param {(cik: string) => Promise<T[]>} readTabs Reads the file of a company and returns its pages.
  * @param {(level: string, event: string, message: string, context: object) => void} log Writes one log event.
  * @returns {Promise<Map<string, T[]>>}
  * @throws {InvalidCompanySitemap} If every file fails, because then the step itself is broken.
@@ -20,7 +20,7 @@ export async function tabsByCik(ciks, readTabs, log) {
 			log(
 				"warn",
 				"company_file_unreadable",
-				"The sitemap lists a company without its tabs",
+				"The sitemap lists a company at Overview alone",
 				{ cik, error: error instanceof Error ? error.message : `${error}` },
 			);
 		}

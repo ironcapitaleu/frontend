@@ -1434,8 +1434,8 @@ address of the chosen statement, so the back button returns to the previous stat
 | Balance sheet | `/companies/:symbol/balance-sheet` | itself |
 | Cash flow | `/companies/:symbol/cash-flow` | itself |
 
-[ADR 0088](docs/adr/0088-each-statement-has-an-address.md) says why. The sitemap does not list
-the addresses of the statements other than `/financials`.
+[ADR 0088](docs/adr/0088-each-statement-has-an-address.md) says why. The sitemap never lists
+`/income-statement`.
 
 The `:tab` segment matches without regard to case. A segment in another
 spelling redirects, with `replace`, to the tab's own URL. The URLs of the tabs
@@ -1444,7 +1444,8 @@ way. Any other unknown tab renders the no-such-tab state, which links to
 Overview. Company pages are routes with a parameter, so `public/sitemap.xml`
 does not list them. For each active company with a ticker, the build writes the
 Overview address and the address of each tab with figures of its own to
-`sitemap-companies.xml`.
+`sitemap-companies.xml`. It lists the balance sheet and the cash flow only for the 100
+companies in `scripts/gold-files/statementTest.mjs`.
 
 The title of the document names the company, its first ticker, and the content
 of the tab. The name keeps the case of the filing, such as `Apple Inc.`, while the
