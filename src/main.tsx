@@ -1,4 +1,4 @@
-import { StrictMode } from "react";
+import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";
 
@@ -13,6 +13,12 @@ import { ThemeProvider } from "./contexts/ThemeContext";
 import { UsageGatewayProvider } from "./contexts/UsageGatewayContext";
 import { loadPagesAhead } from "./lib/pages/loadPagesAhead";
 import "./index.css";
+
+/** Waits for the first use of the site once the first page is there, so its code comes first. */
+function PagesAhead() {
+	useEffect(() => loadPagesAhead(), []);
+	return null;
+}
 
 const rootElement = document.getElementById("root");
 if (!rootElement) {
@@ -30,6 +36,7 @@ createRoot(rootElement).render(
 									<BrowserRouter>
 										<AppAccessGatewayProvider>
 											<App />
+											<PagesAhead />
 										</AppAccessGatewayProvider>
 									</BrowserRouter>
 								</ScreenerSourceProvider>
@@ -41,4 +48,3 @@ createRoot(rootElement).render(
 		</ThemeProvider>
 	</StrictMode>,
 );
-loadPagesAhead();

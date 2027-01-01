@@ -13,7 +13,7 @@ import { useScrollToTop } from "../hooks/useScrollToTop";
 
 /** The props of {@link Layout}. */
 export interface LayoutProps {
-	/** What to show in place of a page that threw while it rendered. `retry` renders the page again. */
+	/** What to show in place of a page that threw while it rendered. `retry` renders the page again, or loads the document again if the code of the page did not load. */
 	errorFallback: (retry: () => void) => ReactNode;
 }
 

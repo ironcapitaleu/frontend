@@ -1,13 +1,13 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 
 import { log } from "@/lib/log/log";
-import { FailedPageLoad } from "@/lib/pages/pageOnDemand";
+import { FailedPageLoad, forgetFailedPages } from "@/lib/pages/pageOnDemand";
 
 /** The props of {@link RouteErrorBoundary}. */
 export interface RouteErrorBoundaryProps {
 	/** The page that can throw while it renders. */
 	children: ReactNode;
-	/** What to show once a render threw. `retry` renders the page again. */
+	/** What to show once a render threw. `retry` renders the page again, or loads the document again if the code of the page did not load. */
 	fallback: (retry: () => void) => ReactNode;
 	/** The path of the route. A change of path clears the error. */
 	path: string;
@@ -46,6 +46,7 @@ export class RouteErrorBoundary extends Component<
 
 	override componentDidUpdate(previous: RouteErrorBoundaryProps): void {
 		if (this.state.failed && previous.path !== this.props.path) {
+			if (this.state.needsReload) forgetFailedPages();
 			this.setState({ failed: false, needsReload: false });
 		}
 	}

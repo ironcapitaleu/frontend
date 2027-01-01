@@ -12,12 +12,12 @@ import { readFile, writeFile } from "node:fs/promises";
 import { withAppModules } from "../appModules.mjs";
 import { buildCompanySitemap, listedCompanies } from "./companySitemap.mjs";
 import { log } from "./log.mjs";
+import { pagesByCik } from "./pagesByCik.mjs";
 import {
 	countTestCompanies,
 	countTestPages,
 	pagesInSitemap,
 } from "./statementTest.mjs";
-import { pagesByCik } from "./pagesByCik.mjs";
 
 const DATA_DIR = "dist/data";
 const TARGET = "dist/sitemap-companies.xml";

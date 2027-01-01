@@ -26,6 +26,18 @@ describe("loadPagesAhead", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should stay silent when the load fails", async () => {
+		load.mockRejectedValueOnce(new Error("offline"));
+
+		const expectedResult = 1;
+
+		window.dispatchEvent(new Event("pointerdown"));
+		await vi.runAllTimersAsync();
+		const result = load.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should load the pages once when the visitor uses the page twice", () => {
 		const expectedResult = 1;
 
