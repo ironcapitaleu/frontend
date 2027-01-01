@@ -55,7 +55,8 @@ of one ticker. The function of the company pages knows this CIK
    that reads the HTML, and the file is small, so the gain is small.
 
 **Consequences.** The largest part of the page of Apple shows after 6.0 s, and after 7.2 s before both
-changes, measured as in "Options Considered". The company file is there after 4.0 s. The rest is the
+changes, measured as in "Options Considered". The 7.2 s come from a second run of the build with one file,
+so they differ from the 7.1 s there. The company file is there after 4.0 s. The rest is the
 time to draw every chart of the page. Without the function, such as in `npm run dev`, the app finds the CIK
 in the list as before.
 

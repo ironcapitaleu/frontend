@@ -83,6 +83,19 @@ describe("DocumentHead", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should name the company in the title when the visitor opens its page from another page and its file still loads", async () => {
+		const pendingSource = { load: () => new Promise<never>(() => {}) };
+		renderAt("/about", alwaysLoadedCompanyListSource(), pendingSource);
+
+		const expectedResult = "MICROSOFT CORP";
+
+		await userEvent.click(screen.getByRole("link", { name: "Microsoft" }));
+		await act(async () => {});
+		const result = document.title;
+
+		expect(result).toContain(expectedResult);
+	});
+
 	it("should write the description and the canonical link when the page has them", () => {
 		renderAt("/contact");
 

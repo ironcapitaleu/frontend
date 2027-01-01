@@ -30,8 +30,8 @@ export interface CompanyPageHost {
  * app shows its "not found" page. The HTML also names the company for the app, and lists the code of
  * the page, so the browser loads the code and the figures early.
  *
- * The head is the one that the app writes after it loads. If a step fails, the visitor gets the
- * page without any of the three parts, and the failure is logged. If only the company file fails,
+ * The head is the one that the app writes after it loads. If a step fails, the host answers
+ * with `app.html`, which has none of these parts, and the failure is logged. If only the company file fails,
  * the page keeps its structured data and a head in general words. If only the summary fails, the
  * page keeps its head and its structured data. The host also answers any address that is not the
  * address of a company page, and one with a slash at the end.
