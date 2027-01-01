@@ -13,11 +13,11 @@ import {
 import { MemoryRouter } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
-import type { StatementKey } from "../lib/company/types";
 import { CompanySourceProvider } from "../contexts/CompanySourceContext";
 import type { CompanyFile, FinancialsBlock } from "../lib/company/companyFile";
 import { parseCompanyFile } from "../lib/company/parseCompanyFile";
 import { COMPANY_TABS, type PeriodView } from "../lib/company/tabs";
+import type { StatementKey } from "../lib/company/types";
 import {
 	FinancialsCards,
 	type FinancialsPanel,

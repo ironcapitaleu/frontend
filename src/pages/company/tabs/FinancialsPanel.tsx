@@ -654,6 +654,7 @@ function IncomePair({
 							<SaveChartButton
 								file={file}
 								tab="financials"
+								statement="income"
 								view={view}
 								title="Cost Structure"
 								caption={`${periodSpan(shares.periods)} · ${costCaption}`}

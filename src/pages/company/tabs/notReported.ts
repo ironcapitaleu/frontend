@@ -1,8 +1,7 @@
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import type { StatementLayout } from "../../../lib/company/statementLayouts";
-import type { Nullable } from "../../../lib/company/types";
+import type { Nullable, StatementKey } from "../../../lib/company/types";
 import { hasOperatingIncome } from "./statementLink";
-import type { StatementKey } from "../../../lib/company/types";
 
 /** The note of card 1.2 when the latest annual report has no operating income. */
 export const NO_OPERATING_MARGIN_NOTE =

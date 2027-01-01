@@ -20,6 +20,7 @@ import { formatDate } from "../../../lib/company/dates";
 import { derivedQuarters } from "../../../lib/company/derivedQuarters";
 import { daysBetween } from "../../../lib/company/periodLabels";
 import type { PeriodView } from "../../../lib/company/tabs";
+import type { StatementKey } from "../../../lib/company/types";
 import { coverage, formatMultiple, rateOnDebt } from "./capitalStructureCards";
 import {
 	balanceAtStart,
@@ -30,7 +31,6 @@ import {
 import { LONG_TERM_PART, TOTAL_DEBT } from "./debtLine";
 import { elementWords } from "./elementWords";
 import { edgarFilingIndexUrl } from "./filingsTable";
-import type { StatementKey } from "../../../lib/company/types";
 import {
 	allNodes,
 	countedParts,

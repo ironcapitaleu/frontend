@@ -51,7 +51,7 @@ Read on 2027-01-01.
 - A new statement needs an entry in `STATEMENT_PAGES`, a title, and its lines for the HTML.
 - No link leads to the new addresses. The switch is a group of buttons, and the HTML links only the
   six tabs. Until the sitemap lists an address, a search engine finds it only through a link from
-  another site. This keeps the companies outside the test out of search.
+  another site. So most companies outside the test stay out of search.
 - A press on the switch adds an entry to the history of the browser.
 
 ## Open Questions

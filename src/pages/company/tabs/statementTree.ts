@@ -12,9 +12,8 @@ import type {
 	StatementLayouts,
 } from "../../../lib/company/statementLayouts";
 import type { PeriodView } from "../../../lib/company/tabs";
-import type { Nullable } from "../../../lib/company/types";
+import type { Nullable, StatementKey } from "../../../lib/company/types";
 import { elementWords } from "./elementWords";
-import type { StatementKey } from "../../../lib/company/types";
 
 /** Reads the value of a line in one column, or `null` when the column lacks it. */
 export type LineReader = (line: string) => Nullable<number>;

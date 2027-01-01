@@ -928,7 +928,7 @@ export const BalanceColumnsThinBand: Story = {
 	},
 };
 
-/** Play test: card 2.3 of the balance sheet saves its columns at 1280 px. No block fades in, so the image is not blank. */
+/** Play test: card 2.3 of the balance sheet saves its columns at 1280 px, and the image names the address of the balance sheet. No block fades in, so the image is not blank. */
 export const SavedImageOfTheColumns: Story = {
 	args: { file: appleWithCurrentAssets },
 	globals: { ...WIDTHS.desktop, theme: "light" },
@@ -938,14 +938,20 @@ export const SavedImageOfTheColumns: Story = {
 		const expectedResult = {
 			title: "What It Owns and Owes",
 			source: "Source: SEC filings",
+			opensPage: true,
 			isAnimated: false,
 		};
 
-		const { title, source, isAnimated } = await savedImage(
+		const { title, source, text, isAnimated } = await savedImage(
 			canvasElement,
 			/^2\.3/,
 		);
-		const result = { title: title?.split(" · ")[0], source, isAnimated };
+		const result = {
+			title: title?.split(" · ")[0],
+			source,
+			opensPage: text?.includes("arkadic.com/companies/AAPL/balance-sheet"),
+			isAnimated,
+		};
 
 		await expect(result).toEqual(expectedResult);
 	},
