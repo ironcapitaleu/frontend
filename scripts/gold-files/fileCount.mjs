@@ -29,14 +29,14 @@ export function checkPagesFileLimit(count) {
 	}
 }
 
-/** The files with the HTML of the app: for a route without a file, and for an unknown address. */
-const APP_PAGES = ["app.html", "404.html"];
+/** The files with the HTML of the app: for a route without a file, for a company page, and for an unknown address. */
+const APP_PAGES = ["app.html", "app-company.html", "404.html"];
 
 /**
  * Checks that the build output holds every HTML file that an address needs:
  *
- * - `app.html`, which the rules of `public/_redirects` and the function of the
- *   company pages use.
+ * - `app.html`, which the rules of `public/_redirects` use.
+ * - `app-company.html`, which the function of the company pages uses.
  * - `404.html`, which Pages sends with the status 404 for an unknown address.
  * - The file of each page that `sitemap.xml` lists, such as `about.html`.
  *

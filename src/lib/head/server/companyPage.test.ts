@@ -14,7 +14,7 @@ const APPLE = {
 };
 
 const FILES: Readonly<Record<string, string>> = {
-	"/app":
+	"/app-company":
 		'<head><title>Arkadic</title><meta property="og:title" content="Arkadic" /></head><div id="root"></div>',
 	"/data/companies/0000320193.json": JSON.stringify(goldCompanyFiles.AAPL),
 	...Object.fromEntries(
@@ -63,6 +63,28 @@ describe("answerCompanyPage", () => {
 			const result = (await answerCompanyPage(path, hostOf(FILES))).status;
 
 			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should name the company for the app when the symbol is in lower case", async () => {
+		const expectedResult =
+			'<meta name="arkadic-company" content="AAPL 0000320193">';
+
+		const response = await answerCompanyPage("/companies/aapl", hostOf(FILES));
+		const result = await response.text();
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it.each(["/companies/AAPL/nope", "/companies/ZZZZ"])(
+		"should not name a company for the app when the address is %s",
+		async (path) => {
+			const expectedResult = "arkadic-company";
+
+			const response = await answerCompanyPage(path, hostOf(FILES));
+			const result = await response.text();
+
+			expect(result).not.toContain(expectedResult);
 		},
 	);
 
@@ -210,13 +232,19 @@ describe("answerCompanyPage", () => {
 	});
 
 	it.each([
-		["the HTML of the app does not load", { ...FILES, "/app": undefined }],
-		["the shard does not load", { "/app": FILES["/app"] }],
+		[
+			"the HTML of the app does not load",
+			{ ...FILES, "/app-company": undefined },
+		],
+		["the shard does not load", { "/app-company": FILES["/app-company"] }],
 		[
 			"the shard is not JSON",
 			{ ...FILES, [`/data/listings/${shardOf("AAPL")}.json`]: "<html>" },
 		],
-		["the HTML of the app has no head", { ...FILES, "/app": "<body></body>" }],
+		[
+			"the HTML of the app has no head",
+			{ ...FILES, "/app-company": "<body></body>" },
+		],
 	])("should answer as before when %s", async (_, files) => {
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		const present = Object.fromEntries(

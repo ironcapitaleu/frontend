@@ -22,15 +22,16 @@ import {
  * cannot set its own title without a conflict.
  *
  * Only the address of a company tab loads the list of companies, which holds
- * the name, and the company file, which says what a title can name. The page
- * of a valid address needs the same two, and the source shares its requests,
- * so this costs no request there. Until both load, the head that the host
- * wrote for the first address stays, because it already names the company and
+ * the name, and the company file, which says what a title can name. At the first
+ * address, the list loads after the company file, so it takes no time from the page. Until both load,
+ * the head that the host wrote for this address stays, because it already names the company and
  * its figures. If one of them fails, that head stays too.
  */
 export function DocumentHead() {
 	const { pathname } = useLocation();
-	const [servedPath] = useState(pathname);
+	// The head of the host is gone once the visitor leaves the first address.
+	const [servedPath, setServedPath] = useState<string | null>(pathname);
+	if (servedPath !== null && servedPath !== pathname) setServedPath(null);
 	const company = companyAddress(pathname);
 	if (company === null) {
 		return <FixedHead head={pageHead(pathname)} />;
@@ -62,12 +63,15 @@ function CompanyHead({
 }: {
 	ticker: Ticker;
 	segment: string | undefined;
-	/** Whether the host answered this address, so the HTML can hold its head. */
+	/** Whether the visitor never left the address that the host answered, so the HTML can hold its head. */
 	isServedPath: boolean;
 }) {
 	const symbol = ticker.value;
-	const { state: list } = useCompanyList();
 	const company = useCompanyFile(ticker);
+	// The list is large, and the head of the host names the company at the first address.
+	const { state: list } = useCompanyList({
+		isNeeded: !isServedPath || company.status !== "loading",
+	});
 	const listings = list.status === "loaded" ? list.listings : null;
 	const file = company.status === "loaded" ? company.file : null;
 

@@ -5,7 +5,12 @@ import { Ticker } from "../../domain/ticker";
 import { log } from "../../log/log";
 import { companyAddress, companyHead } from "../pageHead";
 import { FailedAssetRequest } from "./errors";
-import { withPageHead, withStructuredData, withSummary } from "./headHtml";
+import {
+	withPageHead,
+	withServedCompany,
+	withStructuredData,
+	withSummary,
+} from "./headHtml";
 import { type ListingShard, shardOf, shardPath } from "./listingShard";
 import { renderSummary } from "./renderSummary";
 import { companyData } from "./structuredData";
@@ -22,10 +27,11 @@ export interface CompanyPageHost {
  * Answers the request for a company page with the HTML of the app, the head of the company, its
  * structured data, and the summary of the tab. A reader without JavaScript gets the title, the link
  * preview, and the main figures of the tab. An unknown company or tab gets the status 404, and the
- * app shows its "not found" page.
+ * app shows its "not found" page. The HTML also names the company for the app, and lists the code of
+ * the page, so the browser loads the code and the figures early.
  *
- * The head is the one that the app writes after it loads. If a step fails, the visitor gets the
- * page without any of the three parts, and the failure is logged. If only the company file fails,
+ * The head is the one that the app writes after it loads. If a step fails, the host answers
+ * with `app.html`, which has none of these parts, and the failure is logged. If only the company file fails,
  * the page keeps its structured data and a head in general words. If only the summary fails, the
  * page keeps its head and its structured data. The host also answers any address that is not the
  * address of a company page, and one with a slash at the end.
@@ -40,7 +46,7 @@ export async function answerCompanyPage(
 	}
 	try {
 		const [page, listing] = await Promise.all([
-			loadFile("/app", host),
+			loadFile("/app-company", host),
 			findListing(address.symbol, host),
 		]);
 		const tab = findTab(address.segment);
@@ -62,7 +68,10 @@ export async function answerCompanyPage(
 		const filled =
 			listing !== null && tab !== null
 				? addSummary(
-						withStructuredData(html, companyData(listing, tab)),
+						withServedCompany(
+							withStructuredData(html, companyData(listing, tab)),
+							{ symbol: address.symbol.toUpperCase(), cik: listing.cik },
+						),
 						pathname,
 						tab,
 						file,

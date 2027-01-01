@@ -24,6 +24,8 @@ export default defineConfig({
 			"@": path.resolve(dirname, "./src"),
 		},
 	},
+	// `scripts/public-pages.mjs` reads the manifest to find the code of a page.
+	build: { manifest: true },
 	test: {
 		// `--shard` splits the story files by their number of stories.
 		sequence: { sequencer: StoryCountSequencer },

@@ -36,6 +36,31 @@ one render. The choice binds every page of `src/App.tsx` and every test that ren
 4. **A page whose code does not load shows the error page.** "Try again" loads the document again,
    because only a new document knows the new names of the files.
 
+## Amendment 1: The Host Names the Company and the Code of Its Page
+
+Date: 2027-01-01. Decided by the agent of STA-1221.
+
+**Reason.** A company page loaded the app, the code of the page, the list of companies, and the
+company file one after the other. The app needed the list, 209 KB compressed, only to find the CIK
+of one ticker. The function of the company pages knows this CIK
+([ADR 0069](0069-a-function-answers-the-company-pages.md)).
+
+**Decision.**
+
+1. The HTML of a company page links to each code file of the page with `modulepreload`. The build finds
+   the files in the manifest of Vite.
+2. The function writes the symbol and the CIK into the meta tag `arkadic-company`. The app then loads
+   the company file without the list. At the first address, the list loads after the
+   company file.
+3. The HTML does not link to the company file. Such a link hands the address of the data to each program
+   that reads the HTML, and the file is small, so the gain is small.
+
+**Consequences.** The largest part of the page of Apple shows after 6.0 s, and after 7.2 s before both
+changes, measured as in "Options Considered". The 7.2 s come from a second run of the build with one file,
+so they differ from the 7.1 s there. The company file is there after 4.0 s. The rest is the
+time to draw every chart of the page. Without the function, such as in `npm run dev`, the app finds the CIK
+in the list as before.
+
 ## Options Considered
 
 Measured on 2027-01-01 with a local server and headless Chromium: 1.6 Mbit/s, 150 ms delay, a
