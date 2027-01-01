@@ -29,7 +29,9 @@ import {
  */
 export function DocumentHead() {
 	const { pathname } = useLocation();
-	const [servedPath] = useState(pathname);
+	// The head of the host is gone once the visitor leaves the first address.
+	const [servedPath, setServedPath] = useState<string | null>(pathname);
+	if (servedPath !== null && servedPath !== pathname) setServedPath(null);
 	const company = companyAddress(pathname);
 	if (company === null) {
 		return <FixedHead head={pageHead(pathname)} />;
@@ -61,7 +63,7 @@ function CompanyHead({
 }: {
 	ticker: Ticker;
 	segment: string | undefined;
-	/** Whether the host answered this address, so the HTML can hold its head. */
+	/** Whether the visitor never left the address that the host answered, so the HTML can hold its head. */
 	isServedPath: boolean;
 }) {
 	const symbol = ticker.value;

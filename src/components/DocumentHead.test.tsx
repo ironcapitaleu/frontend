@@ -4,7 +4,10 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CompanySource } from "../lib/company/source";
 import { alwaysFailingCompanySource } from "../test/fixtures/company/always-failing";
-import { alwaysLoadedCompanyListSource } from "../test/fixtures/company/always-loaded";
+import {
+	alwaysLoadedCompanyListSource,
+	alwaysLoadedCompanySource,
+} from "../test/fixtures/company/always-loaded";
 import { act, render, screen, waitFor } from "../test/render";
 import { DocumentHead } from "./DocumentHead";
 
@@ -21,6 +24,7 @@ function renderAt(
 			<DocumentHead />
 			<Link to="/no-such-page">Broken link</Link>
 			<Link to="/companies/MSFT">Microsoft</Link>
+			<Link to="/companies/AAPL">Apple</Link>
 		</>,
 		{ initialEntries: [path], companyListSource, companySource },
 	);
@@ -90,6 +94,26 @@ describe("DocumentHead", () => {
 		const expectedResult = "MICROSOFT CORP";
 
 		await userEvent.click(screen.getByRole("link", { name: "Microsoft" }));
+		await act(async () => {});
+		const result = document.title;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should name the company in the title when the visitor returns to the first address and its file loads again", async () => {
+		const { load } = alwaysLoadedCompanySource();
+		const answersOnce = {
+			load: vi
+				.fn<CompanySource["load"]>(() => new Promise<never>(() => {}))
+				.mockImplementationOnce(load),
+		};
+		renderAt("/companies/AAPL", alwaysLoadedCompanyListSource(), answersOnce);
+		await titleIs(APPLE_TITLE);
+		await userEvent.click(screen.getByRole("link", { name: "Microsoft" }));
+
+		const expectedResult = "Apple Inc.";
+
+		await userEvent.click(screen.getByRole("link", { name: "Apple" }));
 		await act(async () => {});
 		const result = document.title;
 
