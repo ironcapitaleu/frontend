@@ -25,6 +25,7 @@ import {
  * - `foreground` text reaches 4.5:1 on each fill of card 2.3 at its strongest,
  *   each hue of a part mixed into `card` at `STRONGEST_SHARE`,
  * - the icon color of each kind of feedback reaches 3:1 on `popover`,
+ * - the `warning` fill of a meter reaches 3:1 on `card` and on `muted`, its track,
  * - the table `stripe` reaches 1.1:1 on `background`, so a striped row reads
  *   apart from a plain one,
  * - `destructive` text reaches 4.5:1 on `popover`, and on each tinted fill a
@@ -120,6 +121,12 @@ const KIND_MARKS: Pair[] = [
 	["feedback-data", "popover"],
 	["feedback-bug", "popover"],
 	["feedback-idea", "popover"],
+];
+
+/** The fill of a meter near its limit, which needs 3:1 on the card and on its track. */
+const WARNING_MARKS: Pair[] = [
+	["warning", "card"],
+	["warning", "muted"],
 ];
 
 /**
@@ -240,7 +247,7 @@ describe.each(Object.keys(THEMES) as ("light" | "dark")[])(
 			},
 		);
 
-		it.each([...ACCENT_MARKS, ...KIND_MARKS])(
+		it.each([...ACCENT_MARKS, ...KIND_MARKS, ...WARNING_MARKS])(
 			"should reach 3:1 when %s sits on %s",
 			(mark, surface) => {
 				const expectedResult = 3;

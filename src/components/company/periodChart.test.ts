@@ -20,6 +20,7 @@ import {
 	seriesColor,
 	stackParts,
 	tooltipRows,
+	valueAxisWidth,
 	valueExtent,
 	valueTicks,
 	withinBounds,
@@ -340,6 +341,32 @@ describe("valueTicks", () => {
 		const result = valueTicks(0, 0);
 
 		expect(result).toEqual(expectedResult);
+	});
+});
+
+describe("valueAxisWidth", () => {
+	it("should take 48 px when every tick has at most five characters", () => {
+		const expectedResult = 48;
+
+		const result = valueAxisWidth(["−200%", "0%", "200%"]);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should take the room of the longest tick when a tick does not fit in 48 px", () => {
+		const expectedResult = 66;
+
+		const result = valueAxisWidth(["0%", "500000%", "1000000%"]);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should take 48 px when the axis has no tick", () => {
+		const expectedResult = 48;
+
+		const result = valueAxisWidth([]);
+
+		expect(result).toBe(expectedResult);
 	});
 });
 

@@ -1,5 +1,5 @@
 import { SlidersHorizontal } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button/variants";
@@ -16,8 +16,7 @@ import { cn } from "@/lib/utils";
 
 import { RangeButton } from "./ColumnDistribution";
 import { Distribution } from "./Distribution";
-import { DistributionTicks } from "./FilterMenu";
-import { countMissing } from "./filterMenu.logic";
+import { CoverageNote, DistributionTicks } from "./FilterMenu";
 import { ALL_COLUMNS, DEFAULT_COLUMNS } from "./ScreenerTable.logic";
 import {
 	type FilterState,
@@ -50,7 +49,8 @@ export interface FilterSheetProps {
  * distributions of the default columns of the table, and of each other figure
  * that has a filter as the sheet opens. A drag across the bars sets a range at
  * once, and the button beside the name opens the fields "From" and "To". Below
- * the bars, one line says how many companies report no value.
+ * the bars, one line says how many companies report the figure. For money, it counts
+ * the companies in US dollars.
  *
  * "Show" closes the sheet and names the number of companies that match. "Clear
  * all" takes every filter away and leaves the sheet open. The sheet closes when
@@ -110,15 +110,6 @@ function SheetFields({
 				filters.ranges[column.field] !== undefined,
 		),
 	);
-	// A drag draws the sheet at each bar, and the rows stay the same.
-	const figures = useMemo(
-		() =>
-			columns.map(({ field }) => ({
-				field,
-				missingCount: countMissing(rows, field),
-			})),
-		[columns, rows],
-	);
 
 	return (
 		<>
@@ -138,7 +129,7 @@ function SheetFields({
 				aria-label="Figures"
 				className="min-h-0 flex-1 divide-y divide-border overflow-y-auto px-6"
 			>
-				{figures.map(({ field, missingCount }) => (
+				{columns.map(({ field }) => (
 					<li key={field} className="flex flex-col gap-1 py-4">
 						<div className="flex min-h-11 items-center justify-between gap-3">
 							<span className="text-base font-medium">{fieldLabel(field)}</span>
@@ -158,7 +149,7 @@ function SheetFields({
 							className="h-[64px]"
 						/>
 						<DistributionTicks field={field} />
-						<MissingNote count={missingCount} />
+						<CoverageNote field={field} rows={rows} />
 					</li>
 				))}
 			</ul>
@@ -179,23 +170,5 @@ function SheetFields({
 				</SheetClose>
 			</div>
 		</>
-	);
-}
-
-/** How many companies report no value, so a filter on the figure leaves them out. */
-function MissingNote({ count }: { count: number }) {
-	return (
-		<p className="text-left text-sm text-muted-foreground">
-			{count === 0 ? (
-				"Every company reports it."
-			) : (
-				<>
-					<span className="font-monospace">
-						{count.toLocaleString("en-US")}
-					</span>{" "}
-					{count === 1 ? "company reports" : "companies report"} no value.
-				</>
-			)}
-		</p>
 	);
 }

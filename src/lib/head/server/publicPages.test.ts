@@ -50,7 +50,6 @@ describe("publicPages", () => {
 	it.each([
 		["/", "Research businesses."],
 		["/about", "From the report to the figure"],
-		["/about", 'href="/companies"'],
 		["/companies", '<a href="/companies/AAPL"><b>AAPL</b> Apple Inc.</a>'],
 		["/contact", "Get in touch"],
 		["/privacy", "Who We Are"],
@@ -61,6 +60,14 @@ describe("publicPages", () => {
 		const expectedResult = text;
 
 		const result = htmlOf(path);
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should link to the list of companies when the page holds the footer", () => {
+		const expectedResult = 'href="/companies"';
+
+		const result = htmlOf("/about");
 
 		expect(result).toContain(expectedResult);
 	});

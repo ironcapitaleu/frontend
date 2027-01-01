@@ -5,7 +5,7 @@ import { render, screen } from "../test/render";
 import Footer from "./Footer";
 
 describe("Footer", () => {
-	it("should display the current year in the copyright notice", () => {
+	it("should display the current year in the copyright notice when a visitor reads the footer", () => {
 		render(<Footer onSendFeedback={() => {}} />);
 
 		const expectedResult = `© ${new Date().getFullYear()} Arkadic. All rights reserved.`;
@@ -15,7 +15,7 @@ describe("Footer", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should link to the list of every company", () => {
+	it("should link to the list of every company when a visitor reads the footer", () => {
 		render(<Footer onSendFeedback={() => {}} />);
 
 		const expectedResult = "/companies";
@@ -25,7 +25,7 @@ describe("Footer", () => {
 		expect(result).toHaveAttribute("href", expectedResult);
 	});
 
-	it("should link to the privacy policy", () => {
+	it("should link to the privacy policy when a visitor reads the footer", () => {
 		render(<Footer onSendFeedback={() => {}} />);
 
 		const expectedResult = "/privacy";
@@ -35,7 +35,7 @@ describe("Footer", () => {
 		expect(result).toHaveAttribute("href", expectedResult);
 	});
 
-	it("should link to the sitemap", () => {
+	it("should link to the sitemap when a visitor reads the footer", () => {
 		render(<Footer onSendFeedback={() => {}} />);
 
 		const expectedResult = "/sitemap";

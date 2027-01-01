@@ -10,6 +10,7 @@ import {
 	YAxis,
 } from "recharts";
 
+import { valueAxisWidth } from "@/components/company/periodChart";
 import {
 	ChartContainer,
 	FADE_TRANSITION,
@@ -71,7 +72,7 @@ const PLOT_HEIGHTS = {
 	image: "h-72",
 } as const;
 
-/** Axis text is mono at `text-xs`. ChartContainer sets the `muted-foreground` fill. */
+/** Axis text is mono at 12 px. ChartContainer sets the `muted-foreground` fill. */
 const AXIS_TEXT = { fontFamily: "var(--font-monospace)", fontSize: 12 };
 
 /**
@@ -405,7 +406,7 @@ export function ComparisonLineChart({
 							tickLine={false}
 							tickFormatter={formatTick}
 							tick={AXIS_TEXT}
-							width={48}
+							width={valueAxisWidth(valueAxis.map(formatTick))}
 						/>
 						{scale === "linear" && (
 							<ReferenceLine y={0} stroke="var(--foreground)" strokeWidth={1} />

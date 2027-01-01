@@ -28,6 +28,7 @@ import {
 } from "./ScreenerTable.logic";
 import { MISSING, MISSING_INK } from "./format";
 import {
+	comparableValue,
 	type FilterState,
 	median,
 	type NumericRowField,
@@ -89,7 +90,8 @@ interface ScreenerTableProps
  * that company in each distribution.
  *
  * Under the column heads, one row holds the median of each column over
- * `matched`, in `muted-foreground` with no color by sign. The company column
+ * `matched`, in `muted-foreground` with no color by sign. A median of money
+ * covers the companies in US dollars. The company column
  * stays in view while the table scrolls sideways. If every column fits, the
  * header and the medians stay in view while the page scrolls.
  *
@@ -123,7 +125,7 @@ function ScreenerTable({
 		() =>
 			columns.map((column) => ({
 				column,
-				value: median(matched.map((row) => row[column.field])),
+				value: median(matched.map((row) => comparableValue(row, column.field))),
 			})),
 		[columns, matched],
 	);
@@ -203,7 +205,11 @@ function ScreenerTable({
 									matched={matched}
 									filters={filters}
 									onRangeChange={(range) => onRangeChange(column.field, range)}
-									marked={pointed?.[column.field] ?? null}
+									marked={
+										pointed === null
+											? null
+											: comparableValue(pointed, column.field)
+									}
 									disabled={loading}
 								/>
 							</TableSortHead>

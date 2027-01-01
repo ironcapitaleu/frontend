@@ -146,6 +146,62 @@ the filing. If the row reports in US dollars, 4 active rows stay, and the reason
   rate of 0.72 is an example.
 - The ready-made ranges: `src/components/screener/filterMenu.logic.ts` at commit `7fd7770`.
 
+## Amendment 3: Money Compares Within One Currency
+
+Date: 2026-12-28. Decided by the owner, in the brief of the epic Foreign Filers
+([STA-1185](https://linear.app/state-machine/issue/STA-1185), accessed 2026-12-28): the
+screener never ranks amounts of different currencies. The agent of the ticket chose the order of the groups
+and the rule for the distributions, the medians, and the preview.
+
+### Reason
+
+Amendment 2 compares amounts as filed, on the assumption that few active companies report in another
+currency. It opens the decision again at 60 of them. The gold files will hold the foreign companies
+that report in US GAAP. In 2026, at least 622 companies filed a 20-F or 40-F with US GAAP data, and
+many report in CNY, JPY, or EUR. A sort by revenue as filed then puts a company with 1T yen above one
+with 100B US dollars.
+
+### Decision
+
+This replaces part 3 of the decision and part 1 of Amendment 2.
+
+1. **Money compares only within one currency.** The table compares money in US dollars. The preview
+   compares it in the currency of the company.
+2. **A sort by money places the other currencies after the US dollar rows,** in one group per currency. A
+   filter on money drops them. The page says both.
+3. **A distribution and a median of money cover the US dollar rows,** so the bars agree with the filter
+   that a drag on them sets.
+4. **Ratios and share counts compare across every company.**
+
+Part 2 of Amendment 2 stays: the page names the currency of a row that is not in US dollars.
+
+### Options
+
+- **Compare as filed (Amendment 2):** wrong for hundreds of rows.
+- **Convert to US dollars:** it compares every row, but needs a source of exchange rates in `arkad`. The
+  owner decided that amounts stay in the currency of the company.
+- **Compare within one currency (chosen):** it needs no new data and shows no wrong order.
+
+### Assumptions
+
+- Most readers compare US dollar companies. If readers ask for a table in another currency, a
+  choice of the currency can replace the fixed US dollar.
+
+### Consequences
+
+- No filter on money finds a company that reports in another currency. The line under the count says how
+  many it leaves out.
+- The bars of the preview keep the scale made for US dollars. A company with 150B yen and one with 10T
+  yen sit in the same last bar. The percentage beside the bars is right.
+- A saved screen with a filter on money can match fewer companies than before.
+- A new figure in money must go through `comparableRows` or `comparableValue`.
+
+### Sources
+
+- The count of 622 companies, and the decision on the currency: the brief of the epic,
+  [STA-1185](https://linear.app/state-machine/issue/STA-1185), accessed 2026-12-28.
+- The code: `src/components/screener/screener.logic.ts`.
+
 ## Options Considered
 
 Counted on 2026-12-05 in `screener.json` of the gold release `2026-12-05-1fd6d414`.

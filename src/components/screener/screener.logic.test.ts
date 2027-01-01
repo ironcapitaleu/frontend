@@ -7,8 +7,11 @@ import { makeScreenerRow } from "@/test/fixtures/screener/screener-rows";
 import {
 	clearFilter,
 	companiesShown,
+	comparableRows,
+	comparableValue,
 	DEFAULT_SORT,
 	countLeftOut,
+	countOtherCurrency,
 	countActiveFilters,
 	describeActiveFilters,
 	EMPTY_FILTERS,
@@ -141,21 +144,40 @@ describe("filterRows", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should compare an amount as filed when a company reports in another currency", () => {
+	it("should keep only the rows in US dollars when a range is on money", () => {
 		const rows = [
-			makeRow("dollars", { revenueTtm: 9e9 }),
+			makeRow("dollars", { revenueTtm: 12e9 }),
 			makeRow("canadian", { currency: "CAD", revenueTtm: 11e9 }),
 		];
 		const filters = withFilters({
 			ranges: { revenueTtm: { min: 10e9, max: null } },
 		});
 
-		const expectedResult = ["canadian"];
+		const expectedResult = ["dollars"];
 
 		const result = ciks(filterRows(rows, filters));
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it.each([
+		{ field: "operatingMarginTtm", label: "a ratio" },
+		{ field: "sharesOutstanding", label: "a share count" },
+	] as const)(
+		"should keep a row in another currency when the range is on $label",
+		({ field }) => {
+			const rows = [makeRow("canadian", { currency: "CAD", [field]: 0.4 })];
+			const filters = withFilters({
+				ranges: { [field]: { min: 0.3, max: null } },
+			});
+
+			const expectedResult = ["canadian"];
+
+			const result = ciks(filterRows(rows, filters));
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
 
 	it.each([
 		{ search: "company 1", label: "the name", expected: ["1"] },
@@ -311,6 +333,47 @@ describe("sortRows", () => {
 			expect(result).toEqual(expectedResult);
 		},
 	);
+
+	it.each([
+		{
+			direction: "desc" as const,
+			expectedResult: ["usd2", "usd1", "usd-none", "cny", "eur9", "eur3"],
+		},
+		{
+			direction: "asc" as const,
+			expectedResult: ["usd1", "usd2", "usd-none", "cny", "eur3", "eur9"],
+		},
+	])(
+		"should put each other currency after the US dollar rows when it sorts money $direction",
+		({ direction, expectedResult }) => {
+			const mixed = [
+				makeRow("eur3", { currency: "EUR", revenueTtm: 3 }),
+				makeRow("usd1", { revenueTtm: 1 }),
+				makeRow("cny", { currency: "CNY", revenueTtm: 900 }),
+				makeRow("usd-none"),
+				makeRow("eur9", { currency: "EUR", revenueTtm: 9 }),
+				makeRow("usd2", { revenueTtm: 2 }),
+			];
+
+			const result = ciks(sortRows(mixed, "revenueTtm", direction));
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should rank every currency together when it sorts a ratio", () => {
+		const mixed = [
+			makeRow("low", { operatingMarginTtm: 0.1 }),
+			makeRow("euro", { currency: "EUR", operatingMarginTtm: 0.3 }),
+			makeRow("high", { operatingMarginTtm: 0.5 }),
+		];
+
+		const expectedResult = ["high", "euro", "low"];
+
+		const result = ciks(sortRows(mixed, "operatingMarginTtm", "desc"));
+
+		expect(result).toEqual(expectedResult);
+	});
 
 	it("should not reorder the input array when it sorts the rows", () => {
 		const input = [...rows];
@@ -660,6 +723,16 @@ describe("countLeftOut", () => {
 			expected: 0,
 		},
 		{
+			label: "the ratio is missing and the money is in another currency",
+			row: { currency: "EUR", netDebt: -1 },
+			expected: 0,
+		},
+		{
+			label: "the money is missing and the company reports in another currency",
+			row: { currency: "EUR", operatingMarginTtm: 0.4 },
+			expected: 0,
+		},
+		{
 			label: "the name does not match the search",
 			row: { name: "Acme" },
 			expected: 0,
@@ -683,6 +756,106 @@ describe("countLeftOut", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+});
+
+describe("countOtherCurrency", () => {
+	const filters = withFilters({
+		search: "company",
+		ranges: {
+			operatingMarginTtm: { min: 0.3, max: null },
+			revenueTtm: { min: 1e9, max: null },
+		},
+	});
+	const euro = { currency: "EUR", operatingMarginTtm: 0.4, revenueTtm: 5 };
+
+	it.each([
+		{ label: "it meets the range of the ratio", row: euro, expected: 1 },
+		{
+			label: "the ratio is out of its range",
+			row: { ...euro, operatingMarginTtm: 0.1 },
+			expected: 0,
+		},
+		{
+			label: "the ratio is missing",
+			row: { ...euro, operatingMarginTtm: null },
+			expected: 1,
+		},
+		{
+			label: "the amount is missing",
+			row: { ...euro, revenueTtm: null },
+			expected: 1,
+		},
+		{
+			label: "it reports in US dollars",
+			row: { ...euro, currency: "USD" },
+			expected: 0,
+		},
+		{
+			label: "the name does not match the search",
+			row: { ...euro, name: "Acme" },
+			expected: 0,
+		},
+	])("should count $expected when $label", ({ row, expected }) => {
+		const rows = [makeRow("1", row)];
+
+		const expectedResult = expected;
+
+		const result = countOtherCurrency(rows, filters);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should count no row when no range is on money", () => {
+		const rows = [makeRow("1", euro)];
+		const ratioOnly = withFilters({
+			ranges: { operatingMarginTtm: { min: 0.3, max: null } },
+		});
+
+		const expectedResult = 0;
+
+		const result = countOtherCurrency(rows, ratioOnly);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("comparableRows", () => {
+	const rows = [makeRow("usd"), makeRow("eur", { currency: "EUR" })];
+
+	it.each([
+		{ field: "revenueTtm", currency: "USD", expected: ["usd"] },
+		{ field: "revenueTtm", currency: "EUR", expected: ["eur"] },
+		{ field: "netMarginTtm", currency: "EUR", expected: ["usd", "eur"] },
+		{ field: "sharesOutstanding", currency: "USD", expected: ["usd", "eur"] },
+	] as const)(
+		"should return $expected when $field compares in $currency",
+		({ field, currency, expected }) => {
+			const expectedResult = expected;
+
+			const result = ciks(comparableRows(rows, field, currency));
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+});
+
+describe("comparableValue", () => {
+	it.each([
+		{ field: "revenueTtm", currency: "USD", expected: 7 },
+		{ field: "revenueTtm", currency: "EUR", expected: null },
+		{ field: "netMarginTtm", currency: "EUR", expected: 7 },
+	] as const)(
+		"should return $expected when $field is in $currency",
+		({ field, currency, expected }) => {
+			const row = makeRow("1", { currency, [field]: 7 });
+
+			const expectedResult = expected;
+
+			const result = comparableValue(row, field);
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 });
 
 describe("setRange", () => {

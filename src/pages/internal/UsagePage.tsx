@@ -7,7 +7,7 @@ import { PROFILE_PATH } from "../../lib/account/paths";
 
 /**
  * The API calls of a signed-in user, at `/account/usage`: the calls left today, the
- * limits of the plan, and a chart of the last 30 days.
+ * limits of the plan, the calls per API key, and a chart of the last 30 days.
  *
  * If the build has no `VITE_API_URL`, the page leads to the profile.
  */

@@ -9,12 +9,19 @@ import { cn } from "@/lib/utils";
 import { AccountCardTitle } from "./AccountCardTitle";
 import { timeUntil, utcTime } from "./resetText";
 
+/** The share of the daily limit from which the card warns, in percent. */
+const WARNING_PERCENT = 80;
+
+const reachesWarning = (calls: number, dailyLimit: number): boolean =>
+	calls * 100 >= dailyLimit * WARNING_PERCENT;
+
 const NUMBER = new Intl.NumberFormat("en-US");
 
 /**
  * The API calls of today against the limit of the plan, the calls left, the limit per
- * minute, and when the count starts again. It has its own text for an account with no
- * calls left, with no calls in the last 30 days, and for a plan without API calls.
+ * minute, and when the count starts again. From 80% of the limit, it warns that the
+ * calls are almost used up. It has its own text for an account with no calls left, with
+ * no calls in the last 30 days, and for a plan without API calls.
  *
  * If the count started again after the load, the card asks for a reload in place of
  * the old count. It sees this only when it renders again.
@@ -49,6 +56,7 @@ export function UsageToday({
 						<NextStep
 							left={Math.max(dailyLimit - calls, 0)}
 							minuteLimit={minuteLimit}
+							isAlmostUsedUp={reachesWarning(calls, dailyLimit)}
 							isUnused={usage.days.every((day) => day.calls === 0)}
 							resetsAt={resetsAt}
 							now={now}
@@ -81,7 +89,7 @@ function Count({ calls, dailyLimit }: { calls: number; dailyLimit: number }) {
 					<Meter.Indicator
 						className={cn(
 							"h-full rounded-full",
-							calls >= dailyLimit ? "bg-destructive" : "bg-primary",
+							barColor(calls, dailyLimit),
 							// A few calls against a high limit still draw a mark.
 							calls > 0 && "min-w-2",
 						)}
@@ -92,9 +100,16 @@ function Count({ calls, dailyLimit }: { calls: number; dailyLimit: number }) {
 	);
 }
 
+function barColor(calls: number, dailyLimit: number): string {
+	if (calls >= dailyLimit) return "bg-destructive";
+	if (reachesWarning(calls, dailyLimit)) return "bg-warning";
+	return "bg-primary";
+}
+
 function NextStep({
 	left,
 	minuteLimit,
+	isAlmostUsedUp,
 	isUnused,
 	resetsAt,
 	now,
@@ -103,6 +118,7 @@ function NextStep({
 	left: number;
 	/** The most calls in one minute, or `null` if the plan has no API calls. */
 	minuteLimit: number | null;
+	isAlmostUsedUp: boolean;
 	/** The account made no call in the last 30 days. */
 	isUnused: boolean;
 	resetsAt: Date;
@@ -132,7 +148,14 @@ function NextStep({
 	}
 	return (
 		<>
-			<p className="text-left text-base">{callsLeft(left)}</p>
+			<p className="text-left text-base">
+				{isAlmostUsedUp && (
+					<>
+						<strong className="font-medium">Almost used up.</strong>{" "}
+					</>
+				)}
+				{callsLeft(left)}
+			</p>
 			<p className="text-left text-sm text-muted-foreground">
 				{minuteLimit !== null &&
 					`You can make ${NUMBER.format(minuteLimit)} calls per minute at most. `}
