@@ -50,12 +50,14 @@ of one ticker. The function of the company pages knows this CIK
 1. The HTML of a company page links to each code file of the page with `modulepreload`. The build finds
    the files in the manifest of Vite.
 2. The function writes the symbol and the CIK into the meta tag `arkadic-company`. The app then loads
-   the company file without the list. The list loads after the company file.
+   the company file without the list. At the first address, the list loads after the
+   company file.
 3. The HTML does not link to the company file. Such a link hands the address of the data to each program
    that reads the HTML, and the file is small, so the gain is small.
 
 **Consequences.** The largest part of the page of Apple shows after 6.0 s, and after 7.2 s before both
-changes, measured as in "Options Considered". The company file is there after 4.0 s. The rest is the
+changes, measured as in "Options Considered". The 7.2 s come from a second run of the build with one file,
+so they differ from the 7.1 s there. The company file is there after 4.0 s. The rest is the
 time to draw every chart of the page. Without the function, such as in `npm run dev`, the app finds the CIK
 in the list as before.
 

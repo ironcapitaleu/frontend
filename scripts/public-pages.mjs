@@ -9,10 +9,13 @@
 //   title and its text. The home page takes the place of `index.html`. The page
 //   `/companies` gets its companies from the file that `fetch.mjs` wrote.
 //
+// The step also moves the manifest of the build out of the output, because no visitor needs it.
+//
 // The step exits with 1 on a failure, so the build fails and Pages keeps the
 // last good deployment.
 
-import { readFile, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rename, rmdir, writeFile } from "node:fs/promises";
+import { dirname } from "node:path";
 
 import { withAppModules } from "./appModules.mjs";
 import { LISTED_FILE } from "./gold-files/listedFile.mjs";
@@ -21,14 +24,18 @@ import { withPagePreloads } from "./pagePreloads.mjs";
 
 const OUTPUT_DIR = "dist";
 
+/** The place of the manifest after this step. Git ignores the folder. */
+const MANIFEST_FILE = "reports/build-manifest.json";
+
 /** The module of the company page, as the manifest of the build names it. */
 const COMPANY_PAGE = "src/pages/company/CompanyPage.tsx";
 
 try {
 	const appHtml = await readFile(`${OUTPUT_DIR}/index.html`, "utf8");
-	const manifest = JSON.parse(
-		await readFile(`${OUTPUT_DIR}/.vite/manifest.json`, "utf8"),
-	);
+	await mkdir(dirname(MANIFEST_FILE), { recursive: true });
+	await rename(`${OUTPUT_DIR}/.vite/manifest.json`, MANIFEST_FILE);
+	await rmdir(`${OUTPUT_DIR}/.vite`);
+	const manifest = JSON.parse(await readFile(MANIFEST_FILE, "utf8"));
 	const listed = JSON.parse(
 		await readFile(`${OUTPUT_DIR}/data/${LISTED_FILE}`, "utf8"),
 	);

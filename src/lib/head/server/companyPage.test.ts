@@ -76,6 +76,18 @@ describe("answerCompanyPage", () => {
 		expect(result).toContain(expectedResult);
 	});
 
+	it.each(["/companies/AAPL/nope", "/companies/ZZZZ"])(
+		"should not name a company for the app when the address is %s",
+		async (path) => {
+			const expectedResult = "arkadic-company";
+
+			const response = await answerCompanyPage(path, hostOf(FILES));
+			const result = await response.text();
+
+			expect(result).not.toContain(expectedResult);
+		},
+	);
+
 	it("should name the company and its figures in the title when the company is known", async () => {
 		const expectedResult =
 			"<title>Apple Inc. (AAPL) Financials: Revenue, Profit, and Free Cash Flow | Arkadic</title>";
