@@ -1,4 +1,4 @@
-import { act, type ReactNode, Suspense } from "react";
+import { act, type ReactNode, startTransition, Suspense } from "react";
 import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -109,7 +109,41 @@ describe("pageOnDemand", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should show no footer when the code of the first page still loads", async () => {
+	it("should load its code again when the load failed after the visitor left", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		let fail = () => {};
+		const Page = pageOnDemand(
+			vi
+				.fn()
+				.mockImplementationOnce(
+					() =>
+						new Promise((_, reject) => {
+							fail = () => reject(new Error("offline"));
+						}),
+				)
+				.mockResolvedValue(module),
+		);
+		const pageAt = (path: string, page: ReactNode) => (
+			<RouteErrorBoundary path={path} fallback={() => <p>Error</p>}>
+				{page}
+			</RouteErrorBoundary>
+		);
+		const { rerender } = render(pageAt("/", <p>Home</p>));
+		await act(async () =>
+			startTransition(() => rerender(pageAt("/about", <Page />))),
+		);
+		await act(async () => rerender(pageAt("/screener", <p>Screener</p>)));
+		await act(async () => fail());
+
+		const expectedResult = "Page";
+
+		await act(async () => rerender(pageAt("/about", <Page />)));
+		const result = screen.getByText(/Page|Error/);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should show the footer only with the page when the code of the first page still loads", async () => {
 		let finish = () => {};
 		const Page = pageOnDemand(
 			() =>
@@ -117,21 +151,25 @@ describe("pageOnDemand", () => {
 					finish = () => resolve(module);
 				}),
 		);
-		render(
-			<Routes>
-				<Route element={<Layout errorFallback={() => null} />}>
-					<Route path="/" element={<Page />} />
-				</Route>
-			</Routes>,
-		);
+		await act(async () => {
+			render(
+				<Routes>
+					<Route element={<Layout errorFallback={() => null} />}>
+						<Route path="/" element={<Page />} />
+					</Route>
+				</Routes>,
+			);
+		});
 
-		const expectedResult = null;
+		const showsFooter = () => screen.queryByRole("contentinfo") !== null;
 
-		const result = screen.queryByRole("contentinfo");
-		// The test of `loadEveryPage` waits for each page of this file.
+		const expectedResult = { during: false, after: true };
+
+		const during = showsFooter();
 		await act(async () => finish());
+		const result = { during, after: showsFooter() };
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 
 	it("should import its code once when it loads twice", async () => {
