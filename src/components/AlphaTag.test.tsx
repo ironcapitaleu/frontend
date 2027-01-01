@@ -1,8 +1,20 @@
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+	afterEach,
+	beforeAll,
+	beforeEach,
+	describe,
+	expect,
+	it,
+	vi,
+} from "vitest";
 
 import App from "../App";
+import { loadEveryPage } from "../lib/pages/pageOnDemand";
 import { render, screen, waitFor, within } from "../test/render";
+
+// The app loads the code of a page when it opens. The tests read the page at once.
+beforeAll(loadEveryPage);
 
 describe("AlphaTag", () => {
 	const scrolledTo: string[] = [];

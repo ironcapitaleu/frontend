@@ -134,3 +134,17 @@ export function countTestCompanies(pages) {
 			ownPages.some(({ statement }) => statement !== undefined),
 	).length;
 }
+
+/**
+ * Counts the statement pages of the companies of the test. So the log shows when a company loses
+ * one of its two pages.
+ *
+ * @param {ReadonlyMap<string, readonly { statement?: string }[]>} pages The pages by CIK.
+ * @returns {number}
+ */
+export function countTestPages(pages) {
+	return [...pages]
+		.filter(([cik]) => STATEMENT_TEST_CIKS.has(cik))
+		.flatMap(([, ownPages]) => ownPages)
+		.filter(({ statement }) => statement !== undefined).length;
+}

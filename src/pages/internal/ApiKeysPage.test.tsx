@@ -1,11 +1,15 @@
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import App from "../../App";
+import { loadEveryPage } from "../../lib/pages/pageOnDemand";
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import { render, screen } from "../../test/render";
 
 const PATH = "/account/api-keys";
+
+// The app loads the code of a page when it opens. The tests read the page at once.
+beforeAll(loadEveryPage);
 
 describe("ApiKeysPage", () => {
 	it("should show the keys when the signed-in user opens the API keys tab", async () => {

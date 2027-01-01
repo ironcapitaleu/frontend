@@ -12,8 +12,12 @@ import { readFile, writeFile } from "node:fs/promises";
 import { withAppModules } from "../appModules.mjs";
 import { buildCompanySitemap, listedCompanies } from "./companySitemap.mjs";
 import { log } from "./log.mjs";
-import { countTestCompanies, pagesInSitemap } from "./statementTest.mjs";
-import { tabsByCik } from "./tabsByCik.mjs";
+import { pagesByCik } from "./pagesByCik.mjs";
+import {
+	countTestCompanies,
+	countTestPages,
+	pagesInSitemap,
+} from "./statementTest.mjs";
 
 const DATA_DIR = "dist/data";
 const TARGET = "dist/sitemap-companies.xml";
@@ -26,7 +30,7 @@ async function readPages(ciks) {
 			"/src/components/company/TabFigures.logic.ts",
 		],
 		({ parseCompanyFile }, { statementsWithFigures, tabsWithFigures }) =>
-			tabsByCik(
+			pagesByCik(
 				ciks,
 				async (cik) => {
 					const path = `${DATA_DIR}/companies/${cik}.json`;
@@ -62,6 +66,7 @@ try {
 			target: TARGET,
 			addresses: count,
 			testCompanies: countTestCompanies(pages),
+			testPages: countTestPages(pages),
 		},
 	);
 } catch (error) {

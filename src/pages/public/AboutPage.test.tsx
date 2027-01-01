@@ -1,9 +1,13 @@
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import App from "../../App";
+import { loadEveryPage } from "../../lib/pages/pageOnDemand";
 import { render, screen } from "../../test/render";
 import AboutPage from "./AboutPage";
+
+// The app loads the code of a page when it opens. The tests read the page at once.
+beforeAll(loadEveryPage);
 
 describe("AboutPage", () => {
 	it("should show the opening statement as the title when the page is opened", () => {

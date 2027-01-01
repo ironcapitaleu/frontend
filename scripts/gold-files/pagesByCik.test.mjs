@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { tabsByCik } from "./tabsByCik.mjs";
+import { pagesByCik } from "./pagesByCik.mjs";
 
-/** Reads one tab for every company but `BAD`. */
-async function readTabs(cik) {
+/** Reads one page for every company but `BAD`. */
+async function readPages(cik) {
 	if (cik === "BAD") {
 		throw new Error("no such file");
 	}
@@ -12,14 +12,14 @@ async function readTabs(cik) {
 
 const ignoreLog = () => {};
 
-describe("tabsByCik", () => {
+describe("pagesByCik", () => {
 	it("should leave out only the company whose file fails when the other files are readable", async () => {
 		const expectedResult = new Map([
 			["1", ["segments"]],
 			["2", ["segments"]],
 		]);
 
-		const result = await tabsByCik(["1", "BAD", "2"], readTabs, ignoreLog);
+		const result = await pagesByCik(["1", "BAD", "2"], readPages, ignoreLog);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -37,7 +37,7 @@ describe("tabsByCik", () => {
 			},
 		];
 
-		await tabsByCik(["1", "BAD"], readTabs, log);
+		await pagesByCik(["1", "BAD"], readPages, log);
 		const result = logged;
 
 		expect(result).toEqual(expectedResult);
@@ -46,7 +46,7 @@ describe("tabsByCik", () => {
 	it("should throw when every file fails", async () => {
 		const expectedResult = "no company file is readable";
 
-		const result = tabsByCik(["BAD"], readTabs, ignoreLog);
+		const result = pagesByCik(["BAD"], readPages, ignoreLog);
 
 		await expect(result).rejects.toThrow(expectedResult);
 	});

@@ -1227,7 +1227,9 @@ header, a link, or the Back button.
   build-in.
 - **It must not drop a frame.** Only `transform` and `opacity` move, with one exception: the width of
   the search, whose change moves nothing else on the page. The page draws its first state before the
-  travel starts: its content, or the loading state if its data is not here yet. The page does
+  travel starts: its content, or the loading state if its data is not here yet. If the browser still
+  loads the code of the new page, the old page stays as it is until then, and the travel starts after
+  that. The page does
   not render again until the travel ends and the small mark is complete. Data that arrives before
   that shows then. The search is the exception: it works at once.
 - **Both pages share one center line.** From 768 px, the site keeps the room of the
