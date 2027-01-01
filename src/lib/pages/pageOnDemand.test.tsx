@@ -1,6 +1,8 @@
 import { act, type ReactNode, Suspense } from "react";
+import { Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import Layout from "@/components/Layout";
 import { RouteErrorBoundary } from "@/components/status/RouteErrorBoundary";
 import { render, screen } from "@/test/render";
 import { FailedPageLoad, loadEveryPage, pageOnDemand } from "./pageOnDemand";
@@ -83,6 +85,53 @@ describe("pageOnDemand", () => {
 		const result = screen.getByText(/Page|Error/);
 
 		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should import its code once when a change of page fails", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		const importPage = vi
+			.fn()
+			.mockRejectedValueOnce(new Error("404"))
+			.mockResolvedValue(module);
+		const Page = pageOnDemand(importPage);
+		const pageAt = (path: string, page: ReactNode) => (
+			<RouteErrorBoundary path={path} fallback={() => <p>Error</p>}>
+				{page}
+			</RouteErrorBoundary>
+		);
+		const { rerender } = render(pageAt("/", <p>Home</p>));
+
+		const expectedResult = 1;
+
+		await act(async () => rerender(pageAt("/about", <Page />)));
+		const result = importPage.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show no footer when the code of the first page still loads", async () => {
+		let finish = () => {};
+		const Page = pageOnDemand(
+			() =>
+				new Promise((resolve) => {
+					finish = () => resolve(module);
+				}),
+		);
+		render(
+			<Routes>
+				<Route element={<Layout errorFallback={() => null} />}>
+					<Route path="/" element={<Page />} />
+				</Route>
+			</Routes>,
+		);
+
+		const expectedResult = null;
+
+		const result = screen.queryByRole("contentinfo");
+		// The test of `loadEveryPage` waits for each page of this file.
+		await act(async () => finish());
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should import its code once when it loads twice", async () => {

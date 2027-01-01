@@ -54,16 +54,20 @@ function AboutPage() {
 	);
 }
 
-/** Ends the wait for the code of {@link SlowPage}. */
+/** Ends the wait for the code of `SlowPage`. */
 let finishSlowPage = () => {};
 
-/** A page whose code arrives when the story calls `finishSlowPage`. */
-const SlowPage = pageOnDemand(
-	() =>
-		new Promise((resolve) => {
-			finishSlowPage = () => resolve({ default: AboutPage });
-		}),
-);
+/** Makes a page whose code arrives when the story calls `finishSlowPage`. */
+function makeSlowPage() {
+	return pageOnDemand(
+		() =>
+			new Promise((resolve) => {
+				finishSlowPage = () => resolve({ default: AboutPage });
+			}),
+	);
+}
+
+let SlowPage = makeSlowPage();
 
 /** The site with the home page, the screener, and a page without the search. */
 function Stage({ source }: { source: ScreenerSource }) {
@@ -538,6 +542,10 @@ export const StopsForAnotherPage: Story = {
  * travel starts when the code is there.
  */
 export const WaitsForTheCodeOfThePage: Story = {
+	// A page keeps its code, so each run needs a new page.
+	beforeEach: () => {
+		SlowPage = makeSlowPage();
+	},
 	play: async ({ canvasElement }) => {
 		const expectedResult = { during: { "/": true }, after: { "/slow": true } };
 
