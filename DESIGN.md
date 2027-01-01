@@ -272,7 +272,7 @@ so that light and dark theming keeps working.
 | `muted-foreground` | warm grey | mid grey | Secondary text. Reaches 4.5:1 on `background`, `muted`, `stripe`, and `accent`. |
 | `accent` | a step darker than `stripe` | a step lighter than `muted` | Hover fills and the selected table row. |
 | `destructive` | red | red | Errors and dangerous actions. |
-| `warning` | dark yellow | yellow | The fill of a meter from 80% of its limit. At the limit, the fill is `destructive`. Reaches 3:1 on `card` and `muted`, so never for text: a text in `foreground` names the warning. |
+| `warning` | dark yellow | yellow | The fill of a meter from 80% of its limit, and the sign of the notice on old figures. At the limit, the fill is `destructive`. Reaches 3:1 on `card` and `muted`, so never for text: a text in `foreground` names the warning. |
 | `positive` / `negative` | green / red | green / red | Gains and losses in data. Not for UI state. Same lightness and chroma, so neither outweighs the other. |
 | `feedback-data` / `feedback-bug` / `feedback-idea` | navy / red / dark yellow | navy / red / yellow | The icon of each kind of feedback, and the tint and border of the picked kind. Each reaches 3:1 on `popover`. Never for other UI. |
 | `border` / `input` | warm hairline | dark hairline | Hairlines and field borders. |
@@ -1509,6 +1509,16 @@ never sees the summary: the page opens with its loader.
   and `?period=quarterly` has no effect.
   [ADR 0087](./docs/adr/0087-the-data-decides-that-a-company-is-annual-only.md)
   records why.
+- **Old figures get a notice.** If the latest period of the view ended long
+  before the date of the data, a framed line sits above the cards and the
+  switch: "Old figures. The latest fiscal year that we have is FY2020, which
+  ended on 2020-03-31." The limit is 18 months for a fiscal year and 9 months
+  for a quarter, as in the MCP server
+  ([ADR 0218 of `arkad`](https://github.com/ironcapitaleu/arkad/blob/main/docs/adr/0218-figures-are-old-after-18-and-9-months.md),
+  accessed 2027-01-01). The line has a warning sign and gives no reason. Every
+  tab shows it except Filings, which has no figures. The summary without
+  JavaScript shows fiscal years on every tab. So each tab of it has the same
+  text, as a plain line under the links.
 - **The period window.** An annual chart shows every fiscal year of the file,
   from 2014. A quarterly chart shows the latest 20 quarters, five fiscal
   years. On a phone, the charts of Financials show the latest 5 fiscal years
