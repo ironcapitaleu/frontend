@@ -1,6 +1,6 @@
-// The step of `npm run build` after `vite build`: writes the sitemap of the
-// company pages, their tabs, and the statements of a test, `dist/sitemap-companies.xml`,
-// from the gold files that the build serves. `public/robots.txt` names the file for the crawlers.
+// The step of `npm run build` after `vite build`: writes `dist/sitemap-companies.xml` from the
+// gold files that the build serves. The file lists the company pages, their tabs, and the
+// statements of a test. `public/robots.txt` names the file for the crawlers.
 //
 // The step logs the number of addresses, and the number of test companies with a statement
 // page. It also logs each company file that the app cannot read. The sitemap lists such a
