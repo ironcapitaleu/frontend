@@ -4,7 +4,7 @@ import type {
 } from "../../../components/company/ChartCard";
 import type { StatementLayout } from "../../../lib/company/statementLayouts";
 import type { Nullable } from "../../../lib/company/types";
-import type { StatementKey } from "./statementTable";
+import type { StatementKey } from "../../../lib/company/types";
 import {
 	allNodes,
 	isDerived,

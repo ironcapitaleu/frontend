@@ -35,7 +35,7 @@ import { selectsText } from "../../../lib/selectsText";
 import { cn } from "../../../lib/utils";
 import { edgarFilingIndexUrl } from "./filingsTable";
 import { isChartable, TICK_SLOTS } from "./statementLink";
-import type { StatementKey } from "./statementTable";
+import type { StatementKey } from "../../../lib/company/types";
 import {
 	cellText,
 	isDerived,

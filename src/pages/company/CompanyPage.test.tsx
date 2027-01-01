@@ -240,6 +240,24 @@ describe("CompanyPage", () => {
 		},
 	);
 
+	it("should keep the chosen years when the reader opens another statement", async () => {
+		renderAt("/companies/AAPL/financials");
+		const user = userEvent.setup();
+
+		const expectedResult = "true";
+
+		await user.click(
+			await screen.findByRole("button", { name: "10Y, 10 years" }),
+		);
+		await user.click(screen.getByRole("button", { name: "Balance sheet" }));
+		await screen.findByRole("region", { name: "2.1 Balance Sheet" });
+		const result = screen
+			.getByRole("button", { name: "10Y, 10 years" })
+			.getAttribute("aria-pressed");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should mark Financials in the tab strip when the address names a statement", async () => {
 		renderAt("/companies/AAPL/balance-sheet");
 

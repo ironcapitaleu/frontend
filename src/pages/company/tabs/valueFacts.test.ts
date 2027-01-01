@@ -19,7 +19,8 @@ import {
 	travelersCompanyFile,
 } from "../../../test/fixtures/company/template-company-files";
 import { overviewCards } from "./overviewCards";
-import { STATEMENTS, type StatementKey } from "./statementTable";
+import type { StatementKey } from "../../../lib/company/types";
+import { STATEMENTS } from "./statementTable";
 import {
 	allNodes,
 	layoutOf,

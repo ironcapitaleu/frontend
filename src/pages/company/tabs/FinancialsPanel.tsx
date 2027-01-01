@@ -32,6 +32,7 @@ import {
 	statementPage,
 	tabPath,
 } from "../../../lib/company/tabs";
+import type { StatementKey } from "../../../lib/company/types";
 import { saveCsvFile } from "../../../lib/saveCsvFile";
 import { cn } from "../../../lib/utils";
 import { ChangeInAYearCard, OwnsAndOwesCard } from "./BalanceCards";
@@ -66,11 +67,7 @@ import {
 	togglePin,
 	toggleTick,
 } from "./statementLink";
-import {
-	STATEMENTS,
-	type StatementKey,
-	statementTable,
-} from "./statementTable";
+import { STATEMENTS, statementTable } from "./statementTable";
 import { type PhoneShows, StatementTreeCard } from "./StatementTreeCard";
 import {
 	defaultSpan,
@@ -88,7 +85,7 @@ import { restsOnDerivedQuarter, rowFigure, valueFacts } from "./valueFacts";
  * The panel of Financials (DESIGN.md §8 "Financials"). It loads the statement
  * layouts, and then draws {@link FinancialsCards}. If the layouts do not load,
  * or do not match their schema, it says that the statements did not load. The
- * address holds the statement: the switch opens the address of the other
+ * address holds the statement: the switch opens the address of the chosen
  * statement, and the cards keep their spans, ticks, and pins.
  */
 export function FinancialsPanel(props: TabPanelProps) {
@@ -291,6 +288,7 @@ export function FinancialsCards({
 						<SaveChartButton
 							file={file}
 							tab="financials"
+							statement={statement}
 							view={period}
 							title={chartTitle}
 							caption={chartCaption(chart, currency)}
@@ -518,6 +516,7 @@ function CashFlowPair({
 				factsOf={factsOf}
 				isDerived={isDerived}
 				number="2.3"
+				statement="cashFlow"
 				title="Cash Bridge"
 				description="From net income to the net change in cash"
 				bridge={cashBridge(block, view, index)}
@@ -626,6 +625,7 @@ function IncomePair({
 				factsOf={factsOf}
 				isDerived={isDerived}
 				number="2.3"
+				statement="income"
 				title="Revenue to Net Income"
 				description="Where the revenue of the period goes"
 				bridge={

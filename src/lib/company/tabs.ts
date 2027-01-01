@@ -1,7 +1,7 @@
 import type { Assert, SameMembers } from "../types";
 import type { StatementKey, TabKey } from "./types";
 
-/** One tab of the company page, with its URL segment and its label. */
+/** One page under `/companies/:symbol`: a tab, or a statement of Financials. */
 export interface CompanyTab {
 	readonly key: TabKey;
 	/** The last part of the tab's URL, or `null` for Overview at `/companies/:symbol`. */

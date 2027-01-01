@@ -13,6 +13,7 @@ import {
 import { MemoryRouter } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
+import type { StatementKey } from "../lib/company/types";
 import { CompanySourceProvider } from "../contexts/CompanySourceContext";
 import type { CompanyFile, FinancialsBlock } from "../lib/company/companyFile";
 import { parseCompanyFile } from "../lib/company/parseCompanyFile";
@@ -21,10 +22,7 @@ import {
 	FinancialsCards,
 	type FinancialsPanel,
 } from "../pages/company/tabs/FinancialsPanel";
-import {
-	STATEMENTS,
-	type StatementKey,
-} from "../pages/company/tabs/statementTable";
+import { STATEMENTS } from "../pages/company/tabs/statementTable";
 import { allNodes, statementTree } from "../pages/company/tabs/statementTree";
 import { goldCompanyFiles } from "./fixtures/company/gold-company-files";
 import { statementLayouts } from "./fixtures/company/gold-statement-layouts";

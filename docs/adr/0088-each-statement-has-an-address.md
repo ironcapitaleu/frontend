@@ -25,9 +25,11 @@ whose subject is the balance sheet or the cash flow of a company.
    and `/companies/:symbol/cash-flow`. Each has its own title, description, and canonical link.
    The HTML without JavaScript holds the main lines of that statement.
 2. **`/financials` stays the page of the income statement** and its canonical address.
-   `/income-statement` shows the same page, and its canonical link names `/financials`.
+   `/income-statement` shows the same page, and its canonical link names `/financials`. The title and
+   the HTML of `/financials` name all three statements on purpose, because the address already has
+   its place in search. STA-1219 shows whether it competes with the new pages.
 3. **All of them open the Financials tab.** The tab strip has no new entry. The statement switch
-   looks the same, and it opens the address of the other statement.
+   looks the same, and it opens the address of the chosen statement.
 4. **The sitemap does not list the new addresses.** STA-1219 tests them with a group of companies first.
 
 ## Options Considered
@@ -47,6 +49,9 @@ Read on 2027-01-01.
 
 - The addresses are public, so a later change needs a redirect.
 - A new statement needs an entry in `STATEMENT_PAGES`, a title, and its lines for the HTML.
+- No link leads to the new addresses. The switch is a group of buttons, and the HTML links only the
+  six tabs. Until the sitemap lists an address, a search engine finds it only through a link from
+  another site. This keeps the companies outside the test out of search.
 - A press on the switch adds an entry to the history of the browser.
 
 ## Open Questions

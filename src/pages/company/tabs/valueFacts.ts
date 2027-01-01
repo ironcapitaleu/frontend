@@ -30,7 +30,7 @@ import {
 import { LONG_TERM_PART, TOTAL_DEBT } from "./debtLine";
 import { elementWords } from "./elementWords";
 import { edgarFilingIndexUrl } from "./filingsTable";
-import type { StatementKey } from "./statementTable";
+import type { StatementKey } from "../../../lib/company/types";
 import {
 	allNodes,
 	countedParts,

@@ -6,7 +6,8 @@ import type { PeriodView } from "../../../lib/company/tabs";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { statementLayouts } from "../../../test/fixtures/company/gold-statement-layouts";
 import { minimalCompanyFile } from "../../../test/fixtures/company/minimal-company-file";
-import { type StatementKey, statementTable } from "./statementTable";
+import type { StatementKey } from "../../../lib/company/types";
+import { statementTable } from "./statementTable";
 import {
 	layoutOf,
 	presentNodes,

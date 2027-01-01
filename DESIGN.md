@@ -1424,8 +1424,8 @@ because it renumbers every card title.
 | Filings | `/companies/:symbol/filings` |
 
 Each statement of Financials also has an address. It opens the same tab at that
-statement, and the tab strip marks Financials. The statement switch leads to the
-address of the other statement, so the back button returns to the statement before.
+statement, and the tab strip marks Financials. The statement switch opens the
+address of the chosen statement, so the back button returns to the previous statement.
 
 | Statement | URL | Canonical link |
 | --- | --- | --- |

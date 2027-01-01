@@ -10,7 +10,7 @@ import type {
 	CompanyOrigins,
 } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
-import type { TabKey } from "../../../lib/company/types";
+import type { StatementKey, TabKey } from "../../../lib/company/types";
 import { cn } from "../../../lib/utils";
 import { chartSources } from "./chartSources";
 import type { OverviewCard } from "./overviewCards";
@@ -42,6 +42,8 @@ export function FactsCard({
 	pictureCaption?: string;
 	file: CompanyFile;
 	tab: TabKey;
+	/** The statement that holds the card, on the Financials tab. */
+	statement?: StatementKey;
 	view: PeriodView;
 	/** The end date of the period that the card states, such as a pinned one. */
 	period?: string;
@@ -86,6 +88,7 @@ export function ChartFactsCard({
 	opensOnBarClick,
 	file,
 	tab,
+	statement,
 	view,
 	factsOf,
 	period,
@@ -105,6 +108,8 @@ export function ChartFactsCard({
 	file: CompanyFile;
 	/** The tab that holds the card. */
 	tab: TabKey;
+	/** The statement that holds the card, on the Financials tab. */
+	statement?: StatementKey;
 	/** The view of the Annual / Quarterly switch that the chart follows. Leave it out on a tab without the switch. */
 	view?: PeriodView;
 	/** Returns the facts of the series `key` in the period that ends on `end`, from the origins that are `known`. */
@@ -168,6 +173,7 @@ export function ChartFactsCard({
 							<SaveChartButton
 								file={file}
 								tab={tab}
+								statement={statement}
 								view={view}
 								title={pictureTitle}
 								caption={pictureCaption}

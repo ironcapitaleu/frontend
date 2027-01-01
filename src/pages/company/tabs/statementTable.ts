@@ -7,8 +7,6 @@ import {
 	type TreeRowKind,
 } from "./statementTree";
 
-export type { StatementKey };
-
 /** The statements in the order of the statement switch (DESIGN.md §8 "Financials"). */
 export const STATEMENTS: readonly {
 	readonly key: StatementKey;

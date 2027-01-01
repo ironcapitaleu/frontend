@@ -11,7 +11,7 @@ import {
 	jpmorganCompanyFile,
 	travelersCompanyFile,
 } from "../../../test/fixtures/company/template-company-files";
-import type { StatementKey } from "./statementTable";
+import type { StatementKey } from "../../../lib/company/types";
 import {
 	cellText,
 	allNodes,
