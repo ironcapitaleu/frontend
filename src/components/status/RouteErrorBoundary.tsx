@@ -26,7 +26,8 @@ interface RouteErrorBoundaryState {
  * Catches an error thrown while a page renders and shows `fallback` in place
  * of the page, so the header and the footer stay. Moving to another route
  * clears the error, and so does `retry`. If the code of the page did not load,
- * `retry` loads the document again.
+ * `retry` loads the document again. Each move to another route also lets a page
+ * whose code did not load try again.
  *
  * It logs the error as one JSON line with the fields of the structured log
  * format. The log carries the error name and the path, never the props.
