@@ -44,9 +44,15 @@ export class RouteErrorBoundary extends Component<
 		return { failed: true, needsReload: error instanceof FailedPageLoad };
 	}
 
-	override componentDidUpdate(previous: RouteErrorBoundaryProps): void {
-		if (this.state.failed && previous.path !== this.props.path) {
-			if (this.state.needsReload) forgetFailedPages();
+	override componentDidUpdate(
+		previous: RouteErrorBoundaryProps,
+		previousState: RouteErrorBoundaryState,
+	): void {
+		if (previous.path === this.props.path) return;
+		// The new page failed in this same update, so its error stays.
+		if (this.state.failed && !previousState.failed) return;
+		forgetFailedPages();
+		if (this.state.failed) {
 			this.setState({ failed: false, needsReload: false });
 		}
 	}

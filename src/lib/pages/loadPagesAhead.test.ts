@@ -27,6 +27,7 @@ describe("loadPagesAhead", () => {
 	});
 
 	it("should stay silent when the load fails", async () => {
+		// Vitest fails the run on an unhandled rejection, so this test also guards the `catch`.
 		load.mockRejectedValueOnce(new Error("offline"));
 
 		const expectedResult = 1;

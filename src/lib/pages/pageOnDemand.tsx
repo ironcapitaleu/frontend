@@ -15,7 +15,7 @@ export class FailedPageLoad extends Error {
 export type PageOnDemand = ComponentType & {
 	/** Loads the code of the page, and does nothing if it is there. A failed load can run again. */
 	readonly load: () => Promise<void>;
-	/** Lets the next render load the code again if the last load failed. */
+	/** Lets the next render load the code again if the last load failed. A running load goes on. */
 	readonly forgetFailure: () => void;
 };
 
@@ -56,7 +56,7 @@ export function pageOnDemand(
 	}
 
 	function forgetFailure(): void {
-		if (loading === null) shown = null;
+		if (Loaded === null) shown = null;
 	}
 
 	// biome-ignore lint/correctness/noComponentHookFactories: each call runs once, at the top of a module, so the component keeps its identity.

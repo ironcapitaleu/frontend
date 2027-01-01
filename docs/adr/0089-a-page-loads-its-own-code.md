@@ -30,8 +30,9 @@ one render. The choice binds every page of `src/App.tsx` and every test that ren
 2. **A page waits without a fallback.** No `Suspense` stands around the pages. On a change of page,
    the old page stays until the new one is ready, and the travel of the mark then runs as before.
 3. **The code of the other pages loads after the first use of the page,** such as a move of the
-   pointer or a touch, and never before the code of the first page is there. A visitor who only reads
-   the first page does not load it.
+   pointer or a touch, and never before the code of the first page is there. The account pages are
+   an exception: their frame shows first, and the code loads after the user lookup. A visitor who only
+   reads the first page does not load it.
 4. **A page whose code does not load shows the error page.** "Try again" loads the document again,
    because only a new document knows the new names of the files.
 
