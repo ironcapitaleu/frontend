@@ -15,7 +15,7 @@ function drawNext(): void {
 /** Puts `draw` at the end of the line. Returns a function that takes it out again. */
 function waitForTurn(draw: () => void): () => void {
 	waiting.push(draw);
-	timer ??= window.setTimeout(drawNext);
+	if (timer === null) timer = window.setTimeout(drawNext);
 	return () => {
 		const place = waiting.indexOf(draw);
 		if (place >= 0) waiting.splice(place, 1);
