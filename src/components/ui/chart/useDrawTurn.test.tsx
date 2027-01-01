@@ -1,0 +1,101 @@
+import { act, render } from "@testing-library/react";
+import { useRef } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import { useDrawTurn } from "./useDrawTurn";
+
+/** The charts that drew, in their order. */
+let drawn: string[] = [];
+
+/** A chart whose frame starts at `top` in the window. */
+function Chart({ name, top }: { name: string; top: number }) {
+	const frame = useRef<HTMLDivElement>(null);
+	const draws = useDrawTurn(frame);
+	if (draws && !drawn.includes(name)) drawn.push(name);
+	return <div ref={frame} data-top={top} />;
+}
+
+/** One chart on the screen between two charts below it. */
+function renderCharts() {
+	return render(
+		<>
+			<Chart name="second" top={2000} />
+			<Chart name="first" top={100} />
+			<Chart name="third" top={3000} />
+		</>,
+	);
+}
+
+describe("useDrawTurn", () => {
+	beforeEach(() => {
+		drawn = [];
+		vi.useFakeTimers();
+		vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
+			function (this: Element) {
+				const top = Number((this as HTMLElement).dataset.top);
+				return { top, bottom: top + 256 } as DOMRect;
+			},
+		);
+	});
+
+	afterEach(() => {
+		// The line of waiting charts belongs to the module, so each test leaves it empty.
+		act(() => vi.runAllTimers());
+		vi.useRealTimers();
+		vi.restoreAllMocks();
+	});
+
+	it("should draw only the chart on the screen when the page first shows", () => {
+		const expectedResult = ["first"];
+
+		renderCharts();
+		const result = drawn;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw one more chart when the browser had a turn", () => {
+		renderCharts();
+
+		const expectedResult = ["first", "second"];
+
+		act(() => vi.advanceTimersToNextTimer());
+		const result = drawn;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw every chart when nothing interrupts", () => {
+		renderCharts();
+
+		const expectedResult = ["first", "second", "third"];
+
+		act(() => vi.runAllTimers());
+		const result = drawn;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw every chart at once when the visitor prints the page", () => {
+		renderCharts();
+
+		const expectedResult = ["first", "second", "third"];
+
+		act(() => window.dispatchEvent(new Event("beforeprint")));
+		const result = drawn;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw nothing more when the charts left the page", () => {
+		const { unmount } = renderCharts();
+
+		const expectedResult = ["first"];
+
+		unmount();
+		act(() => vi.runAllTimers());
+		const result = drawn;
+
+		expect(result).toEqual(expectedResult);
+	});
+});
