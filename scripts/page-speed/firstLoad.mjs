@@ -1,5 +1,5 @@
-// The rules of the first-load gate (check.mjs): what a browser loads before a page shows, and the
-// limits for it. TESTING.md §7, "First-load gate", says how to work with them.
+// The rules of the size test (size.mjs): what a browser loads before a page shows, and the limits for
+// it. TESTING.md §7, "Page-speed tests", says how to work with them.
 
 /**
  * The pages with a limit, in KB after gzip, for the scripts and styles that load before the page

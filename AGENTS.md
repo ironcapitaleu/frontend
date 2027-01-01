@@ -203,10 +203,9 @@ CI. When the gate fails, add the missing unit tests. Never lower a floor to turn
 a red build green: floors ratchet up as coverage grows, never down.
 [TESTING.md](./TESTING.md) §7 holds the numbers and the reasoning.
 
-The code that loads before a page shows has a limit. `npm run check:first-load` fails CI if the home
-page or the company page is over its limit, or if the sign-in code is back in the first load. When the
-gate fails, load the new code later with `import()`. [TESTING.md](./TESTING.md) §7, "First-load gate",
-holds the rules.
+The pages have speed limits. `npm run check:page-speed` fails CI if the home page or a company page
+loads too much code, shows too late on a slow phone, or loads the sign-in for every visitor. Fix the
+page, not the limit. [TESTING.md](./TESTING.md) §7, "Page-speed tests", holds the rules.
 
 ### External services are isolated behind ports
 
