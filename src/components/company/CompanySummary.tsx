@@ -3,7 +3,7 @@ import type { CompanyFile, CompanyProfile } from "@/lib/company/companyFile";
 import { formatDate } from "@/lib/company/dates";
 import { pageSymbol } from "@/lib/company/search";
 import { COMPANY_TABS, tabPath } from "@/lib/company/tabs";
-import type { TabKey } from "@/lib/company/types";
+import type { StatementKey, TabKey } from "@/lib/company/types";
 import { cn } from "@/lib/utils";
 import { filingRows } from "@/pages/company/tabs/filingsTable";
 import { CompanyMasthead } from "./CompanyMasthead";
@@ -44,8 +44,17 @@ const TABLE = [
  * facts, with the name of the company in capitals. The component uses no hook and no context, because
  * the function renders it once to text.
  */
-function CompanySummary({ file, tab }: { file: CompanyFile; tab: TabKey }) {
-	const tables = tabFiguresOf(file, tab);
+function CompanySummary({
+	file,
+	tab,
+	statement,
+}: {
+	file: CompanyFile;
+	tab: TabKey;
+	/** The statement of the page, on a page of one statement. */
+	statement?: StatementKey;
+}) {
+	const tables = tabFiguresOf(file, tab, statement);
 	return (
 		<main className="[.js_&]:hidden w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">
 			<CompanyMasthead

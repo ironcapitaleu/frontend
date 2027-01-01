@@ -1,4 +1,4 @@
-import type { Nullable } from "../../../lib/company/types";
+import type { Nullable, StatementKey } from "../../../lib/company/types";
 import {
 	allNodes,
 	presentNodes,
@@ -7,8 +7,7 @@ import {
 	type TreeRowKind,
 } from "./statementTree";
 
-/** A statement of the Financials tab. */
-export type StatementKey = "income" | "balance" | "cashFlow";
+export type { StatementKey };
 
 /** The statements in the order of the statement switch (DESIGN.md §8 "Financials"). */
 export const STATEMENTS: readonly {

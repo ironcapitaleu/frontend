@@ -1,7 +1,7 @@
 import { TOTAL_DEBT } from "../../pages/company/tabs/debtLine";
 import { AXIS_NOUNS } from "../company/axisNouns";
 import type { CompanyFile } from "../company/companyFile";
-import type { Nullable, TabKey } from "../company/types";
+import type { Nullable, StatementKey, TabKey } from "../company/types";
 
 /** The texts of one tab in the head of the page, without the name of the site. */
 export interface TabTexts {
@@ -21,12 +21,14 @@ const LIST = new Intl.ListFormat("en-US", { type: "conjunction" });
  * The title names only the figures that `file` holds, so a company without a
  * dividend gets no "Dividend" there. The description of Segments follows the same
  * rule, and every other description is fixed. If the file is `null`, or holds none
- * of the figures of the tab, the title names the tab in general words.
+ * of the figures of the tab, the title names the tab in general words. With `statement`, the texts of
+ * Financials name that statement alone.
  */
 export function tabTexts(
 	tab: TabKey,
 	company: string,
 	file: CompanyFile | null,
+	statement?: StatementKey,
 ): TabTexts {
 	switch (tab) {
 		case "overview":
@@ -38,6 +40,24 @@ export function tabTexts(
 				),
 			};
 		case "financials":
+			if (statement === "balance") {
+				return {
+					title: "Balance Sheet",
+					description: fromFilings(
+						"Balance sheet with assets, liabilities, and equity",
+						company,
+					),
+				};
+			}
+			if (statement === "cashFlow") {
+				return {
+					title: "Cash Flow Statement",
+					description: fromFilings(
+						"Cash flow statement with operating, investing, and financing cash flow",
+						company,
+					),
+				};
+			}
 			return {
 				title: "Income Statement, Balance Sheet, and Cash Flow",
 				description: fromFilings(

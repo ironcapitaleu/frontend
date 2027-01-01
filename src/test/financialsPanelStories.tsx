@@ -3,7 +3,14 @@
 // the files side by side.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { type ReactNode, useLayoutEffect, useRef } from "react";
+import {
+	type ComponentProps,
+	type ReactNode,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
+import { MemoryRouter } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
 import { CompanySourceProvider } from "../contexts/CompanySourceContext";
@@ -64,17 +71,37 @@ export const WIDTHS = {
 export const FINANCIALS_PANEL_META: Meta<typeof FinancialsPanel> = {
 	args: { tab: COMPANY_TABS[1], file: apple, period: "annual" },
 	parameters: { viewport: { options: VIEWPORTS } },
-	render: (args) => <FinancialsCards {...args} layouts={statementLayouts} />,
+	render: (args) => <FinancialsCardsWithState {...args} />,
 	decorators: [
 		(Story) => (
-			<CompanySourceProvider>
-				<div className="p-4">
-					<Story />
-				</div>
-			</CompanySourceProvider>
+			<MemoryRouter>
+				<CompanySourceProvider>
+					<div className="p-4">
+						<Story />
+					</div>
+				</CompanySourceProvider>
+			</MemoryRouter>
 		),
 	],
 };
+
+/** The cards with the statement in a state. In the app, the address holds it. */
+function FinancialsCardsWithState({
+	file,
+	period,
+	tab,
+}: ComponentProps<typeof FinancialsPanel>) {
+	const [statement, setStatement] = useState(tab.statement ?? "income");
+	return (
+		<FinancialsCards
+			file={file}
+			period={period}
+			layouts={statementLayouts}
+			statement={statement}
+			onStatement={setStatement}
+		/>
+	);
+}
 
 /** A story of the Financials panel. */
 export type Story = StoryObj<typeof FinancialsPanel>;
