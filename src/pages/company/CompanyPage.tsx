@@ -158,7 +158,7 @@ function OldFiguresNotice({ children }: { children: string }) {
 		<div className="flex items-start gap-3 border border-border bg-card px-4 py-3">
 			<TriangleAlert
 				aria-hidden="true"
-				className="mt-0.5 size-5 shrink-0 text-warning"
+				className="size-5 shrink-0 text-warning"
 			/>
 			<Text
 				font="sans"
