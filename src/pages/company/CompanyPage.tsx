@@ -155,7 +155,7 @@ function LoadedCompany({
 /** A framed line with a warning sign, above figures that are old. */
 function OldFiguresNotice({ children }: { children: string }) {
 	return (
-		<div className="flex items-start gap-3 border border-border bg-card px-4 py-3">
+		<div className="flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3">
 			<TriangleAlert
 				aria-hidden="true"
 				className="size-5 shrink-0 text-warning"
@@ -163,7 +163,8 @@ function OldFiguresNotice({ children }: { children: string }) {
 			<Text
 				font="sans"
 				size="sm"
-				className="max-w-none text-left text-foreground"
+				tone="foreground"
+				className="max-w-none text-left"
 			>
 				{children}
 			</Text>

@@ -72,7 +72,7 @@ describe("oldFiguresNote", () => {
 			true,
 		],
 	])(
-		"should tell whether the figures are old for %s",
+		"should tell whether the figures are old when the latest period is %s",
 		(_, view, endsOn, asOf, expectedResult) => {
 			const result = noteOf(view, endsOn, asOf) !== null;
 

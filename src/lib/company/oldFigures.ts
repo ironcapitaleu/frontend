@@ -4,8 +4,10 @@ import type { IsoDate, Nullable } from "./types";
 
 /**
  * The age in months above which the latest period of a company is old. A company
- * that files on time has a year of at most about 16 months, and a quarter of at
- * most about 7 months. The MCP server uses the same limits.
+ * that files on time and keeps its year end has a year of at most about 16 months,
+ * and a quarter of at most about 7 months. A company that moves its year end can
+ * pass the limit for a year before its next annual report. The MCP server uses the
+ * same limits.
  */
 const OLD_AFTER_MONTHS: Readonly<Record<PeriodView, number>> = {
 	annual: 18,
@@ -36,7 +38,7 @@ export function oldFiguresNote(
 /** The date `months` after `date`. If the month is too short for the day, its last day counts. */
 function monthsAfter(date: IsoDate, months: number): string {
 	const [year, month, day] = date.split("-").map(Number);
-	const lastDay = new Date(Date.UTC(year, month + months, 0));
-	lastDay.setUTCDate(Math.min(day, lastDay.getUTCDate()));
-	return lastDay.toISOString().slice(0, 10);
+	const end = new Date(Date.UTC(year, month + months, 0));
+	end.setUTCDate(Math.min(day, end.getUTCDate()));
+	return end.toISOString().slice(0, 10);
 }

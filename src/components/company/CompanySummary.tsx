@@ -1,6 +1,7 @@
 import { MISSING, MISSING_INK } from "@/components/screener/format";
 import type { CompanyFile, CompanyProfile } from "@/lib/company/companyFile";
 import { formatDate } from "@/lib/company/dates";
+import { oldFiguresNote } from "@/lib/company/oldFigures";
 import { pageSymbol } from "@/lib/company/search";
 import { COMPANY_TABS, tabPath } from "@/lib/company/tabs";
 import type { StatementKey, TabKey } from "@/lib/company/types";
@@ -37,7 +38,8 @@ const TABLE = [
  * One tab of the company page for a reader without JavaScript, such as a crawler. It shows the
  * masthead, the links to the tabs, and the main figures of the last fiscal years. Overview, Filings,
  * and a tab without figures show the key figures of the last fiscal year and the links to the newest
- * SEC filings. The function of the company pages writes it into the HTML.
+ * SEC filings. If the last fiscal year is old, every tab says so above its figures. The function of
+ * the company pages writes the summary into the HTML.
  *
  * A visitor with JavaScript never sees it. A script in `index.html` puts the class `js` on the
  * document before the first paint, and the class hides the summary. The app then shows the same
@@ -55,12 +57,14 @@ function CompanySummary({
 	statement?: StatementKey;
 }) {
 	const tables = tabFiguresOf(file, tab, statement);
+	const oldNote = oldFiguresNote(file, "annual");
 	return (
 		<main className="[.js_&]:hidden w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">
 			<CompanyMasthead
 				company={{ ...file.company, name: file.company.filedName }}
 			/>
 			<TabLinks company={file.company} current={tab} />
+			{oldNote !== null && <p className="text-sm">{oldNote}</p>}
 			{tables.length === 0 && <Overview file={file} />}
 			{tables.map((figures) => (
 				<FiguresTable key={figures.title} figures={figures} />
