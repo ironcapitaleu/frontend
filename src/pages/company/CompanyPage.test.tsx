@@ -72,6 +72,40 @@ describe("CompanyPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it.each([
+		["", true],
+		["/financials", true],
+		["/segments", true],
+		["/returns", true],
+		["/capital", true],
+		["/filings", false],
+	])(
+		"should tell that the figures are old on each tab with figures for the address '%s'",
+		async (tab, expectedResult) => {
+			const file = { ...annualOnlyCompanyFile("JPY"), as_of: "2032-12-28" };
+			render(<App />, {
+				initialEntries: [`/companies/EXJPY${tab}`],
+				companySource: alwaysLoadedCompanySource([file]),
+			});
+			await screen.findByRole("heading", { level: 1 });
+
+			const result = screen.queryByText(/^Old figures\./) !== null;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should show no notice when the figures are current", async () => {
+		renderAnnualOnlyAt("/companies/EXEUR");
+		await screen.findByRole("heading", { level: 1 });
+
+		const expectedResult = null;
+
+		const result = screen.queryByText(/^Old figures\./);
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should show no period switch when the company files annual reports only", async () => {
 		renderAnnualOnlyAt("/companies/EXEUR");
 		await screen.findByRole("heading", { level: 1 });

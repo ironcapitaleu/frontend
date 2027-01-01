@@ -36,6 +36,10 @@ const annualOnlySource = alwaysLoadedCompanySource([
 	annualOnlyCompanyFile("EUR"),
 	annualOnlyCompanyFile("CNY"),
 ]);
+/** Serves a company in JPY whose latest fiscal year ended more than six years before the date of the data. */
+const oldFiguresSource = alwaysLoadedCompanySource([
+	{ ...annualOnlyCompanyFile("JPY"), as_of: "2032-12-28" },
+]);
 const missingSource = alwaysMissingCompanySource();
 const failingSource = alwaysFailingCompanySource();
 
@@ -106,6 +110,33 @@ export const AnnualOnlyInYuanOnPhone: Story = {
 		path: "/companies/EXCNY/financials",
 		companySource: annualOnlySource,
 	},
+	globals: { ...phone, theme: "dark" },
+};
+
+/** A company with old figures: a notice above the cards names the latest fiscal year. */
+export const OldFigures: Story = {
+	parameters: { path: "/companies/EXJPY", companySource: oldFiguresSource },
+	globals: { ...desktop, theme: "light" },
+};
+
+/** The Segments of a company with old figures at 1280 px, in the dark theme. */
+export const OldFiguresInDark: Story = {
+	parameters: {
+		path: "/companies/EXJPY/segments",
+		companySource: oldFiguresSource,
+	},
+	globals: { ...desktop, theme: "dark" },
+};
+
+/** The same company on a phone, in the light theme. */
+export const OldFiguresOnPhone: Story = {
+	parameters: { path: "/companies/EXJPY", companySource: oldFiguresSource },
+	globals: { ...phone, theme: "light" },
+};
+
+/** The same company on a phone, in the dark theme. */
+export const OldFiguresOnPhoneInDark: Story = {
+	parameters: { path: "/companies/EXJPY", companySource: oldFiguresSource },
 	globals: { ...phone, theme: "dark" },
 };
 

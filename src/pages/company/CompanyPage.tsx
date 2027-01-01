@@ -1,3 +1,4 @@
+import { TriangleAlert } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 
@@ -14,6 +15,7 @@ import { useCompanyFile } from "../../hooks/useCompanyFile";
 import { annualOnlyNote } from "../../lib/company/annualOnly";
 import type { CompanyFile } from "../../lib/company/companyFile";
 import { companyRoute } from "../../lib/company/companyRoute";
+import { oldFiguresNote } from "../../lib/company/oldFigures";
 import {
 	type CompanyTab,
 	type PeriodView,
@@ -95,7 +97,9 @@ function CompanyContent({
  * switch sits above the cards and stays at the top of the window while the
  * reader scrolls them. A tab without it passes the annual view to its panel.
  * For a company without quarters, a line in place of the switch says why the
- * page is annual only, and `?period=quarterly` has no effect.
+ * page is annual only, and `?period=quarterly` has no effect. If the figures of
+ * the view are old, a notice above them says so. Filings shows no figures, so it
+ * has no notice.
  * The page is at least as tall as the window, so the footer stays below it while
  * a panel, such as Financials, still loads.
  */
@@ -115,6 +119,7 @@ function LoadedCompany({
 	const note = tab.hasPeriodSwitch ? annualOnlyNote(file) : null;
 	const hasSwitch = tab.hasPeriodSwitch && note === null;
 	const view = hasSwitch ? period : "annual";
+	const oldNote = tab.key === "filings" ? null : oldFiguresNote(file, view);
 	const changePeriod = (next: PeriodView) => setSearch(periodQuery(next));
 	return (
 		<div className="w-full min-h-svh max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">
@@ -123,6 +128,7 @@ function LoadedCompany({
 				<CompanyTabs symbol={ticker.value} activeTab={tab.key} period={view} />
 			</div>
 			<section aria-label={tab.label} className="flex flex-col gap-4">
+				{oldNote !== null && <OldFiguresNotice>{oldNote}</OldFiguresNotice>}
 				{note !== null && (
 					<Text font="sans" size="sm" className="max-w-none text-left">
 						{note}
@@ -142,6 +148,25 @@ function LoadedCompany({
 					<Panel tab={tab} file={file} period={view} />
 				</div>
 			</section>
+		</div>
+	);
+}
+
+/** A framed line with a warning sign, above figures that are old. */
+function OldFiguresNotice({ children }: { children: string }) {
+	return (
+		<div className="flex items-start gap-3 border border-border bg-card px-4 py-3">
+			<TriangleAlert
+				aria-hidden="true"
+				className="mt-0.5 size-5 shrink-0 text-warning"
+			/>
+			<Text
+				font="sans"
+				size="sm"
+				className="max-w-none text-left text-foreground"
+			>
+				{children}
+			</Text>
 		</div>
 	);
 }
