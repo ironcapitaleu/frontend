@@ -1,0 +1,76 @@
+import { type ComponentType, use } from "react";
+
+/** The code of a page could not be loaded, for example because a new release replaced its file. */
+export class FailedPageLoad extends Error {
+	constructor(cause: unknown) {
+		super(
+			`[FailedPageLoad] The code of the page could not be loaded, Caused by: ${cause}`,
+			{ cause },
+		);
+		this.name = "FailedPageLoad";
+	}
+}
+
+/** A page whose code the browser loads when the visitor needs it. */
+export type PageOnDemand = ComponentType & {
+	/** Loads the code of the page, and does nothing if it is there. A failed load can run again. */
+	readonly load: () => Promise<void>;
+};
+
+const pagesOnDemand: PageOnDemand[] = [];
+
+/**
+ * Makes a page that loads its own code. On its first render, the page suspends until the code is
+ * there. So a change of page in a transition keeps the old page on the screen, and the mark can
+ * travel between the two. A page with loaded code renders at once.
+ *
+ * The app has no `Suspense` around the pages, because a fallback shows the footer under an empty
+ * page, and the footer then jumps.
+ *
+ * @param importPage - Imports the module that holds the page as its default export.
+ * @throws FailedPageLoad during the render, if the code does not load.
+ */
+export function pageOnDemand(
+	importPage: () => Promise<{ default: ComponentType }>,
+): PageOnDemand {
+	let Loaded: ComponentType | null = null;
+	let loading: Promise<void> | null = null;
+	// A render needs the same promise each time, also after a failure.
+	let shown: Promise<void> | null = null;
+
+	function load(): Promise<void> {
+		loading ??= importPage().then(
+			(module) => {
+				Loaded = module.default;
+				// A render that failed before must not fail the next one.
+				if (shown !== loading) shown = null;
+			},
+			(cause) => {
+				loading = null;
+				throw new FailedPageLoad(cause);
+			},
+		);
+		return loading;
+	}
+
+	// biome-ignore lint/correctness/noComponentHookFactories: each call runs once, at the top of a module, so the component keeps its identity.
+	function Page() {
+		if (Loaded === null) shown ??= load();
+		// React needs this call in the render after the wait too, so it does not depend on `Loaded`.
+		if (shown !== null) use(shown);
+		return Loaded === null ? null : <Loaded />;
+	}
+
+	const page = Object.assign(Page, { load });
+	pagesOnDemand.push(page);
+	return page;
+}
+
+/**
+ * Loads the code of every page that {@link pageOnDemand} made.
+ *
+ * @throws FailedPageLoad when the code of a page does not load.
+ */
+export async function loadEveryPage(): Promise<void> {
+	await Promise.all(pagesOnDemand.map(({ load }) => load()));
+}

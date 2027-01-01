@@ -11,6 +11,7 @@ import { CompanySourceProvider } from "./contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "./contexts/ScreenerSourceContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
 import { UsageGatewayProvider } from "./contexts/UsageGatewayContext";
+import { loadPagesAhead } from "./lib/pages/loadPagesAhead";
 import "./index.css";
 
 const rootElement = document.getElementById("root");
@@ -40,3 +41,4 @@ createRoot(rootElement).render(
 		</ThemeProvider>
 	</StrictMode>,
 );
+loadPagesAhead();

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import {
 	countTestCompanies,
+	countTestPages,
 	pagesInSitemap,
 	STATEMENT_TEST_CIKS,
 } from "./statementTest.mjs";
@@ -70,6 +71,24 @@ describe("countTestCompanies", () => {
 		const expectedResult = 0;
 
 		const result = countTestCompanies(pages);
+
+		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("countTestPages", () => {
+	it("should count each statement page when the companies of the test differ in their pages", () => {
+		const balance = { segment: "balance-sheet", statement: "balance" };
+		const cash = { segment: "cash-flow", statement: "cash" };
+		const pages = new Map([
+			[TEST_CIK, [{ segment: "financials" }, balance, cash]],
+			[SECOND_TEST_CIK, [balance]],
+			[OTHER_CIK, [balance]],
+		]);
+
+		const expectedResult = 3;
+
+		const result = countTestPages(pages);
 
 		expect(result).toBe(expectedResult);
 	});

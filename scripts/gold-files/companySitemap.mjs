@@ -58,34 +58,34 @@ export function listedCompanies(companies, screener) {
 
 /**
  * Builds the sitemap of the company pages. It lists each company at the address that
- * `companyPath` of the app returns for it. After it come the pages of `tabs`, such as
+ * `companyPath` of the app returns for it. After it come the pages of `pagesByCik`, such as
  * `/companies/AAPL/segments`. Each address carries the filing date of the newest report
  * as `lastmod`, because a new report changes the figures and the filings of the page.
  * The site shows a report only after the next build, so the date can be earlier than
  * the change of the page.
  *
  * @param {ListedCompany[]} listed
- * @param {ReadonlyMap<string, readonly import("../../src/lib/company/tabs.ts").CompanyTab[]>} tabs
+ * @param {ReadonlyMap<string, readonly import("../../src/lib/company/tabs.ts").CompanyTab[]>} pagesByCik
  *   The pages with figures by CIK. A company that is not in it gets Overview alone.
  * @returns {{ xml: string, count: number }} The file, and its number of addresses.
  * @throws {InvalidCompanySitemap} If the sitemap holds no address, or more than
  *   {@link SITEMAP_URL_LIMIT}.
  */
-export function buildCompanySitemap(listed, tabs) {
+export function buildCompanySitemap(listed, pagesByCik) {
 	const [overview] = COMPANY_TABS;
-	const pages = listed.flatMap(({ cik, symbol, filed }) =>
-		[overview, ...(tabs.get(cik) ?? [])].map((tab) => ({
+	const addresses = listed.flatMap(({ cik, symbol, filed }) =>
+		[overview, ...(pagesByCik.get(cik) ?? [])].map((tab) => ({
 			path: tabPath(symbol, tab),
 			filed,
 		})),
 	);
-	const count = pages.length;
+	const count = addresses.length;
 	if (count === 0 || count > SITEMAP_URL_LIMIT) {
 		throw new InvalidCompanySitemap(
 			`${count} addresses, the file needs 1 to ${SITEMAP_URL_LIMIT}`,
 		);
 	}
-	return { xml: sitemapXml(pages), count };
+	return { xml: sitemapXml(addresses), count };
 }
 
 /**

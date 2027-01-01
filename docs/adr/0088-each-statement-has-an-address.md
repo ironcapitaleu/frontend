@@ -41,7 +41,7 @@ whose subject is the balance sheet or the cash flow of a company.
 - **Decision:** the sitemap lists the two pages for 100 companies. This replaces decision 4 for them.
   They come from the 4,093 listed companies with a revenue, equity, and a free cash flow in US
   dollars. The source is `screener.json` and `listed-companies.json` of arkadic.com on 2027-01-01.
-  The companies are sorted by revenue and cut into 100 blocks. Each block gives two neighbours, and
+  The companies are sorted by revenue and cut into 100 blocks. Each block gives two neighbors, and
   chance puts one into the test and one into the control group. Nine companies with other attention,
   such as a chart post, are left out.
 - **Consequences:** the list stays as it is while the test runs. The control group and the result are

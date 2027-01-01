@@ -6,16 +6,16 @@ import { InvalidCompanySitemap } from "./errors.mjs";
  *
  * @template T
  * @param {readonly string[]} ciks
- * @param {(cik: string) => Promise<T[]>} readTabs Reads the file of a company and returns its pages.
+ * @param {(cik: string) => Promise<T[]>} readPages Reads the file of a company and returns its pages.
  * @param {(level: string, event: string, message: string, context: object) => void} log Writes one log event.
  * @returns {Promise<Map<string, T[]>>}
  * @throws {InvalidCompanySitemap} If every file fails, because then the step itself is broken.
  */
-export async function tabsByCik(ciks, readTabs, log) {
-	const tabs = new Map();
+export async function pagesByCik(ciks, readPages, log) {
+	const pages = new Map();
 	for (const cik of ciks) {
 		try {
-			tabs.set(cik, await readTabs(cik));
+			pages.set(cik, await readPages(cik));
 		} catch (error) {
 			log(
 				"warn",
@@ -25,8 +25,8 @@ export async function tabsByCik(ciks, readTabs, log) {
 			);
 		}
 	}
-	if (ciks.length > 0 && tabs.size === 0) {
+	if (ciks.length > 0 && pages.size === 0) {
 		throw new InvalidCompanySitemap("no company file is readable");
 	}
-	return tabs;
+	return pages;
 }

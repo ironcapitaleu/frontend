@@ -300,6 +300,16 @@ from its company file, or from the facts file that `provenance_path` names. The 
 Overview, Financials, Segments, Shareholder returns, and Capital structure read that port
 when a reader opens the facts or saves a chart that names its filings.
 
+### Code of a Page
+
+The first file of the app holds the home page, the two pages for an error, and the parts that every
+page shares. Every other page of `src/App.tsx` loads its own code through `pageOnDemand` when a
+visitor opens it. After the first move, touch, or key press, `loadPagesAhead` loads the code of the
+other pages in the background, so the next page opens without a wait. If the code of a page does not
+load, the error page shows, and "Try again" loads the document again. A test that renders the whole
+app loads the pages first with `beforeAll(loadEveryPage)`.
+[ADR 0089](./docs/adr/0089-a-page-loads-its-own-code.md) says why.
+
 ### Project Structure
 
 ```bash

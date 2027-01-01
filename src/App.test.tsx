@@ -1,7 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import { render, screen } from "./test/render";
 import App from "./App";
+import { loadEveryPage } from "./lib/pages/pageOnDemand";
+
+// The app loads the code of a page when it opens. The tests read the page at once.
+beforeAll(loadEveryPage);
 
 describe("App", () => {
 	it("should render the brand heading when the home page loads", async () => {

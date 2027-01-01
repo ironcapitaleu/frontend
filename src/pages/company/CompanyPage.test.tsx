@@ -1,8 +1,9 @@
 import userEvent from "@testing-library/user-event";
 import { useLocation, useNavigationType } from "react-router";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 import App from "../../App";
+import { loadEveryPage } from "../../lib/pages/pageOnDemand";
 import { annualOnlyCompanyFile } from "../../test/fixtures/company/annual-only-company-file";
 import {
 	alwaysFailingCompanySource,
@@ -58,6 +59,9 @@ function renderAnnualOnlyAt(path: string) {
 		companySource: alwaysLoadedCompanySource([annualOnlyCompanyFile("EUR")]),
 	});
 }
+
+// The app loads the code of a page when it opens. The tests read the page at once.
+beforeAll(loadEveryPage);
 
 describe("CompanyPage", () => {
 	it("should say why the page has no quarters when the company files annual reports only", async () => {
@@ -165,6 +169,19 @@ describe("CompanyPage", () => {
 		const user = userEvent.setup();
 
 		const expectedResult = "PUSH /companies/AAPL?period=quarterly";
+
+		await user.click(await screen.findByRole("button", { name: "Quarterly" }));
+		const result = screen.getByRole("status", { name: "Location" }).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the address of the statement when the reader presses Quarterly on it", async () => {
+		renderAt("/companies/AAPL/balance-sheet");
+		const user = userEvent.setup();
+
+		const expectedResult =
+			"PUSH /companies/AAPL/balance-sheet?period=quarterly";
 
 		await user.click(await screen.findByRole("button", { name: "Quarterly" }));
 		const result = screen.getByRole("status", { name: "Location" }).textContent;

@@ -2,12 +2,18 @@ import type { ReactNode } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { FailedPageLoad } from "@/lib/pages/pageOnDemand";
 import { render, screen } from "../../test/render";
 import { RouteErrorBoundary } from "./RouteErrorBoundary";
 
 /** A page that throws while it renders. */
 function BrokenPage(): never {
 	throw new Error("broken");
+}
+
+/** A page whose code did not load. */
+function MissingPage(): never {
+	throw new FailedPageLoad("404");
 }
 
 /** Whether {@link FlakyPage} throws on its next render. */
@@ -91,6 +97,31 @@ describe("RouteErrorBoundary", () => {
 		const result = screen.getByText("Page");
 
 		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should load the document again when retry is pressed after the code of the page did not load", async () => {
+		vi.spyOn(console, "error").mockImplementation(() => {});
+		const reload = vi.fn();
+		render(
+			<RouteErrorBoundary
+				path="/a"
+				reload={reload}
+				fallback={(retry) => (
+					<button type="button" onClick={retry}>
+						Fallback
+					</button>
+				)}
+			>
+				<MissingPage />
+			</RouteErrorBoundary>,
+		);
+
+		const expectedResult = 1;
+
+		await userEvent.click(screen.getByRole("button", { name: "Fallback" }));
+		const result = reload.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should show the page again when the route changes after an error", () => {
