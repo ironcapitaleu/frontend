@@ -64,7 +64,7 @@ function CompanySummary({
 				company={{ ...file.company, name: file.company.filedName }}
 			/>
 			<TabLinks company={file.company} current={tab} />
-			{oldNote !== null && <p className="text-sm">{oldNote}</p>}
+			{oldNote !== null && <p className="text-left text-sm">{oldNote}</p>}
 			{tables.length === 0 && <Overview file={file} />}
 			{tables.map((figures) => (
 				<FiguresTable key={figures.title} figures={figures} />

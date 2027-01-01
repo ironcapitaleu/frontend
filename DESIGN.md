@@ -1511,8 +1511,8 @@ never sees the summary: the page opens with its loader.
   ([ADR 0218 of `arkad`](https://github.com/ironcapitaleu/arkad/blob/main/docs/adr/0218-figures-are-old-after-18-and-9-months.md),
   accessed 2027-01-01). The line has a warning sign and gives no reason. Every
   tab shows it except Filings, which has no figures. The summary without
-  JavaScript shows fiscal years on every tab, so it has the same text on every
-  tab, as a plain line under the links.
+  JavaScript shows fiscal years on every tab. So each tab of it has the same
+  text, as a plain line under the links.
 - **The period window.** An annual chart shows every fiscal year of the file,
   from 2014. A quarterly chart shows the latest 20 quarters, five fiscal
   years. On a phone, the charts of Financials show the latest 5 fiscal years
