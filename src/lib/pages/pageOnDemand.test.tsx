@@ -9,6 +9,15 @@ import { FailedPageLoad, loadEveryPage, pageOnDemand } from "./pageOnDemand";
 
 const module = { default: () => <p>Page</p> };
 
+/** Shows `page` at `path` inside the error boundary of the app. */
+function pageAt(path: string, page: ReactNode) {
+	return (
+		<RouteErrorBoundary path={path} fallback={() => <p>Error</p>}>
+			{page}
+		</RouteErrorBoundary>
+	);
+}
+
 describe("pageOnDemand", () => {
 	afterEach(() => {
 		vi.restoreAllMocks();
@@ -19,17 +28,12 @@ describe("pageOnDemand", () => {
 		const Page = pageOnDemand(
 			vi.fn().mockRejectedValueOnce(new Error("404")).mockResolvedValue(module),
 		);
-		const pageAt = (path: string) => (
-			<RouteErrorBoundary path={path} fallback={() => <p>Error</p>}>
-				<Page />
-			</RouteErrorBoundary>
-		);
-		const { rerender } = await act(async () => render(pageAt("/a")));
+		const { rerender } = await act(async () => render(pageAt("/a", <Page />)));
 		await Page.load();
 
 		const expectedResult = "Page";
 
-		await act(async () => rerender(pageAt("/b")));
+		await act(async () => rerender(pageAt("/b", <Page />)));
 		const result = screen.getByText(/Page|Error/);
 
 		expect(result).toHaveTextContent(expectedResult);
@@ -69,11 +73,6 @@ describe("pageOnDemand", () => {
 		const Page = pageOnDemand(
 			vi.fn().mockRejectedValueOnce(new Error("404")).mockResolvedValue(module),
 		);
-		const pageAt = (path: string, page: ReactNode) => (
-			<RouteErrorBoundary path={path} fallback={() => <p>Error</p>}>
-				{page}
-			</RouteErrorBoundary>
-		);
 		const { rerender } = await act(async () =>
 			render(pageAt("/about", <Page />)),
 		);
@@ -94,11 +93,6 @@ describe("pageOnDemand", () => {
 			.mockRejectedValueOnce(new Error("404"))
 			.mockResolvedValue(module);
 		const Page = pageOnDemand(importPage);
-		const pageAt = (path: string, page: ReactNode) => (
-			<RouteErrorBoundary path={path} fallback={() => <p>Error</p>}>
-				{page}
-			</RouteErrorBoundary>
-		);
 		const { rerender } = render(pageAt("/", <p>Home</p>));
 
 		const expectedResult = 1;
@@ -123,11 +117,6 @@ describe("pageOnDemand", () => {
 				)
 				.mockResolvedValue(module),
 		);
-		const pageAt = (path: string, page: ReactNode) => (
-			<RouteErrorBoundary path={path} fallback={() => <p>Error</p>}>
-				{page}
-			</RouteErrorBoundary>
-		);
 		const { rerender } = render(pageAt("/", <p>Home</p>));
 		await act(async () =>
 			startTransition(() => rerender(pageAt("/about", <Page />))),
@@ -143,7 +132,7 @@ describe("pageOnDemand", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should show the footer only with the page when the code of the first page still loads", async () => {
+	it("should show the footer together with the page when the code of the first page arrives late", async () => {
 		let finish = () => {};
 		const Page = pageOnDemand(
 			() =>
