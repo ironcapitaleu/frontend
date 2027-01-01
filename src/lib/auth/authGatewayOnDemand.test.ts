@@ -2,13 +2,27 @@ import { describe, expect, it, vi } from "vitest";
 
 import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
 import { fakeUser } from "../../test/fixtures/auth/user";
-import { authGatewayOnDemand } from "./authGatewayOnDemand";
+import { Email } from "../domain/email";
+import {
+	type AuthGatewayParts,
+	authGatewayOnDemand,
+} from "./authGatewayOnDemand";
 import { FailedAuthRequest } from "./errors";
 import type { AuthGateway } from "./gateway";
 
 const NOT_LOADED = new FailedAuthRequest(
 	"The sign-in did not load. Try again.",
 );
+
+/** A gateway in a browser that stores a session, unless `parts` say otherwise. */
+function onDemand(parts: Partial<AuthGatewayParts>) {
+	return authGatewayOnDemand({
+		load: async () => alwaysAuthenticatedAuth(),
+		canHoldUser: () => true,
+		onSignInElsewhere: () => () => {},
+		...parts,
+	});
+}
 
 /** Loads that fail once and then give a gateway with a signed-in user. */
 function failsOnce() {
@@ -19,12 +33,63 @@ function failsOnce() {
 }
 
 describe("authGatewayOnDemand", () => {
-	it("should load nothing when nothing calls it", () => {
+	it("should load nothing when the browser cannot hold a user", async () => {
 		const load = vi.fn(async () => alwaysAuthenticatedAuth());
+		const gateway = onDemand({ load, canHoldUser: () => false });
 
-		const expectedResult = 0;
+		const expectedResult = { user: null, loads: 0 };
 
-		authGatewayOnDemand(load);
+		gateway.onUserChange(() => {});
+		const user = await gateway.getCurrentUser();
+		const result = { user, loads: load.mock.calls.length };
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should ask the real gateway for the user when a sign-in loaded it", async () => {
+		const gateway = onDemand({ canHoldUser: () => false });
+		await gateway.sendSignInCode(Email.parse("ada@example.com"));
+
+		const expectedResult = fakeUser;
+
+		const result = await gateway.getCurrentUser();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should subscribe the listener when a sign-in loads the gateway later", async () => {
+		const listener = vi.fn();
+		const onUserChange = vi.fn(() => () => {});
+		const gateway = onDemand({
+			load: async () => ({ ...alwaysAuthenticatedAuth(), onUserChange }),
+			canHoldUser: () => false,
+		});
+		gateway.onUserChange(listener);
+
+		const expectedResult = [[listener]];
+
+		await gateway.sendSignInCode(Email.parse("ada@example.com"));
+		const result = onUserChange.mock.calls;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should load the gateway when another tab signs a user in", () => {
+		let signInElsewhere = () => {};
+		const load = vi.fn(async () => alwaysAuthenticatedAuth());
+		const gateway = onDemand({
+			load,
+			canHoldUser: () => false,
+			onSignInElsewhere: (listener) => {
+				signInElsewhere = listener;
+				return () => {};
+			},
+		});
+		gateway.onUserChange(() => {});
+
+		const expectedResult = 1;
+
+		signInElsewhere();
 		const result = load.mock.calls.length;
 
 		expect(result).toBe(expectedResult);
@@ -32,7 +97,7 @@ describe("authGatewayOnDemand", () => {
 
 	it("should load the real gateway once when two calls need it", async () => {
 		const load = vi.fn(async () => alwaysAuthenticatedAuth());
-		const gateway = authGatewayOnDemand(load);
+		const gateway = onDemand({ load });
 
 		const expectedResult = 1;
 
@@ -44,10 +109,12 @@ describe("authGatewayOnDemand", () => {
 
 	it("should pass on every argument when an action runs", async () => {
 		const signInWithProvider = vi.fn(async () => ({ error: null }));
-		const gateway = authGatewayOnDemand(async () => ({
-			...alwaysAuthenticatedAuth(),
-			signInWithProvider,
-		}));
+		const gateway = onDemand({
+			load: async () => ({
+				...alwaysAuthenticatedAuth(),
+				signInWithProvider,
+			}),
+		});
 
 		const expectedResult = [["github", "https://arkadic.dev/account"]];
 
@@ -58,7 +125,7 @@ describe("authGatewayOnDemand", () => {
 	});
 
 	it("should report an error when the code does not load for an action", async () => {
-		const gateway = authGatewayOnDemand(failsOnce());
+		const gateway = onDemand({ load: failsOnce() });
 
 		const expectedResult = { error: NOT_LOADED };
 
@@ -68,7 +135,7 @@ describe("authGatewayOnDemand", () => {
 	});
 
 	it("should reject when the code does not load for a lookup", async () => {
-		const gateway = authGatewayOnDemand(failsOnce());
+		const gateway = onDemand({ load: failsOnce() });
 
 		const expectedResult = NOT_LOADED;
 
@@ -78,7 +145,7 @@ describe("authGatewayOnDemand", () => {
 	});
 
 	it("should load the code again when it did not load before", async () => {
-		const gateway = authGatewayOnDemand(failsOnce());
+		const gateway = onDemand({ load: failsOnce() });
 		await gateway.signOut();
 
 		const expectedResult = fakeUser;
@@ -90,10 +157,12 @@ describe("authGatewayOnDemand", () => {
 
 	it("should end the subscription when the listener left after the load", async () => {
 		const unsubscribe = vi.fn();
-		const gateway = authGatewayOnDemand(async () => ({
-			...alwaysAuthenticatedAuth(),
-			onUserChange: () => unsubscribe,
-		}));
+		const gateway = onDemand({
+			load: async () => ({
+				...alwaysAuthenticatedAuth(),
+				onUserChange: () => unsubscribe,
+			}),
+		});
 		const leave = gateway.onUserChange(() => {});
 		await gateway.getCurrentUser();
 
@@ -107,10 +176,12 @@ describe("authGatewayOnDemand", () => {
 
 	it("should never subscribe when the listener left before the load", async () => {
 		const onUserChange = vi.fn(() => () => {});
-		const gateway = authGatewayOnDemand(async () => ({
-			...alwaysAuthenticatedAuth(),
-			onUserChange,
-		}));
+		const gateway = onDemand({
+			load: async () => ({
+				...alwaysAuthenticatedAuth(),
+				onUserChange,
+			}),
+		});
 
 		const expectedResult = 0;
 

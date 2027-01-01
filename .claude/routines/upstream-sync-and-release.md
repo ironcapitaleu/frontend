@@ -50,7 +50,7 @@ Keep `ironcapitaleu/frontend` in line with `ironcapitaleu/arkad`, the gold-stand
 A PR can merge through the bypass while `Security Check` is red only when all of these hold:
 1. The PR adds no new advisory. Compare `npm audit --json` on the head and on the base by GHSA ID.
 2. In the `ci` log, `Security Check` is the failing step and no step before it failed.
-3. Every step after the audit passes locally on the exact PR head: `npm ci`, then `npm run format:check`, `lint:check`, `typing:check`, `build`, `check:stories`, `check:coverage-doc`, `test:ci`.
+3. Every step after the audit passes locally on the exact PR head: `npm ci`, then `npm run format:check`, `lint:check`, `typing:check`, `build`, `check:first-load`, `check:stories`, `check:coverage-doc`, `test:ci`.
 4. `Enforce Merge Policy` and every other required check is green.
 
 Any other failure, any new advisory, or any pending required check blocks the merge.
@@ -74,7 +74,7 @@ Any other failure, any new advisory, or any pending required check blocks the me
 7. Verify:
    - `git diff --name-only origin/dev` lists only files in the skill's synced categories plus `.claude/upstream-sync.json`.
    - Every changed `SKILL.md` keeps valid frontmatter (`name`, `description`). Every changed JSON file parses.
-   - Run `npm ci`, then `npm run format:check`, `lint:check`, `typing:check`, `build`, `check:stories`, `check:coverage-doc`, `test:ci`. All must pass, or fail the same way they fail on `origin/dev`.
+   - Run `npm ci`, then `npm run format:check`, `lint:check`, `typing:check`, `build`, `check:first-load`, `check:stories`, `check:coverage-doc`, `test:ci`. All must pass, or fail the same way they fail on `origin/dev`.
    - Re-read your own diff as a reviewer would: no frontend divergence lost, no Rust- or arkad-only wording left in, nothing that points at Notion where this repo links AGENTS.md.
 8. Follow the skill's Step 4. Set `lastSyncedCommit` to the arkad SHA from step 3 and `lastSyncedAt` to today's date, in the same commit as the adaptations. Commit: `chore(sync): adapt arkad conventions up to <short-sha>`. The body lists each adapted arkad commit (short SHA and subject). End the commit with:
    Co-Authored-By: Claude <noreply@anthropic.com>

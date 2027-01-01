@@ -59,6 +59,27 @@ changes, measured as in "Options Considered". The company file is there after 4.
 time to draw every chart of the page. Without the function, such as in `npm run dev`, the app finds the CIK
 in the list as before.
 
+## Amendment 2: The Sign-In Loads Only for a Visitor Who Needs It
+
+Date: 2027-01-01. Decided by the agent of STA-1221. The owner asked for a check in CI that keeps the
+site fast when the accounts come to production.
+
+**Reason.** The client of Supabase, 57 KB compressed, was in the first file. Most visitors have no
+account, and production has no accounts today.
+
+**Decision.**
+
+1. The client of Supabase loads when the browser stores a session, when the address carries the answer of
+   an OAuth provider, or when the visitor signs in. For every other visitor the app knows without the
+   client that nobody is signed in.
+2. A site without accounts never loads it.
+3. CI fails if the code before the first page is over its limit, or if the client is back in the first
+   file (TESTING.md §7, "First-load gate").
+
+**Consequences.** The first file has 216 KB compressed, and 273 KB before. The app reads the storage key of
+Supabase, so a new key must change in `src/lib/auth/supabaseSession.ts` only. The first step of a
+sign-in waits for the client. The check in CI measures the size of the code, not the load time.
+
 ## Options Considered
 
 Measured on 2027-01-01 with a local server and headless Chromium: 1.6 Mbit/s, 150 ms delay, a

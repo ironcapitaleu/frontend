@@ -616,6 +616,24 @@ Working with the gate:
   having stories is the coverage measure for layer 2, and the matrix the visual
   gate reads (§3). Both are checked in review — not by this gate.
 
+### First-load gate
+
+`npm run check:first-load` reads the build and keeps the pages fast on a phone. CI runs it after
+`npm run build`. It fails in two cases:
+
+- **A page is over its limit.** The gate adds the sizes of the scripts and styles that load before
+  the page shows, after gzip. The limits for the home page and the company page live in
+  `scripts/first-load/firstLoad.mjs`. They keep a margin of about 2% over the size of 2027-01-01.
+- **A module that loads later is back in the first load.** `LATER_MODULES` in the same file names
+  these modules, such as the adapter of the sign-in. One static import brings their code back.
+
+If the gate fails, load the new code later with `import()`. Never raise a limit to make a red build
+pass. If a page needs the code before it shows, raise the limit in the same PR and state the reason in
+the PR description. If the size falls, lower the limit.
+
+The gate measures the size of the code, not a load time. A load time changes from run to run on a
+shared machine. The gate does not see the time that the code runs, so a slow chart passes it.
+
 ---
 
 ## 8. Worked examples (this repo's real style)

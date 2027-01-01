@@ -1,5 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
 
+import { supabaseSessionKey } from "./auth/supabaseSession";
+
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
 
@@ -9,7 +11,9 @@ if (!supabaseUrl || !supabaseAnonKey) {
 	);
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+	auth: { storageKey: supabaseSessionKey(supabaseUrl) },
+});
 
 // Type definitions for your database tables
 export interface Company {
