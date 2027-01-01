@@ -444,6 +444,9 @@ export type TabKey =
 	| "capitalStructure"
 	| "filings";
 
+/** A statement of the Financials tab. */
+export type StatementKey = "income" | "balance" | "cashFlow";
+
 /**
  * Names one tab of the sample data: a tab of the page, or a tab that waits for
  * data (DESIGN.md §8 "Waits for Data"). The blocks of the sample data name it.

@@ -15,6 +15,7 @@ import {
 import {
 	SAMPLE_COMPANIES,
 	SAMPLE_YEARS,
+	statementsWithFigures,
 	tabFiguresOf,
 	tabsWithFigures,
 } from "./TabFigures.logic";
@@ -33,6 +34,34 @@ function firstRowOf(tab: TabKey) {
 	const row = tabFiguresOf(APPLE, tab)[0].rows[0];
 	return [row.name, row.values.at(-1)];
 }
+
+describe("statementsWithFigures", () => {
+	it("should give the balance sheet and the cash flow when the company reports both", () => {
+		const expectedResult = ["balance-sheet", "cash-flow"];
+
+		const result = statementsWithFigures(APPLE).map(({ segment }) => segment);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should leave out the cash flow when the company reports none of its lines", () => {
+		const { annual } = APPLE.financials;
+		const noCashFlow = {
+			...annual,
+			line: () => [],
+			metrics: { ...annual.metrics, freeCashFlow: [] },
+		};
+
+		const expectedResult = ["balance-sheet"];
+
+		const result = statementsWithFigures({
+			...APPLE,
+			financials: { ...APPLE.financials, annual: noCashFlow },
+		}).map(({ segment }) => segment);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
 
 describe("tabsWithFigures", () => {
 	it("should keep Segments when the company reports large customers and no segment", () => {
@@ -73,6 +102,37 @@ describe("tabsWithFigures", () => {
 });
 
 describe("tabFiguresOf", () => {
+	it.each([
+		[
+			"balance",
+			[
+				"Total assets",
+				"Current assets",
+				"Cash and investments",
+				"Total liabilities",
+				"Current liabilities",
+				"Total equity",
+			],
+		],
+		[
+			"cashFlow",
+			[
+				"Operating cash flow",
+				"Investing cash flow",
+				"Financing cash flow",
+				"Free cash flow",
+			],
+		],
+	] as const)(
+		"should show only the lines of the statement when the page is of %s",
+		(statement, expectedResult) => {
+			const [table] = tabFiguresOf(APPLE, "financials", statement);
+			const result = table.rows.map(({ name }) => name);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
 	it.each([
 		["financials", ["Revenue", "$478.8B"]],
 		["segments", ["Americas", "$198.1B"]],

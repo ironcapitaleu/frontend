@@ -1,4 +1,5 @@
 import * as React from "react";
+import { useNavigate, useParams } from "react-router";
 
 import {
 	ChartCard,
@@ -26,7 +27,12 @@ import type {
 	StatementLayout,
 	StatementLayouts,
 } from "../../../lib/company/statementLayouts";
-import type { PeriodView } from "../../../lib/company/tabs";
+import {
+	type PeriodView,
+	statementPage,
+	tabPath,
+} from "../../../lib/company/tabs";
+import type { StatementKey } from "../../../lib/company/types";
 import { saveCsvFile } from "../../../lib/saveCsvFile";
 import { cn } from "../../../lib/utils";
 import { ChangeInAYearCard, OwnsAndOwesCard } from "./BalanceCards";
@@ -61,11 +67,7 @@ import {
 	togglePin,
 	toggleTick,
 } from "./statementLink";
-import {
-	STATEMENTS,
-	type StatementKey,
-	statementTable,
-} from "./statementTable";
+import { STATEMENTS, statementTable } from "./statementTable";
 import { type PhoneShows, StatementTreeCard } from "./StatementTreeCard";
 import {
 	defaultSpan,
@@ -82,10 +84,14 @@ import { restsOnDerivedQuarter, rowFigure, valueFacts } from "./valueFacts";
 /**
  * The panel of Financials (DESIGN.md §8 "Financials"). It loads the statement
  * layouts, and then draws {@link FinancialsCards}. If the layouts do not load,
- * or do not match their schema, it says that the statements did not load.
+ * or do not match their schema, it says that the statements did not load. The
+ * address holds the statement: the switch opens the address of the chosen
+ * statement, and the cards keep their spans, ticks, and pins.
  */
 export function FinancialsPanel(props: TabPanelProps) {
 	const state = useStatementLayouts();
+	const { symbol = "" } = useParams();
+	const navigate = useNavigate();
 	if (state.status === "loading") {
 		return (
 			<div className="flex justify-center py-16">
@@ -101,7 +107,17 @@ export function FinancialsPanel(props: TabPanelProps) {
 			</p>
 		);
 	}
-	return <FinancialsCards {...props} layouts={state.layouts} />;
+	return (
+		<FinancialsCards
+			file={props.file}
+			period={props.period}
+			layouts={state.layouts}
+			statement={props.tab.statement ?? "income"}
+			onStatement={(next) =>
+				navigate(tabPath(symbol, statementPage(next), props.period))
+			}
+		/>
+	);
 }
 
 /**
@@ -120,11 +136,16 @@ export function FinancialsCards({
 	file,
 	period,
 	layouts,
-}: TabPanelProps & { readonly layouts: StatementLayouts }) {
+	statement,
+	onStatement,
+}: Omit<TabPanelProps, "tab"> & {
+	readonly layouts: StatementLayouts;
+	readonly statement: StatementKey;
+	readonly onStatement: (statement: StatementKey) => void;
+}) {
 	const phone = usePhone();
 	const { currency, tickers, cik, template } = file.company;
 	const layout = layoutOf(layouts, template);
-	const [statement, setStatement] = React.useState<StatementKey>("income");
 	const [shows, setShows] = React.useState<PhoneShows>("figures");
 	const [spans, setSpans] = React.useState<Partial<Record<PeriodView, string>>>(
 		{},
@@ -212,7 +233,7 @@ export function FinancialsCards({
 	}, [pins, period]);
 	return (
 		<div ref={cards} className="flex flex-col gap-6">
-			<StatementSwitch value={statement} onChange={setStatement} />
+			<StatementSwitch value={statement} onChange={onStatement} />
 			<StatementTreeCard
 				key={statement}
 				number="2.1"
@@ -267,6 +288,7 @@ export function FinancialsCards({
 						<SaveChartButton
 							file={file}
 							tab="financials"
+							statement={statement}
 							view={period}
 							title={chartTitle}
 							caption={chartCaption(chart, currency)}
@@ -494,6 +516,7 @@ function CashFlowPair({
 				factsOf={factsOf}
 				isDerived={isDerived}
 				number="2.3"
+				statement="cashFlow"
 				title="Cash Bridge"
 				description="From net income to the net change in cash"
 				bridge={cashBridge(block, view, index)}
@@ -602,6 +625,7 @@ function IncomePair({
 				factsOf={factsOf}
 				isDerived={isDerived}
 				number="2.3"
+				statement="income"
 				title="Revenue to Net Income"
 				description="Where the revenue of the period goes"
 				bridge={
@@ -630,6 +654,7 @@ function IncomePair({
 							<SaveChartButton
 								file={file}
 								tab="financials"
+								statement="income"
 								view={view}
 								title="Cost Structure"
 								caption={`${periodSpan(shares.periods)} · ${costCaption}`}

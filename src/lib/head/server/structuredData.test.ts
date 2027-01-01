@@ -2,7 +2,7 @@ import { existsSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { COMPANY_TABS } from "../../company/tabs";
+import { COMPANY_TABS, findTab } from "../../company/tabs";
 import { companyData, SITE_DATA } from "./structuredData";
 
 const [OVERVIEW, FINANCIALS] = COMPANY_TABS;
@@ -76,6 +76,27 @@ describe("companyData", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it.each([
+		["income-statement", "Financials", "financials"],
+		["balance-sheet", "Balance sheet", "balance-sheet"],
+		["cash-flow", "Cash flow", "cash-flow"],
+	])(
+		"should end the path at the canonical page when the segment is %s",
+		(segment, name, canonical) => {
+			const expectedResult = {
+				"@type": "ListItem",
+				position: 3,
+				name,
+				item: `https://arkadic.com/companies/AAPL/${canonical}`,
+			};
+
+			const [, path] = companyData(APPLE, findTab(segment) ?? OVERVIEW);
+			const result = (path.itemListElement as unknown[]).at(-1);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
 
 	it("should name only the CIK when the company has no ticker", () => {
 		const expectedResult = ["CIK"];

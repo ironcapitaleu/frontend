@@ -1,8 +1,12 @@
 import { amountFormat, MISSING } from "@/components/screener/format";
 import { AXIS_NOUNS } from "@/lib/company/axisNouns";
 import type { CompanyFile, FiscalPeriod } from "@/lib/company/companyFile";
-import { COMPANY_TABS, type CompanyTab } from "@/lib/company/tabs";
-import type { Nullable, TabKey } from "@/lib/company/types";
+import {
+	COMPANY_TABS,
+	type CompanyTab,
+	statementPage,
+} from "@/lib/company/tabs";
+import type { Nullable, StatementKey, TabKey } from "@/lib/company/types";
 import { TOTAL_DEBT } from "@/pages/company/tabs/debtLine";
 import { dependentCompaniesCard } from "@/pages/company/tabs/dependentCompanies";
 import { largeCustomersCard } from "@/pages/company/tabs/largeCustomers";
@@ -58,14 +62,22 @@ interface FiledRow {
 /**
  * Returns the tables of the main figures of `tab`. A line without a value in these years is left
  * out, and so is a table without a line. The list is empty for Overview and Filings, and for a
- * company that reports none of the figures.
+ * company that reports none of the figures. With `statement`, Financials gives the lines of that
+ * statement alone.
  */
 export function tabFiguresOf(
 	file: CompanyFile,
 	tab: TabKey,
+	statement?: StatementKey,
 ): readonly TabFigures[] {
 	switch (tab) {
 		case "financials":
+			if (statement === "balance") {
+				return annualFigures(file, "Balance sheet", balanceRows(file));
+			}
+			if (statement === "cashFlow") {
+				return annualFigures(file, "Cash flow statement", cashFlowRows(file));
+			}
 			return annualFigures(
 				file,
 				"Income statement, balance sheet, and cash flow",
@@ -94,6 +106,18 @@ export function tabsWithFigures(file: CompanyFile): readonly CompanyTab[] {
 	return COMPANY_TABS.filter(({ key }) => tabFiguresOf(file, key).length > 0);
 }
 
+/** The statements with a page of their own. The income statement is the first one of `/financials`. */
+const OWN_PAGES: readonly StatementKey[] = ["balance", "cashFlow"];
+
+/** Returns the pages of the balance sheet and the cash flow whose HTML shows lines of that statement. */
+export function statementsWithFigures(
+	file: CompanyFile,
+): readonly CompanyTab[] {
+	return OWN_PAGES.filter(
+		(statement) => tabFiguresOf(file, "financials", statement).length > 0,
+	).map(statementPage);
+}
+
 function financialRows({ financials }: CompanyFile): FiledRow[] {
 	const { line, metrics } = financials.annual;
 	return [
@@ -103,6 +127,28 @@ function financialRows({ financials }: CompanyFile): FiledRow[] {
 		row("Total assets", line("Assets")),
 		row("Total liabilities", line("Liabilities")),
 		row("Operating cash flow", line("OperatingCashFlow")),
+		row("Free cash flow", metrics.freeCashFlow),
+	];
+}
+
+function balanceRows({ financials }: CompanyFile): FiledRow[] {
+	const { line, metrics } = financials.annual;
+	return [
+		row("Total assets", line("Assets")),
+		row("Current assets", line("CurrentAssets")),
+		row("Cash and investments", metrics.cashAndInvestments),
+		row("Total liabilities", line("Liabilities")),
+		row("Current liabilities", line("CurrentLiabilities")),
+		row("Total equity", line("Equity")),
+	];
+}
+
+function cashFlowRows({ financials }: CompanyFile): FiledRow[] {
+	const { line, metrics } = financials.annual;
+	return [
+		row("Operating cash flow", line("OperatingCashFlow")),
+		row("Investing cash flow", line("InvestingCashFlow")),
+		row("Financing cash flow", line("FinancingCashFlow")),
 		row("Free cash flow", metrics.freeCashFlow),
 	];
 }

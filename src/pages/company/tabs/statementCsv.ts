@@ -1,5 +1,6 @@
 import type { PeriodView } from "../../../lib/company/tabs";
-import type { RowUnit, StatementKey, StatementTable } from "./statementTable";
+import type { StatementKey } from "../../../lib/company/types";
+import type { RowUnit, StatementTable } from "./statementTable";
 
 /** The name of each statement in a CSV file name. */
 const FILE_STATEMENTS: Readonly<Record<StatementKey, string>> = {

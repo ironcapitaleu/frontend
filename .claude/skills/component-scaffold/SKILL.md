@@ -251,7 +251,7 @@ Create all files following the templates above. Adapt based on:
 
 After generating:
 1. Run `npm run typing:check` to verify no type errors
-2. Run `npm run test:ci` to verify tests pass
+2. Run the quick check of the new component (`AGENTS.md`, "Pre-Push Verification")
 3. Run `npm run lint:check` to verify formatting/linting
 4. Run `npm run check:stories` to verify the story-presence gate passes
 

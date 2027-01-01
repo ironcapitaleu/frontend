@@ -4,7 +4,7 @@ import { API_KEYS_PATH, PROFILE_PATH, USAGE_PATH } from "../account/paths";
 import type { CompanyFile } from "../company/companyFile";
 import { pageSymbol, pageTicker } from "../company/search";
 import type { FiledListing } from "../company/source";
-import { findTab, tabPath } from "../company/tabs";
+import { canonicalTab, findTab, tabPath } from "../company/tabs";
 import { Ticker } from "../domain/ticker";
 import { tabTexts } from "./tabTexts";
 
@@ -130,6 +130,8 @@ export function pageHead(pathname: string): PageHead {
  * list is `null`, because it loads or failed to load, the title names the
  * symbol and the head has no canonical address.
  *
+ * `/income-statement` shows the same as `/financials`, so it has the canonical address of that page.
+ *
  * The title names the figures that `file` holds. While it is `null`, because it
  * loads or failed to load, it names the tab in general words.
  */
@@ -166,11 +168,11 @@ export function companyHead(
 		return COMPANY_NOT_FOUND;
 	}
 	const company = `${listing.filedName} (${pageTicker(listing) ?? `CIK ${listing.cik}`})`;
-	const texts = tabTexts(tab.key, company, file);
+	const texts = tabTexts(tab.key, company, file, tab.statement);
 	return {
 		title: `${company} ${texts.title} | Arkadic`,
 		description: texts.description,
-		canonical: `${CANONICAL_ORIGIN}${tabPath(pageSymbol(listing), tab)}`,
+		canonical: `${CANONICAL_ORIGIN}${tabPath(pageSymbol(listing), canonicalTab(tab))}`,
 		indexable: true,
 	};
 }

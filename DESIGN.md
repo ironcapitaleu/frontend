@@ -1423,6 +1423,20 @@ because it renumbers every card title.
 | Capital structure | `/companies/:symbol/capital` |
 | Filings | `/companies/:symbol/filings` |
 
+Each statement of Financials also has an address. It opens the same tab at that
+statement, and the tab strip marks Financials. The statement switch opens the
+address of the chosen statement, so the back button returns to the previous statement.
+
+| Statement | URL | Canonical link |
+| --- | --- | --- |
+| Income statement | `/companies/:symbol/financials` | itself |
+| Income statement | `/companies/:symbol/income-statement` | `/companies/:symbol/financials` |
+| Balance sheet | `/companies/:symbol/balance-sheet` | itself |
+| Cash flow | `/companies/:symbol/cash-flow` | itself |
+
+[ADR 0088](docs/adr/0088-each-statement-has-an-address.md) says why. The sitemap never lists
+`/income-statement`.
+
 The `:tab` segment matches without regard to case. A segment in another
 spelling redirects, with `replace`, to the tab's own URL. The URLs of the tabs
 that wait for data (see "Waits for Data" below) redirect to Overview the same
@@ -1430,7 +1444,8 @@ way. Any other unknown tab renders the no-such-tab state, which links to
 Overview. Company pages are routes with a parameter, so `public/sitemap.xml`
 does not list them. For each active company with a ticker, the build writes the
 Overview address and the address of each tab with figures of its own to
-`sitemap-companies.xml`.
+`sitemap-companies.xml`. It lists the balance sheet and the cash flow only for the 100
+companies in `scripts/gold-files/statementTest.mjs`.
 
 The title of the document names the company, its first ticker, and the content
 of the tab. The name keeps the case of the filing, such as `Apple Inc.`, while the
@@ -1453,7 +1468,8 @@ its main figures over five fiscal years at most, a sample of the data
 ([ADR 0080](docs/adr/0080-the-html-shows-a-sample-of-the-data.md)). Segments shows seven tables at most:
 the revenue by segment, by region, and by product, the operating income by segment and by region,
 the large customers of the newest fiscal year that has one, and the 5 largest shares of card 3.7.
-Financials, Shareholder returns, and Capital structure show one table each. A tab without figures
+Financials, Shareholder returns, and Capital structure show one table each. The address of the balance
+sheet or of the cash flow shows the main lines of that statement. A tab without figures
 shows the same as Overview. Each section opens with the 2 px rule of §4. A key figure or a line
 without any value is left out. A single missing year reads a dimmed `—`. The summary serves
 crawlers and AI agents. Under the masthead, links lead to the six tabs. A visitor with JavaScript
@@ -2501,8 +2517,11 @@ accounts payable, the debt due within a year, the other current liabilities,
 the long-term debt, and the other non-current liabilities. The parts of the
 equity are the paid-in capital and other, the retained earnings, and the
 other comprehensive income. A part named "other" is the rest of its whole
-after the parts that the file holds. The debt due within a year is the
-long-term debt with its current maturities less the long-term debt. The
+after the parts that the file holds. In a year without a line for the
+non-current liabilities, their whole is the total liabilities less the current
+liabilities. If one of those two is missing too, the other non-current
+liabilities stay empty. The debt due within a year is the long-term debt with
+its current maturities less the long-term debt. The
 liabilities stack, since no tagged part of them can be negative. A rest
 below zero, from a tagging mismatch, draws below the zero line. The total
 and the equity draw side by side, since equity and its parts can be

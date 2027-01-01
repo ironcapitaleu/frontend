@@ -243,15 +243,18 @@ schema of `companies.json`.
 After `vite build`, `scripts/gold-files/sitemap.mjs` writes `dist/sitemap-companies.xml`. The file
 lists each active company with a ticker, at the address with its first valid ticker. It also lists
 each tab of the company whose HTML shows figures of its own. Filings shows the same text as Overview
-in the HTML, so the sitemap leaves it out. `lastmod` holds the filing date of the newest report of
+in the HTML, so the sitemap leaves it out. The balance sheet and the cash flow have pages of their own.
+The sitemap lists them only for the 100 companies of a test
+(`scripts/gold-files/statementTest.mjs`, [ADR 0088](docs/adr/0088-each-statement-has-an-address.md)). `lastmod` holds the filing date of the newest report of
 the company. The site shows a report only after the next build, so the date can be earlier than the
 change of the page. A `screener.json` of schema
 version 2, such as the fixture, has no filing date, so its addresses carry no `lastmod`.
 `sitemap.mjs` fails the build in these cases:
 
-- The file holds no address, or more than 50,000. A company takes five addresses at most.
+- The file holds no address, or more than 50,000. A company takes five addresses at
+  most, and seven in the test.
 - The app can read no company file. If it cannot read some of them, the sitemap lists these companies
-  without their tabs, and the log names each one.
+  at Overview alone, and the log names each one.
 - `screener.json` has a schema version later than 2, and no column `active` or no column
   `latest_filed`.
 
