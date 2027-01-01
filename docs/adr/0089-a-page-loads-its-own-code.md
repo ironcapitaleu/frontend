@@ -37,13 +37,14 @@ one render. The choice binds every page of `src/App.tsx` and every test that ren
 ## Options Considered
 
 Measured on 2027-01-01 with a local server and headless Chromium: 1.6 Mbit/s, 150 ms delay, a
-processor four times slower, a window of 412 px. Each value is the median of three loads. "Largest
-part" is the time until the largest part of the page shows.
+processor four times slower, a window of 412 px. The two builds took turns. Each value is the median of
+five loads for the home page, and of three for the others. "Largest part" is the time until the largest
+part of the page shows.
 
 | Option | First file, compressed | Home, largest part | Screener, largest part | Apple, largest part |
 | ------ | ---------------------- | ------------------ | ---------------------- | ------------------- |
-| One file (commit `256f28a`) | 545 KB | 4.4 s | 3.9 s | 7.3 s |
-| **Each page loads its own code (chosen)** | 273 KB | 2.4 s | 2.7 s | 7.2 s |
+| One file (commit `256f28a`) | 545 KB | 4.4 s | 3.8 s | 7.1 s |
+| **Each page loads its own code (chosen)** | 273 KB | 3.0 s | 2.7 s | 7.1 s |
 
 Two forms of the chosen option lost:
 
@@ -54,8 +55,9 @@ Two forms of the chosen option lost:
 
 ## Consequences
 
-- The home page and the screener show about 1 s to 2 s earlier on a slow phone.
-- A company page gains little. It loads the app, its code, the list of companies, and the
+- The home page and the screener show about 1 s earlier on a slow phone. Both stay above the
+  goal of 2.5 s.
+- A company page gains nothing. It loads the app, its code, the list of companies, and the
   company file one after the other. STA-1221 covers that in a second change.
 - If a visitor opens another page before its code is there, the press has no visible effect until the
   code arrives.
