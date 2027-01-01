@@ -74,6 +74,37 @@ describe("tabsWithFigures", () => {
 
 describe("tabFiguresOf", () => {
 	it.each([
+		[
+			"balance",
+			[
+				"Total assets",
+				"Current assets",
+				"Cash and investments",
+				"Total liabilities",
+				"Current liabilities",
+				"Total equity",
+			],
+		],
+		[
+			"cashFlow",
+			[
+				"Operating cash flow",
+				"Investing cash flow",
+				"Financing cash flow",
+				"Free cash flow",
+			],
+		],
+	] as const)(
+		"should show only the lines of the statement when the page is of %s",
+		(statement, expectedResult) => {
+			const [table] = tabFiguresOf(APPLE, "financials", statement);
+			const result = table.rows.map(({ name }) => name);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each([
 		["financials", ["Revenue", "$478.8B"]],
 		["segments", ["Americas", "$198.1B"]],
 		["shareholderReturns", ["Dividends paid", "$15.7B"]],

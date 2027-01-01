@@ -56,6 +56,18 @@ export const Financials: Story = {
 	globals: { ...desktop, theme: "light" },
 };
 
+/** The balance sheet page of Apple: the main lines of that statement alone. */
+export const BalanceSheet: Story = {
+	args: { tab: "financials", statement: "balance" },
+	globals: { ...desktop, theme: "light" },
+};
+
+/** The cash flow page of Apple, in the dark theme. */
+export const CashFlow: Story = {
+	args: { tab: "financials", statement: "cashFlow" },
+	globals: { ...desktop, theme: "dark" },
+};
+
 /** The Segments tab of Apple with its products, in the dark theme. It shows every split. */
 export const Segments: Story = {
 	args: { file: appleWithProducts(), tab: "segments" },

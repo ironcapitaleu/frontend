@@ -9,7 +9,7 @@ import {
 	parseCompanyOrigins,
 } from "../../../lib/company/parseCompanyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
-import type { IsoDate } from "../../../lib/company/types";
+import type { IsoDate, StatementKey } from "../../../lib/company/types";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { statementLayouts } from "../../../test/fixtures/company/gold-statement-layouts";
 import { minimalMetrics } from "../../../test/fixtures/company/minimal-company-file";
@@ -19,7 +19,7 @@ import {
 	travelersCompanyFile,
 } from "../../../test/fixtures/company/template-company-files";
 import { overviewCards } from "./overviewCards";
-import { STATEMENTS, type StatementKey } from "./statementTable";
+import { STATEMENTS } from "./statementTable";
 import {
 	allNodes,
 	layoutOf,

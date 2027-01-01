@@ -2,9 +2,11 @@ import { describe, expect, it } from "vitest";
 
 import {
 	COMPANY_TABS,
+	canonicalTab,
 	findTab,
 	parsePeriodView,
 	periodQuery,
+	statementPage,
 	tabPath,
 } from "./tabs";
 
@@ -58,6 +60,54 @@ describe("findTab", () => {
 			const result = { key: tab?.key, segment: tab?.segment };
 
 			expect(result).toEqual(expectedResult);
+		},
+	);
+});
+
+describe("statement pages", () => {
+	it.each([
+		["balance-sheet", "balance"],
+		["Cash-Flow", "cashFlow"],
+		["income-statement", undefined],
+		["financials", undefined],
+	])(
+		"should open Financials at its statement when the segment is %s",
+		(segment, statement) => {
+			const expectedResult = { key: "financials", statement };
+
+			const tab = findTab(segment);
+			const result = { key: tab?.key, statement: tab?.statement };
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each([
+		["income", "/companies/AAPL/financials"],
+		["balance", "/companies/AAPL/balance-sheet"],
+		["cashFlow", "/companies/AAPL/cash-flow"],
+	] as const)(
+		"should have its own address when the statement is %s",
+		(statement, expectedResult) => {
+			const result = tabPath("AAPL", statementPage(statement));
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each([
+		["income-statement", "financials"],
+		["balance-sheet", "balance-sheet"],
+		["cash-flow", "cash-flow"],
+		["segments", "segments"],
+	])(
+		"should give search engines one page when the segment is %s",
+		(segment, expectedResult) => {
+			const tab = findTab(segment) ?? COMPANY_TABS[0];
+
+			const result = canonicalTab(tab).segment;
+
+			expect(result).toBe(expectedResult);
 		},
 	);
 });

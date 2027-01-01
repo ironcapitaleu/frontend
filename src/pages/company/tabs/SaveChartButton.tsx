@@ -17,9 +17,10 @@ import {
 import {
 	COMPANY_TABS,
 	type PeriodView,
+	statementPage,
 	tabPath,
 } from "../../../lib/company/tabs";
-import type { TabKey } from "../../../lib/company/types";
+import type { StatementKey, TabKey } from "../../../lib/company/types";
 import { fileSlug } from "../../../lib/saveFile";
 
 /** Props for {@link SaveChartButton}. */
@@ -27,6 +28,8 @@ export interface SaveChartButtonProps {
 	file: CompanyFile;
 	/** The tab that holds the chart. The foot of the picture names its address. */
 	tab: TabKey;
+	/** The statement that holds the chart, on the Financials tab. The address in the picture opens it. */
+	statement?: StatementKey;
 	/** The view of the Annual / Quarterly switch that the chart follows. Leave it out on a tab without the switch. */
 	view?: PeriodView;
 	/** The title of the picture. The name of the file follows it. */
@@ -57,6 +60,7 @@ export interface SaveChartButtonProps {
 export function SaveChartButton({
 	file,
 	tab,
+	statement,
 	view = "annual",
 	title,
 	caption,
@@ -79,7 +83,11 @@ export function SaveChartButton({
 				caption={caption}
 				note={note}
 				chart={chart}
-				lines={sourceLines(drawn, file.filings, tabAddress(file, tab, view))}
+				lines={sourceLines(
+					drawn,
+					file.filings,
+					tabAddress(file, tab, view, statement),
+				)}
 			/>
 		);
 	};
@@ -96,8 +104,12 @@ function tabAddress(
 	{ company }: CompanyFile,
 	tabKey: TabKey,
 	view: PeriodView,
+	statement?: StatementKey,
 ): string {
 	const { host } = new URL(CANONICAL_ORIGIN);
-	const tab = COMPANY_TABS.find(({ key }) => key === tabKey) ?? COMPANY_TABS[0];
+	const tab =
+		statement === undefined
+			? (COMPANY_TABS.find(({ key }) => key === tabKey) ?? COMPANY_TABS[0])
+			: statementPage(statement);
 	return `${host}${tabPath(pageSymbol(company), tab, view)}`;
 }

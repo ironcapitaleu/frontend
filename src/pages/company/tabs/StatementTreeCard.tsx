@@ -30,12 +30,11 @@ import {
 import { PHONE_QUERY } from "../../../hooks/usePhone";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
-import type { Nullable } from "../../../lib/company/types";
+import type { Nullable, StatementKey } from "../../../lib/company/types";
 import { selectsText } from "../../../lib/selectsText";
 import { cn } from "../../../lib/utils";
 import { edgarFilingIndexUrl } from "./filingsTable";
 import { isChartable, TICK_SLOTS } from "./statementLink";
-import type { StatementKey } from "./statementTable";
 import {
 	cellText,
 	isDerived,

@@ -1,7 +1,6 @@
 import type { CompanyFile } from "../../company/companyFile";
 import { parseCompanyFile } from "../../company/parseCompanyFile";
-import { findTab } from "../../company/tabs";
-import type { TabKey } from "../../company/types";
+import { type CompanyTab, findTab } from "../../company/tabs";
 import { Ticker } from "../../domain/ticker";
 import { log } from "../../log/log";
 import { companyAddress, companyHead } from "../pageHead";
@@ -65,7 +64,7 @@ export async function answerCompanyPage(
 				? addSummary(
 						withStructuredData(html, companyData(listing, tab)),
 						pathname,
-						tab.key,
+						tab,
 						file,
 					)
 				: html;
@@ -98,14 +97,14 @@ async function loadCompany(
 function addSummary(
 	html: string,
 	pathname: string,
-	tab: TabKey,
+	tab: CompanyTab,
 	file: CompanyFile | null,
 ): string {
 	if (file === null) {
 		return html;
 	}
 	try {
-		return withSummary(html, renderSummary(file, tab));
+		return withSummary(html, renderSummary(file, tab.key, tab.statement));
 	} catch (error) {
 		logFailure("A company page went out without its summary", pathname, error);
 		return html;

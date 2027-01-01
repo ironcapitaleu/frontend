@@ -5,13 +5,13 @@ import type {
 	FinancialsBlock,
 } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
+import type { StatementKey } from "../../../lib/company/types";
 import { goldCompanyFiles } from "../../../test/fixtures/company/gold-company-files";
 import { statementLayouts } from "../../../test/fixtures/company/gold-statement-layouts";
 import {
 	jpmorganCompanyFile,
 	travelersCompanyFile,
 } from "../../../test/fixtures/company/template-company-files";
-import type { StatementKey } from "./statementTable";
 import {
 	cellText,
 	allNodes,

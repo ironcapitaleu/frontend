@@ -549,7 +549,7 @@ export const HeaderControlsOnTouchScreen: Story = {
 	},
 };
 
-/** Play test: a quarterly bridge saves an image that names its quarter and its filing, and whose address opens the quarterly view. */
+/** Play test: a quarterly bridge saves an image that names its quarter and its filing, and whose address opens the quarterly cash flow. */
 export const SavedImageOfAQuarterlyBridge: Story = {
 	args: { period: "quarterly" },
 	globals: { ...WIDTHS.desktop, theme: "light" },
@@ -567,7 +567,7 @@ export const SavedImageOfAQuarterlyBridge: Story = {
 		const expectedResult = {
 			title: "Cash Bridge · Q4 FY2026 · USD",
 			source: "Source: 1 quarterly report (10-Q) filed with the SEC in 2009",
-			opensQuarters: true,
+			opensPage: true,
 			name: "AAPL-cash-bridge-q4-fy2026-quarterly.png",
 		};
 
@@ -578,7 +578,9 @@ export const SavedImageOfAQuarterlyBridge: Story = {
 		const result = {
 			title,
 			source,
-			opensQuarters: text?.includes("period=quarterly"),
+			opensPage: text?.includes(
+				"arkadic.com/companies/AAPL/cash-flow?period=quarterly",
+			),
 			name,
 		};
 

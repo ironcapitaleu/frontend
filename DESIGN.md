@@ -1423,6 +1423,20 @@ because it renumbers every card title.
 | Capital structure | `/companies/:symbol/capital` |
 | Filings | `/companies/:symbol/filings` |
 
+Each statement of Financials also has an address. It opens the same tab at that
+statement, and the tab strip marks Financials. The statement switch opens the
+address of the chosen statement, so the back button returns to the previous statement.
+
+| Statement | URL | Canonical link |
+| --- | --- | --- |
+| Income statement | `/companies/:symbol/financials` | itself |
+| Income statement | `/companies/:symbol/income-statement` | `/companies/:symbol/financials` |
+| Balance sheet | `/companies/:symbol/balance-sheet` | itself |
+| Cash flow | `/companies/:symbol/cash-flow` | itself |
+
+[ADR 0088](docs/adr/0088-each-statement-has-an-address.md) says why. The sitemap does not list
+the addresses of the statements other than `/financials`.
+
 The `:tab` segment matches without regard to case. A segment in another
 spelling redirects, with `replace`, to the tab's own URL. The URLs of the tabs
 that wait for data (see "Waits for Data" below) redirect to Overview the same
@@ -1453,7 +1467,8 @@ its main figures over five fiscal years at most, a sample of the data
 ([ADR 0080](docs/adr/0080-the-html-shows-a-sample-of-the-data.md)). Segments shows seven tables at most:
 the revenue by segment, by region, and by product, the operating income by segment and by region,
 the large customers of the newest fiscal year that has one, and the 5 largest shares of card 3.7.
-Financials, Shareholder returns, and Capital structure show one table each. A tab without figures
+Financials, Shareholder returns, and Capital structure show one table each. The address of the balance
+sheet or of the cash flow shows the main lines of that statement. A tab without figures
 shows the same as Overview. Each section opens with the 2 px rule of §4. A key figure or a line
 without any value is left out. A single missing year reads a dimmed `—`. The summary serves
 crawlers and AI agents. Under the masthead, links lead to the six tabs. A visitor with JavaScript

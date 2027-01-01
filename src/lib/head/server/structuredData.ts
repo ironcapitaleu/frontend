@@ -1,6 +1,6 @@
 import { companyPath, pageSymbol, pageTicker } from "../../company/search";
 import type { FiledListing } from "../../company/source";
-import { type CompanyTab, tabPath } from "../../company/tabs";
+import { type CompanyTab, canonicalTab, tabPath } from "../../company/tabs";
 import { CANONICAL_ORIGIN } from "../pageHead";
 
 /** One thing in the vocabulary of schema.org, such as a company or a website. */
@@ -38,7 +38,7 @@ export function companyData(
 	tab: CompanyTab,
 ): readonly Thing[] {
 	const ticker = pageTicker(listing);
-	const pageUrl = `${CANONICAL_ORIGIN}${tabPath(pageSymbol(listing), tab)}`;
+	const pageUrl = `${CANONICAL_ORIGIN}${tabPath(pageSymbol(listing), canonicalTab(tab))}`;
 	return [
 		{
 			"@type": "WebPage",

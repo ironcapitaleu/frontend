@@ -174,6 +174,7 @@ export function OwnsAndOwesCard({
 						<SaveChartButton
 							file={file}
 							tab="financials"
+							statement="balance"
 							view={view}
 							title="What It Owns and Owes"
 							caption={`${period} · ${currency}`}
@@ -783,6 +784,7 @@ export function ChangeInAYearCard({
 						<SaveChartButton
 							file={file}
 							tab="financials"
+							statement="balance"
 							view={view}
 							title="Change in a Year"
 							caption={`${period} against a year before · ${currency}`}

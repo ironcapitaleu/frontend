@@ -167,6 +167,34 @@ describe("companyHead", () => {
 		},
 	);
 
+	it.each([
+		[
+			"balance-sheet",
+			"Alphabet Inc. (GOOGL) Balance Sheet | Arkadic",
+			"https://arkadic.com/companies/GOOGL/balance-sheet",
+		],
+		[
+			"cash-flow",
+			"Alphabet Inc. (GOOGL) Cash Flow Statement | Arkadic",
+			"https://arkadic.com/companies/GOOGL/cash-flow",
+		],
+		[
+			"income-statement",
+			"Alphabet Inc. (GOOGL) Income Statement, Balance Sheet, and Cash Flow | Arkadic",
+			"https://arkadic.com/companies/GOOGL/financials",
+		],
+	])(
+		"should name the statement and its one address when the segment is %s",
+		(segment, title, canonical) => {
+			const expectedResult = { title, canonical };
+
+			const head = companyHead("GOOGL", segment, LISTINGS, null);
+			const result = { title: head.title, canonical: head.canonical };
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
 	it("should name the CIK when the company has no ticker", () => {
 		const expectedResult =
 			"OLD MILL CORP (CIK 0000002034) SEC Filings | Arkadic";

@@ -32,7 +32,7 @@ import type {
 	FiscalPeriod,
 } from "../../../lib/company/companyFile";
 import type { PeriodView } from "../../../lib/company/tabs";
-import type { Nullable } from "../../../lib/company/types";
+import type { Nullable, StatementKey } from "../../../lib/company/types";
 import { selectsText } from "../../../lib/selectsText";
 import { cn } from "../../../lib/utils";
 import {
@@ -73,6 +73,8 @@ export interface BridgeCardProps {
 	readonly description: string;
 	/** The bridge of the chosen period, or `null` when the file lacks a line it needs. */
 	readonly bridge: Bridge | null;
+	/** The statement that holds the card. */
+	readonly statement: StatementKey;
 	/** The periods that the reader can choose, newest first. */
 	readonly periods: readonly FiscalPeriod[];
 	/** The end date of the chosen period. */
@@ -105,6 +107,7 @@ export function BridgeCard({
 	view,
 	factsOf,
 	isDerived,
+	statement,
 	number,
 	title,
 	description,
@@ -166,6 +169,7 @@ export function BridgeCard({
 						<SaveChartButton
 							file={file}
 							tab="financials"
+							statement={statement}
 							view={view}
 							title={title}
 							caption={`${label} · ${currency}`}
@@ -491,6 +495,7 @@ export function FcfComparisonCard({
 			}}
 			file={file}
 			tab="financials"
+			statement="cashFlow"
 			view={view}
 			period={period}
 			picture={lines}

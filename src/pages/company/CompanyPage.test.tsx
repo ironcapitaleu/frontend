@@ -196,6 +196,78 @@ describe("CompanyPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it.each([
+		[
+			"financials?period=quarterly",
+			"Balance sheet",
+			"balance-sheet?period=quarterly",
+		],
+		["balance-sheet", "Cash flow", "cash-flow"],
+		["cash-flow", "Income statement", "financials"],
+	])(
+		"should open the address of the statement when the reader is at %s and presses %s",
+		async (from, statement, to) => {
+			renderAt(`/companies/AAPL/${from}`);
+			const user = userEvent.setup();
+
+			const expectedResult = `PUSH /companies/AAPL/${to}`;
+
+			await user.click(await screen.findByRole("button", { name: statement }));
+			const result = screen.getByRole("status", {
+				name: "Location",
+			}).textContent;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each([
+		["balance-sheet", "2.1 Balance Sheet"],
+		["cash-flow", "2.1 Cash Flow"],
+		["income-statement", "2.1 Income Statement"],
+	])(
+		"should open the statement when the address names %s",
+		async (segment, name) => {
+			renderAt(`/companies/AAPL/${segment}`);
+
+			const expectedResult = name;
+
+			const result = (
+				await screen.findByRole("region", { name })
+			).querySelector("h2")?.textContent;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should keep the chosen years when the reader opens another statement", async () => {
+		renderAt("/companies/AAPL/financials");
+		const user = userEvent.setup();
+
+		const expectedResult = "true";
+
+		await user.click(
+			await screen.findByRole("button", { name: "10Y, 10 years" }),
+		);
+		await user.click(screen.getByRole("button", { name: "Balance sheet" }));
+		await screen.findByRole("region", { name: "2.1 Balance Sheet" });
+		const result = screen
+			.getByRole("button", { name: "10Y, 10 years" })
+			.getAttribute("aria-pressed");
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should mark Financials in the tab strip when the address names a statement", async () => {
+		renderAt("/companies/AAPL/balance-sheet");
+
+		const expectedResult = "Financials";
+
+		const result = await currentTab();
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should show the period switch when the tab is Overview", async () => {
 		render(<App />, { initialEntries: ["/companies/AAPL"] });
 

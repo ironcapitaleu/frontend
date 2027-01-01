@@ -185,6 +185,18 @@ describe("answerCompanyPage", () => {
 		expect(result).toContain(expectedResult);
 	});
 
+	it("should hold the lines of the balance sheet in the body when the address names it", async () => {
+		const expectedResult = "Current liabilities";
+
+		const response = await answerCompanyPage(
+			"/companies/AAPL/balance-sheet",
+			hostOf(FILES),
+		);
+		const result = await response.text();
+
+		expect(result).toContain(expectedResult);
+	});
+
 	it("should keep the body empty when the tab is unknown", async () => {
 		const expectedResult = '<div id="root"></div>';
 

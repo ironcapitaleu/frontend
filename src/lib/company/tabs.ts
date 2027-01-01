@@ -1,7 +1,7 @@
 import type { Assert, SameMembers } from "../types";
-import type { TabKey } from "./types";
+import type { StatementKey, TabKey } from "./types";
 
-/** One tab of the company page, with its URL segment and its label. */
+/** One page under `/companies/:symbol`: a tab, or a statement of Financials. */
 export interface CompanyTab {
 	readonly key: TabKey;
 	/** The last part of the tab's URL, or `null` for Overview at `/companies/:symbol`. */
@@ -9,6 +9,8 @@ export interface CompanyTab {
 	readonly label: string;
 	/** Whether the tab shows the Annual / Quarterly switch above its cards. */
 	readonly hasPeriodSwitch: boolean;
+	/** The statement that the address opens, on a page of {@link STATEMENT_PAGES}. */
+	readonly statement?: StatementKey;
 }
 
 /**
@@ -55,6 +57,55 @@ export type TabKeysListed = Assert<
 	SameMembers<TabKey, (typeof COMPANY_TABS)[number]["key"]>
 >;
 
+const FINANCIALS = COMPANY_TABS[1];
+
+/**
+ * The page of each statement under the Financials tab. Every page shows that tab, opened at its
+ * statement. The income statement is the first statement of `/financials`, so its page is the tab itself.
+ */
+const STATEMENT_PAGES: Readonly<Record<StatementKey, CompanyTab>> = {
+	income: FINANCIALS,
+	balance: {
+		...FINANCIALS,
+		segment: "balance-sheet",
+		label: "Balance sheet",
+		statement: "balance",
+	},
+	cashFlow: {
+		...FINANCIALS,
+		segment: "cash-flow",
+		label: "Cash flow",
+		statement: "cashFlow",
+	},
+};
+
+/** A second address of `/financials`, for a reader who types the name of the statement. */
+const INCOME_STATEMENT: CompanyTab = {
+	...FINANCIALS,
+	segment: "income-statement",
+};
+
+/** Every page that an address under `/companies/:symbol` can name. */
+const PAGES: readonly CompanyTab[] = [
+	...COMPANY_TABS,
+	STATEMENT_PAGES.balance,
+	STATEMENT_PAGES.cashFlow,
+	INCOME_STATEMENT,
+];
+
+/** Returns the page that opens Financials at `statement`. */
+export function statementPage(statement: StatementKey): CompanyTab {
+	return STATEMENT_PAGES[statement];
+}
+
+/**
+ * Returns the page that a search engine lists for `tab`. That is `tab` itself, except for
+ * `/income-statement`, which shows the same as `/financials`.
+ */
+export function canonicalTab(tab: CompanyTab): CompanyTab {
+	return tab.segment === INCOME_STATEMENT.segment ? FINANCIALS : tab;
+}
+
 /**
  * The segments that name Overview: `overview` itself, and the tabs that wait
  * for data (DESIGN.md §8 "Waits for Data"). The page redirects each one to
@@ -75,7 +126,8 @@ export const PERIOD_PARAM = "period";
 
 /**
  * Finds the tab for the `:tab` part of a company page URL. No segment means
- * Overview. The match ignores case. The segments of
+ * Overview. The segment of a statement, such as `balance-sheet`, gives the
+ * Financials tab with that segment. The match ignores case. The segments of
  * {@link SEGMENTS_OF_OVERVIEW} also name Overview. The page redirects such a
  * segment to the tab's own URL, so compare the result's `segment` with the
  * input to tell the two apart.
@@ -86,7 +138,7 @@ export function findTab(segment: string | undefined): CompanyTab | null {
 	const lowered = segment?.toLowerCase() ?? null;
 	const wanted =
 		lowered !== null && SEGMENTS_OF_OVERVIEW.has(lowered) ? null : lowered;
-	return COMPANY_TABS.find((tab) => tab.segment === wanted) ?? null;
+	return PAGES.find((tab) => tab.segment === wanted) ?? null;
 }
 
 /**
