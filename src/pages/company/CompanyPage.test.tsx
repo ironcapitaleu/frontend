@@ -10,6 +10,7 @@ import {
 } from "../../test/fixtures/company/always-failing";
 import { alwaysLoadedCompanySource } from "../../test/fixtures/company/always-loaded";
 import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
+import { goldCompanyFiles } from "../../test/fixtures/company/gold-company-files";
 import { render, screen, within } from "../../test/render";
 
 const MISSING_TITLE = "We found no company at this address.";
@@ -68,6 +69,62 @@ describe("CompanyPage", () => {
 
 		const result = (await screen.findByText(/^Annual figures only/))
 			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each([
+		["", true],
+		["/financials", true],
+		["/segments", true],
+		["/returns", true],
+		["/capital", true],
+		["/filings", false],
+	])(
+		"should tell whether the figures are old when the address ends in '%s'",
+		async (tab, expectedResult) => {
+			const file = { ...annualOnlyCompanyFile("JPY"), as_of: "2032-12-28" };
+			render(<App />, {
+				initialEntries: [`/companies/EXJPY${tab}`],
+				companySource: alwaysLoadedCompanySource([file]),
+			});
+			await screen.findByRole("heading", { level: 1 });
+
+			const result = screen.queryByText(/^Old figures\./) !== null;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each([
+		["", false],
+		["?period=quarterly", true],
+	])(
+		"should judge the age by the view when only the quarters are old and the query is '%s'",
+		async (query, expectedResult) => {
+			const file = {
+				...(goldCompanyFiles.AAPL as object),
+				as_of: "2027-07-15",
+			};
+			render(<App />, {
+				initialEntries: [`/companies/AAPL${query}`],
+				companySource: alwaysLoadedCompanySource([file]),
+			});
+			await screen.findByRole("group", { name: "Period" });
+
+			const result = screen.queryByText(/^Old figures\./) !== null;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should show no notice when the figures are current", async () => {
+		renderAnnualOnlyAt("/companies/EXEUR");
+		await screen.findByRole("heading", { level: 1 });
+
+		const expectedResult = null;
+
+		const result = screen.queryByText(/^Old figures\./);
 
 		expect(result).toBe(expectedResult);
 	});
