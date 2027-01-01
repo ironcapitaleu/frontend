@@ -2501,8 +2501,11 @@ accounts payable, the debt due within a year, the other current liabilities,
 the long-term debt, and the other non-current liabilities. The parts of the
 equity are the paid-in capital and other, the retained earnings, and the
 other comprehensive income. A part named "other" is the rest of its whole
-after the parts that the file holds. The debt due within a year is the
-long-term debt with its current maturities less the long-term debt. The
+after the parts that the file holds. In a year without a line for the
+non-current liabilities, their whole is the total liabilities less the current
+liabilities. If one of those two is missing too, the other non-current
+liabilities stay empty. The debt due within a year is the long-term debt with
+its current maturities less the long-term debt. The
 liabilities stack, since no tagged part of them can be negative. A rest
 below zero, from a tagging mismatch, draws below the zero line. The total
 and the equity draw side by side, since equity and its parts can be

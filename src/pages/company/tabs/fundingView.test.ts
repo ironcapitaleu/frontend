@@ -139,12 +139,70 @@ describe("fundingView", () => {
 	});
 
 	it("should give no rest when the whole is missing", () => {
-		const expectedResult = [null, 20];
+		const expectedResult = [null, 27];
 
 		const result = partValues(
-			{ ...SHEET, NonCurrentLiabilities: [null, 70] },
+			{ ...SHEET, CurrentLiabilities: [null, 50] },
 			"liabilities",
-			"otherNonCurrent",
+			"otherCurrent",
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it.each<[string, Record<string, (number | null)[]>, (number | null)[]]>([
+		[
+			"take the total less the current liabilities and the long-term debt",
+			{ NonCurrentLiabilities: [null, null] },
+			[15, 20],
+		],
+		[
+			"count a missing long-term debt as zero",
+			{ NonCurrentLiabilities: [null, null], LongTermDebt: [null, null] },
+			[60, 70],
+		],
+		[
+			"keep the line in a year that has it",
+			{ NonCurrentLiabilities: [null, 65] },
+			[15, 15],
+		],
+		[
+			"stay empty without the total liabilities",
+			{ NonCurrentLiabilities: [null, null], Liabilities: [null, 120] },
+			[null, 20],
+		],
+		[
+			"stay empty without the current liabilities",
+			{ NonCurrentLiabilities: [null, null], CurrentLiabilities: [null, 50] },
+			[null, 20],
+		],
+	])(
+		"should %s when a year lacks the non-current liabilities",
+		(_, lines, expectedResult) => {
+			const result = partValues(
+				{ ...SHEET, ...lines },
+				"liabilities",
+				"otherNonCurrent",
+			);
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it("should add the parts of the liabilities up to their total when the file lacks the non-current liabilities and the debt", () => {
+		const file = fileWithLines({
+			Liabilities: [100, 120],
+			CurrentLiabilities: [40, 50],
+		});
+
+		const expectedResult = [100, 120];
+
+		const { series } = fundingView(file, "liabilities");
+		const result = expectedResult.map((_, year) =>
+			series.reduce(
+				(total, { points }) => total + (points[year]?.value ?? 0),
+				0,
+			),
 		);
 
 		expect(result).toEqual(expectedResult);
