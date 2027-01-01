@@ -11,25 +11,32 @@ import { readFile, writeFile } from "node:fs/promises";
 import { withAppModules } from "../appModules.mjs";
 import { buildCompanySitemap, listedCompanies } from "./companySitemap.mjs";
 import { log } from "./log.mjs";
+import { pagesInSitemap } from "./statementTest.mjs";
 import { tabsByCik } from "./tabsByCik.mjs";
 
 const DATA_DIR = "dist/data";
 const TARGET = "dist/sitemap-companies.xml";
 
-/** Finds the tabs with figures of their own, for each CIK of `ciks`. */
+/** Finds the pages with figures of their own that the sitemap lists, for each CIK of `ciks`. */
 async function readTabs(ciks) {
 	return withAppModules(
 		[
 			"/src/lib/company/parseCompanyFile.ts",
 			"/src/components/company/TabFigures.logic.ts",
 		],
-		({ parseCompanyFile }, { tabsWithFigures }) =>
+		({ parseCompanyFile }, { statementsWithFigures, tabsWithFigures }) =>
 			tabsByCik(
 				ciks,
 				async (cik) => {
 					const path = `${DATA_DIR}/companies/${cik}.json`;
-					const file = JSON.parse(await readFile(path, "utf8"));
-					return tabsWithFigures(parseCompanyFile(file));
+					const file = parseCompanyFile(
+						JSON.parse(await readFile(path, "utf8")),
+					);
+					return pagesInSitemap(
+						cik,
+						tabsWithFigures(file),
+						statementsWithFigures(file),
+					);
 				},
 				log,
 			),

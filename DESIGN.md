@@ -1444,7 +1444,8 @@ way. Any other unknown tab renders the no-such-tab state, which links to
 Overview. Company pages are routes with a parameter, so `public/sitemap.xml`
 does not list them. For each active company with a ticker, the build writes the
 Overview address and the address of each tab with figures of its own to
-`sitemap-companies.xml`.
+`sitemap-companies.xml`. The addresses of the balance sheet and the cash flow are in
+it only for the companies of a test.
 
 The title of the document names the company, its first ticker, and the content
 of the tab. The name keeps the case of the filing, such as `Apple Inc.`, while the
