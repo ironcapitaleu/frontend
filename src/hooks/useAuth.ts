@@ -27,12 +27,16 @@ export interface AuthState extends AuthActions {
  * directly, so tests inject a fake instead of mocking a vendor module. Pass a
  * stable gateway instance. A fresh one on every render runs the subscription
  * again.
+ *
+ * @param hasAccounts - `false` asks the gateway for no user, so its code never loads.
  */
-export function useAuth(gateway: AuthGateway): AuthState {
+export function useAuth(gateway: AuthGateway, hasAccounts = true): AuthState {
 	const [user, setUser] = useState<AuthUser | null>(null);
 	const [loading, setLoading] = useState(true);
 
 	useEffect(() => {
+		if (!hasAccounts) return;
+
 		gateway
 			.getCurrentUser()
 			.then((currentUser) => {
@@ -51,7 +55,7 @@ export function useAuth(gateway: AuthGateway): AuthState {
 		});
 
 		return unsubscribe;
-	}, [gateway]);
+	}, [gateway, hasAccounts]);
 
 	return {
 		user,

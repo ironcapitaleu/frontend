@@ -1,0 +1,123 @@
+import { describe, expect, it, vi } from "vitest";
+
+import { alwaysAuthenticatedAuth } from "../../test/fixtures/auth/always-authenticated";
+import { fakeUser } from "../../test/fixtures/auth/user";
+import { authGatewayOnDemand } from "./authGatewayOnDemand";
+import { FailedAuthRequest } from "./errors";
+import type { AuthGateway } from "./gateway";
+
+const NOT_LOADED = new FailedAuthRequest(
+	"The sign-in did not load. Try again.",
+);
+
+/** Loads that fail once and then give a gateway with a signed-in user. */
+function failsOnce() {
+	return vi
+		.fn<() => Promise<AuthGateway>>()
+		.mockRejectedValueOnce(new Error("offline"))
+		.mockResolvedValue(alwaysAuthenticatedAuth());
+}
+
+describe("authGatewayOnDemand", () => {
+	it("should load nothing when nothing calls it", () => {
+		const load = vi.fn(async () => alwaysAuthenticatedAuth());
+
+		const expectedResult = 0;
+
+		authGatewayOnDemand(load);
+		const result = load.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should load the real gateway once when two calls need it", async () => {
+		const load = vi.fn(async () => alwaysAuthenticatedAuth());
+		const gateway = authGatewayOnDemand(load);
+
+		const expectedResult = 1;
+
+		await Promise.all([gateway.getCurrentUser(), gateway.signOut()]);
+		const result = load.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should pass on every argument when an action runs", async () => {
+		const signInWithProvider = vi.fn(async () => ({ error: null }));
+		const gateway = authGatewayOnDemand(async () => ({
+			...alwaysAuthenticatedAuth(),
+			signInWithProvider,
+		}));
+
+		const expectedResult = [["github", "https://arkadic.dev/account"]];
+
+		await gateway.signInWithProvider("github", "https://arkadic.dev/account");
+		const result = signInWithProvider.mock.calls;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should report an error when the code does not load for an action", async () => {
+		const gateway = authGatewayOnDemand(failsOnce());
+
+		const expectedResult = { error: NOT_LOADED };
+
+		const result = await gateway.signOut();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should reject when the code does not load for a lookup", async () => {
+		const gateway = authGatewayOnDemand(failsOnce());
+
+		const expectedResult = NOT_LOADED;
+
+		const result = gateway.getCurrentUser();
+
+		await expect(result).rejects.toEqual(expectedResult);
+	});
+
+	it("should load the code again when it did not load before", async () => {
+		const gateway = authGatewayOnDemand(failsOnce());
+		await gateway.signOut();
+
+		const expectedResult = fakeUser;
+
+		const result = await gateway.getCurrentUser();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should end the subscription when the listener left after the load", async () => {
+		const unsubscribe = vi.fn();
+		const gateway = authGatewayOnDemand(async () => ({
+			...alwaysAuthenticatedAuth(),
+			onUserChange: () => unsubscribe,
+		}));
+		const leave = gateway.onUserChange(() => {});
+		await gateway.getCurrentUser();
+
+		const expectedResult = 1;
+
+		leave();
+		const result = unsubscribe.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should never subscribe when the listener left before the load", async () => {
+		const onUserChange = vi.fn(() => () => {});
+		const gateway = authGatewayOnDemand(async () => ({
+			...alwaysAuthenticatedAuth(),
+			onUserChange,
+		}));
+
+		const expectedResult = 0;
+
+		gateway.onUserChange(() => {})();
+		await gateway.getCurrentUser();
+		const result = onUserChange.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+});
