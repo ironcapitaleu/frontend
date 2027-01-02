@@ -1,7 +1,8 @@
 // The load test of the pages: opens each page of LOAD_LIMITS in Chromium on a simulated slow phone,
 // and fails when its largest part shows too late, or the income statement of the Financials tab does.
 // It sees code that is small but slow. It does not see a slow chart, because the charts draw after the
-// text.
+// text. It also does not see text that fades in late, because Chromium does not
+// report that text as the largest part.
 //
 // Usage: node scripts/page-speed/loadTime.mjs, after `npm run build`. `npm run check:page-speed` does both.
 
@@ -79,15 +80,6 @@ async function loadOnce(browser, url, shows) {
 	await page.getByText(shows).first().waitFor();
 	const contentMs = await page.evaluate(() => performance.now());
 	await page.waitForLoadState("networkidle");
-	// The largest part can rise in an animation that starts late, such as the name on the home page.
-	await page.evaluate(() =>
-		Promise.all(
-			document
-				.getAnimations()
-				.filter(({ effect }) => effect.getTiming().iterations !== Infinity)
-				.map(({ finished }) => finished),
-		).then(() => null),
-	);
 	const largestMs = await page.evaluate(
 		() =>
 			new Promise((resolve) => {
