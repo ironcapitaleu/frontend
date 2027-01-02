@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { ComponentType } from "react";
 import { Link, MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 
@@ -67,7 +68,8 @@ function makeSlowPage() {
 	);
 }
 
-let SlowPage = makeSlowPage();
+// The story makes the slow page, because the code of every other page is there before the first story.
+let SlowPage: ComponentType = AboutPage;
 
 /** The site with the home page, the screener, and a page without the search. */
 function Stage({ source }: { source: ScreenerSource }) {

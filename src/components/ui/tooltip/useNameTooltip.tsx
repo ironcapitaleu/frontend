@@ -1,5 +1,6 @@
 import {
 	type FocusEvent,
+	type KeyboardEvent,
 	type PointerEvent,
 	type ReactNode,
 	type RefObject,
@@ -14,6 +15,9 @@ import type { NameTooltipProps } from "./name-tooltip";
 /** How long the pointer rests before the name shows, in milliseconds. */
 const REST = 600;
 
+/** How long the name stays after the pointer leaves, so the pointer can reach it, in milliseconds. */
+const GRACE = 150;
+
 const NameTooltip = pageOnDemand<NameTooltipProps>(
 	() => import("./name-tooltip"),
 );
@@ -26,6 +30,7 @@ export interface NameTooltipParts<T extends HTMLElement> {
 		onPointerEnter: (event: PointerEvent) => void;
 		onPointerLeave: () => void;
 		onPointerDown: () => void;
+		onKeyDown: (event: KeyboardEvent) => void;
 		onFocus: (event: FocusEvent) => void;
 		onBlur: () => void;
 	};
@@ -35,7 +40,7 @@ export interface NameTooltipParts<T extends HTMLElement> {
 
 /**
  * Shows the name of an icon button in a tooltip, when a mouse rests on it or the keyboard moves the
- * focus to it. The code of the tooltip loads at the first use of the page. The button also needs the
+ * focus to it. The pointer can move onto the name to read it. The code of the tooltip loads at the first use of the page. The button also needs the
  * name as its `aria-label`.
  */
 export function useNameTooltip<T extends HTMLElement>(
@@ -60,6 +65,10 @@ export function useNameTooltip<T extends HTMLElement>(
 		window.clearTimeout(timer.current);
 		setIsOpen(false);
 	};
+	const closeSoon = () => {
+		window.clearTimeout(timer.current);
+		timer.current = window.setTimeout(close, GRACE);
+	};
 
 	return {
 		props: {
@@ -70,15 +79,25 @@ export function useNameTooltip<T extends HTMLElement>(
 				window.clearTimeout(timer.current);
 				timer.current = window.setTimeout(open, REST);
 			},
-			onPointerLeave: close,
+			onPointerLeave: closeSoon,
 			onPointerDown: close,
+			onKeyDown: ({ key }) => {
+				if (key === "Enter" || key === " ") close();
+			},
 			onFocus: ({ currentTarget }) => {
 				if (currentTarget.matches(":focus-visible")) open();
 			},
 			onBlur: close,
 		},
 		tooltip: isLoaded && (
-			<NameTooltip name={name} anchor={ref} open={isOpen} onClose={close} />
+			<NameTooltip
+				name={name}
+				anchor={ref}
+				open={isOpen}
+				onClose={close}
+				onPointerEnter={() => window.clearTimeout(timer.current)}
+				onPointerLeave={closeSoon}
+			/>
 		),
 	};
 }

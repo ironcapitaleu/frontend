@@ -34,7 +34,8 @@ function TooltipProvider({
  * Use it for a hint that helps but is not required to read the page, such as
  * the full name behind an abbreviated financial-statement metric. Never hide
  * text that the reader must have inside a tooltip. To give several tooltips a
- * shared delay and group-open, wrap them in one `TooltipProvider`.
+ * shared delay and group-open, wrap them in one `TooltipProvider`. For the name of an icon button in
+ * the first view of a page, use `useNameTooltip`, which loads this code later.
  */
 function Tooltip(props: TooltipPrimitive.Root.Props) {
 	return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;

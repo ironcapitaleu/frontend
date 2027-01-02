@@ -38,7 +38,7 @@ export function SaveImageButton({
 	camera = drawPng,
 }: SaveImageButtonProps) {
 	const [saving, setSaving] = React.useState(false);
-	const name = useNameTooltip<HTMLButtonElement>(NAME);
+	const nameTooltip = useNameTooltip<HTMLButtonElement>(NAME);
 	const save = async () => {
 		setSaving(true);
 		try {
@@ -56,7 +56,7 @@ export function SaveImageButton({
 	return (
 		<>
 			<PendingButton
-				{...name.props}
+				{...nameTooltip.props}
 				variant="outline"
 				size="icon-sm"
 				aria-label={NAME}
@@ -69,7 +69,7 @@ export function SaveImageButton({
 			>
 				<Download />
 			</PendingButton>
-			{name.tooltip}
+			{nameTooltip.tooltip}
 		</>
 	);
 }

@@ -317,6 +317,8 @@ Each tab of the company page other than Overview also loads its own code through
 back into the first view.
 The theme menu, the account menu, and the note of the Alpha tag load their code through `popupOnDemand`.
 Their buttons are there from the start. The feedback panel and the toasts also load their code later.
+The name of an icon button shows through `useNameTooltip`, and the facts of a figure through
+`useFactsSheet`. Both load their code later.
 Code that every page holds shows a toast through `loadToast`, in `src/components/ui/sonner/loadToast.ts`.
 `src/lib/pages/firstView.test.ts` fails if the first view imports a module of its list `LATER_MODULES`
 directly. Add each new popup to this list.
