@@ -155,8 +155,8 @@ This application is configured for Cloudflare Pages deployment:
   writes this file. It is `app.html` with a link to each code file that the company page needs for
   Overview. The browser loads these files next to the first file. The function also writes the CIK of
   the company into a meta tag, so the app does not wait for `companies.json`. A small script of the page
-  (`src/companyAhead.ts`) reads the tag too. It requests the company file before the app starts, and the
-  app gets the same answer. The function adds the title, the
+  (`src/companyAhead.ts`) reads the tag too. It requests the company file before the app starts, and on
+  Financials also `layouts.json`. The app gets the same answers. The function adds the title, the
   description, the canonical link, the link preview, and the structured data of the company to the
   HTML of the app. The name keeps the case of the filing, such as `Apple Inc.`. The function also
   writes the component `CompanySummary` into the body: the name, and a
@@ -314,15 +314,19 @@ other pages in the background, so the next page opens without a wait. If the cod
 load, the error page shows, and "Try again" loads the document again.
 Each tab of the company page other than Overview also loads its own code through `pageOnDemand`, in
 `src/pages/company/tabs/index.ts`. Import such a tab nowhere else, because a direct import puts its code
-back into the first view.
-The theme menu, the account menu, and the note of the Alpha tag load their code through `popupOnDemand`.
-Their buttons are there from the start. The feedback panel and the toasts also load their code later.
+back into the first view. Until the code of a tab is there, the name of the company and the tab strip
+show, with the mark below them.
+The theme menu, the account menu, the period menu of a card on a company tab, and the note of the
+Alpha tag load their code through `popupOnDemand`. Their buttons are there from the start. The feedback
+panel and the toasts also load their code later.
 The name of an icon button shows through `useNameTooltip`, and the facts of a figure through
 `useFactsSheet`. Both load their code later.
 Code that every page holds shows a toast through `loadToast`, in `src/components/ui/sonner/loadToast.ts`.
 `src/lib/pages/firstView.test.ts` fails if the first view imports a module of `laterModules.json`
 directly. The size test of `npm run check:page-speed` checks the same list on the build. Add each new
 popup to this list.
+The same test file also fails if a tab of the company page imports a closed
+popup directly.
 [ADR 0089](./docs/adr/0089-a-page-loads-its-own-code.md) says why.
 
 ### Project Structure

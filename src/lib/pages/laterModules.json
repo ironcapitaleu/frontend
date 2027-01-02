@@ -1,6 +1,7 @@
 [
 	"src/components/AlphaNote.tsx",
 	"src/components/auth/AccountPopup.tsx",
+	"src/components/company/PeriodMenuPopup.tsx",
 	"src/components/company/ValueFactsSheet.tsx",
 	"src/components/feedback/FeedbackPanel.tsx",
 	"src/components/ui/chart/rechartsParts.ts",

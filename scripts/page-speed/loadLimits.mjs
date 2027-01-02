@@ -13,7 +13,7 @@ export const LOAD_LIMITS = [
 	{
 		path: "/companies/AAPL/financials",
 		shows: "2.1 Income Statement",
-		limitMs: 3400,
+		limitMs: 2500,
 	},
 ];
 

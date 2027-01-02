@@ -1,4 +1,4 @@
-import { companyFilePath, GOLD_FILES_URL } from "./goldFilePaths";
+import { companyFilePath, GOLD_FILES_URL, LAYOUTS_FILE } from "./goldFilePaths";
 import { readableName, untaggedName } from "./name";
 import { isCik } from "../domain/cik";
 import type { Ticker } from "../domain/ticker";
@@ -68,7 +68,7 @@ export function fileCompanySource({
 	);
 	const loadLayouts = keptOnSuccess(async () =>
 		parseStatementLayouts(
-			await requestJson(`${baseUrl}/layouts.json`, fetchFile),
+			await requestJson(`${baseUrl}/${LAYOUTS_FILE}`, fetchFile),
 		),
 	);
 	const loadCompany = keptForLast(async (cik: string) =>
