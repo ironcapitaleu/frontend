@@ -1,8 +1,9 @@
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { render, screen, waitFor } from "../test/render";
+import { fireEvent, render, screen, waitFor } from "../test/render";
 import Layout from "./Layout";
 
 function BrokenPage(): never {
@@ -137,6 +138,18 @@ describe("Layout", () => {
 		expect(result).toBeInTheDocument();
 	});
 
+	it("should show a toast when it comes before the first use of the page", async () => {
+		renderPage();
+		toast("Early message");
+
+		const expectedResult = "Early message";
+
+		fireEvent.click(document.body);
+		const result = await screen.findByText(expectedResult);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
 	it("should hide the Feedback button when feedback mode is on", async () => {
 		renderPage();
 		const user = userEvent.setup();
@@ -146,7 +159,7 @@ describe("Layout", () => {
 		await user.click(screen.getByRole("button", { name: "Feedback" }));
 		await screen.findByRole("region", { name: "Feedback mode" });
 		// Queries by title, as the panel test does.
-		const result = screen.queryByTitle("Feedback");
+		const result = screen.queryByTitle("Feedback (M)");
 
 		expect(result).toBe(expectedResult);
 	});
@@ -160,7 +173,7 @@ describe("Layout", () => {
 		await user.click(screen.getByRole("button", { name: "Send feedback" }));
 		await screen.findByRole("dialog", { name: "Your feedback summary" });
 		// The open panel makes the rest of the page inert, which hides it from role queries.
-		const result = screen.queryByTitle("Feedback");
+		const result = screen.queryByTitle("Feedback (M)");
 
 		expect(result).toBe(expectedResult);
 	});
