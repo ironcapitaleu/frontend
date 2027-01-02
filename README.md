@@ -153,8 +153,10 @@ This application is configured for Cloudflare Pages deployment:
   says why
 - `functions/companies/[[path]].ts` answers the company pages with `app-company.html`. The build
   writes this file. It is `app.html` with a link to each code file that the company page needs for
-  Overview. The browser loads these files next to the first file. The function also writes the CIK of the company into a meta tag.
-  So the app loads the company file at once and does not wait for `companies.json`. The function adds the title, the
+  Overview. The browser loads these files next to the first file. The function also writes the CIK of
+  the company into a meta tag, so the app does not wait for `companies.json`. A small script of the page
+  (`src/companyAhead.ts`) reads the tag too. It requests the company file before the app starts, and the
+  app gets the same answer. The function adds the title, the
   description, the canonical link, the link preview, and the structured data of the company to the
   HTML of the app. The name keeps the case of the filing, such as `Apple Inc.`. The function also
   writes the component `CompanySummary` into the body: the name, and a
