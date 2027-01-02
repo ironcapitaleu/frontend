@@ -345,7 +345,14 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 right after that, one at a time, and a print draws all of them at once. Give the container a fixed
 height, so that nothing moves when a chart draws. A chart without `ChartContainer`, such as
 `FlowChart`, has no turn and draws at once.
-[ADR 0089](docs/adr/0089-a-page-loads-its-own-code.md), "Amendment 2", holds the reason.
+
+**Code of the charts.** The code of Recharts is not part of the first view. It loads with the first
+chart, or in the background after the first use of a page. So the text and the numbers show first, and
+each chart follows in its place. A print before that shows empty charts. If the code does not load,
+each chart says so in its place. Import the parts of Recharts from
+`src/components/ui/chart/recharts.ts`, never from `recharts`. The lint check fails on such an import in
+a component. [ADR 0089](docs/adr/0089-a-page-loads-its-own-code.md) holds the reasons: "Amendment 2" for
+the order, and "Amendment 4" for the code.
 
 **Form.**
 
@@ -1723,10 +1730,15 @@ all costs in one step. The file proves it with the latest annual report
 (`not_reported`). The note of card 1.2 then says that the year of that report has
 no operating margin. The chart can still show the margin of earlier years.
 A line under the table of card 2.1 says "Operating income: not reported in the latest
-annual report" and links the report. The table can still show the row for earlier
-years. Without a proof the page gives no reason. An insurer gets only the note,
-because its statement has no such row. A bank gets neither, because its card 1.2 has
-no operating margin.
+annual report" and links the report. The line names every row of the shown statement
+that has such a proof, with a `·` between two names. Examples are the cash of a company
+whose cash is all restricted, and the earnings per share of a company without shares.
+The table can still show the row for earlier years. Without a proof the page gives no
+reason.
+
+The statement of a bank or an insurer has no row of the operating income, so the line
+never names it there. An insurer still gets the note of card 1.2. A bank does not,
+because its card 1.2 has no operating margin.
 
 ### Financials
 

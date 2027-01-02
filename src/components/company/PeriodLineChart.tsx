@@ -1,18 +1,4 @@
 import * as React from "react";
-import {
-	CartesianGrid,
-	Line,
-	LineChart,
-	ReferenceLine,
-	Tooltip,
-	type TooltipContentProps,
-	useChartWidth,
-	usePlotArea,
-	useXAxisScale,
-	useYAxisScale,
-	XAxis,
-	YAxis,
-} from "recharts";
 
 import {
 	ChartContainer,
@@ -30,6 +16,20 @@ import {
 	useLinePress,
 	useSeriesFocus,
 } from "@/components/ui/chart";
+import {
+	CartesianGrid,
+	Line,
+	LineChart,
+	ReferenceLine,
+	Tooltip,
+	type TooltipContentProps,
+	useChartWidth,
+	usePlotArea,
+	useXAxisScale,
+	useYAxisScale,
+	XAxis,
+	YAxis,
+} from "@/components/ui/chart/recharts";
 import { type MarkName, markName } from "@/lib/feedback/marks";
 import { cn } from "@/lib/utils";
 import type { ChartSeries, ChartSeriesProps } from "./ChartCard";

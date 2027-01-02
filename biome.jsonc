@@ -23,6 +23,38 @@
 		"enabled": true
 	},
 
+	// An import of Recharts in a component puts the library back into the first load of a page.
+	"overrides": [
+		{
+			"includes": [
+				"src/**",
+				"!src/components/ui/chart/recharts.ts",
+				"!src/components/ui/chart/rechartsParts.ts",
+				"!**/*.stories.tsx"
+			],
+			"linter": {
+				"rules": {
+					"style": {
+						"noRestrictedImports": {
+							"level": "error",
+							"options": {
+								"paths": {
+									"recharts": "Import from src/components/ui/chart/recharts.ts, which loads Recharts after the text of the page."
+								},
+								"patterns": [
+									{
+										"group": ["recharts/**", "**/rechartsParts"],
+										"message": "Import from src/components/ui/chart/recharts.ts, which loads Recharts after the text of the page."
+									}
+								]
+							}
+						}
+					}
+				}
+			}
+		}
+	],
+
 	"assist": {
 		"enabled": false
 	},

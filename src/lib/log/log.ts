@@ -4,6 +4,7 @@ export type LogEvent =
 	| "feedback_filing_failure"
 	| "feedback_secret_missing"
 	| "company_page_failure"
+	| "chart_code_failure"
 	| "chart_image_failure";
 
 /** The levels of a log line. */

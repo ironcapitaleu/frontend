@@ -311,8 +311,7 @@ The first file of the app holds the home page, the two pages for an error, and t
 page shares. Every other page of `src/App.tsx` loads its own code through `pageOnDemand` when a
 visitor opens it. After the first move, touch, click, or key press, `loadPagesAhead` loads the code of the
 other pages in the background, so the next page opens without a wait. If the code of a page does not
-load, the error page shows, and "Try again" loads the document again. A test that renders the whole
-app loads the pages first with `beforeAll(loadEveryPage)`.
+load, the error page shows, and "Try again" loads the document again.
 Each tab of the company page other than Overview also loads its own code through `pageOnDemand`, in
 `src/pages/company/tabs/index.ts`. Import such a tab nowhere else, because a direct import puts its code
 back into the first view.

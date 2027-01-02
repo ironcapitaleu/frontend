@@ -1,18 +1,4 @@
-import { goldCompanyFiles } from "./gold-company-files";
-
-interface FileJson {
-	company: Record<string, unknown>;
-	financials: Record<
-		"annual" | "quarterly",
-		{
-			lines: Record<string, (number | null)[]>;
-			metrics: Record<string, (number | null)[]>;
-		}
-	>;
-}
-
-/** The annual report that the made-up file names as the proof. */
-const PROOF = "0000320193-26-000026";
+import { notReportedCompanyFile } from "./not-reported-company-file";
 
 /**
  * A made-up company file of a company that reports no operating income, as
@@ -20,9 +6,8 @@ const PROOF = "0000320193-26-000026";
  * Apple, without the operating income and its margin.
  */
 export function noOperatingIncomeCompanyFile() {
-	const file = structuredClone(goldCompanyFiles.AAPL) as FileJson;
-	for (const { lines, metrics } of Object.values(file.financials)) {
-		delete lines.OperatingIncome;
+	const file = notReportedCompanyFile(["OperatingIncome"]);
+	for (const { metrics } of Object.values(file.financials)) {
 		metrics.operating_margin.fill(null);
 	}
 	return {
@@ -32,6 +17,5 @@ export function noOperatingIncomeCompanyFile() {
 			name: "EXAMPLE OIL CORP",
 			tickers: ["EXOC"],
 		},
-		not_reported: [{ concept: "OperatingIncome", accession_number: PROOF }],
 	};
 }

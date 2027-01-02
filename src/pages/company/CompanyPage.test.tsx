@@ -1,9 +1,9 @@
 import userEvent from "@testing-library/user-event";
 import { useLocation, useNavigationType } from "react-router";
-import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import App from "../../App";
-import { loadEveryPage, type PageOnDemand } from "../../lib/pages/pageOnDemand";
+import type { PageOnDemand } from "../../lib/pages/pageOnDemand";
 import { annualOnlyCompanyFile } from "../../test/fixtures/company/annual-only-company-file";
 import {
 	alwaysFailingCompanySource,
@@ -61,9 +61,6 @@ function renderAnnualOnlyAt(path: string) {
 		companySource: alwaysLoadedCompanySource([annualOnlyCompanyFile("EUR")]),
 	});
 }
-
-// The app loads the code of a page when it opens. The tests read the page at once.
-beforeAll(loadEveryPage);
 
 describe("CompanyPage", () => {
 	afterEach(() => {
