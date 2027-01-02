@@ -3,11 +3,7 @@ import * as React from "react";
 
 import { PendingButton } from "@/components/ui/pending-button";
 import { loadToast } from "@/components/ui/sonner/loadToast";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { useNameTooltip } from "@/components/ui/tooltip/useNameTooltip";
 import { drawPng, type PngCamera } from "@/lib/drawPng";
 import { log } from "@/lib/log/log";
 import { saveFile } from "@/lib/saveFile";
@@ -42,6 +38,7 @@ export function SaveImageButton({
 	camera = drawPng,
 }: SaveImageButtonProps) {
 	const [saving, setSaving] = React.useState(false);
+	const name = useNameTooltip<HTMLButtonElement>(NAME);
 	const save = async () => {
 		setSaving(true);
 		try {
@@ -57,25 +54,22 @@ export function SaveImageButton({
 		}
 	};
 	return (
-		<Tooltip>
-			<TooltipTrigger
-				render={
-					<PendingButton
-						variant="outline"
-						size="icon-sm"
-						aria-label={NAME}
-						className={cn(
-							"max-md:w-11 pointer-coarse:w-11 print:hidden",
-							TALL_BUTTON,
-						)}
-						disabled={saving}
-						onClick={save}
-					>
-						<Download />
-					</PendingButton>
-				}
-			/>
-			<TooltipContent>{NAME}</TooltipContent>
-		</Tooltip>
+		<>
+			<PendingButton
+				{...name.props}
+				variant="outline"
+				size="icon-sm"
+				aria-label={NAME}
+				className={cn(
+					"max-md:w-11 pointer-coarse:w-11 print:hidden",
+					TALL_BUTTON,
+				)}
+				disabled={saving}
+				onClick={save}
+			>
+				<Download />
+			</PendingButton>
+			{name.tooltip}
+		</>
 	);
 }
