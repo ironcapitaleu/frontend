@@ -173,11 +173,15 @@ case, because arkadic.com gets it back when the accounts open.
    Considered". The limits are 2.5 s for the home page and for the overview of Apple, and 3.4 s for its
    Financials tab. The first CI run on 2027-01-02 measured 1.9 s, 2.0 s, and 2.8 s.
 4. One simulated phone stands for a computer too. A computer loads the same code over a faster connection.
-5. `src/lib/pages/laterModules.json` is the one list of the modules that load later.
+5. The size test and the unit test `firstView.test.ts` read one list of the modules that load later,
+   `src/lib/pages/laterModules.json`.
 
-**Consequences.** The size test finds most direct imports in the build. Amendment 4 says that the manifest does not show
-them. If the code of a module moves into the page, its own file shrinks to about 0.1 KB, and the test finds
-that. The load test does not see a slow chart, a slow host, or a slow company file. A machine of CI that is
+**Consequences.** Amendment 4 says that the manifest does not show a direct import. The
+sizes do. If the code of a module moves into the page, its own file shrinks to about 0.1 KB, and the test
+finds that. The size test does not check the toasts and `tooltip.tsx`, because the build gives them no file
+under their own name. `firstView.test.ts` checks them.
+
+The load test does not see a slow chart, a slow host, or a slow company file. A machine of CI that is
 much slower than today can fail the load test.
 
 ## Options Considered
