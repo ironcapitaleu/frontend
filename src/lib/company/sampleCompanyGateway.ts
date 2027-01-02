@@ -13,8 +13,8 @@ import { servesTicker } from "./sampleCompanies";
 
 /**
  * The sample {@link CompanyGateway} adapter. It serves made-up data for one
- * company, Meridian Semiconductor, under the ticker `MRDN`, until the backend
- * adapter exists. `CompanyGatewayProvider` uses it as its default gateway.
+ * company, Meridian Semiconductor, under the ticker `MRDN`.
+ * `CompanyGatewayProvider` uses it as its default gateway.
  * Only stories and tests use the provider.
  *
  * Each method resolves the MRDN section for `MRDN`. For any ticker that
