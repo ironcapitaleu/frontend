@@ -48,7 +48,8 @@ function waitForTurn(chart: WaitingChart): () => void {
 function drawNext(): void {
 	const onScreen = waiting.findIndex(({ frame }) => isOnScreen(frame));
 	const [next] = waiting.splice(Math.max(onScreen, 0), 1);
-	next?.draw();
+	// React otherwise renders in a later task, and the next turn can come before it.
+	if (next) flushSync(next.draw);
 	timer = waiting.length > 0 ? window.setTimeout(drawNext) : null;
 }
 
