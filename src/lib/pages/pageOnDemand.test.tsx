@@ -249,4 +249,19 @@ describe("loadEveryPage", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should load the code that a page adds when the page itself loads", async () => {
+		const importCharts = vi.fn(async () => module);
+		pageOnDemand(async () => {
+			pageOnDemand(importCharts);
+			return module;
+		});
+
+		const expectedResult = 1;
+
+		await loadEveryPage();
+		const result = importCharts.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
 });

@@ -6,7 +6,7 @@ import { ChartNotLoaded } from "./recharts";
 
 /**
  * Shows {@link ChartNotLoaded} in place of a chart whose code did not load, so the page around it
- * stays. It logs the failure. Every other error goes on to the page.
+ * stays. It writes one log line for each such chart. Every other error goes on to the page.
  */
 export class ChartCodeBoundary extends Component<
 	{ children: ReactNode },

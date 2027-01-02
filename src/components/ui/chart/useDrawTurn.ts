@@ -19,8 +19,7 @@ let isRunning = false;
  * Says when the chart in `frame` draws. A chart on the screen draws with the page. Every other
  * chart draws right after that, one at a time, so a page with many charts shows early and answers a
  * press between two charts. The turns start when the code of the charts is there. A chart that the
- * visitor scrolls to goes first. `frame` needs a height
- * of its own, so nothing moves.
+ * visitor scrolls to goes first. `frame` needs a height of its own, so nothing moves.
  */
 export function useDrawTurn(frame: RefObject<Element | null>): boolean {
 	const [draws, setDraws] = useState(false);
