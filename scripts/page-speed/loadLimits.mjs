@@ -5,6 +5,7 @@
 export const LOAD_LIMITS = [
 	{ path: "/", limitMs: 3500 },
 	{ path: "/companies/AAPL", limitMs: 5500 },
+	{ path: "/companies/AAPL/financials", limitMs: 5500 },
 ];
 
 /**
