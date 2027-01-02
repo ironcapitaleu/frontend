@@ -18,6 +18,7 @@ export function PeriodMenuTrigger({
 	label,
 	periods,
 	value,
+	className,
 	...props
 }: PeriodMenuTriggerProps) {
 	return (
@@ -31,6 +32,7 @@ export function PeriodMenuTrigger({
 				SELECT_TRIGGER_CLASS,
 				"btn-tactile font-monospace",
 				TALL_SELECT,
+				className,
 			)}
 			{...props}
 		>

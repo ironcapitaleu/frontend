@@ -27,7 +27,6 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { usePhone } from "@/hooks/usePhone";
 import { nextColumnSort } from "@/lib/sort/sortByNullable";
 import { cn } from "@/lib/utils";
-import { PeriodMenu } from "../../../components/company/PeriodMenu";
 import { TALL_BUTTON } from "../../../components/company/cardControls";
 import {
 	CardHeading,
@@ -45,6 +44,7 @@ import {
 	type PeriodBarChartProps,
 } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
+import { PeriodMenu } from "../../../components/company/PeriodMenu";
 import { NO_VALUES } from "../../../components/company/periodChart";
 import type {
 	CompanyFile,

@@ -316,7 +316,8 @@ Each tab of the company page other than Overview also loads its own code through
 `src/pages/company/tabs/index.ts`. Import such a tab nowhere else, because a direct import puts its code
 back into the first view.
 The theme menu, the account menu, the period menu of a card on a company tab, and the note of the
-Alpha tag load their code through `popupOnDemand`. Their buttons are there from the start. The feedback panel and the toasts also load their code later.
+Alpha tag load their code through `popupOnDemand`. Their buttons are there from the start. The feedback
+panel and the toasts also load their code later.
 The name of an icon button shows through `useNameTooltip`, and the facts of a figure through
 `useFactsSheet`. Both load their code later.
 Code that every page holds shows a toast through `loadToast`, in `src/components/ui/sonner/loadToast.ts`.

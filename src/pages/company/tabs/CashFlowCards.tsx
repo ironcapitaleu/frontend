@@ -2,8 +2,8 @@ import * as React from "react";
 
 import { TALL_BUTTON } from "../../../components/company/cardControls";
 import { CardHeading, CardNote } from "../../../components/company/ChartCard";
-import { PeriodMenu } from "../../../components/company/PeriodMenu";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
+import { PeriodMenu } from "../../../components/company/PeriodMenu";
 import type { ValueFacts } from "../../../components/company/ValueFactsSheet";
 import { Button } from "../../../components/ui/button";
 import {

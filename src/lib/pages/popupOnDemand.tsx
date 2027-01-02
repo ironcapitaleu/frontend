@@ -1,6 +1,7 @@
 import {
 	type ComponentProps,
 	type ComponentType,
+	type KeyboardEvent,
 	type RefObject,
 	useEffect,
 	useLayoutEffect,
@@ -10,6 +11,9 @@ import {
 
 import { openWhenLoaded } from "./openWhenLoaded";
 import { pageOnDemand } from "./pageOnDemand";
+
+/** What the button of a popup opens. */
+type PopupKind = "menu" | "listbox" | "dialog";
 
 /** What a popup adds to the props of its trigger. */
 export interface PopupProps {
@@ -30,7 +34,7 @@ export interface PopupProps {
  */
 export function popupOnDemand<Props extends object>(
 	Trigger: ComponentType<Props & ComponentProps<"button">>,
-	kind: "menu" | "listbox" | "dialog",
+	kind: PopupKind,
 	importPopup: () => Promise<{ default: ComponentType<Props & PopupProps> }>,
 	reload = () => window.location.reload(),
 ): ComponentType<Props> {
@@ -77,12 +81,26 @@ export function popupOnDemand<Props extends object>(
 				aria-expanded={false}
 				onClick={({ currentTarget, detail }) => open(currentTarget, detail)}
 				onKeyDown={(event) => {
-					// The arrow keys open a menu and a list, but no dialog.
-					if (kind === "dialog" || !/^Arrow(Up|Down)$/.test(event.key)) return;
+					if (!opensWith(event, kind)) return;
 					event.preventDefault();
 					open(event.currentTarget, 0);
 				}}
 			/>
 		);
 	};
+}
+
+/**
+ * Whether a key opens a popup of `kind`, next to Enter and Space, which press the button. The arrow
+ * keys open a menu and a list. A typed character also opens a list, because a visitor who knows a
+ * select types the start of an option.
+ */
+function opensWith(
+	{ key, ctrlKey, metaKey, altKey }: KeyboardEvent,
+	kind: PopupKind,
+): boolean {
+	if (kind === "dialog") return false;
+	if (/^Arrow(Up|Down)$/.test(key)) return true;
+	const isTyped = key.length === 1 && key !== " ";
+	return kind === "listbox" && isTyped && !ctrlKey && !metaKey && !altKey;
 }

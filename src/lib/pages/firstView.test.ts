@@ -20,6 +20,17 @@ const LATER_MODULES = [
 	"src/pages/company/tabs/ShareholderReturnsPanel.tsx",
 ];
 
+/** The packages that hold the code of a popup. `combobox.tsx` imports from the root. */
+const POPUP_PACKAGES = [
+	"@base-ui/react",
+	"@base-ui/react/alert-dialog",
+	"@base-ui/react/dialog",
+	"@base-ui/react/menu",
+	"@base-ui/react/popover",
+	"@base-ui/react/select",
+	"@base-ui/react/tooltip",
+];
+
 describe("the first view of a page", () => {
 	// A direct import puts the code back into the first view, and the build says nothing.
 	it("should load no code that loads later when a page starts", () => {
@@ -40,9 +51,7 @@ describe("the first view of a page", () => {
 
 		const expectedResult: string[] = [];
 
-		const result = ["dialog", "popover", "select"].filter((popup) =>
-			modules.has(`@base-ui/react/${popup}`),
-		);
+		const result = POPUP_PACKAGES.filter((name) => modules.has(name));
 
 		expect(result).toEqual(expectedResult);
 	});
