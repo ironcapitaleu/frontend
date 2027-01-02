@@ -621,14 +621,14 @@ Working with the gate:
 `npm run check:page-speed` keeps the pages fast on a phone. CI runs it in its own job, "Page-speed
 tests". It needs a build, and it builds with the accounts on. It has two parts:
 
-- **The size test** (`scripts/page-speed/size.mjs`) adds the sizes of the scripts and styles that load
-  before the home page or a company page shows, after gzip. It fails if a page is over its limit, or if
-  a module of `LATER_MODULES`, such as the sign-in or the chart library, is back in the first load. The sizes are the same in
-  each run, so the limits keep a margin of about 2%.
-- **The load test** (`scripts/page-speed/loadTime.mjs`) opens the home page, a company page, and its Financials tab in Chromium on
-  a simulated slow phone. It fails if the largest part of a page shows too late. It also sees code that is small but
-  slow, such as a chart. The time changes from run to run, so the median of five runs counts, and the
-  limits are loose.
+- **The size test** (`scripts/page-speed/size.mjs`) adds the sizes of the scripts and styles that
+  load before the home page or a company page shows, after gzip. It fails if a page is over its
+  limit, or if a module of `LATER_MODULES`, such as the sign-in or the chart library, is back in the
+  first load. The sizes are the same in each run, so the limits keep a margin of about 2%.
+- **The load test** (`scripts/page-speed/loadTime.mjs`) opens the home page, a company page, and its
+  Financials tab in Chromium on a simulated slow phone. It fails if the largest part of a page shows
+  too late. It also sees code that is small but slow, such as a chart. The time changes from run to
+  run, so the median of five runs counts, and the limits are loose.
 
 The limits live in `firstLoad.mjs` and `loadLimits.mjs` in the same folder. When a test fails:
 
