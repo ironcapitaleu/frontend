@@ -27,6 +27,12 @@ export const LATER_MODULES = [
 ];
 
 /**
+ * The size under which a built file holds no code of its own, in KB. If a page imports a later module
+ * directly, the build moves the code into the page. It keeps a file that only points there, of about 0.1 KB.
+ */
+const STUB_KB = 0.2;
+
+/**
  * Returns the files that load before the page of `module` shows: the first file of the app, the file
  * of the page, and all that they import.
  *
@@ -72,7 +78,9 @@ export function firstLoadFailures(manifest, sizeKb, limits, laterModules) {
 			// Without a file of its own, the code of the module is in the file that imports it.
 			const file = manifest[module]?.file;
 			return (
-				file === undefined || loads.some(({ files }) => files.includes(file))
+				file === undefined ||
+				sizeKb(file) < STUB_KB ||
+				loads.some(({ files }) => files.includes(file))
 			);
 		})
 		.map(

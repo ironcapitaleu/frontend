@@ -86,4 +86,16 @@ describe("firstLoadFailures", () => {
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it("should name a module that loads later when its file only points to the page", () => {
+		const sizeKb = (file) => (file === "sign-in.js" ? 0.08 : 10);
+
+		const expectedResult = [
+			"src/signIn.ts loads with the page. Import it with `import()`, as src/lib/auth/supabaseOnDemand.ts does.",
+		];
+
+		const result = firstLoadFailures(MANIFEST, sizeKb, LIMITS, [SIGN_IN]);
+
+		expect(result).toEqual(expectedResult);
+	});
 });
