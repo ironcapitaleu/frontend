@@ -1,9 +1,9 @@
 import userEvent from "@testing-library/user-event";
 import { useLocation, useNavigationType } from "react-router";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 
 import App from "../../App";
-import { loadEveryPage } from "../../lib/pages/pageOnDemand";
+import { loadEveryPage, type PageOnDemand } from "../../lib/pages/pageOnDemand";
 import { annualOnlyCompanyFile } from "../../test/fixtures/company/annual-only-company-file";
 import {
 	alwaysFailingCompanySource,
@@ -13,6 +13,7 @@ import { alwaysLoadedCompanySource } from "../../test/fixtures/company/always-lo
 import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
 import { goldCompanyFiles } from "../../test/fixtures/company/gold-company-files";
 import { render, screen, within } from "../../test/render";
+import { TAB_PANELS, type TabPanelProps } from "./tabs";
 
 const MISSING_TITLE = "We found no company at this address.";
 const MISSING_TAB_TITLE = "The company page has no such tab.";
@@ -65,6 +66,25 @@ function renderAnnualOnlyAt(path: string) {
 beforeAll(loadEveryPage);
 
 describe("CompanyPage", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it("should load the code of the tab when the company file still loads", () => {
+		const segments = TAB_PANELS.segments as PageOnDemand<TabPanelProps>;
+		const load = vi.spyOn(segments, "load");
+
+		const expectedResult = 1;
+
+		render(<App />, {
+			initialEntries: ["/companies/AAPL/segments"],
+			companySource: { load: () => new Promise<never>(() => {}) },
+		});
+		const result = load.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should say why the page has no quarters when the company files annual reports only", async () => {
 		renderAnnualOnlyAt("/companies/EXEUR");
 
