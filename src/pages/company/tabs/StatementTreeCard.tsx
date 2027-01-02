@@ -34,6 +34,7 @@ import type { Nullable, StatementKey } from "../../../lib/company/types";
 import { selectsText } from "../../../lib/selectsText";
 import { cn } from "../../../lib/utils";
 import { edgarFilingIndexUrl } from "./filingsTable";
+import type { NotReportedLines } from "./notReported";
 import { isChartable, TICK_SLOTS } from "./statementLink";
 import {
 	cellText,
@@ -130,7 +131,7 @@ export function StatementTreeCard({
 	currency,
 	onDownload,
 	downloadDisabled,
-	operatingIncomeProof,
+	notReported,
 	link,
 }: {
 	number: string;
@@ -156,8 +157,8 @@ export function StatementTreeCard({
 	onDownload: () => void;
 	/** True when the statement has no rows to save. */
 	downloadDisabled: boolean;
-	/** The accession number of the latest annual report, if that report has no operating income. `null` without a proof. */
-	operatingIncomeProof: Nullable<string>;
+	/** The lines of the statement that the latest annual report does not report. `null` without a proof. */
+	notReported: Nullable<NotReportedLines>;
 	link: TableLink;
 }) {
 	const titleId = React.useId();
@@ -372,11 +373,8 @@ export function StatementTreeCard({
 						</span>
 					</p>
 				)}
-				{nodes.length > 0 && operatingIncomeProof !== null && (
-					<OperatingIncomeNote
-						cik={file.company.cik}
-						accessionNumber={operatingIncomeProof}
-					/>
+				{nodes.length > 0 && notReported !== null && (
+					<NotReportedNote cik={file.company.cik} {...notReported} />
 				)}
 				{hasDerived && (
 					<p className="text-sm text-muted-foreground max-md:order-4 md:col-span-2">
@@ -391,19 +389,17 @@ export function StatementTreeCard({
 	);
 }
 
-/** Says that the latest annual report has no operating income, with a link to it. The table above can still show the row for earlier years. On a phone an invisible layer makes the tap target 44 px tall. */
-function OperatingIncomeNote({
+/** Names the lines that the latest annual report does not report, with a link to it. The table above can still show the rows for earlier years. On a phone an invisible layer makes the tap target 44 px tall. */
+function NotReportedNote({
 	cik,
+	labels,
 	accessionNumber,
-}: {
-	cik: string;
-	accessionNumber: string;
-}) {
+}: NotReportedLines & { cik: string }) {
 	const url = edgarFilingIndexUrl(cik, accessionNumber);
 	const report = "latest annual report";
 	return (
 		<p className="text-left text-sm text-muted-foreground max-md:order-4 md:col-span-2">
-			Operating income: not reported in the{" "}
+			{labels.join(", ")}: not reported in the{" "}
 			{url === null ? (
 				report
 			) : (
