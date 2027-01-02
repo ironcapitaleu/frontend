@@ -211,7 +211,7 @@ case, because arkadic.com gets it back when the accounts open.
    Considered". The limit is 2.5 s for the home page, for the overview of Apple, and for its Financials tab.
    On 2027-01-02, the machine of CI measured 2.0 s, 2.1 s, and 2.0 s.
    On the Financials tab, the largest part is the name of the company. So the test also limits the time
-   until the income statement is there, to 3.3 s. On 2027-01-02, the machine of CI measured 2.7 s.
+   until the income statement is there, to 3.7 s. On 2027-01-02, three runs of CI measured 2.7 s to 3.1 s.
 4. One simulated phone stands for a computer too. A computer loads the same code over a faster connection.
 5. The size test and the unit test `firstView.test.ts` read one list of the modules that load later,
    `src/lib/pages/laterModules.json`.
@@ -221,8 +221,10 @@ code of a module moves into the page, its own file shrinks to about 0.1 KB, and 
 size test does not check the toasts and `tooltip.tsx`, because the build gives them no file under their
 own name. `firstView.test.ts` checks them.
 
-The load test does not see a slow chart, a slow host, or a slow company file. A machine of CI that is
-much slower than today can fail the load test.
+The load test does not see a slow chart, a slow host, or a slow company file. It also does not see text
+that fades in late, such as the name on the home page with a long delay, because Chromium does not
+report that text as the largest part. A machine of CI that is much slower than today can fail the load
+test.
 
 ## Options Considered
 

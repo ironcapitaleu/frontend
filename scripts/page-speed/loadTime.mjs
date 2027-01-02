@@ -1,8 +1,8 @@
 // The load test of the pages: opens each page of LOAD_LIMITS in Chromium on a simulated slow phone,
 // and fails when its largest part shows too late, or the income statement of the Financials tab does.
 // It sees code that is small but slow. It does not see a slow chart, because the charts draw after the
-// text. It also does not see text that fades in late, because Chromium does not
-// report that text as the largest part.
+// text. It also does not see text that fades in late, because Chromium does not report that text as the
+// largest part.
 //
 // Usage: node scripts/page-speed/loadTime.mjs, after `npm run build`. `npm run check:page-speed` does both.
 
