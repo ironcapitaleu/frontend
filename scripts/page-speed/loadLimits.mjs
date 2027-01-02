@@ -4,16 +4,16 @@
  * has, so a page that shows an error does not count as fast.
  */
 export const LOAD_LIMITS = [
-	{ path: "/", shows: "Research businesses.", limitMs: 3500 },
+	{ path: "/", shows: "Research businesses.", limitMs: 3000 },
 	{
 		path: "/companies/AAPL",
 		shows: "1.1 Revenue and Net Income",
-		limitMs: 5500,
+		limitMs: 3000,
 	},
 	{
 		path: "/companies/AAPL/financials",
 		shows: "2.1 Income Statement",
-		limitMs: 5500,
+		limitMs: 4000,
 	},
 ];
 
