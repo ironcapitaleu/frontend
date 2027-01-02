@@ -1,9 +1,8 @@
 import {
-	type PointerEvent,
 	type FocusEvent,
+	type PointerEvent,
 	type ReactNode,
 	type RefObject,
-	Suspense,
 	useEffect,
 	useRef,
 	useState,
@@ -15,9 +14,8 @@ import type { NameTooltipProps } from "./name-tooltip";
 /** How long the pointer rests before the name shows, in milliseconds. */
 const REST = 600;
 
-const NameTooltip = pageOnDemand<NameTooltipProps>(() =>
-	// The button keeps its `aria-label`, so it works without the tooltip.
-	import("./name-tooltip").catch(() => ({ default: () => null })),
+const NameTooltip = pageOnDemand<NameTooltipProps>(
+	() => import("./name-tooltip"),
 );
 
 /** What {@link useNameTooltip} returns. */
@@ -45,14 +43,18 @@ export function useNameTooltip<T extends HTMLElement>(
 ): NameTooltipParts<T> {
 	const ref = useRef<T>(null);
 	const timer = useRef<number>(undefined);
-	const [isNeeded, setIsNeeded] = useState(false);
+	const [isLoaded, setIsLoaded] = useState(false);
 	const [isOpen, setIsOpen] = useState(false);
 
 	useEffect(() => () => window.clearTimeout(timer.current), []);
 
 	const open = () => {
-		setIsNeeded(true);
 		setIsOpen(true);
+		// The button keeps its `aria-label`, so it works without the tooltip. The next rest loads it again.
+		NameTooltip.load().then(
+			() => setIsLoaded(true),
+			() => {},
+		);
 	};
 	const close = () => {
 		window.clearTimeout(timer.current);
@@ -75,10 +77,8 @@ export function useNameTooltip<T extends HTMLElement>(
 			},
 			onBlur: close,
 		},
-		tooltip: isNeeded && (
-			<Suspense fallback={null}>
-				<NameTooltip name={name} anchor={ref} open={isOpen} onClose={close} />
-			</Suspense>
+		tooltip: isLoaded && (
+			<NameTooltip name={name} anchor={ref} open={isOpen} onClose={close} />
 		),
 	};
 }
