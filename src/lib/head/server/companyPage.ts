@@ -1,4 +1,5 @@
 import type { CompanyFile } from "../../company/companyFile";
+import { companyFilePath, GOLD_FILES_URL } from "../../company/goldFilePaths";
 import { parseCompanyFile } from "../../company/parseCompanyFile";
 import { type CompanyTab, findTab } from "../../company/tabs";
 import { Ticker } from "../../domain/ticker";
@@ -94,7 +95,10 @@ async function loadCompany(
 	host: CompanyPageHost,
 ): Promise<CompanyFile | null> {
 	try {
-		const file = await loadFile(`/data/companies/${cik}.json`, host);
+		const file = await loadFile(
+			`${GOLD_FILES_URL}/${companyFilePath(cik)}`,
+			host,
+		);
 		return parseCompanyFile(await file.json());
 	} catch (error) {
 		logFailure("A company page went out without its figures", pathname, error);

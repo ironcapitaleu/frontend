@@ -107,13 +107,15 @@ Date: 2027-01-02. Decided by the agent of STA-1221.
 file into the HTML, because such a link hands out the address and the gain was small. Once the charts
 load after the text, the wait for this file is a large part of what is left.
 
-**Decision.** The HTML of a company page ends with a script of about 1 KB. It reads the CIK from the meta tag
+**Decision.** The HTML of a company page ends with a script of less than 1 KB. It reads the CIK from the meta tag
 `arkadic-company` and requests the company file. The app later gets the same answer, so the file loads
 once. The address of the file stays out of the HTML, as Decision 3 of Amendment 1 says.
 
 **Consequences.** In a prototype that also loads the charts after the text, the largest part of the page of
 Apple shows about 0.2 s earlier. The phone is the simulated one of "Options Considered", over HTTP/2, on
-2027-01-02. Without the later charts, the gain is smaller. If the script fails, the app requests the file as
+2027-01-02. Without the later charts, the gain is smaller. The
+script shares the code that reads the meta tag with the app. The build writes this code into a file of its
+own, 306 bytes, and every page of the site loads it. If the script fails, the app requests the file as
 before.
 
 ## Options Considered
