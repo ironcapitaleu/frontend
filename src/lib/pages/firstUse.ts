@@ -1,5 +1,14 @@
-/** The first sign that a visitor uses the page. A scroll counts through the finger or the wheel. */
-const FIRST_USES = ["pointermove", "pointerdown", "keydown", "wheel"] as const;
+/**
+ * The first sign that a visitor uses the page. A scroll counts through the finger or the wheel. A
+ * screen reader can press a button with a `click` alone.
+ */
+const FIRST_USES = [
+	"pointermove",
+	"pointerdown",
+	"keydown",
+	"wheel",
+	"click",
+] as const;
 
 /**
  * Calls `work` once, at the first use of the page.

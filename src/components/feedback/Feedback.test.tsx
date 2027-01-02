@@ -1,35 +1,51 @@
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { act, fireEvent, render, screen } from "../../test/render";
 import { Feedback } from "./Feedback";
 
-/** Holds the two states as the layout does. */
-function Page({ isOpen = false }: { isOpen?: boolean }) {
-	const [open, setOpen] = useState(isOpen);
+/** Holds the state of feedback mode, as the layout does. */
+function Page({
+	component: Button = Feedback,
+	isOpen = false,
+}: {
+	component?: typeof Feedback;
+	isOpen?: boolean;
+}) {
 	const [marking, setMarking] = useState(false);
 	return (
-		<Feedback
-			open={open}
-			onOpenChange={setOpen}
+		<Button
+			open={isOpen}
+			onOpenChange={() => {}}
 			marking={marking}
 			onMarkingChange={setMarking}
 		/>
 	);
 }
 
-/** Loads the component again, with a panel whose code is missing. */
-async function feedbackWithoutPanel() {
+/** Loads the component again, with `panel` in place of the module of the panel. */
+async function feedbackWithPanel(panel: () => Promise<object>) {
 	vi.resetModules();
-	vi.doMock("./FeedbackPanel", () => {
-		throw new Error("404");
-	});
+	vi.doMock("./FeedbackPanel", panel);
 	return (await import("./Feedback")).Feedback;
 }
 
+/** A panel that says which of its two states is on. */
+const panelModule = {
+	FeedbackPanel: ({ open, marking }: { open: boolean; marking: boolean }) => (
+		<p role="status">{`open: ${open}, marking: ${marking}`}</p>
+	),
+};
+
 describe("Feedback", () => {
+	beforeEach(() => {
+		// React and the log write the failures of these tests to the console.
+		vi.spyOn(console, "error").mockImplementation(() => {});
+	});
+
 	afterEach(() => {
 		vi.doUnmock("./FeedbackPanel");
+		vi.restoreAllMocks();
 	});
 
 	it("should show the button when nobody asked for the panel", () => {
@@ -42,44 +58,71 @@ describe("Feedback", () => {
 	});
 
 	it("should start feedback mode when the visitor presses M before the code is there", async () => {
-		render(<Page />);
+		const Fresh = await feedbackWithPanel(async () => panelModule);
+		render(<Page component={Fresh} />);
 
-		const expectedResult = "Feedback mode";
+		const expectedResult = "open: false, marking: true";
 
 		// `act` waits for the code of the panel.
 		await act(async () => {
 			fireEvent.keyDown(document.body, { key: "m" });
 		});
-		const result = await screen.findByRole("region", { name: expectedResult });
+		const result = await screen.findByRole("status");
 
-		expect(result).toBeInTheDocument();
+		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should open the panel when the page asks for it before the code is there", async () => {
-		const expectedResult = "dialog";
+	it("should keep the button until the panel opens when the page asks for it before the code is there", async () => {
+		let arrive = () => {};
+		const code = new Promise<object>((resolve) => {
+			arrive = () => resolve(panelModule);
+		});
+		const Fresh = await feedbackWithPanel(() => code);
+
+		const expectedResult = ["Feedback", "open: true, marking: false"];
 
 		await act(async () => {
-			render(<Page isOpen />);
+			render(<Page component={Fresh} isOpen />);
 		});
-		const result = await screen.findByRole("dialog");
+		const waiting = screen.getByRole("button").getAttribute("aria-label");
+		await act(async () => arrive());
+		const opened = (await screen.findByRole("status")).textContent;
+		const result = [waiting, opened];
 
-		expect(result).toHaveAttribute("role", expectedResult);
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should load the code again when it failed before the visitor asked for the panel", async () => {
+		let isOnline = false;
+		const Fresh = await feedbackWithPanel(() =>
+			isOnline
+				? Promise.resolve(panelModule)
+				: Promise.reject(new Error("404")),
+		);
+		const { loadEveryPage } = await import("../../lib/pages/pageOnDemand");
+		await loadEveryPage().catch(() => {});
+		isOnline = true;
+		render(<Page component={Fresh} />);
+
+		const expectedResult = "open: false, marking: true";
+
+		await act(async () => {
+			fireEvent.click(screen.getByRole("button"));
+		});
+		const result = await screen.findByRole("status");
+
+		expect(result).toHaveTextContent(expectedResult);
 	});
 
 	it("should keep the button when the code of the panel does not load", async () => {
-		const Broken = await feedbackWithoutPanel();
+		const Fresh = await feedbackWithPanel(() =>
+			Promise.reject(new Error("404")),
+		);
 
 		const expectedResult = "Feedback";
 
 		await act(async () => {
-			render(
-				<Broken
-					open
-					onOpenChange={() => {}}
-					marking={false}
-					onMarkingChange={() => {}}
-				/>,
-			);
+			render(<Page component={Fresh} isOpen />);
 		});
 		const result = screen.getByRole("button");
 

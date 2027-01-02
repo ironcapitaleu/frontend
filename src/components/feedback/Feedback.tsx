@@ -1,5 +1,6 @@
 import { Suspense, useCallback, useState } from "react";
 
+import { RouteErrorBoundary } from "@/components/status/RouteErrorBoundary";
 import { pageOnDemand } from "@/lib/pages/pageOnDemand";
 import { FeedbackLauncher } from "./FeedbackLauncher";
 import type { FeedbackPanelProps } from "./FeedbackPanel";
@@ -11,29 +12,17 @@ export type FeedbackProps = Pick<
 	"open" | "onOpenChange" | "marking" | "onMarkingChange"
 >;
 
-/** Stands in for a panel whose code did not load. Only a new document can load it again. */
-function PanelNotLoaded() {
-	return (
-		<FeedbackLauncher
-			isReportStarted={false}
-			markCount={0}
-			onPress={() => window.location.reload()}
-		/>
-	);
-}
-
 const FeedbackPanelOnDemand = pageOnDemand<FeedbackProps>(() =>
-	import("./FeedbackPanel").then(
-		({ FeedbackPanel }) => ({ default: FeedbackPanel }),
-		() => ({ default: PanelNotLoaded }),
-	),
+	import("./FeedbackPanel").then(({ FeedbackPanel }) => ({
+		default: FeedbackPanel,
+	})),
 );
 
 /**
  * The Feedback button, and the feedback panel once the visitor asks for it. Most visitors only read,
  * so the code of the panel is not part of the page. The button and the M key work from the start,
- * and the button stays while the code loads. If the code does not load, the next press loads the
- * document again.
+ * and the button stays while the code loads. If the code does not load, the button stays, and the next
+ * press on it loads the document again.
  */
 export function Feedback(props: FeedbackProps) {
 	const { open, marking, onMarkingChange } = props;
@@ -46,17 +35,15 @@ export function Feedback(props: FeedbackProps) {
 	);
 	useMarkKey(!isNeeded, startMarking);
 
-	const launcher = (
-		<FeedbackLauncher
-			isReportStarted={false}
-			markCount={0}
-			onPress={startMarking}
-		/>
+	const launcher = (onPress: () => void) => (
+		<FeedbackLauncher isReportStarted={false} markCount={0} onPress={onPress} />
 	);
-	if (!isNeeded) return launcher;
+	if (!isNeeded) return launcher(startMarking);
 	return (
-		<Suspense fallback={launcher}>
-			<FeedbackPanelOnDemand {...props} />
-		</Suspense>
+		<RouteErrorBoundary path="feedback" fallback={launcher}>
+			<Suspense fallback={launcher(startMarking)}>
+				<FeedbackPanelOnDemand {...props} />
+			</Suspense>
+		</RouteErrorBoundary>
 	);
 }
