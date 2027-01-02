@@ -3,13 +3,11 @@ import type { ComponentType } from "react";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import type { CompanyTab, PeriodView } from "../../../lib/company/tabs";
 import type { TabKey } from "../../../lib/company/types";
-import { CapitalStructurePanel } from "./CapitalStructurePanel";
-import { EmptyPanel } from "./EmptyPanel";
-import { FilingsPanel } from "./FilingsPanel";
-import { FinancialsPanel } from "./FinancialsPanel";
+import {
+	type PageOnDemand,
+	pageOnDemand,
+} from "../../../lib/pages/pageOnDemand";
 import { OverviewPanel } from "./OverviewPanel";
-import { SegmentsPanel } from "./SegmentsPanel";
-import { ShareholderReturnsPanel } from "./ShareholderReturnsPanel";
 
 /** What `CompanyPage` passes to the panel of the active tab. */
 export interface TabPanelProps {
@@ -22,14 +20,36 @@ export interface TabPanelProps {
 
 /**
  * The panel of each tab of the company page. `CompanyPage` renders the panel
- * of the active tab below the tab strip. A tab whose cards are not built
- * shows {@link EmptyPanel}.
+ * of the active tab below the tab strip.
+ *
+ * Overview is part of the code of the page, because most visitors open it first. Every other tab
+ * loads its own code.
  */
-export const TAB_PANELS: Record<TabKey, ComponentType<TabPanelProps>> = {
+export const TAB_PANELS: Record<
+	TabKey,
+	ComponentType<TabPanelProps> | PageOnDemand<TabPanelProps>
+> = {
 	overview: OverviewPanel,
-	financials: FinancialsPanel,
-	segments: SegmentsPanel,
-	shareholderReturns: ShareholderReturnsPanel,
-	capitalStructure: CapitalStructurePanel,
-	filings: FilingsPanel,
+	financials: pageOnDemand(async () => ({
+		default: (await import("./FinancialsPanel")).FinancialsPanel,
+	})),
+	segments: pageOnDemand(async () => ({
+		default: (await import("./SegmentsPanel")).SegmentsPanel,
+	})),
+	shareholderReturns: pageOnDemand(async () => ({
+		default: (await import("./ShareholderReturnsPanel"))
+			.ShareholderReturnsPanel,
+	})),
+	capitalStructure: pageOnDemand(async () => ({
+		default: (await import("./CapitalStructurePanel")).CapitalStructurePanel,
+	})),
+	filings: pageOnDemand(async () => ({
+		default: (await import("./FilingsPanel")).FilingsPanel,
+	})),
 };
+
+/** Loads the code of a tab ahead. A failure is silent here, because the render of the tab reports it. */
+export function loadTab(key: TabKey): void {
+	const panel = TAB_PANELS[key];
+	if ("load" in panel) panel.load().catch(() => {});
+}

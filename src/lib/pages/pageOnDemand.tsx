@@ -11,15 +11,15 @@ export class FailedPageLoad extends Error {
 	}
 }
 
-/** A page whose code the browser loads when the visitor needs it. */
-export type PageOnDemand = ComponentType & {
+/** A page, or a tab of a page, whose code the browser loads when the visitor needs it. */
+export type PageOnDemand<Props = object> = ComponentType<Props> & {
 	/** Loads the code of the page, and does nothing if it is there. A failed load can run again. */
 	readonly load: () => Promise<void>;
 	/** Lets the next render load the code again if the last load failed. A running load goes on. */
 	readonly forgetFailure: () => void;
 };
 
-const pagesOnDemand: PageOnDemand[] = [];
+const pagesOnDemand: Pick<PageOnDemand, "load" | "forgetFailure">[] = [];
 
 /**
  * Makes a page that loads its own code. On its first render, the page suspends until the code is
@@ -32,10 +32,10 @@ const pagesOnDemand: PageOnDemand[] = [];
  * @param importPage - Imports the module that holds the page as its default export.
  * @throws FailedPageLoad during the render, if the code does not load.
  */
-export function pageOnDemand(
-	importPage: () => Promise<{ default: ComponentType }>,
-): PageOnDemand {
-	let Loaded: ComponentType | null = null;
+export function pageOnDemand<Props extends object = object>(
+	importPage: () => Promise<{ default: ComponentType<Props> }>,
+): PageOnDemand<Props> {
+	let Loaded: ComponentType<Props> | null = null;
 	let loading: Promise<void> | null = null;
 	// A render needs the same promise each time, also after a failure.
 	let shown: Promise<void> | null = null;
@@ -60,11 +60,11 @@ export function pageOnDemand(
 	}
 
 	// biome-ignore lint/correctness/noComponentHookFactories: each call runs once, at the top of a module, so the component keeps its identity.
-	function Page() {
+	function Page(props: Props) {
 		if (Loaded === null) shown ??= load();
 		// React needs this call in the render after the wait too, so it does not depend on `Loaded`.
 		if (shown !== null) use(shown);
-		return Loaded === null ? null : <Loaded />;
+		return Loaded === null ? null : <Loaded {...props} />;
 	}
 
 	const page = Object.assign(Page, { load, forgetFailure });

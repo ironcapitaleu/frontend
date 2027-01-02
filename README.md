@@ -152,8 +152,8 @@ This application is configured for Cloudflare Pages deployment:
   accessed 2026-12-24). [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md)
   says why
 - `functions/companies/[[path]].ts` answers the company pages with `app-company.html`. The build
-  writes this file: it is `app.html` with a link to each code file of the company page, so the browser
-  loads them next to the first file. The function also writes the CIK of the company into a meta tag.
+  writes this file. It is `app.html` with a link to each code file that the company page needs for
+  Overview. The browser loads these files next to the first file. The function also writes the CIK of the company into a meta tag.
   So the app loads the company file at once and does not wait for `companies.json`. The function adds the title, the
   description, the canonical link, the link preview, and the structured data of the company to the
   HTML of the app. The name keeps the case of the filing, such as `Apple Inc.`. The function also
@@ -311,6 +311,9 @@ visitor opens it. After the first move, touch, or key press, `loadPagesAhead` lo
 other pages in the background, so the next page opens without a wait. If the code of a page does not
 load, the error page shows, and "Try again" loads the document again. A test that renders the whole
 app loads the pages first with `beforeAll(loadEveryPage)`.
+Each tab of the company page other than Overview also loads its own code through `pageOnDemand`, in
+`src/pages/company/tabs/index.ts`. Import such a tab nowhere else, because a direct import puts its code
+back into the first view.
 [ADR 0089](./docs/adr/0089-a-page-loads-its-own-code.md) says why.
 
 ### Project Structure
