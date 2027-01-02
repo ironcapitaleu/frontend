@@ -15,9 +15,9 @@ import type {
  * The app's port for company data: one method for each section of the company
  * page, in the app's own vocabulary.
  *
- * Why a port? The page and its tests depend on this interface alone. A sample
- * adapter serves made-up data behind it today, and a backend adapter replaces
- * it later without a change to the page. Test fakes
+ * Why a port? A consumer depends on this interface and not on an adapter. The
+ * sample adapter serves made-up data behind it. The company page does not use
+ * this port: it reads the company file through `CompanySource`. Test fakes
  * (`always{Behaviour}CompanyGateway`) implement the same interface with fixed
  * behaviour.
  *
