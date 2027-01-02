@@ -9,11 +9,11 @@ const APP = "index.html";
  * shows. The key is the module of the page, or `null` for the home page, which is in the first file.
  */
 export const LIMITS = [
-	{ page: "Home", module: null, limitKb: 247 },
+	{ page: "Home", module: null, limitKb: 164 },
 	{
 		page: "Company",
 		module: "src/pages/company/CompanyPage.tsx",
-		limitKb: 483,
+		limitKb: 213,
 	},
 ];
 
@@ -22,8 +22,20 @@ export const LIMITS = [
  * puts its code back into the first file.
  */
 export const LATER_MODULES = [
-	"src/lib/auth/supabaseAuthGateway.ts",
+	"src/components/AlphaNote.tsx",
+	"src/components/auth/AccountPopup.tsx",
+	"src/components/company/ValueFactsSheet.tsx",
+	"src/components/feedback/FeedbackPanel.tsx",
+	"src/components/ui/chart/rechartsParts.ts",
+	"src/components/ui/theme-toggle/theme-menu.tsx",
+	"src/components/ui/tooltip/name-tooltip.tsx",
 	"src/lib/appAccess/supabaseAppAccessGateway.ts",
+	"src/lib/auth/supabaseAuthGateway.ts",
+	"src/pages/company/tabs/CapitalStructurePanel.tsx",
+	"src/pages/company/tabs/FilingsPanel.tsx",
+	"src/pages/company/tabs/FinancialsPanel.tsx",
+	"src/pages/company/tabs/SegmentsPanel.tsx",
+	"src/pages/company/tabs/ShareholderReturnsPanel.tsx",
 ];
 
 /**

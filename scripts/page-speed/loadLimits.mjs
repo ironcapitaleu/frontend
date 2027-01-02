@@ -1,11 +1,20 @@
 /**
  * The pages of the load test. `limitMs` is the longest time until the largest part of the page shows, on
- * the machine of CI. Google calls 2500 ms or less good.
+ * the machine of CI. Google calls 2500 ms or less good. `shows` is a text that only the finished page
+ * has, so a page that shows an error does not count as fast.
  */
 export const LOAD_LIMITS = [
-	{ path: "/", limitMs: 3500 },
-	{ path: "/companies/AAPL", limitMs: 5500 },
-	{ path: "/companies/AAPL/financials", limitMs: 5500 },
+	{ path: "/", shows: "Research businesses.", limitMs: 3500 },
+	{
+		path: "/companies/AAPL",
+		shows: "1.1 Revenue and Net Income",
+		limitMs: 5500,
+	},
+	{
+		path: "/companies/AAPL/financials",
+		shows: "2.1 Income Statement",
+		limitMs: 5500,
+	},
 ];
 
 /**

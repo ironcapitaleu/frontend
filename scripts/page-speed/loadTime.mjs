@@ -33,10 +33,10 @@ const failures = await withAppModules(
 	async ({ answerCompanyPage }) => {
 		const site = await serveBuild(BUILD_DIR, answerCompanyPage);
 		const times = {};
-		for (const { path, limitMs } of LOAD_LIMITS) {
+		for (const { path, shows, limitMs } of LOAD_LIMITS) {
 			const runs = [];
 			for (let run = 0; run < RUNS; run++) {
-				runs.push(await largestPartMs(browser, `${site.url}${path}`));
+				runs.push(await largestPartMs(browser, `${site.url}${path}`, shows));
 			}
 			times[path] = median(runs);
 			console.log(
@@ -55,8 +55,8 @@ if (failures.length > 0) {
 }
 console.log("Load test of the pages passed.");
 
-/** Opens `url` with an empty cache and returns the time until the largest part of the page shows. */
-async function largestPartMs(browser, url) {
+/** Opens `url` with an empty cache, waits for the text `shows`, and returns the time until the largest part of the page shows. */
+async function largestPartMs(browser, url, shows) {
 	const context = await browser.newContext({ viewport: PHONE });
 	const page = await context.newPage();
 	const devtools = await context.newCDPSession(page);
@@ -64,6 +64,7 @@ async function largestPartMs(browser, url) {
 	await devtools.send("Network.emulateNetworkConditions", NETWORK);
 	await devtools.send("Emulation.setCPUThrottlingRate", { rate: CPU_SLOWDOWN });
 	await page.goto(url);
+	await page.getByText(shows).first().waitFor();
 	await page.waitForLoadState("networkidle");
 	const time = await page.evaluate(
 		() =>
