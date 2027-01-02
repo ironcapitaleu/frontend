@@ -1,5 +1,6 @@
 import { type ComponentType, createElement } from "react";
 
+import { whenStill } from "@/lib/brand/still";
 import { pageOnDemand } from "@/lib/pages/pageOnDemand";
 import type * as Parts from "./rechartsParts";
 
@@ -33,8 +34,10 @@ let loaded: typeof Parts | null = null;
 export const ResponsiveContainer = pageOnDemand<
 	Parameters<typeof Parts.ResponsiveContainer>[0]
 >(() =>
-	import("./rechartsParts").then((parts) => {
+	import("./rechartsParts").then(async (parts) => {
 		loaded = parts;
+		// The chart that waits for the code then draws after a travel, not during it.
+		await whenStill();
 		return { default: parts.ResponsiveContainer };
 	}),
 );
