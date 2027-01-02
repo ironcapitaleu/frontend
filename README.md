@@ -152,8 +152,8 @@ This application is configured for Cloudflare Pages deployment:
   accessed 2026-12-24). [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md)
   says why
 - `functions/companies/[[path]].ts` answers the company pages with `app-company.html`. The build
-  writes this file: it is `app.html` with a link to each code file of the company page with Overview, so the browser
-  loads them next to the first file. The function also writes the CIK of the company into a meta tag.
+  writes this file. It is `app.html` with a link to each code file that the company page needs for
+  Overview. The browser loads these files next to the first file. The function also writes the CIK of the company into a meta tag.
   So the app loads the company file at once and does not wait for `companies.json`. The function adds the title, the
   description, the canonical link, the link preview, and the structured data of the company to the
   HTML of the app. The name keeps the case of the filing, such as `Apple Inc.`. The function also

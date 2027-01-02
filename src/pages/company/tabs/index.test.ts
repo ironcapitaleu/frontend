@@ -1,9 +1,23 @@
+import { readdirSync, readFileSync } from "node:fs";
+
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { PageOnDemand } from "../../../lib/pages/pageOnDemand";
 import { loadTab, TAB_PANELS, type TabPanelProps } from "./index";
 
 const segments = TAB_PANELS.segments as PageOnDemand<TabPanelProps>;
+
+/** The path of each module of the app. */
+const APP_MODULES = readdirSync("src", { recursive: true })
+	.map((path) => `src/${path}`)
+	.filter(
+		(path) =>
+			/(?<!\.stories|\.test)\.tsx?$/.test(path) &&
+			!path.startsWith("src/test/"),
+	);
+
+const DIRECT_IMPORT =
+	/(from|import)\s+"[^"]*\/(Financials|Segments|ShareholderReturns|CapitalStructure|Filings)Panel(\.tsx)?"/;
 
 describe("loadTab", () => {
 	afterEach(() => {
@@ -32,5 +46,28 @@ describe("loadTab", () => {
 		const result = handle.mock.calls.length;
 
 		expect(result).toBe(expectedResult);
+	});
+});
+
+describe("TAB_PANELS", () => {
+	// A direct import puts the code of the tab back into the first view, and the build says nothing.
+	it("should be the only way to a tab with its own code when the app imports it", () => {
+		const expectedResult: string[] = [];
+
+		const result = APP_MODULES.filter((path) =>
+			DIRECT_IMPORT.test(readFileSync(path, "utf8")),
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should load each tab other than Overview on demand when the page opens", () => {
+		const expectedResult = ["overview"];
+
+		const result = Object.entries(TAB_PANELS)
+			.filter(([, panel]) => !("load" in panel))
+			.map(([key]) => key);
+
+		expect(result).toEqual(expectedResult);
 	});
 });
