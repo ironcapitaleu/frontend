@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setTraveling } from "../brand/still";
 import { loadPagesAhead } from "./loadPagesAhead";
 
 describe("loadPagesAhead", () => {
@@ -13,6 +14,7 @@ describe("loadPagesAhead", () => {
 	});
 
 	afterEach(() => {
+		setTraveling(false);
 		stop();
 		vi.useRealTimers();
 	});
@@ -20,6 +22,18 @@ describe("loadPagesAhead", () => {
 	it("should load nothing when the visitor does not use the page", () => {
 		const expectedResult = 0;
 
+		vi.runAllTimers();
+		const result = load.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should load nothing when the mark travels", () => {
+		setTraveling(true);
+
+		const expectedResult = 0;
+
+		window.dispatchEvent(new Event("pointerdown"));
 		vi.runAllTimers();
 		const result = load.mock.calls.length;
 

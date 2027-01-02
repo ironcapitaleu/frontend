@@ -4,7 +4,7 @@ let isTraveling = false;
 /** The work that waits for the end of the travel, in the order it came. */
 const waiting: (() => void)[] = [];
 
-/** Says whether the mark travels now. The end of a travel runs all the work that waits. */
+/** Records whether the mark travels. The end of a travel runs all the work that waits. */
 export function setTraveling(travels: boolean): void {
 	isTraveling = travels;
 	if (travels) return;

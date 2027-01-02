@@ -41,6 +41,7 @@ describe("useDrawTurn", () => {
 
 	afterEach(() => {
 		// The line of waiting charts belongs to the module, so each test leaves it empty.
+		act(() => setTraveling(false));
 		act(() => vi.runAllTimers());
 		vi.useRealTimers();
 		vi.restoreAllMocks();
@@ -84,8 +85,7 @@ describe("useDrawTurn", () => {
 		const expectedResult = ["first"];
 
 		act(() => vi.runAllTimers());
-		const result = [...drawn];
-		act(() => setTraveling(false));
+		const result = drawn;
 
 		expect(result).toEqual(expectedResult);
 	});

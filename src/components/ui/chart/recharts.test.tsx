@@ -78,6 +78,27 @@ describe("recharts", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	it("should draw no chart when the code of Recharts arrives during a travel", async () => {
+		const page = await pageWithLibrary(() =>
+			vi.importActual("./rechartsParts"),
+		);
+		// The modules are new for each test, so the travel belongs to the new ones.
+		const { setTraveling } = await import("../../../lib/brand/still");
+		setTraveling(true);
+
+		const expectedResult = "empty";
+
+		await act(async () => {
+			render(page("AAPL"));
+		});
+		await act(async () => {
+			await vi.dynamicImportSettled();
+		});
+		const result = chartState();
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should update the page around a chart when the code of Recharts is not there yet", async () => {
 		const page = await pageWithLibrary(() => new Promise(() => {}));
 		const { rerender } = render(page("AAPL", "Annual"));
