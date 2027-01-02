@@ -627,7 +627,8 @@ parts:
 - **The size test** (`scripts/page-speed/size.mjs`) adds the sizes of the scripts and styles that
   load before the home page or a company page shows, after gzip. It fails if a page is over its
   limit, or if a module of `src/lib/pages/laterModules.json`, such as the sign-in or the chart
-  library, is back in the first load. The sizes are the same in each run, so the limits keep a margin of about 2%.
+  library, is back in the first load. The sizes are the same in each run, so the limits keep a
+  margin of about 2%.
 - **The load test** (`scripts/page-speed/loadTime.mjs`) opens the home page, a company page, and its
   Financials tab in Chromium on a simulated slow phone. It fails if the largest part of a page shows
   too late. It also sees code that is small but slow. It does not see a slow chart, because the

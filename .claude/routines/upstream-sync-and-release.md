@@ -50,7 +50,7 @@ Keep `ironcapitaleu/frontend` in line with `ironcapitaleu/arkad`, the gold-stand
 A PR can merge through the bypass while `Security Check` is red only when all of these hold:
 1. The PR adds no new advisory. Compare `npm audit --json` on the head and on the base by GHSA ID.
 2. In the `ci` log, `Security Check` is the failing step and no step before it failed.
-3. Every step after the audit passes locally on the exact PR head: `npm ci`, then `npm run format:check`, `lint:check`, `typing:check`, `build`, `check:page-speed` (if the sandbox lacks the matching Playwright browser, with `CHROMIUM_PATH=/opt/pw-browsers/chromium`), `check:stories`, `check:coverage-doc`, `test:ci`.
+3. Every step after the audit passes locally on the exact PR head: `npm ci`, then `npm run format:check`, `lint:check`, `typing:check`, `build`, `check:page-speed` (if the sandbox lacks the matching Playwright browser, with `CHROMIUM_PATH=/opt/pw-browsers/chromium`), `check:stories`, `check:coverage-doc`, `test:ci`. If only the load test of `check:page-speed` fails, follow TESTING.md §7, "Page-speed tests", step 4.
 4. `Enforce Merge Policy` and every other required check is green.
 
 Any other failure, any new advisory, or any pending required check blocks the merge.
