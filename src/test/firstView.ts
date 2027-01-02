@@ -28,9 +28,13 @@ function resolve(path: string, from: string): string {
 /**
  * Lists each module and package that the browser loads before a page shows. It follows the static
  * imports, so a module behind `import()` is not in the list.
+ *
+ * @param entries - The modules to start from. The default is the start of a page.
  */
-export function firstViewModules(): ReadonlySet<string> {
-	const found = new Set<string>(ENTRIES);
+export function firstViewModules(
+	entries: readonly string[] = ENTRIES,
+): ReadonlySet<string> {
+	const found = new Set<string>(entries);
 	// The loop also visits each module that it adds.
 	for (const module of found) {
 		if (!/^src\/.*\.tsx?$/.test(module)) continue;

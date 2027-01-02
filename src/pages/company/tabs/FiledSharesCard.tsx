@@ -5,7 +5,7 @@ import { markName } from "@/lib/feedback/marks";
 import { cn } from "@/lib/utils";
 import { TALL_BUTTON } from "../../../components/company/cardControls";
 import { CardNote, ChartCard } from "../../../components/company/ChartCard";
-import { barBoxes } from "../../../components/company/MiniBarChart";
+import { barBoxes } from "../../../components/company/barBoxes";
 import { PeriodTooltip } from "../../../components/company/PeriodTooltip";
 import {
 	axisLabelText,

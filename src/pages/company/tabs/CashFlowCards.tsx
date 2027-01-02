@@ -1,10 +1,8 @@
 import * as React from "react";
 
-import {
-	TALL_BUTTON,
-	TALL_SELECT,
-} from "../../../components/company/cardControls";
+import { TALL_BUTTON } from "../../../components/company/cardControls";
 import { CardHeading, CardNote } from "../../../components/company/ChartCard";
+import { PeriodMenu } from "../../../components/company/PeriodMenu";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
 import type { ValueFacts } from "../../../components/company/ValueFactsSheet";
 import { Button } from "../../../components/ui/button";
@@ -15,13 +13,6 @@ import {
 	CardDescription,
 	CardHeader,
 } from "../../../components/ui/card";
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "../../../components/ui/select";
 import {
 	ToggleGroup,
 	ToggleGroupItem,
@@ -147,24 +138,12 @@ export function BridgeCard({
 							Facts
 						</Button>
 					)}
-					<Select
+					<PeriodMenu
+						label="Period of the bridge"
+						periods={periods}
 						value={chosen}
-						onValueChange={(next) => onChoose(String(next))}
-					>
-						<SelectTrigger
-							aria-label="Period of the bridge"
-							className={cn("btn-tactile font-monospace", TALL_SELECT)}
-						>
-							<SelectValue>{() => label}</SelectValue>
-						</SelectTrigger>
-						<SelectContent>
-							{periods.map((period) => (
-								<SelectItem key={period.endsOn} value={period.endsOn}>
-									{period.label}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
+						onChange={onChoose}
+					/>
 					{bridge !== null && first !== undefined && (
 						<SaveChartButton
 							file={file}

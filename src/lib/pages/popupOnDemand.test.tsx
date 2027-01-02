@@ -37,7 +37,7 @@ function Popup({ triggerRef }: PopupProps) {
 }
 
 /** Renders a popup of `kind`. Returns the function that lets its code arrive. */
-function renderPopup(kind: "menu" | "dialog") {
+function renderPopup(kind: "menu" | "listbox" | "dialog") {
 	let arrive = () => {};
 	const code = new Promise<{ default: typeof Popup }>((resolve) => {
 		arrive = () => resolve({ default: Popup });
@@ -216,9 +216,10 @@ describe("popupOnDemand", () => {
 
 	it.each([
 		["menu", 1],
+		["listbox", 1],
 		["dialog", 0],
 	] as const)(
-		"should open only a menu when the visitor presses an arrow key on a %s",
+		"should open all but a dialog when the visitor presses an arrow key on a %s",
 		async (kind, openCount) => {
 			const arrive = renderPopup(kind);
 

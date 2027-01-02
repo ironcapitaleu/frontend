@@ -7,6 +7,7 @@ const LATER_MODULES = [
 	"sonner",
 	"src/components/AlphaNote.tsx",
 	"src/components/auth/AccountPopup.tsx",
+	"src/components/company/PeriodMenuPopup.tsx",
 	"src/components/company/ValueFactsSheet.tsx",
 	"src/components/feedback/FeedbackPanel.tsx",
 	"src/components/ui/sonner/sonner.tsx",
@@ -27,6 +28,21 @@ describe("the first view of a page", () => {
 		const expectedResult: string[] = [];
 
 		const result = LATER_MODULES.filter((module) => modules.has(module));
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	// The code of a popup is larger than the code of most tabs, and a closed popup does not need it.
+	it.each(
+		LATER_MODULES.filter((module) => module.startsWith("src/pages/company/")),
+	)("should load no code of a popup when a visitor opens %s", (tab) => {
+		const modules = firstViewModules([tab]);
+
+		const expectedResult: string[] = [];
+
+		const result = ["dialog", "popover", "select"].filter((popup) =>
+			modules.has(`@base-ui/react/${popup}`),
+		);
 
 		expect(result).toEqual(expectedResult);
 	});

@@ -30,7 +30,7 @@ export interface PopupProps {
  */
 export function popupOnDemand<Props extends object>(
 	Trigger: ComponentType<Props & ComponentProps<"button">>,
-	kind: "menu" | "dialog",
+	kind: "menu" | "listbox" | "dialog",
 	importPopup: () => Promise<{ default: ComponentType<Props & PopupProps> }>,
 	reload = () => window.location.reload(),
 ): ComponentType<Props> {
@@ -77,8 +77,8 @@ export function popupOnDemand<Props extends object>(
 				aria-expanded={false}
 				onClick={({ currentTarget, detail }) => open(currentTarget, detail)}
 				onKeyDown={(event) => {
-					// The arrow keys open a menu, but no dialog.
-					if (kind !== "menu" || !/^Arrow(Up|Down)$/.test(event.key)) return;
+					// The arrow keys open a menu and a list, but no dialog.
+					if (kind === "dialog" || !/^Arrow(Up|Down)$/.test(event.key)) return;
 					event.preventDefault();
 					open(event.currentTarget, 0);
 				}}
