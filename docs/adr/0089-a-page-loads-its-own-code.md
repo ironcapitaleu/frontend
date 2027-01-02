@@ -193,6 +193,39 @@ React 19 keeps the mark for 300 ms before it shows the content (`FALLBACK_THROTT
 A change of tab is a transition of React, so the old tab stays until the code of the new one is there, as
 before.
 
+## Amendment 7: CI Fails If a Page Gets Slow
+
+Date: 2027-01-02. Decided by the agent of STA-1221. The owner asked for the test: "just make sure you put
+this performance work into regression tests inside CI", and "should be separate, like a performance test".
+
+**Reason.** One direct import can undo this ADR, and the build says nothing. The sign-in is the largest such
+case, because arkadic.com gets it back when the accounts open.
+
+**Decision.**
+
+1. A CI job of its own runs `npm run check:page-speed`, and the branch rulesets depend on it through `ci`.
+2. A size test limits the code that loads before a page shows: 164 KB for the home page and 213 KB for a
+   company page. It measures the output of `vite build` with the accounts on, after gzip. On 2027-01-02, the
+   pages have 160.3 KB and 209.1 KB.
+3. A load test limits the time until the largest part of a page shows on the simulated phone of "Options
+   Considered". The limit is 2.5 s for the home page, for the overview of Apple, and for its Financials tab.
+   On 2027-01-02, the machine of CI measured 2.0 s, 2.1 s, and 2.0 s.
+   On the Financials tab, the largest part is the name of the company. So the test also limits the time
+   until the income statement is there, to 3.7 s. On 2027-01-02, three runs of CI measured 2.7 s to 3.1 s.
+4. One simulated phone stands for a computer too. A computer loads the same code over a faster connection.
+5. The size test and the unit test `firstView.test.ts` read one list of the modules that load later,
+   `src/lib/pages/laterModules.json`.
+
+**Consequences.** Amendment 4 says that the manifest does not show a direct import. The sizes do. If the
+code of a module moves into the page, its own file shrinks to about 0.1 KB, and the test finds that. The
+size test does not check the toasts and `tooltip.tsx`, because the build gives them no file under their
+own name. `firstView.test.ts` checks them.
+
+The load test does not see a slow chart, a slow host, or a slow company file. It also does not see text
+that fades in late, such as the name on the home page with a long delay, because Chromium does not
+report that text as the largest part. A machine of CI that is much slower than today can fail the load
+test.
+
 ## Options Considered
 
 Measured on 2027-01-01 with a local server and headless Chromium: 1.6 Mbit/s, 150 ms delay, a

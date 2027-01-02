@@ -22,10 +22,11 @@ env:
   # If it's main branch, use 'production', else 'development'
   DEPLOYMENT_ENVIRONMENT: ${{ github.ref == 'refs/heads/main' && 'production' || 'development' }}
 
-# The static checks start at once. The unit tests, and the story tests in three
-# shards of about the same number of stories (scripts/test-shards), start after
-# the job `changes`. The `ci` job waits for all of them. Its check name,
-# `ci (ubuntu-22.04)`, is the one the branch rulesets require.
+# The static checks start at once. The unit tests, the page-speed tests, and the
+# story tests in three shards of about the same number of stories
+# (scripts/test-shards) start after the job `changes`. The `ci` job waits for all
+# of them. Its check name, `ci (ubuntu-22.04)`, is the one the branch rulesets
+# require.
 #
 # A PR that changes only text runs the static checks alone. The job `changes` decides that. Text is a
 # `.md` file, or a file in `docs/` or `.claude/`. No unit test or story reads one of these.
@@ -55,7 +56,7 @@ jobs:
             tests=false
           fi
         fi
-        echo "Run the unit and story tests: $tests"
+        echo "Run the unit, story, and page-speed tests: $tests"
         echo "tests=$tests" >> "$GITHUB_OUTPUT"
 
   static:
@@ -168,9 +169,42 @@ jobs:
     - name: Story Tests
       run: npx vitest --run --project storybook --shard=${{ matrix.shard }}/3
 
+  page-speed:
+    name: Page-speed tests
+    needs: changes
+    if: needs.changes.outputs.tests == 'true'
+    runs-on: ubuntu-22.04
+    steps:
+    - uses: actions/checkout@v7
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v7
+      with:
+        node-version-file: '.nvmrc'
+        cache: 'npm'
+
+    - name: Install Dependencies
+      run: npm ci
+
+    - name: Read Playwright Version
+      id: playwright
+      run: echo "version=$(npx playwright --version | cut -d' ' -f2)" >> "$GITHUB_OUTPUT"
+
+    - name: Cache Playwright Browser
+      uses: actions/cache@v6
+      with:
+        path: ~/.cache/ms-playwright
+        key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+    - name: Install Playwright Browser
+      run: npm run install:playwright
+
+    - name: Page-Speed Tests
+      run: npm run check:page-speed
+
   ci:
     name: ci (ubuntu-22.04)
-    needs: [changes, static, unit, stories]
+    needs: [changes, static, unit, stories, page-speed]
     if: always()
     runs-on: ubuntu-22.04
     steps:
@@ -181,12 +215,14 @@ jobs:
         STATIC: ${{ needs.static.result }}
         UNIT: ${{ needs.unit.result }}
         STORIES: ${{ needs.stories.result }}
+        PAGE_SPEED: ${{ needs.page-speed.result }}
       run: |
-        echo "changes=$CHANGES tests=$TESTS static=$STATIC unit=$UNIT stories=$STORIES"
-        # The unit and story tests are skipped only if the job `changes` says so.
+        echo "changes=$CHANGES tests=$TESTS static=$STATIC unit=$UNIT stories=$STORIES page-speed=$PAGE_SPEED"
+        # The unit, story, and page-speed tests are skipped only if the job `changes` says so.
         expected=success
         if [ "$TESTS" = false ]; then expected=skipped; fi
         test "$CHANGES" = success
         test "$STATIC" = success
         test "$UNIT" = "$expected"
         test "$STORIES" = "$expected"
+        test "$PAGE_SPEED" = "$expected"

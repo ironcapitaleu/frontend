@@ -1,23 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { firstViewModules } from "../../test/firstView";
+import laterModules from "./laterModules.json";
 
 /** The code that loads at the first use of the page, or later. */
 const LATER_MODULES = [
+	...laterModules,
+	// The size test cannot see these. The build gives them no file under their own name.
 	"sonner",
-	"src/components/AlphaNote.tsx",
-	"src/components/auth/AccountPopup.tsx",
-	"src/components/company/PeriodMenuPopup.tsx",
-	"src/components/company/ValueFactsSheet.tsx",
-	"src/components/feedback/FeedbackPanel.tsx",
 	"src/components/ui/sonner/sonner.tsx",
-	"src/components/ui/theme-toggle/theme-menu.tsx",
 	"src/components/ui/tooltip/tooltip.tsx",
-	"src/pages/company/tabs/CapitalStructurePanel.tsx",
-	"src/pages/company/tabs/FilingsPanel.tsx",
-	"src/pages/company/tabs/FinancialsPanel.tsx",
-	"src/pages/company/tabs/SegmentsPanel.tsx",
-	"src/pages/company/tabs/ShareholderReturnsPanel.tsx",
 ];
 
 /** The tabs of the company page. Overview is part of the code of the page. */

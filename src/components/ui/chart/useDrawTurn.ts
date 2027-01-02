@@ -1,6 +1,7 @@
 import { type RefObject, useEffect, useLayoutEffect, useState } from "react";
 import { flushSync } from "react-dom";
 
+import { afterTravel, isStill } from "@/lib/brand/still";
 import { afterRecharts } from "./recharts";
 
 /** A chart that waits for its turn. */
@@ -19,7 +20,8 @@ let isRunning = false;
  * Says when the chart in `frame` draws. A chart on the screen draws with the page. Every other
  * chart draws right after that, one at a time, so a page with many charts shows early and answers a
  * press between two charts. The turns start when the code of the charts is there. A chart that the
- * visitor scrolls to goes first. `frame` needs a height of its own, so nothing moves.
+ * visitor scrolls to goes first. No chart gets a turn while the mark travels. `frame` needs a height
+ * of its own, so nothing moves.
  */
 export function useDrawTurn(frame: RefObject<Element | null>): boolean {
 	const [draws, setDraws] = useState(false);
@@ -43,12 +45,21 @@ function waitForTurn(chart: WaitingChart): () => void {
 	if (!isRunning) {
 		isRunning = true;
 		// Otherwise every chart has its turn before the code is there, and then all of them draw at once.
-		afterRecharts(() => window.setTimeout(drawNext));
+		afterRecharts(takeTurn);
 	}
 	return () => {
 		const place = waiting.indexOf(chart);
 		if (place >= 0) waiting.splice(place, 1);
 	};
+}
+
+/** Gives the next chart its turn, after the browser answered the visitor and the mark stands still. */
+function takeTurn(): void {
+	window.setTimeout(() => {
+		if (isStill()) drawNext();
+		// A new turn, because the travel ends inside an effect, and React draws nothing at once there.
+		else afterTravel(takeTurn);
+	});
 }
 
 /** Draws one waiting chart, then lets the browser answer the visitor before the next one. */
@@ -58,7 +69,7 @@ function drawNext(): void {
 	// React otherwise renders in a later task, and the next turn can come before it.
 	if (next) flushSync(next.draw);
 	isRunning = waiting.length > 0;
-	if (isRunning) window.setTimeout(drawNext);
+	if (isRunning) takeTurn();
 }
 
 /** Draws every waiting chart before it returns, because the browser prints right after the event. */
