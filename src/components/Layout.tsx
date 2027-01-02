@@ -1,15 +1,32 @@
-import { type ReactNode, useCallback, useState } from "react";
+import {
+	type ComponentProps,
+	type ReactNode,
+	Suspense,
+	useCallback,
+	useState,
+} from "react";
 import { useLocation } from "react-router";
 
 import { DocumentHead } from "./DocumentHead.tsx";
-import { FeedbackPanel } from "./feedback/FeedbackPanel.tsx";
+import { Feedback } from "./feedback/Feedback.tsx";
 import Footer from "./Footer.tsx";
 import Header from "./Header.tsx";
 import { PageStage } from "./PageStage.tsx";
 import { RouteErrorBoundary } from "./status/RouteErrorBoundary.tsx";
-import { Toaster } from "./ui/sonner";
+import type { Toaster } from "./ui/sonner";
 import { SendFeedbackContext } from "../contexts/SendFeedbackContext";
+import { useFirstUse } from "../hooks/useFirstUse";
 import { useScrollToTop } from "../hooks/useScrollToTop";
+import { pageOnDemand } from "../lib/pages/pageOnDemand";
+
+/** The toasts. Each one answers an action of the visitor, so their code loads at the first use of the page. */
+const ToasterOnDemand = pageOnDemand<ComponentProps<typeof Toaster>>(() =>
+	import("./ui/sonner").then(
+		({ Toaster }) => ({ default: Toaster }),
+		// A page without toasts is better than no page.
+		() => ({ default: () => null }),
+	),
+);
 
 /** The props of {@link Layout}. */
 export interface LayoutProps {
@@ -31,6 +48,7 @@ const Layout = ({ errorFallback }: LayoutProps) => {
 	const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 	const [isMarking, setIsMarking] = useState(false);
 	const openFeedback = useCallback(() => setIsFeedbackOpen(true), []);
+	const isUsed = useFirstUse();
 	useScrollToTop();
 
 	return (
@@ -45,14 +63,19 @@ const Layout = ({ errorFallback }: LayoutProps) => {
 				</main>
 			</SendFeedbackContext>
 			<Footer onSendFeedback={openFeedback} />
-			<FeedbackPanel
+			<Feedback
 				open={isFeedbackOpen}
 				onOpenChange={setIsFeedbackOpen}
 				marking={isMarking}
 				onMarkingChange={setIsMarking}
 			/>
-			{/* Toasts sit at the bottom center, so they keep clear of the Feedback button. */}
-			<Toaster position="bottom-center" />
+			{/* Toasts sit at the bottom center, so they keep clear of the Feedback button. A toast
+			    that comes before the code is there shows once it is. */}
+			{isUsed && (
+				<Suspense fallback={null}>
+					<ToasterOnDemand position="bottom-center" />
+				</Suspense>
+			)}
 		</div>
 	);
 };
