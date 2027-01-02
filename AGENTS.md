@@ -203,6 +203,10 @@ CI. When the gate fails, add the missing unit tests. Never lower a floor to turn
 a red build green: floors ratchet up as coverage grows, never down.
 [TESTING.md](./TESTING.md) §7 holds the numbers and the reasoning.
 
+The pages have speed limits. `npm run check:page-speed` fails CI if the home page or a company page
+loads too much code, shows too late on a slow phone, or loads the sign-in for every visitor. Fix the
+page, not the limit. [TESTING.md](./TESTING.md) §7, "Page-speed tests", holds the rules.
+
 ### External services are isolated behind ports
 
 Tests never reach a real external service (auth, network, storage, a vendor SDK).

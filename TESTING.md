@@ -616,6 +616,29 @@ Working with the gate:
   having stories is the coverage measure for layer 2, and the matrix the visual
   gate reads (§3). Both are checked in review — not by this gate.
 
+### Page-speed tests
+
+`npm run check:page-speed` keeps the pages fast on a phone. CI runs it in its own job, "Page-speed
+tests". It needs a build, and it builds with the accounts on. It has two parts:
+
+- **The size test** (`scripts/page-speed/size.mjs`) adds the sizes of the scripts and styles that load
+  before the home page or a company page shows, after gzip. It fails if a page is over its limit, or if
+  a module of `LATER_MODULES`, such as the sign-in, is back in the first load. The sizes are the same in
+  each run, so the limits keep a margin of about 2%.
+- **The load test** (`scripts/page-speed/loadTime.mjs`) opens both pages in Chromium on a simulated
+  slow phone. It fails if the largest part of a page shows too late. It also sees code that is small but
+  slow, such as a chart. The time changes from run to run, so the median of five runs counts, and the
+  limits are loose.
+
+The limits live in `firstLoad.mjs` and `loadLimits.mjs` in the same folder. When a test fails:
+
+1. Load the new code later with `import()`, or draw less before the page shows.
+2. Never raise a limit to make a red build pass. If a page needs the code before it shows, raise the
+   limit in the same PR, and state the reason in the PR description.
+3. If a page gets faster, lower its limit in the same PR.
+
+The load test does not equal PageSpeed Insights. It runs on a local server and on the machine of CI.
+
 ---
 
 ## 8. Worked examples (this repo's real style)

@@ -1,0 +1,78 @@
+// The load test of the pages: opens each page of LOAD_LIMITS in Chromium on a simulated slow phone, and
+// fails when its largest part shows too late. It sees what the size test cannot, such as a chart that
+// takes long to draw. The time changes from run to run, so the median of the runs counts and the
+// limits are loose.
+//
+// Usage: node scripts/page-speed/loadTime.mjs, after `npm run build`
+
+import { chromium } from "playwright";
+
+import { withAppModules } from "../appModules.mjs";
+import { LOAD_LIMITS, loadFailures, median } from "./loadLimits.mjs";
+import { serveBuild } from "./serveBuild.mjs";
+
+const BUILD_DIR = "dist";
+const RUNS = 5;
+
+/** A slow 4G network. One byte is 8 bits, so this is 1.6 Mbit/s. */
+const NETWORK = {
+	offline: false,
+	latency: 150,
+	downloadThroughput: 200_000,
+	uploadThroughput: 100_000,
+};
+const CPU_SLOWDOWN = 4;
+const PHONE = { width: 412, height: 823 };
+
+const browser = await chromium.launch({
+	// The test measures the site, so nothing leaves the machine.
+	args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"],
+});
+const failures = await withAppModules(
+	["/src/lib/head/server/companyPage.ts"],
+	async ({ answerCompanyPage }) => {
+		const site = await serveBuild(BUILD_DIR, answerCompanyPage);
+		const times = {};
+		for (const { path, limitMs } of LOAD_LIMITS) {
+			const runs = [];
+			for (let run = 0; run < RUNS; run++) {
+				runs.push(await largestPartMs(browser, `${site.url}${path}`));
+			}
+			times[path] = median(runs);
+			console.log(
+				`${path}: ${times[path]} ms of ${limitMs} ms (runs: ${runs.join(", ")})`,
+			);
+		}
+		site.close();
+		return loadFailures(times, LOAD_LIMITS);
+	},
+);
+await browser.close();
+
+if (failures.length > 0) {
+	console.error(`Load test of the pages failed:\n${failures.join("\n")}`);
+	process.exit(1);
+}
+console.log("Load test of the pages passed.");
+
+/** Opens `url` with an empty cache and returns the time until the largest part of the page shows. */
+async function largestPartMs(browser, url) {
+	const context = await browser.newContext({ viewport: PHONE });
+	const page = await context.newPage();
+	const devtools = await context.newCDPSession(page);
+	await devtools.send("Network.enable");
+	await devtools.send("Network.emulateNetworkConditions", NETWORK);
+	await devtools.send("Emulation.setCPUThrottlingRate", { rate: CPU_SLOWDOWN });
+	await page.goto(url);
+	await page.waitForLoadState("networkidle");
+	const time = await page.evaluate(
+		() =>
+			new Promise((resolve) => {
+				new PerformanceObserver((list) =>
+					resolve(list.getEntries().at(-1).startTime),
+				).observe({ type: "largest-contentful-paint", buffered: true });
+			}),
+	);
+	await context.close();
+	return Math.round(time);
+}
