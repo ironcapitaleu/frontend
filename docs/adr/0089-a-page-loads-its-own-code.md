@@ -99,6 +99,62 @@ on 2027-01-01. The app reads the storage key of Supabase, so a new key must chan
 visitor waits for one more file before the app knows the user. The app reads the answer of a provider only
 in the form `#access_token`, the default of the client.
 
+## Amendment 4: The First View Loads Only What It Shows
+
+Date: 2027-01-02. Decided by the agent of STA-1221. The owner set the goal on 2027-01-02: "continue until the
+apple page is under 2.5 s".
+
+**Reason.** A company page loaded the code of all its tabs, of the charts, of each menu, and of the
+feedback panel before it showed anything. That is 490 KB compressed with the first file, from the output
+of `vite build` on 2027-01-02.
+
+**Decision.**
+
+1. Code that the first view does not show loads later, through `pageOnDemand`. A tab loads its code when the
+   visitor opens it. Overview is part of the page, because most visitors open it first.
+2. The text and the numbers of a page show before its charts. Recharts loads next to them.
+3. A menu, a note, a tooltip, a toast, or a panel loads at the first use of the page. Its button is there
+   from the start, looks the same, and passes the first press on.
+4. The first use of the page loads the rest, as Decision 3 of this ADR says for pages.
+
+**Options not taken.** A lighter chart library changes the look of every chart. A page that the server renders
+in full is a different architecture, and STA-1221 leaves it out.
+
+**Consequences.** In a prototype with all four points, the largest part of the page of Apple shows after
+2.3 s. The phone is the simulated one of "Options Considered", over HTTP/2, with five loads on 2027-01-02.
+A point can take more than one pull request.
+
+The HTML links to the code of the page with Overview only. The code of another tab loads next to the
+company file. In four loads on the same phone, `/companies/AAPL/financials` shows its largest part after 3.8 s.
+Before the change, it took 4.0 s. A link to the code of the tab in the HTML brought no gain, so
+there is none. If a visitor presses a tab before its code is there, the old tab stays until the code
+arrives. After a release, a tab of an old document can show the error page.
+
+A direct import of one of these modules puts its code back into the first view without an error. The
+manifest of the build does not show it, because the module keeps a file of its own. For the tabs, a unit
+test reads the imports of the app and fails on a direct one.
+
+## Amendment 5: A Small Script Requests the Company File Before the App Starts
+
+Date: 2027-01-02. Decided by the agent of STA-1221.
+
+**Reason.** The browser requested the company file only after the app ran. Amendment 1 put no link to the
+file into the HTML, because such a link hands out the address and the gain was small. Once the charts
+load after the text, the wait for this file is a large part of what is left.
+
+**Decision.** The HTML of a company page ends with a script of less than 1 KB. It reads the CIK from the meta tag
+`arkadic-company` and requests the company file. The app later gets the same answer, so the file loads
+once. The address of the file stays out of the HTML, as Decision 3 of Amendment 1 says.
+
+**Consequences.** In a prototype that also loads the charts after the text, the largest part of the page of
+Apple shows about 0.2 s earlier. The phone is the simulated one of "Options Considered", over HTTP/2, on
+2027-01-02. Without the later charts, the gain is smaller. If the script fails, the app requests the file as
+before.
+
+The script shares the code that reads the meta tag with the app. The build writes this code into a file of
+its own, and every page of the site loads it. The file has 306 bytes, or 242 compressed, from the output
+of `vite build` on 2027-01-02.
+
 ## Options Considered
 
 Measured on 2027-01-01 with a local server and headless Chromium: 1.6 Mbit/s, 150 ms delay, a

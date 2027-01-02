@@ -59,7 +59,7 @@ let finishSlowPage = () => {};
 
 /** Makes a page whose code arrives when the story calls `finishSlowPage`. */
 function makeSlowPage() {
-	return pageOnDemand(
+	return pageOnDemand<object>(
 		() =>
 			new Promise((resolve) => {
 				finishSlowPage = () => resolve({ default: AboutPage });
