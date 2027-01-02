@@ -1,5 +1,5 @@
 import { formatInUnit } from "@/components/company/format";
-import { type BarBox, barBoxes } from "@/components/company/MiniBarChart";
+import { type BarBox, barBoxes } from "@/components/company/barBoxes";
 import type { SharePart } from "@/components/company/ShareBar";
 import { MISSING } from "@/components/screener/format";
 import type { CompanySectionKey, CompanyState } from "@/hooks/useCompany";

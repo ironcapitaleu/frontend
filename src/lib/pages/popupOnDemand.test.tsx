@@ -37,7 +37,7 @@ function Popup({ triggerRef }: PopupProps) {
 }
 
 /** Renders a popup of `kind`. Returns the function that lets its code arrive. */
-function renderPopup(kind: "menu" | "dialog") {
+function renderPopup(kind: "menu" | "listbox" | "dialog") {
 	let arrive = () => {};
 	const code = new Promise<{ default: typeof Popup }>((resolve) => {
 		arrive = () => resolve({ default: Popup });
@@ -215,16 +215,22 @@ describe("popupOnDemand", () => {
 	);
 
 	it.each([
-		["menu", 1],
-		["dialog", 0],
+		["open", "menu", "ArrowDown", {}, 1],
+		["open", "listbox", "ArrowDown", {}, 1],
+		["stay closed", "dialog", "ArrowDown", {}, 0],
+		["open", "listbox", "F", {}, 1],
+		["stay closed", "listbox", "f", { ctrlKey: true }, 0],
+		["stay closed", "listbox", "Tab", {}, 0],
+		["stay closed", "menu", "F", {}, 0],
+		["stay closed", "dialog", "F", {}, 0],
 	] as const)(
-		"should open only a menu when the visitor presses an arrow key on a %s",
-		async (kind, openCount) => {
+		"should %s when the button opens a %s and the visitor presses %s with %o",
+		async (_, kind, key, modifiers, openCount) => {
 			const arrive = renderPopup(kind);
 
 			const expectedResult = openCount;
 
-			fireEvent.keyDown(trigger(), { key: "ArrowDown" });
+			fireEvent.keyDown(trigger(), { key, ...modifiers });
 			await arrive();
 			const result = screen.queryAllByRole("status").length;
 
