@@ -16,11 +16,11 @@ import {
 } from "./errors";
 import {
 	fileCompanySource,
-	GOLD_FILES_URL,
 	LISTED_COMPANIES_FILE,
 	parseCompanyList,
 	parseCompanyListings,
 } from "./fileCompanySource";
+import { GOLD_FILES_URL } from "./goldFilePaths";
 import { parseCompanyFile, parseCompanyOrigins } from "./parseCompanyFile";
 
 /** The fixture files by the URL under {@link GOLD_FILES_URL} where the site serves each. */
