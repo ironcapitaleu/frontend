@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, vi } from "vitest";
-import { GOLD_FILES_URL } from "../src/lib/company/fileCompanySource";
+import { afterEach, beforeAll, beforeEach, vi } from "vitest";
+import { GOLD_FILES_URL } from "../src/lib/company/goldFilePaths";
+import { loadEveryPage } from "../src/lib/pages/pageOnDemand";
 
 // Supabase reads these at module load and throws when they are absent, so any
 // story that imports app code touching the auth context (LoginPage) fails to
@@ -46,6 +47,10 @@ globalThis.fetch = (input, init) => {
 	goldFileRequests.push(path);
 	return Promise.reject(new UnexpectedGoldFileRequest(path));
 };
+
+// A story reads a chart right after the render, and waits one second for a popup. So the code that a
+// story file can load on demand is there before its first story.
+beforeAll(loadEveryPage);
 
 beforeEach(() => {
 	goldFileRequests.length = 0;

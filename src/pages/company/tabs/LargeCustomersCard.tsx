@@ -1,17 +1,9 @@
 import * as React from "react";
 
-import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
-import { TALL_SELECT } from "../../../components/company/cardControls";
 import { CardNote } from "../../../components/company/ChartCard";
 import { CompanyCard } from "../../../components/company/CompanyCard";
+import { PeriodMenu } from "../../../components/company/PeriodMenu";
 import type { CompanyFile } from "../../../lib/company/companyFile";
-import { cn } from "../../../lib/utils";
 import { CustomerSharesTable } from "./CustomerSharesTable";
 import {
 	type LargeCustomersCardData,
@@ -75,24 +67,12 @@ function CustomersCard({
 			className="min-w-0"
 			actions={
 				years.length > 1 && (
-					<Select
+					<PeriodMenu
+						label="Fiscal year of the customers"
+						periods={years}
 						value={year.endsOn}
-						onValueChange={(next) => onYearChange(String(next))}
-					>
-						<SelectTrigger
-							aria-label="Fiscal year of the customers"
-							className={cn("btn-tactile font-monospace", TALL_SELECT)}
-						>
-							<SelectValue>{() => year.label}</SelectValue>
-						</SelectTrigger>
-						<SelectContent>
-							{years.map(({ endsOn, label }) => (
-								<SelectItem key={endsOn} value={endsOn}>
-									{label}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
+						onChange={onYearChange}
+					/>
 				)
 			}
 		>

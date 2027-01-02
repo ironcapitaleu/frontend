@@ -4,39 +4,53 @@ import { AccountLayout } from "./components/account/AccountLayout";
 import { AccountRoute } from "./components/auth/AccountRoute";
 import Layout from "./components/Layout";
 import { API_KEYS_PATH, PROFILE_PATH, USAGE_PATH } from "./lib/account/paths";
-import CompanyPage from "./pages/company/CompanyPage";
-import AccountPage from "./pages/internal/AccountPage";
-import ApiKeysPage from "./pages/internal/ApiKeysPage";
-import AuthConfirmPage from "./pages/internal/AuthConfirmPage";
+import { pageOnDemand } from "./lib/pages/pageOnDemand";
 import ErrorPage from "./pages/internal/ErrorPage";
-import LoginPage from "./pages/internal/LoginPage";
 import NotFoundPage from "./pages/internal/NotFoundPage";
-import OAuthConsentPage from "./pages/internal/OAuthConsentPage";
-import UsagePage from "./pages/internal/UsagePage";
-import AboutPage from "./pages/public/AboutPage";
-import CompaniesPage from "./pages/public/CompaniesPage";
-import ContactPage from "./pages/public/ContactPage";
 import HomePage from "./pages/public/HomePage";
-import PrivacyPage from "./pages/public/PrivacyPage";
-import SideBySidePage from "./pages/public/SideBySidePage";
-import SitemapPage from "./pages/public/SitemapPage";
-import StockScreener from "./pages/public/StockScreener";
+
+const CompanyPage = pageOnDemand(() => import("./pages/company/CompanyPage"));
+const AccountPage = pageOnDemand(() => import("./pages/internal/AccountPage"));
+const ApiKeysPage = pageOnDemand(() => import("./pages/internal/ApiKeysPage"));
+const AuthConfirmPage = pageOnDemand(
+	() => import("./pages/internal/AuthConfirmPage"),
+);
+const LoginPage = pageOnDemand(() => import("./pages/internal/LoginPage"));
+const OAuthConsentPage = pageOnDemand(
+	() => import("./pages/internal/OAuthConsentPage"),
+);
+const UsagePage = pageOnDemand(() => import("./pages/internal/UsagePage"));
+const AboutPage = pageOnDemand(() => import("./pages/public/AboutPage"));
+const CompaniesPage = pageOnDemand(
+	() => import("./pages/public/CompaniesPage"),
+);
+const ContactPage = pageOnDemand(() => import("./pages/public/ContactPage"));
+const PrivacyPage = pageOnDemand(() => import("./pages/public/PrivacyPage"));
+const SideBySidePage = pageOnDemand(
+	() => import("./pages/public/SideBySidePage"),
+);
+const SitemapPage = pageOnDemand(() => import("./pages/public/SitemapPage"));
+const StockScreener = pageOnDemand(
+	() => import("./pages/public/StockScreener"),
+);
 
 /**
  * The application's route table.
  *
  * Why no router or providers here? They are supplied by the host — `main.tsx` in
  * production (`AuthProvider`, `ApiKeyGatewayProvider`, `UsageGatewayProvider`, `AppAccessGatewayProvider`,
- * `CompanyGatewayProvider`, `CompanySourceProvider`, `ScreenerSourceProvider` and
+ * `CompanySourceProvider`, `ScreenerSourceProvider` and
  * `BrowserRouter`) and the custom test `render` (the same providers with a
  * `MemoryRouter`) — so `App` can be mounted on any route with an injected auth gateway,
- * API key gateway, app access gateway, company gateway, company source and screener
- * source.
+ * API key gateway, app access gateway, company source and screener source.
  *
  * `/search` leads to the home page, which holds the company search, so an old
  * link to it still works. `/account` leads to the profile, the first screen of
  * the account area. If the site has no accounts, the sign-in and the account
  * pages lead to the home page.
+ *
+ * Each page loads its own code when a visitor opens it. The home page and the two pages for an
+ * error are part of the first file.
  */
 function App() {
 	return (

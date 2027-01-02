@@ -39,7 +39,7 @@ import {
 	type FeedbackSender,
 	fetchFeedbackSender,
 } from "@/lib/feedback/feedbackSender";
-import { isDialogOpen, isShortcut, SUBMIT_KEYS } from "@/lib/feedback/keys";
+import { isShortcut, SUBMIT_KEYS } from "@/lib/feedback/keys";
 import {
 	captureMark,
 	imageWithin,
@@ -67,6 +67,7 @@ import { KeyHint } from "./KeyHint";
 import { KindPicker } from "./KindPicker";
 import { MarkList } from "./MarkList";
 import { ScreenshotField } from "./ScreenshotField";
+import { useMarkKey } from "./useMarkKey";
 
 /** The props of {@link FeedbackPanel}. */
 export interface FeedbackPanelProps {
@@ -337,20 +338,8 @@ export function FeedbackPanel({
 	const isStarted = isDraftStarted(draft);
 	const hasMarks = draft.marks.length > 0;
 
-	useEffect(() => {
-		if (open || marking) {
-			return;
-		}
-		const markOnM = (event: KeyboardEvent) => {
-			// An open dialog, such as the menu of a phone, keeps its keys.
-			if (isShortcut(event, "m") && !isDialogOpen()) {
-				event.preventDefault();
-				onMarkingChange(true);
-			}
-		};
-		window.addEventListener("keydown", markOnM);
-		return () => window.removeEventListener("keydown", markOnM);
-	}, [open, marking, onMarkingChange]);
+	const markPage = useCallback(() => onMarkingChange(true), [onMarkingChange]);
+	useMarkKey(!open && !marking, markPage);
 
 	// A mode that ends with a discard gives the focus to the Feedback button, as a closed panel does.
 	const launcher = useRef<HTMLButtonElement>(null);

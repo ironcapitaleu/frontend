@@ -3,6 +3,7 @@ import { useLocation } from "react-router";
 
 import { useCompanyFile } from "../hooks/useCompanyFile";
 import { useCompanyList } from "../hooks/useCompanyList";
+import type { CompanyFile } from "../lib/company/companyFile";
 import { findTab } from "../lib/company/tabs";
 import { Ticker } from "../lib/domain/ticker";
 import { applyPageHead } from "../lib/head/applyPageHead";
@@ -22,15 +23,18 @@ import {
  * cannot set its own title without a conflict.
  *
  * Only the address of a company tab loads the list of companies, which holds
- * the name, and the company file, which says what a title can name. The page
- * of a valid address needs the same two, and the source shares its requests,
- * so this costs no request there. Until both load, the head that the host
- * wrote for the first address stays, because it already names the company and
- * its figures. If one of them fails, that head stays too.
+ * the name, and the company file, which says what a title can name. At the first address, the head
+ * that the host wrote stays, because it already names the company and its figures. After that, the
+ * company file names the company. The list is large, so it loads only while no company file names the
+ * symbol of the address.
  */
 export function DocumentHead() {
 	const { pathname } = useLocation();
-	const [servedPath] = useState(pathname);
+	// The head of the host is gone once the visitor leaves the first address.
+	const [servedPath, setServedPath] = useState(() =>
+		hasServedHead() ? pathname : null,
+	);
+	if (servedPath !== null && servedPath !== pathname) setServedPath(null);
 	const company = companyAddress(pathname);
 	if (company === null) {
 		return <FixedHead head={pageHead(pathname)} />;
@@ -44,7 +48,7 @@ export function DocumentHead() {
 		<CompanyHead
 			ticker={ticker}
 			segment={company.segment}
-			isServedPath={pathname === servedPath}
+			hasHeadOfHost={pathname === servedPath}
 		/>
 	);
 }
@@ -58,29 +62,37 @@ function FixedHead({ head }: { head: PageHead }) {
 function CompanyHead({
 	ticker,
 	segment,
-	isServedPath,
+	hasHeadOfHost,
 }: {
 	ticker: Ticker;
 	segment: string | undefined;
-	/** Whether the host answered this address, so the HTML can hold its head. */
-	isServedPath: boolean;
+	/** Whether the document still has the head that the host wrote for this address. */
+	hasHeadOfHost: boolean;
 }) {
 	const symbol = ticker.value;
-	const { state: list } = useCompanyList();
 	const company = useCompanyFile(ticker);
-	const listings = list.status === "loaded" ? list.listings : null;
 	const file = company.status === "loaded" ? company.file : null;
+	const filed = file !== null && isNamedBy(file, symbol) ? file.company : null;
+	const { state: list } = useCompanyList({
+		isNeeded: !hasHeadOfHost && filed === null,
+	});
+	const listed = list.status === "loaded" ? list.listings : null;
 
 	useEffect(() => {
-		const isComplete = listings !== null && file !== null;
-		if (!isComplete && isServedPath && hasServedHead()) return;
+		if (hasHeadOfHost) return;
+		const listings = filed === null ? listed : [filed];
 		applyPageHead(companyHead(symbol, segment, listings, file));
-	}, [symbol, segment, listings, file, isServedPath]);
+	}, [symbol, segment, filed, listed, file, hasHeadOfHost]);
 	return null;
 }
 
+/** Whether `file` holds `symbol` as the CIK or as a ticker of its company. */
+function isNamedBy({ company }: CompanyFile, symbol: string): boolean {
+	return company.cik === symbol || company.tickers.includes(symbol);
+}
+
 /**
- * Whether the document still has the head of the host. The host writes the title
+ * Whether the document has the head of the host. The host writes the title
  * of the company into `og:title`, and `app.html` holds only the name of the site.
  * `document.title` collapses spaces, so the comparison does too.
  */

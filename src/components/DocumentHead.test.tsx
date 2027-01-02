@@ -3,8 +3,12 @@ import { Link } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CompanySource } from "../lib/company/source";
+import { Ticker } from "../lib/domain/ticker";
 import { alwaysFailingCompanySource } from "../test/fixtures/company/always-failing";
-import { alwaysLoadedCompanyListSource } from "../test/fixtures/company/always-loaded";
+import {
+	alwaysLoadedCompanyListSource,
+	alwaysLoadedCompanySource,
+} from "../test/fixtures/company/always-loaded";
 import { act, render, screen, waitFor } from "../test/render";
 import { DocumentHead } from "./DocumentHead";
 
@@ -21,6 +25,8 @@ function renderAt(
 			<DocumentHead />
 			<Link to="/no-such-page">Broken link</Link>
 			<Link to="/companies/MSFT">Microsoft</Link>
+			<Link to="/companies/AAPL">Apple</Link>
+			<Link to="/companies/AAPL/filings">Filings</Link>
 		</>,
 		{ initialEntries: [path], companyListSource, companySource },
 	);
@@ -52,6 +58,9 @@ function serveAppleHead(title = APPLE_TITLE) {
 	);
 }
 
+/** A source of company files that never answers. */
+const pendingSource = { load: () => new Promise<never>(() => {}) };
+
 /** A list of companies that never loads. */
 const pendingListSource = { list: () => new Promise<never>(() => {}) };
 
@@ -67,6 +76,92 @@ describe("DocumentHead", () => {
 
 		await titleIs(expectedResult);
 		const result = document.title;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should not load the list of companies when the host wrote the head", async () => {
+		serveAppleHead();
+		const list = vi.fn(alwaysLoadedCompanyListSource().list);
+		renderAt("/companies/AAPL", { list });
+
+		const expectedResult = 0;
+
+		await act(async () => {});
+		const result = list.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should name the company in the title when the visitor opens its page from another page and its file still loads", async () => {
+		renderAt("/about", alwaysLoadedCompanyListSource(), pendingSource);
+
+		const expectedResult = "MICROSOFT CORP";
+
+		await userEvent.click(screen.getByRole("link", { name: "Microsoft" }));
+		await act(async () => {});
+		const result = document.title;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should name the company in the title when the visitor returns to the first address and its file loads again", async () => {
+		const { load } = alwaysLoadedCompanySource();
+		const answersOnce = {
+			load: vi
+				.fn<CompanySource["load"]>(() => new Promise<never>(() => {}))
+				.mockImplementationOnce(load),
+		};
+		renderAt("/companies/AAPL", alwaysLoadedCompanyListSource(), answersOnce);
+		await titleIs(APPLE_TITLE);
+		await userEvent.click(screen.getByRole("link", { name: "Microsoft" }));
+
+		const expectedResult = "Apple Inc.";
+
+		await userEvent.click(screen.getByRole("link", { name: "Apple" }));
+		await act(async () => {});
+		const result = document.title;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should still name the company when the visitor leaves the first tab and the list of companies has not loaded", async () => {
+		serveAppleHead();
+		renderAt("/companies/AAPL", pendingListSource);
+		await act(async () => {});
+
+		const expectedResult = "Apple Inc. (AAPL) SEC Filings";
+
+		await userEvent.click(screen.getByRole("link", { name: "Filings" }));
+		const result = document.title;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should name the company from the list when its file does not hold the symbol", async () => {
+		const { load } = alwaysLoadedCompanySource();
+		renderAt("/companies/MSFT", undefined, {
+			load: () => load(Ticker.parse("AAPL")),
+		});
+
+		const expectedResult = "MICROSOFT CORP";
+
+		await act(async () => {});
+		const result = document.title;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should not load the list of companies when the visitor changes the tab", async () => {
+		serveAppleHead();
+		const list = vi.fn(alwaysLoadedCompanyListSource().list);
+		renderAt("/companies/AAPL", { list });
+		await act(async () => {});
+
+		const expectedResult = 0;
+
+		await userEvent.click(screen.getByRole("link", { name: "Filings" }));
+		const result = list.mock.calls.length;
 
 		expect(result).toBe(expectedResult);
 	});
@@ -156,14 +251,10 @@ describe("DocumentHead", () => {
 
 	it("should keep the head of the host when the company file fails", async () => {
 		serveAppleHead();
-		const list = vi.fn(alwaysLoadedCompanyListSource().list);
-		renderAt("/companies/AAPL", { list }, alwaysFailingCompanySource());
+		renderAt("/companies/AAPL", undefined, alwaysFailingCompanySource());
 
 		const expectedResult = APPLE_TITLE;
 
-		await waitFor(() => {
-			if (list.mock.calls.length === 0) throw new Error("no load");
-		});
 		await act(async () => {});
 		const result = document.title;
 
@@ -181,9 +272,9 @@ describe("DocumentHead", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should replace the head of the host when the visitor opens another company before the list loads", async () => {
+	it("should replace the head of the host when the visitor opens another company before the list and the file load", async () => {
 		serveAppleHead();
-		renderAt("/companies/AAPL", pendingListSource);
+		renderAt("/companies/AAPL", pendingListSource, pendingSource);
 		const user = userEvent.setup();
 
 		const expectedResult = "MSFT | Arkadic";

@@ -39,5 +39,5 @@ coverage
 # Exported auth emails (npm run emails:export)
 emails-dist
 
-# Test reports, written by npm run test:ci
+# Test reports, written by npm run test:ci, and the manifest of the build
 /reports

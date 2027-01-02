@@ -1,7 +1,9 @@
 import * as React from "react";
-import * as RechartsPrimitive from "recharts";
 
 import { cn } from "@/lib/utils";
+import { ChartCodeBoundary } from "./ChartCodeBoundary";
+import * as RechartsPrimitive from "./recharts";
+import { useDrawTurn } from "./useDrawTurn";
 
 type ChartTheme = "light" | "dark";
 const THEMES: readonly ChartTheme[] = ["light", "dark"];
@@ -52,7 +54,7 @@ function ChartContainer({
 	children,
 	config,
 	...props
-}: React.ComponentProps<"div"> & {
+}: Omit<React.ComponentProps<"div">, "ref"> & {
 	config: ChartConfig;
 	children: React.ComponentProps<
 		typeof RechartsPrimitive.ResponsiveContainer
@@ -60,10 +62,13 @@ function ChartContainer({
 }) {
 	const uniqueId = React.useId();
 	const chartId = `chart-${id || uniqueId.replace(/:/g, "")}`;
+	const frame = React.useRef<HTMLDivElement>(null);
+	const draws = useDrawTurn(frame);
 
 	return (
 		<ChartContext.Provider value={{ config }}>
 			<div
+				ref={frame}
 				data-slot="chart"
 				data-chart={chartId}
 				className={cn(
@@ -75,9 +80,15 @@ function ChartContainer({
 				{...props}
 			>
 				<ChartStyle id={chartId} config={config} />
-				<RechartsPrimitive.ResponsiveContainer>
-					{children}
-				</RechartsPrimitive.ResponsiveContainer>
+				{draws && (
+					<ChartCodeBoundary>
+						<React.Suspense>
+							<RechartsPrimitive.ResponsiveContainer>
+								{children}
+							</RechartsPrimitive.ResponsiveContainer>
+						</React.Suspense>
+					</ChartCodeBoundary>
+				)}
 			</div>
 		</ChartContext.Provider>
 	);

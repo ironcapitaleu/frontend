@@ -172,3 +172,19 @@ export const ClosesAfterPick: Story = {
 		);
 	},
 };
+
+/** Play test: the arrow key opens the menu and moves the focus to the first option. */
+export const OpensWithArrowKey: Story = {
+	args: { initial: "dark" },
+	parameters: { controls: { disable: true } },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Dark";
+
+		within(canvasElement).getByRole("button").focus();
+		await userEvent.keyboard("{ArrowDown}");
+
+		await waitFor(() =>
+			expect(document.activeElement?.textContent?.trim()).toBe(expectedResult),
+		);
+	},
+};

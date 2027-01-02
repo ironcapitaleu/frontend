@@ -1,14 +1,14 @@
 import { createContext, type ReactNode, useContext } from "react";
 
 import type { AppAccessGateway } from "../lib/appAccess/gateway";
-import { supabaseAppAccessGateway } from "../lib/appAccess/supabaseAppAccessGateway";
+import { supabaseAppAccessOnDemand } from "../lib/auth/supabaseOnDemand";
 
 const AppAccessGatewayContext = createContext<AppAccessGateway | undefined>(
 	undefined,
 );
 
 /** The module creates it once, because a new gateway object starts a new read. */
-const defaultGateway = supabaseAppAccessGateway();
+const defaultGateway = supabaseAppAccessOnDemand();
 
 /**
  * Gives its subtree one {@link AppAccessGateway}. Without the prop, it is the gateway of

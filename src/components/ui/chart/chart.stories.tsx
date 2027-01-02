@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, waitFor } from "storybook/test";
 
 import {
 	Area as RechartsArea,
@@ -12,6 +14,7 @@ import {
 	YAxis,
 } from "recharts";
 
+import { FailedPageLoad } from "@/lib/pages/pageOnDemand";
 import {
 	ChartContainer,
 	ChartLegend,
@@ -259,3 +262,110 @@ export const DashedTooltipIndicator: Story = {
 // ==========================================
 // ADDITIONAL EXAMPLES
 // ==========================================
+
+/** Charts two screens down, which mount on a press. */
+function ChartsBelowTheScreen({ count }: { count: number }) {
+	const [isShown, setIsShown] = useState(false);
+	return (
+		<div>
+			<button type="button" onClick={() => setIsShown(true)}>
+				Show the charts
+			</button>
+			<div className="h-[200vh]" />
+			{isShown &&
+				Array.from({ length: count }, (_, index) => (
+					<ChartContainer
+						// biome-ignore lint/suspicious/noArrayIndexKey: the charts are equal and never change places.
+						key={index}
+						config={config}
+						className="aspect-auto h-64 w-96"
+					>
+						<BarChart data={chartData}>
+							<RechartsBar dataKey="revenue" isAnimationActive={false} />
+						</BarChart>
+					</ChartContainer>
+				))}
+		</div>
+	);
+}
+
+/** Throws the error of a chart whose code is missing. */
+function MissingCode(): never {
+	throw new FailedPageLoad("404");
+}
+
+/** The code of the charts did not load. A short text takes the place of the chart, and the page stays. */
+export const CodeDidNotLoad: Story = {
+	render: () => (
+		<ChartContainer config={{}} className="h-64 w-full">
+			<MissingCode />
+		</ChartContainer>
+	),
+	parameters: { controls: { disable: true } },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "The chart did not load. Reload the page.";
+
+		const result = await waitFor(() => {
+			const text = canvasElement.querySelector("[data-chart-failed]");
+			if (!text) throw new Error("The chart has not failed yet");
+			return text.textContent;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** The docs page shows these stories in a frame, so their empty screens leave no gap. */
+const BELOW_THE_SCREEN = {
+	controls: { disable: true },
+	docs: { story: { inline: false, iframeHeight: 320 } },
+};
+
+/**
+ * A chart below the screen waits for its turn. A print draws it at once, because the browser prints
+ * right after the event `beforeprint`.
+ */
+export const PrintDrawsAWaitingChart: Story = {
+	render: () => <ChartsBelowTheScreen count={1} />,
+	parameters: BELOW_THE_SCREEN,
+	play: async ({ canvasElement }) => {
+		const countBars = () =>
+			canvasElement.querySelectorAll(".recharts-bar-rectangle").length;
+		canvasElement.querySelector("button")?.click();
+		// React renders the press in a microtask. The turn of the chart is a task, so it still waits.
+		await Promise.resolve();
+
+		const expectedResult = { waiting: 0, printed: chartData.length };
+
+		const waiting = countBars();
+		window.dispatchEvent(new Event("beforeprint"));
+		const result = { waiting, printed: countBars() };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Charts below the screen draw one at a time, so the page answers a press between two charts. */
+export const WaitingChartsDrawOneAtATime: Story = {
+	render: () => <ChartsBelowTheScreen count={3} />,
+	parameters: BELOW_THE_SCREEN,
+	play: async ({ canvasElement }) => {
+		const expectedResult = [1, 2, 3];
+
+		const result: number[] = [];
+		const observer = new MutationObserver(() => {
+			const drawn = canvasElement.querySelectorAll(
+				".recharts-responsive-container",
+			).length;
+			if (drawn > 0 && result.at(-1) !== drawn) result.push(drawn);
+		});
+		observer.observe(canvasElement, { childList: true, subtree: true });
+		canvasElement.querySelector("button")?.click();
+		await waitFor(() => {
+			if (result.at(-1) !== 3) throw new Error("A chart still waits");
+		});
+		observer.disconnect();
+
+		await expect(result).toEqual(expectedResult);
+	},
+};

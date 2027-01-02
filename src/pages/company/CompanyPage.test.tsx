@@ -1,8 +1,9 @@
 import userEvent from "@testing-library/user-event";
 import { useLocation, useNavigationType } from "react-router";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import App from "../../App";
+import { type PageOnDemand, pageOnDemand } from "../../lib/pages/pageOnDemand";
 import { annualOnlyCompanyFile } from "../../test/fixtures/company/annual-only-company-file";
 import {
 	alwaysFailingCompanySource,
@@ -10,7 +11,9 @@ import {
 } from "../../test/fixtures/company/always-failing";
 import { alwaysLoadedCompanySource } from "../../test/fixtures/company/always-loaded";
 import { alwaysMissingCompanySource } from "../../test/fixtures/company/always-missing";
+import { goldCompanyFiles } from "../../test/fixtures/company/gold-company-files";
 import { render, screen, within } from "../../test/render";
+import { TAB_PANELS, type TabPanelProps } from "./tabs";
 
 const MISSING_TITLE = "We found no company at this address.";
 const MISSING_TAB_TITLE = "The company page has no such tab.";
@@ -59,7 +62,35 @@ function renderAnnualOnlyAt(path: string) {
 	});
 }
 
+/** Lets the code of the Filings tab never arrive, until the test ends. */
+function holdFilingsCode() {
+	const panel = TAB_PANELS.filings;
+	onTestFinished(() => {
+		TAB_PANELS.filings = panel;
+	});
+	TAB_PANELS.filings = pageOnDemand(() => new Promise<never>(() => {}));
+}
+
 describe("CompanyPage", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
+	it("should load the code of the tab when the company file still loads", () => {
+		const segments = TAB_PANELS.segments as PageOnDemand<TabPanelProps>;
+		const load = vi.spyOn(segments, "load");
+
+		const expectedResult = 1;
+
+		render(<App />, {
+			initialEntries: ["/companies/AAPL/segments"],
+			companySource: { load: () => new Promise<never>(() => {}) },
+		});
+		const result = load.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should say why the page has no quarters when the company files annual reports only", async () => {
 		renderAnnualOnlyAt("/companies/EXEUR");
 
@@ -68,6 +99,62 @@ describe("CompanyPage", () => {
 
 		const result = (await screen.findByText(/^Annual figures only/))
 			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each([
+		["", true],
+		["/financials", true],
+		["/segments", true],
+		["/returns", true],
+		["/capital", true],
+		["/filings", false],
+	])(
+		"should tell whether the figures are old when the address ends in '%s'",
+		async (tab, expectedResult) => {
+			const file = { ...annualOnlyCompanyFile("JPY"), as_of: "2032-12-28" };
+			render(<App />, {
+				initialEntries: [`/companies/EXJPY${tab}`],
+				companySource: alwaysLoadedCompanySource([file]),
+			});
+			await screen.findByRole("heading", { level: 1 });
+
+			const result = screen.queryByText(/^Old figures\./) !== null;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it.each([
+		["", false],
+		["?period=quarterly", true],
+	])(
+		"should judge the age by the view when only the quarters are old and the query is '%s'",
+		async (query, expectedResult) => {
+			const file = {
+				...(goldCompanyFiles.AAPL as object),
+				as_of: "2027-07-15",
+			};
+			render(<App />, {
+				initialEntries: [`/companies/AAPL${query}`],
+				companySource: alwaysLoadedCompanySource([file]),
+			});
+			await screen.findByRole("group", { name: "Period" });
+
+			const result = screen.queryByText(/^Old figures\./) !== null;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+
+	it("should show no notice when the figures are current", async () => {
+		renderAnnualOnlyAt("/companies/EXEUR");
+		await screen.findByRole("heading", { level: 1 });
+
+		const expectedResult = null;
+
+		const result = screen.queryByText(/^Old figures\./);
 
 		expect(result).toBe(expectedResult);
 	});
@@ -113,6 +200,30 @@ describe("CompanyPage", () => {
 
 		const result = (await screen.findByRole("heading", { level: 1 }))
 			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the company name when the code of the tab has not loaded yet", async () => {
+		holdFilingsCode();
+		render(<App />, { initialEntries: ["/companies/NVDA/filings"] });
+
+		const expectedResult = "NVIDIA CORP";
+
+		const result = (await screen.findByRole("heading", { level: 1 }))
+			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say which tab loads when the code of the tab has not loaded yet", async () => {
+		holdFilingsCode();
+		render(<App />, { initialEntries: ["/companies/NVDA/filings"] });
+
+		const expectedResult = "Loading Filings";
+
+		await screen.findByRole("heading", { level: 1 });
+		const result = screen.getByRole("status").getAttribute("aria-label");
 
 		expect(result).toBe(expectedResult);
 	});
@@ -165,6 +276,19 @@ describe("CompanyPage", () => {
 		const user = userEvent.setup();
 
 		const expectedResult = "PUSH /companies/AAPL?period=quarterly";
+
+		await user.click(await screen.findByRole("button", { name: "Quarterly" }));
+		const result = screen.getByRole("status", { name: "Location" }).textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should keep the address of the statement when the reader presses Quarterly on it", async () => {
+		renderAt("/companies/AAPL/balance-sheet");
+		const user = userEvent.setup();
+
+		const expectedResult =
+			"PUSH /companies/AAPL/balance-sheet?period=quarterly";
 
 		await user.click(await screen.findByRole("button", { name: "Quarterly" }));
 		const result = screen.getByRole("status", { name: "Location" }).textContent;

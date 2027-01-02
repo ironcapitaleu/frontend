@@ -1,8 +1,9 @@
 import userEvent from "@testing-library/user-event";
 import { Route, Routes } from "react-router";
+import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { render, screen, waitFor } from "../test/render";
+import { act, fireEvent, render, screen, waitFor } from "../test/render";
 import Layout from "./Layout";
 
 function BrokenPage(): never {
@@ -28,6 +29,10 @@ const renderPage = () =>
 	);
 
 describe("Layout", () => {
+	afterEach(() => {
+		toast.dismiss();
+	});
+
 	it("should render the routed page inside the outlet", () => {
 		render(
 			<Routes>
@@ -137,6 +142,62 @@ describe("Layout", () => {
 		expect(result).toBeInTheDocument();
 	});
 
+	it("should show a toast when it comes before the first use of the page", async () => {
+		renderPage();
+		toast("Early message");
+
+		const expectedResult = "Early message";
+
+		fireEvent.click(document.body);
+		const result = await screen.findByText(expectedResult);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should show a toast when the code of the toasts loads only at the second use of the page", async () => {
+		const actual = await vi.importActual<object>("./ui/sonner");
+		let loads = 0;
+		vi.doMock("./ui/sonner", () => {
+			loads += 1;
+			return loads === 1 ? Promise.reject(new Error("offline")) : actual;
+		});
+		renderPage();
+		toast("Late message");
+
+		const expectedResult = "Late message";
+
+		fireEvent.click(document.body);
+		await vi.waitFor(() => {
+			if (loads === 0) throw new Error("The code has not loaded yet");
+		});
+		await act(async () => {});
+		fireEvent.click(document.body);
+		const result = await screen.findByText(expectedResult);
+		vi.doUnmock("./ui/sonner");
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should request the code of the toasts once when it does not load and the pointer moves on", async () => {
+		let loads = 0;
+		vi.doMock("./ui/sonner", () => {
+			loads += 1;
+			return Promise.reject(new Error("404"));
+		});
+		renderPage();
+
+		const expectedResult = 1;
+
+		for (let move = 0; move < 3; move += 1) {
+			fireEvent.pointerMove(document.body);
+			await act(async () => void (await vi.dynamicImportSettled()));
+		}
+		const result = loads;
+		vi.doUnmock("./ui/sonner");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should hide the Feedback button when feedback mode is on", async () => {
 		renderPage();
 		const user = userEvent.setup();
@@ -146,7 +207,7 @@ describe("Layout", () => {
 		await user.click(screen.getByRole("button", { name: "Feedback" }));
 		await screen.findByRole("region", { name: "Feedback mode" });
 		// Queries by title, as the panel test does.
-		const result = screen.queryByTitle("Feedback");
+		const result = screen.queryByTitle("Feedback (M)");
 
 		expect(result).toBe(expectedResult);
 	});
@@ -160,7 +221,7 @@ describe("Layout", () => {
 		await user.click(screen.getByRole("button", { name: "Send feedback" }));
 		await screen.findByRole("dialog", { name: "Your feedback summary" });
 		// The open panel makes the rest of the page inert, which hides it from role queries.
-		const result = screen.queryByTitle("Feedback");
+		const result = screen.queryByTitle("Feedback (M)");
 
 		expect(result).toBe(expectedResult);
 	});

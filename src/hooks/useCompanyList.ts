@@ -31,6 +31,8 @@ export interface CompanyListOptions {
 	 * address. The file is smaller. The default is `false`.
 	 */
 	readonly listedOnly?: boolean;
+	/** Whether to load the list now. The state stays `loading` until then. The default is `true`. */
+	readonly isNeeded?: boolean;
 }
 
 const LOADING: CompanyListState = { status: "loading" };
@@ -50,16 +52,18 @@ const LOADING: CompanyListState = { status: "loading" };
 export function useCompanyList({
 	afterTravel = false,
 	listedOnly = false,
+	isNeeded = true,
 }: CompanyListOptions = {}): CompanyListLoad {
 	const source = useCompanyListSource(listedOnly);
 	const { whenStill } = usePageTravel();
 	const load = useCallback(async (): Promise<CompanyListState> => {
+		if (!isNeeded) return LOADING;
 		try {
 			return { status: "loaded", listings: await source.list() };
 		} catch (error) {
 			return { status: "failed", error };
 		}
-	}, [source]);
+	}, [source, isNeeded]);
 
 	const { state, retry } = useLoad(load, afterTravel ? whenStill : undefined);
 	return { state: state ?? LOADING, retry };

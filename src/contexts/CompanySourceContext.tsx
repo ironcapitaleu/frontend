@@ -4,6 +4,7 @@ import {
 	fileCompanySource,
 	LISTED_COMPANIES_FILE,
 } from "../lib/company/fileCompanySource";
+import { servedCompany } from "../lib/company/servedCompany";
 import type {
 	CompanyListSource,
 	CompanySource,
@@ -36,7 +37,10 @@ const ValueOriginSourceContext = createContext<ValueOriginSource | undefined>(
  * module creates it once, so the page requests `companies.json` and
  * `layouts.json` once per page load, and the identity of the source stays the same across renders.
  */
-const defaultSource = fileCompanySource();
+const defaultSource = fileCompanySource({
+	// The build renders the public pages without a document.
+	served: typeof document === "undefined" ? null : servedCompany(document),
+});
 
 /** The default source of the page `/companies`, which reads only the active companies with a ticker. */
 const defaultListedSource: CompanyListSource = fileCompanySource({

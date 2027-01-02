@@ -14,13 +14,6 @@ import {
 	CardHeader,
 } from "@/components/ui/card";
 import {
-	Select,
-	SelectContent,
-	SelectItem,
-	SelectTrigger,
-	SelectValue,
-} from "@/components/ui/select";
-import {
 	Table,
 	TableBody,
 	TableCell,
@@ -34,10 +27,7 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { usePhone } from "@/hooks/usePhone";
 import { nextColumnSort } from "@/lib/sort/sortByNullable";
 import { cn } from "@/lib/utils";
-import {
-	TALL_BUTTON,
-	TALL_SELECT,
-} from "../../../components/company/cardControls";
+import { TALL_BUTTON } from "../../../components/company/cardControls";
 import {
 	CardHeading,
 	CardNote,
@@ -54,6 +44,7 @@ import {
 	type PeriodBarChartProps,
 } from "../../../components/company/PeriodBarChart";
 import { PeriodLineChart } from "../../../components/company/PeriodLineChart";
+import { PeriodMenu } from "../../../components/company/PeriodMenu";
 import { NO_VALUES } from "../../../components/company/periodChart";
 import type {
 	CompanyFile,
@@ -444,24 +435,12 @@ function SegmentFlow({
 			table={flow ? <FlowTable {...flow} /> : null}
 			actions={
 				<>
-					<Select
+					<PeriodMenu
+						label="Fiscal year of the flow"
+						periods={card.years}
 						value={year.end}
-						onValueChange={(next) => setChosen(String(next))}
-					>
-						<SelectTrigger
-							aria-label="Fiscal year of the flow"
-							className={cn("btn-tactile font-monospace", TALL_SELECT)}
-						>
-							<SelectValue>{() => year.label}</SelectValue>
-						</SelectTrigger>
-						<SelectContent>
-							{card.years.map(({ endsOn, label }) => (
-								<SelectItem key={endsOn} value={endsOn}>
-									{label}
-								</SelectItem>
-							))}
-						</SelectContent>
-					</Select>
+						onChange={setChosen}
+					/>
 					{wideFlow && (
 						<SaveChartButton
 							file={file}

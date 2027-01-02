@@ -1,3 +1,4 @@
+import { companyFilePath, GOLD_FILES_URL, LAYOUTS_FILE } from "./goldFilePaths";
 import { readableName, untaggedName } from "./name";
 import { isCik } from "../domain/cik";
 import type { Ticker } from "../domain/ticker";
@@ -10,6 +11,7 @@ import {
 } from "./errors";
 import { parseCompanyFile, parseFactsFile } from "./parseCompanyFile";
 import { parseStatementLayouts } from "./parseStatementLayouts";
+import type { ServedCompany } from "./servedCompany";
 import type {
 	CompanyListSource,
 	FiledListing,
@@ -17,9 +19,6 @@ import type {
 	StatementLayoutSource,
 	ValueOriginSource,
 } from "./source";
-
-/** The path under which the site serves the gold files. */
-export const GOLD_FILES_URL = "/data";
 
 /** The file with the companies of the page `/companies`. The build writes it in the schema of `companies.json`. */
 export const LISTED_COMPANIES_FILE = "listed-companies.json";
@@ -35,6 +34,8 @@ export interface FileCompanySourceOptions {
 	readonly listFile?: string;
 	/** The function that requests a file. The browser's `fetch` is the default. */
 	readonly fetchFile?: FetchFile;
+	/** The company that the host named in the page. Its file loads without the list of companies. */
+	readonly served?: ServedCompany | null;
 }
 
 /**
@@ -43,7 +44,8 @@ export interface FileCompanySourceOptions {
  * companies of `listFile`, and loads a company by resolving its ticker or
  * its CIK to a CIK there, then reading `companies/{cik}.json`. It reads the
  * statement rows from `layouts.json`, and the origins of values from the
- * company file or from the facts file that it names.
+ * company file or from the facts file that it names. The company of `served` needs no list,
+ * because its CIK is known.
  *
  * One source requests `listFile` once and `layouts.json` once, and keeps
  * each for every later load. It also keeps the last company file, so the page and
@@ -56,6 +58,7 @@ export function fileCompanySource({
 	baseUrl = GOLD_FILES_URL,
 	listFile = "companies.json",
 	fetchFile = (input) => fetch(input),
+	served = null,
 }: FileCompanySourceOptions = {}): CompanySource &
 	CompanyListSource &
 	StatementLayoutSource &
@@ -65,12 +68,12 @@ export function fileCompanySource({
 	);
 	const loadLayouts = keptOnSuccess(async () =>
 		parseStatementLayouts(
-			await requestJson(`${baseUrl}/layouts.json`, fetchFile),
+			await requestJson(`${baseUrl}/${LAYOUTS_FILE}`, fetchFile),
 		),
 	);
 	const loadCompany = keptForLast(async (cik: string) =>
 		parseCompanyFile(
-			await requestJson(`${baseUrl}/companies/${cik}.json`, fetchFile),
+			await requestJson(`${baseUrl}/${companyFilePath(cik)}`, fetchFile),
 		),
 	);
 	const loadOrigins = keptForLast(async ({ company, facts }: CompanyFile) =>
@@ -84,7 +87,10 @@ export function fileCompanySource({
 	return {
 		list: async () => (await loadCompanyList()).listings,
 		load: async (ticker: Ticker): Promise<CompanyFile> => {
-			const cik = (await loadCompanyList()).ciks.get(ticker.value);
+			const cik =
+				ticker.value === served?.symbol
+					? served.cik
+					: (await loadCompanyList()).ciks.get(ticker.value);
 			if (cik === undefined) {
 				throw new MissingCompany(ticker);
 			}

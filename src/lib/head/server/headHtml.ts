@@ -1,3 +1,8 @@
+import {
+	SERVED_COMPANY_META,
+	type ServedCompany,
+	servedCompanyContent,
+} from "../../company/servedCompany";
 import type { PageHead } from "../pageHead";
 import { MissingHtmlPlace } from "./errors";
 import type { Thing } from "./structuredData";
@@ -81,6 +86,22 @@ export function withStructuredData(
 		HEAD_END,
 		() => `<script type="application/ld+json">${safeJson}</script>${HEAD_END}`,
 	);
+}
+
+/**
+ * Returns `html` with a meta tag that names `company`, so the app loads its file at once.
+ *
+ * @throws MissingHtmlPlace when `html` has no end of the head.
+ */
+export function withServedCompany(
+	html: string,
+	company: ServedCompany,
+): string {
+	if (!html.includes(HEAD_END)) {
+		throw new MissingHtmlPlace(HEAD_END);
+	}
+	const tag = meta("name", SERVED_COMPANY_META, servedCompanyContent(company));
+	return html.replace(HEAD_END, () => `${tag}${HEAD_END}`);
 }
 
 /** The tags of `head` other than its two titles. A part that `head` does not have gives no tag. */

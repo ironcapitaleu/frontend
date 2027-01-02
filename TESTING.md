@@ -230,12 +230,13 @@ Every test follows the F.I.R.S.T. rules of *Clean Code*, chapter 9:
 ### Speed tiers
 
 Every test on the PR lane runs offline and fast. A slow test is a test people
-stop running. Each test sits in one of three tiers:
+stop running. Each test sits in one of four tiers:
 
 | Tier | What the test does | Where it runs |
 | --- | --- | --- |
 | **Unit** (the `unit` project, jsdom) | Tests logic, or renders UI with fakes, in memory. It touches no network, service or other process. It reads at most a small file checked into the repo. | PR lane, under the time limit below |
 | **Component** (the `storybook` project) | Renders a story in a real browser, with fakes injected through ports (§5). | PR lane |
+| **Page speed** (`npm run check:page-speed`) | Opens three pages of the built site in a real browser, with sample data from a local server. §7 holds the limits. | PR lane, in its own job |
 | **End-to-end** | Reads a large data set from disk, decompresses files, or calls a real service. | On a schedule, never on the PR lane |
 
 A critical rule has unit tests on the PR lane. An end-to-end test can add
@@ -421,6 +422,10 @@ short. The main parts of the folder:
 - **Fakes** for external systems, in `src/test/fixtures/` — see below.
 - **Guard stories** for `.storybook/preview.ts`, in `previewAnnotations.stories.tsx`.
   They fail when the preview does not reach the Vitest story run.
+
+`src/test/setup.ts` loads the code of each page and chart that a test file imports before its first test.
+So a test reads the screen right after the render. A test of the wait itself needs
+`vi.resetModules()`.
 
 ### Fakes behind interfaces, not mocks
 
@@ -611,6 +616,39 @@ Working with the gate:
 - **Story coverage is the layer-2 metric.** Every component's meaningful states
   having stories is the coverage measure for layer 2, and the matrix the visual
   gate reads (§3). Both are checked in review — not by this gate.
+
+### Page-speed tests
+
+`npm run check:page-speed` keeps the pages fast on a phone. CI runs it in its own job, "Page-speed
+tests". It builds the site first, with the accounts on and a sample address for the sign-in, so `dist/`
+then holds that build. If Playwright has no browser, name one in `CHROMIUM_PATH`. The command has two
+parts:
+
+- **The size test** (`scripts/page-speed/size.mjs`) adds the sizes of the scripts and styles that
+  load before the home page or a company page shows, after gzip. It fails if a page is over its
+  limit, or if a module of `src/lib/pages/laterModules.json`, such as the sign-in or the chart
+  library, is back in the first load. The sizes are the same in each run, so the limits keep a
+  margin of about 2%.
+- **The load test** (`scripts/page-speed/loadTime.mjs`) opens the home page, a company page, and its
+  Financials tab in Chromium on a simulated slow phone. It fails if the largest part of a page shows
+  too late. On the Financials tab, the largest part is the name of the company, so the test also
+  limits the time until the income statement is there. The test also sees code that is small but
+  slow. It does not see a slow chart, because the charts draw after the text. It also does not see
+  text that fades in late, because Chromium does not report that text as the largest part. The
+  largest part of the home page is the name "Arkadic", which fades in after 0.7 s. With a delay of
+  5 s, Chromium does not report it. The median of five runs counts. The limits are about 20% above
+  the time on the machine of CI. The limit for the largest part is 2.5 s at most for each page.
+
+The limits live in `firstLoad.mjs` and `loadLimits.mjs` in the same folder. When a test fails:
+
+1. Load the new code later with `import()`, or draw less before the page shows.
+2. Never raise a limit to make a red build pass. If a page needs the code before it shows, raise the
+   limit in the same PR, and state the reason in the PR description.
+3. If a page gets faster, lower its limit in the same PR.
+4. If only the load test fails on your machine, run it on `dev` there too. If it also fails on `dev`,
+   the machine is slow, and the result of CI decides.
+
+The load test does not equal PageSpeed Insights. It runs on a local server and on the machine of CI.
 
 ---
 

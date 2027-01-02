@@ -272,7 +272,7 @@ so that light and dark theming keeps working.
 | `muted-foreground` | warm grey | mid grey | Secondary text. Reaches 4.5:1 on `background`, `muted`, `stripe`, and `accent`. |
 | `accent` | a step darker than `stripe` | a step lighter than `muted` | Hover fills and the selected table row. |
 | `destructive` | red | red | Errors and dangerous actions. |
-| `warning` | dark yellow | yellow | The fill of a meter from 80% of its limit. At the limit, the fill is `destructive`. Reaches 3:1 on `card` and `muted`, so never for text: a text in `foreground` names the warning. |
+| `warning` | dark yellow | yellow | The fill of a meter from 80% of its limit, and the sign of the notice on old figures. At the limit, the fill is `destructive`. Reaches 3:1 on `card` and `muted`, so never for text: a text in `foreground` names the warning. |
 | `positive` / `negative` | green / red | green / red | Gains and losses in data. Not for UI state. Same lightness and chroma, so neither outweighs the other. |
 | `feedback-data` / `feedback-bug` / `feedback-idea` | navy / red / dark yellow | navy / red / yellow | The icon of each kind of feedback, and the tint and border of the picked kind. Each reaches 3:1 on `popover`. Never for other UI. |
 | `border` / `input` | warm hairline | dark hairline | Hairlines and field borders. |
@@ -340,6 +340,20 @@ every period chart uses `PeriodTooltip`. Overview cards 1.1 to 1.8 draw with
 them. `StatementChart`, `MiniBarChart` and card 5.6 of Capital structure do
 not follow these rules yet. A chart whose form
 Recharts cannot draw gets a ticket that compares other libraries first.
+
+**Draw order.** `ChartContainer` starts a chart on the screen with the page. The other charts draw
+right after that, one at a time, and a print draws all of them at once. No waiting chart draws while
+the mark travels ("The Travel To and From the Home Page"). Give the container a fixed height, so that
+nothing moves when a chart draws. A chart without `ChartContainer`, such as `FlowChart`, has no turn and
+draws at once.
+
+**Code of the charts.** The code of Recharts is not part of the first view. It loads with the first
+chart, or in the background after the first use of a page. So the text and the numbers show first, and
+each chart follows in its place. A print before that shows empty charts. If the code does not load,
+each chart says so in its place. Import the parts of Recharts from
+`src/components/ui/chart/recharts.ts`, never from `recharts`. The lint check fails on such an import in
+a component. [ADR 0089](docs/adr/0089-a-page-loads-its-own-code.md) holds the reasons: "Amendment 2" for
+the order, and "Amendment 4" for the code.
 
 **Form.**
 
@@ -1227,7 +1241,9 @@ header, a link, or the Back button.
   build-in.
 - **It must not drop a frame.** Only `transform` and `opacity` move, with one exception: the width of
   the search, whose change moves nothing else on the page. The page draws its first state before the
-  travel starts: its content, or the loading state if its data is not here yet. The page does
+  travel starts: its content, or the loading state if its data is not here yet. If the browser still
+  loads the code of the new page, the old page stays as it is until then, and the travel starts after
+  that. The page does
   not render again until the travel ends and the small mark is complete. Data that arrives before
   that shows then. The search is the exception: it works at once.
 - **Both pages share one center line.** From 768 px, the site keeps the room of the
@@ -1503,6 +1519,16 @@ never sees the summary: the page opens with its loader.
   and `?period=quarterly` has no effect.
   [ADR 0087](./docs/adr/0087-the-data-decides-that-a-company-is-annual-only.md)
   records why.
+- **Old figures get a notice.** If the latest period of the view ended long
+  before the date of the data, a framed line sits above the cards and the
+  switch: "Old figures. The latest fiscal year that we have is FY2020, which
+  ended on 2020-03-31." The limit is 18 months for a fiscal year and 9 months
+  for a quarter, as in the MCP server
+  ([ADR 0218 of `arkad`](https://github.com/ironcapitaleu/arkad/blob/main/docs/adr/0218-figures-are-old-after-18-and-9-months.md),
+  accessed 2027-01-01). The line has a warning sign and gives no reason. Every
+  tab shows it except Filings, which has no figures. The summary without
+  JavaScript shows fiscal years on every tab. So each tab of it has the same
+  text, as a plain line under the links.
 - **The period window.** An annual chart shows every fiscal year of the file,
   from 2014. A quarterly chart shows the latest 20 quarters, five fiscal
   years. On a phone, the charts of Financials show the latest 5 fiscal years
@@ -1705,10 +1731,15 @@ all costs in one step. The file proves it with the latest annual report
 (`not_reported`). The note of card 1.2 then says that the year of that report has
 no operating margin. The chart can still show the margin of earlier years.
 A line under the table of card 2.1 says "Operating income: not reported in the latest
-annual report" and links the report. The table can still show the row for earlier
-years. Without a proof the page gives no reason. An insurer gets only the note,
-because its statement has no such row. A bank gets neither, because its card 1.2 has
-no operating margin.
+annual report" and links the report. The line names every row of the shown statement
+that has such a proof, with a `·` between two names. Examples are the cash of a company
+whose cash is all restricted, and the earnings per share of a company without shares.
+The table can still show the row for earlier years. Without a proof the page gives no
+reason.
+
+The statement of a bank or an insurer has no row of the operating income, so the line
+never names it there. An insurer still gets the note of card 1.2. A bank does not,
+because its card 1.2 has no operating margin.
 
 ### Financials
 

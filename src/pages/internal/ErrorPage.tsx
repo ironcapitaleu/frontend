@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 
 /** The props of {@link ErrorPage}. */
 export interface ErrorPageProps {
-	/** Renders the page that failed again. */
+	/** Renders the page that failed again, or loads the document again if its code did not load. */
 	onRetry: () => void;
 }
 

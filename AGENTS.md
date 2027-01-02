@@ -40,7 +40,7 @@ once before you open the PR:
 3. Copy the `Tests` summary line of `test:ci` into the Test Plan, next to the command.
 
 A review round needs no new local run unless it changes logic, dependencies, or configuration. CI
-runs on every push. It skips the unit and story tests if the PR changes only text
+runs on every push. It skips the unit, story, and page-speed tests if the PR changes only text
 ([TESTING.md](./TESTING.md) §3, "Text-only PRs").
 
 **When to run:** After completing a logical unit of work (a feature, a refactor, a bug fix) — not after every single file save. Use judgement: a one-line typo fix doesn't need the full suite, but any change touching logic, dependencies, or configuration does.
@@ -202,6 +202,10 @@ the thresholds in `vite.config.ts`, so coverage that falls below any floor fails
 CI. When the gate fails, add the missing unit tests. Never lower a floor to turn
 a red build green: floors ratchet up as coverage grows, never down.
 [TESTING.md](./TESTING.md) §7 holds the numbers and the reasoning.
+
+The pages have speed limits. `npm run check:page-speed` fails CI if the home page or a company page
+loads too much code, shows too late on a slow phone, or loads the sign-in for every visitor. Fix the
+page, not the limit. [TESTING.md](./TESTING.md) §7, "Page-speed tests", holds the rules.
 
 ### External services are isolated behind ports
 

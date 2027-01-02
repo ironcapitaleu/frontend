@@ -151,7 +151,12 @@ This application is configured for Cloudflare Pages deployment:
   ([Serving Pages](https://developers.cloudflare.com/pages/configuration/serving-pages/),
   accessed 2026-12-24). [ADR 0067](./docs/adr/0067-one-redirect-rule-per-route.md)
   says why
-- `functions/companies/[[path]].ts` answers the company pages. It adds the title, the
+- `functions/companies/[[path]].ts` answers the company pages with `app-company.html`. The build
+  writes this file. It is `app.html` with a link to each code file that the company page needs for
+  Overview. The browser loads these files next to the first file. The function also writes the CIK of
+  the company into a meta tag, so the app does not wait for `companies.json`. A small script of the page
+  (`src/companyAhead.ts`) reads the tag too. It requests the company file before the app starts, and on
+  Financials also `layouts.json`. The app gets the same answers. The function adds the title, the
   description, the canonical link, the link preview, and the structured data of the company to the
   HTML of the app. The name keeps the case of the filing, such as `Apple Inc.`. The function also
   writes the component `CompanySummary` into the body: the name, and a
@@ -262,7 +267,7 @@ Then `scripts/gold-files/listings.mjs` splits `companies.json` into the small fi
 `dist/data/listings/<n>.json`, so the function of the company pages finds a company without the
 whole list. Last, `scripts/gold-files/count.mjs`
 counts the files of `dist/` and fails the build above 20,000 files, the limit of
-Cloudflare Pages. It also fails the build if `dist/app.html`, `dist/404.html`, or the file of a page of the sitemap is missing. To build with the latest release of development, run
+Cloudflare Pages. It also fails the build if `dist/app.html`, `dist/app-company.html`, `dist/404.html`, or the file of a page of the sitemap is missing. To build with the latest release of development, run
 `CF_PAGES_BRANCH=dev npm run build`.
 
 The daily run of `arkad` starts a build of `dev` only. A build of `main` takes
@@ -299,6 +304,29 @@ implements the `ValueOriginSource` port. It returns the filed facts of a company
 from its company file, or from the facts file that `provenance_path` names. The tabs
 Overview, Financials, Segments, Shareholder returns, and Capital structure read that port
 when a reader opens the facts or saves a chart that names its filings.
+
+### Code of a Page
+
+The first file of the app holds the home page, the two pages for an error, and the parts that every
+page shares. Every other page of `src/App.tsx` loads its own code through `pageOnDemand` when a
+visitor opens it. After the first move, touch, click, or key press, `loadPagesAhead` loads the code of the
+other pages in the background, so the next page opens without a wait. If the code of a page does not
+load, the error page shows, and "Try again" loads the document again.
+Each tab of the company page other than Overview also loads its own code through `pageOnDemand`, in
+`src/pages/company/tabs/index.ts`. Import such a tab nowhere else, because a direct import puts its code
+back into the first view. Until the code of a tab is there, the name of the company and the tab strip
+show, with the mark below them.
+The theme menu, the account menu, the period menu of a card on a company tab, and the note of the
+Alpha tag load their code through `popupOnDemand`. Their buttons are there from the start. The feedback
+panel and the toasts also load their code later.
+The name of an icon button shows through `useNameTooltip`, and the facts of a figure through
+`useFactsSheet`. Both load their code later.
+Code that every page holds shows a toast through `loadToast`, in `src/components/ui/sonner/loadToast.ts`.
+`src/lib/pages/firstView.test.ts` fails if the first view imports a module of `laterModules.json`
+directly. The size test of `npm run check:page-speed` checks the same list on the build. Add each new
+popup to this list. The same test file also fails if a tab of the company page imports a closed popup
+directly.
+[ADR 0089](./docs/adr/0089-a-page-loads-its-own-code.md) says why.
 
 ### Project Structure
 

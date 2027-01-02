@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from "react";
+import { TriangleAlert } from "lucide-react";
+import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 
 import { CompanyMasthead } from "@/components/company/CompanyMasthead";
@@ -14,13 +15,14 @@ import { useCompanyFile } from "../../hooks/useCompanyFile";
 import { annualOnlyNote } from "../../lib/company/annualOnly";
 import type { CompanyFile } from "../../lib/company/companyFile";
 import { companyRoute } from "../../lib/company/companyRoute";
+import { oldFiguresNote } from "../../lib/company/oldFigures";
 import {
 	type CompanyTab,
 	type PeriodView,
 	periodQuery,
 } from "../../lib/company/tabs";
 import type { Ticker } from "../../lib/domain/ticker";
-import { TAB_PANELS } from "./tabs";
+import { loadTab, TAB_PANELS } from "./tabs";
 
 /**
  * The company page at `/companies/:symbol` and `/companies/:symbol/:tab`.
@@ -65,6 +67,8 @@ function CompanyContent({
 	period: PeriodView;
 }) {
 	const state = useCompanyFile(ticker);
+	// The code of the tab loads next to the company file, not after it.
+	useEffect(() => loadTab(tab.key), [tab.key]);
 
 	switch (state.status) {
 		case "loading":
@@ -95,7 +99,9 @@ function CompanyContent({
  * switch sits above the cards and stays at the top of the window while the
  * reader scrolls them. A tab without it passes the annual view to its panel.
  * For a company without quarters, a line in place of the switch says why the
- * page is annual only, and `?period=quarterly` has no effect.
+ * page is annual only, and `?period=quarterly` has no effect. If the figures of
+ * the view are old, a notice above them says so. Filings shows no figures, so it
+ * has no notice.
  * The page is at least as tall as the window, so the footer stays below it while
  * a panel, such as Financials, still loads.
  */
@@ -115,6 +121,7 @@ function LoadedCompany({
 	const note = tab.hasPeriodSwitch ? annualOnlyNote(file) : null;
 	const hasSwitch = tab.hasPeriodSwitch && note === null;
 	const view = hasSwitch ? period : "annual";
+	const oldNote = tab.key === "filings" ? null : oldFiguresNote(file, view);
 	const changePeriod = (next: PeriodView) => setSearch(periodQuery(next));
 	return (
 		<div className="w-full min-h-svh max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">
@@ -123,6 +130,7 @@ function LoadedCompany({
 				<CompanyTabs symbol={ticker.value} activeTab={tab.key} period={view} />
 			</div>
 			<section aria-label={tab.label} className="flex flex-col gap-4">
+				{oldNote !== null && <OldFiguresNotice>{oldNote}</OldFiguresNotice>}
 				{note !== null && (
 					<Text font="sans" size="sm" className="max-w-none text-left">
 						{note}
@@ -139,9 +147,41 @@ function LoadedCompany({
 						hasSwitch && "[&_:is(a,button,input,[tabindex])]:scroll-mt-16",
 					)}
 				>
-					<Panel tab={tab} file={file} period={view} />
+					{/* The name and the tabs do not wait for the code of the panel. */}
+					<Suspense fallback={<LoadingTabState tab={tab} />}>
+						<Panel tab={tab} file={file} period={view} />
+					</Suspense>
 				</div>
 			</section>
+		</div>
+	);
+}
+
+/** The mark below the tab strip while the code of `tab` loads. It stands where Financials shows its own. */
+function LoadingTabState({ tab }: { tab: CompanyTab }) {
+	return (
+		<div className="flex justify-center py-16">
+			<BrandLoader label={`Loading ${tab.label}`} />
+		</div>
+	);
+}
+
+/** A framed line with a warning sign, above figures that are old. */
+function OldFiguresNotice({ children }: { children: string }) {
+	return (
+		<div className="flex items-start gap-3 rounded-lg border border-border bg-card px-4 py-3">
+			<TriangleAlert
+				aria-hidden="true"
+				className="size-5 shrink-0 text-warning"
+			/>
+			<Text
+				font="sans"
+				size="sm"
+				tone="foreground"
+				className="max-w-none text-left"
+			>
+				{children}
+			</Text>
 		</div>
 	);
 }

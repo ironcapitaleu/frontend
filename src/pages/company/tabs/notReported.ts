@@ -1,7 +1,6 @@
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import type { StatementLayout } from "../../../lib/company/statementLayouts";
 import type { Nullable, StatementKey } from "../../../lib/company/types";
-import { hasOperatingIncome } from "./statementLink";
 
 /** The note of card 1.2 when the latest annual report has no operating income. */
 export const NO_OPERATING_MARGIN_NOTE =
@@ -21,17 +20,38 @@ export function notReportedIn(
 	);
 }
 
+/** The lines of a statement that the latest annual report provably does not report. */
+export interface NotReportedLines {
+	/** The names of the lines, top to bottom, such as `Cash and equivalents`. Holds at least one. */
+	readonly labels: readonly string[];
+	/** The accession number of the annual report. */
+	readonly accessionNumber: string;
+}
+
+/** The lines per share of the income statement, which no layout holds. */
+const PER_SHARE_LINES = [
+	{ concept: "EarningsPerShareBasic", label: "Basic EPS" },
+	{ concept: "EarningsPerShareDiluted", label: "Diluted EPS" },
+];
+
 /**
- * Returns the annual report that card 2.1 links as the proof, or `null` when
- * the card shows no line. Only an income statement with a row of the operating
- * income gets the line.
+ * Returns the lines of `statement` that card 2.1 names under the table, or
+ * `null` when the file proves none. A line without a row in the statement is
+ * left out, such as the operating income of a bank. One report proves every
+ * line, because the file reads only the latest annual report.
  */
-export function operatingIncomeProof(
+export function notReportedLines(
 	file: CompanyFile,
 	layout: StatementLayout,
 	statement: StatementKey,
-): Nullable<string> {
-	return statement === "income" && hasOperatingIncome(layout)
-		? notReportedIn(file, "OperatingIncome")
-		: null;
+): Nullable<NotReportedLines> {
+	const rows = [
+		...layout[statement].filter(({ kind }) => kind === "concept"),
+		...(statement === "income" ? PER_SHARE_LINES : []),
+	].filter(({ concept }) => notReportedIn(file, concept) !== null);
+	const accessionNumber =
+		rows[0] === undefined ? null : notReportedIn(file, rows[0].concept);
+	return accessionNumber === null
+		? null
+		: { labels: rows.map(({ label }) => label), accessionNumber };
 }

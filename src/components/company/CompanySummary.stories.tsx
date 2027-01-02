@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 
 import { parseCompanyFile } from "@/lib/company/parseCompanyFile";
+import { annualOnlyCompanyFile } from "@/test/fixtures/company/annual-only-company-file";
 import { appleWithProducts } from "@/test/fixtures/company/apple-with-products";
 import { goldCompanyFiles } from "@/test/fixtures/company/gold-company-files";
 import { minimalCompanyFile } from "@/test/fixtures/company/minimal-company-file";
@@ -48,6 +49,17 @@ export const Phone: Story = {
 export const FewFigures: Story = {
 	args: { file: parseCompanyFile(minimalCompanyFile()) },
 	globals: { ...desktop, theme: "light" },
+};
+
+/** A company whose last fiscal year is old, on a phone. A line above the figures says so. */
+export const OldFigures: Story = {
+	args: {
+		file: parseCompanyFile({
+			...annualOnlyCompanyFile("JPY"),
+			as_of: "2032-12-28",
+		}),
+	},
+	globals: { ...phone, theme: "light" },
 };
 
 /** The Financials tab of Apple: the main figures of the last five fiscal years. */

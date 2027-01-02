@@ -3,7 +3,6 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { StaticRouter } from "react-router";
 
 import Footer from "../../../components/Footer";
-import { CompanyGatewayProvider } from "../../../contexts/CompanyGatewayContext";
 import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "../../../contexts/ScreenerSourceContext";
 import type { CompaniesPageProps } from "../../../pages/public/CompaniesPage";
@@ -90,19 +89,17 @@ function renderPage(
 /** The page and the footer, with every control off, for a reader without JavaScript. */
 function PageCopy({ path, children }: { path: string; children: ReactNode }) {
 	return (
-		<CompanyGatewayProvider>
-			<CompanySourceProvider>
-				<ScreenerSourceProvider>
-					<StaticRouter location={path}>
-						{/* Without JavaScript, the browser sends an enabled contact form as part of
+		<CompanySourceProvider>
+			<ScreenerSourceProvider>
+				<StaticRouter location={path}>
+					{/* Without JavaScript, the browser sends an enabled contact form as part of
 						    the address. A disabled fieldset turns every control off and keeps the links. */}
-						<fieldset disabled className="[.js_&]:hidden min-w-0">
-							<main>{children}</main>
-							<Footer onSendFeedback={() => {}} />
-						</fieldset>
-					</StaticRouter>
-				</ScreenerSourceProvider>
-			</CompanySourceProvider>
-		</CompanyGatewayProvider>
+					<fieldset disabled className="[.js_&]:hidden min-w-0">
+						<main>{children}</main>
+						<Footer onSendFeedback={() => {}} />
+					</fieldset>
+				</StaticRouter>
+			</ScreenerSourceProvider>
+		</CompanySourceProvider>
 	);
 }

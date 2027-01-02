@@ -24,6 +24,12 @@ export default defineConfig({
 			"@": path.resolve(dirname, "./src"),
 		},
 	},
+	// `scripts/public-pages.mjs` reads the manifest to find the code of a page.
+	build: {
+		manifest: true,
+		// `companyAhead.ts` is an entry of its own, so it is small and runs before the app is there.
+		rolldownOptions: { input: ["index.html", "src/companyAhead.ts"] },
+	},
 	test: {
 		// `--shard` splits the story files by their number of stories.
 		sequence: { sequencer: StoryCountSequencer },
