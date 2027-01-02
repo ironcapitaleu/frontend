@@ -67,21 +67,27 @@ describe("useFactsSheet", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should keep the view closed when the reader presses something else before its code is there", async () => {
-		let arrive = () => {};
-		const code = new Promise<object>((resolve) => {
-			arrive = () => resolve({ ValueFactsSheet: View });
-		});
-		await renderPage(() => code);
+	it.each([
+		["waits", () => {}, 1],
+		["presses something else", () => fireEvent.pointerDown(document.body), 0],
+	])(
+		"should open the view only for a reader who stays when the reader %s before its code is there",
+		async (_, move, count) => {
+			let arrive = () => {};
+			const code = new Promise<object>((resolve) => {
+				arrive = () => resolve({ ValueFactsSheet: View });
+			});
+			await renderPage(() => code);
 
-		const expectedResult = null;
+			const expectedResult = count;
 
-		fireEvent.click(figure() as HTMLElement);
-		fireEvent.pointerDown(document.body);
-		await act(async () => arrive());
-		await act(() => vi.dynamicImportSettled());
-		const result = screen.queryByText("Filed facts");
+			fireEvent.click(figure() as HTMLElement);
+			move();
+			await act(async () => arrive());
+			await act(() => vi.dynamicImportSettled());
+			const result = screen.queryAllByText("Filed facts").length;
 
-		expect(result).toBe(expectedResult);
-	});
+			expect(result).toBe(expectedResult);
+		},
+	);
 });
