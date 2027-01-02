@@ -346,9 +346,10 @@ right after that, one at a time, and a print draws all of them at once. Give the
 height, so that nothing moves when a chart draws. A chart without `ChartContainer`, such as
 `FlowChart`, has no turn and draws at once.
 
-**Code of the charts.** The code of Recharts loads when the first chart renders, so the text and the
-numbers show first and each chart follows in its place. A print before that shows empty charts. If the code does not
-load, each chart says so in its place. Import the parts of Recharts from
+**Code of the charts.** The code of Recharts is not part of the first view. It loads with the first
+chart, or in the background after the first use of a page. So the text and the numbers show first, and
+each chart follows in its place. A print before that shows empty charts. If the code does not load,
+each chart says so in its place. Import the parts of Recharts from
 `src/components/ui/chart/recharts.ts`, never from `recharts`. The lint check fails on such an import in
 a component. [ADR 0089](docs/adr/0089-a-page-loads-its-own-code.md) holds the reasons: "Amendment 2" for
 the order, and "Amendment 4" for the code.

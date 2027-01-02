@@ -76,15 +76,19 @@ export function pageOnDemand<Props extends object = object>(
  * Loads the code of every page that {@link pageOnDemand} made, and the code that these pages add when
  * they load, such as the charts of a company.
  *
- * @throws FailedPageLoad when the code of a page does not load.
+ * @throws FailedPageLoad when the code of a page does not load. The code of the other pages still loads.
  */
 export async function loadEveryPage(): Promise<void> {
+	const failures: unknown[] = [];
 	let started = 0;
 	while (started < pagesOnDemand.length) {
 		const added = pagesOnDemand.slice(started);
 		started = pagesOnDemand.length;
-		await Promise.all(added.map(({ load }) => load()));
+		await Promise.all(
+			added.map(({ load }) => load().catch((error) => failures.push(error))),
+		);
 	}
+	if (failures.length > 0) throw failures[0];
 }
 
 /** Lets each page whose code did not load try again on its next render. */

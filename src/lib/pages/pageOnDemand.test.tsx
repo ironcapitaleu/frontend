@@ -264,4 +264,22 @@ describe("loadEveryPage", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it("should load the code that a page adds when another page does not load", async () => {
+		const importCharts = vi.fn(async () => module);
+		const broken = vi.fn(async () => module);
+		broken.mockRejectedValueOnce(new Error("404"));
+		pageOnDemand(broken);
+		pageOnDemand(async () => {
+			pageOnDemand(importCharts);
+			return module;
+		});
+
+		const expectedResult = 1;
+
+		await loadEveryPage().catch(() => {});
+		const result = importCharts.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
+	});
 });
