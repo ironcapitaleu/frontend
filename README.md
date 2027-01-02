@@ -309,13 +309,16 @@ when a reader opens the facts or saves a chart that names its filings.
 
 The first file of the app holds the home page, the two pages for an error, and the parts that every
 page shares. Every other page of `src/App.tsx` loads its own code through `pageOnDemand` when a
-visitor opens it. After the first move, touch, or key press, `loadPagesAhead` loads the code of the
+visitor opens it. After the first move, touch, click, or key press, `loadPagesAhead` loads the code of the
 other pages in the background, so the next page opens without a wait. If the code of a page does not
 load, the error page shows, and "Try again" loads the document again. A test that renders the whole
 app loads the pages first with `beforeAll(loadEveryPage)`.
 Each tab of the company page other than Overview also loads its own code through `pageOnDemand`, in
 `src/pages/company/tabs/index.ts`. Import such a tab nowhere else, because a direct import puts its code
 back into the first view.
+The feedback panel and the toasts also load their code later. Code that every page holds shows a toast
+through `loadToast`, in `src/components/ui/sonner/loadToast.ts`. `src/lib/pages/firstView.test.ts` fails if
+the first view imports the panel or the toasts directly.
 [ADR 0089](./docs/adr/0089-a-page-loads-its-own-code.md) says why.
 
 ### Project Structure

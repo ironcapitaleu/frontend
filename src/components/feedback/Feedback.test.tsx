@@ -45,6 +45,7 @@ describe("Feedback", () => {
 
 	afterEach(() => {
 		vi.doUnmock("./FeedbackPanel");
+		vi.unstubAllGlobals();
 		vi.restoreAllMocks();
 	});
 
@@ -127,5 +128,23 @@ describe("Feedback", () => {
 		const result = screen.getByRole("button");
 
 		expect(result).toHaveAccessibleName(expectedResult);
+	});
+
+	it("should load the document again when the visitor presses the button after the code did not load", async () => {
+		const reload = vi.fn();
+		vi.stubGlobal("location", { reload });
+		const Fresh = await feedbackWithPanel(() =>
+			Promise.reject(new Error("404")),
+		);
+		await act(async () => {
+			render(<Page component={Fresh} isOpen />);
+		});
+
+		const expectedResult = 1;
+
+		fireEvent.click(screen.getByRole("button"));
+		const result = reload.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
 	});
 });
