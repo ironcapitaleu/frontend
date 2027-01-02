@@ -24,8 +24,9 @@ env:
 
 # The static checks start at once. The unit tests, the page-speed tests, and the
 # story tests in three shards of about the same number of stories
-# (scripts/test-shards) start after the job `changes`. The `ci` job waits for all of them. Its check name,
-# `ci (ubuntu-22.04)`, is the one the branch rulesets require.
+# (scripts/test-shards) start after the job `changes`. The `ci` job waits for all
+# of them. Its check name, `ci (ubuntu-22.04)`, is the one the branch rulesets
+# require.
 #
 # A PR that changes only text runs the static checks alone. The job `changes` decides that. Text is a
 # `.md` file, or a file in `docs/` or `.claude/`. No unit test or story reads one of these.
@@ -55,7 +56,7 @@ jobs:
             tests=false
           fi
         fi
-        echo "Run the unit and story tests: $tests"
+        echo "Run the unit, story, and page-speed tests: $tests"
         echo "tests=$tests" >> "$GITHUB_OUTPUT"
 
   static:
@@ -197,14 +198,6 @@ jobs:
 
     - name: Install Playwright Browser
       run: npm run install:playwright
-
-    # The app needs an address for the sign-in. The test reaches no host, so the address is a sample.
-    # The accounts are on, so the test also holds for a site with a sign-in.
-    - name: Build
-      run: npm run build
-      env:
-        VITE_SUPABASE_URL: https://example.supabase.co
-        VITE_SUPABASE_ANON_KEY: sample
 
     - name: Page-Speed Tests
       run: npm run check:page-speed

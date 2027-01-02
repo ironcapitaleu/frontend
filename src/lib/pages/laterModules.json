@@ -1,0 +1,16 @@
+[
+	"src/components/AlphaNote.tsx",
+	"src/components/auth/AccountPopup.tsx",
+	"src/components/company/ValueFactsSheet.tsx",
+	"src/components/feedback/FeedbackPanel.tsx",
+	"src/components/ui/chart/rechartsParts.ts",
+	"src/components/ui/theme-toggle/theme-menu.tsx",
+	"src/components/ui/tooltip/name-tooltip.tsx",
+	"src/lib/appAccess/supabaseAppAccessGateway.ts",
+	"src/lib/auth/supabaseAuthGateway.ts",
+	"src/pages/company/tabs/CapitalStructurePanel.tsx",
+	"src/pages/company/tabs/FilingsPanel.tsx",
+	"src/pages/company/tabs/FinancialsPanel.tsx",
+	"src/pages/company/tabs/SegmentsPanel.tsx",
+	"src/pages/company/tabs/ShareholderReturnsPanel.tsx"
+]

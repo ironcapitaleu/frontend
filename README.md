@@ -320,8 +320,9 @@ Their buttons are there from the start. The feedback panel and the toasts also l
 The name of an icon button shows through `useNameTooltip`, and the facts of a figure through
 `useFactsSheet`. Both load their code later.
 Code that every page holds shows a toast through `loadToast`, in `src/components/ui/sonner/loadToast.ts`.
-`src/lib/pages/firstView.test.ts` fails if the first view imports a module of its list `LATER_MODULES`
-directly. Add each new popup to this list.
+`src/lib/pages/firstView.test.ts` fails if the first view imports a module of `laterModules.json`
+directly. The size test of `npm run check:page-speed` checks the same list on the build. Add each new
+popup to this list.
 [ADR 0089](./docs/adr/0089-a-page-loads-its-own-code.md) says why.
 
 ### Project Structure

@@ -1,65 +1,46 @@
 // The rules of the size test (size.mjs): what a browser loads before a page shows, and the limits for
 // it. TESTING.md §7, "Page-speed tests", says how to work with them.
 
+import { MissingModuleCode } from "../pagePreloads.mjs";
+
 /** The first file of the app, as the manifest names it. */
 const APP = "index.html";
 
 /**
  * The pages with a limit, in KB after gzip, for the scripts and styles that load before the page
- * shows. The key is the module of the page, or `null` for the home page, which is in the first file.
+ * shows. `modules` names what loads next to the first file of the app. The home page is in that file.
  */
 export const LIMITS = [
-	{ page: "Home", module: null, limitKb: 164 },
+	{ page: "Home", modules: [], limitKb: 164 },
 	{
 		page: "Company",
-		module: "src/pages/company/CompanyPage.tsx",
+		modules: ["src/pages/company/CompanyPage.tsx", "src/companyAhead.ts"],
 		limitKb: 213,
 	},
 ];
 
 /**
- * The modules that never load with a page. The app imports each one with `import()`. A static import
- * puts its code back into the first file.
- */
-export const LATER_MODULES = [
-	"src/components/AlphaNote.tsx",
-	"src/components/auth/AccountPopup.tsx",
-	"src/components/company/ValueFactsSheet.tsx",
-	"src/components/feedback/FeedbackPanel.tsx",
-	"src/components/ui/chart/rechartsParts.ts",
-	"src/components/ui/theme-toggle/theme-menu.tsx",
-	"src/components/ui/tooltip/name-tooltip.tsx",
-	"src/lib/appAccess/supabaseAppAccessGateway.ts",
-	"src/lib/auth/supabaseAuthGateway.ts",
-	"src/pages/company/tabs/CapitalStructurePanel.tsx",
-	"src/pages/company/tabs/FilingsPanel.tsx",
-	"src/pages/company/tabs/FinancialsPanel.tsx",
-	"src/pages/company/tabs/SegmentsPanel.tsx",
-	"src/pages/company/tabs/ShareholderReturnsPanel.tsx",
-];
-
-/**
  * The size under which a built file holds no code of its own, in KB. If a page imports a later module
- * directly, the build moves the code into the page. It keeps a file that only points there, of about 0.1 KB.
+ * directly, the build moves the code into the page. It keeps a file that only points there, of about 0.1 KB. A module of less than 0.2 KB cannot be in the list.
  */
 const STUB_KB = 0.2;
 
 /**
- * Returns the files that load before the page of `module` shows: the first file of the app, the file
- * of the page, and all that they import.
+ * Returns the files that load before a page shows: the first file of the app, the files of `modules`,
+ * and all that they import.
  *
  * @param {Record<string, { file: string, imports?: string[], css?: string[], isEntry?: boolean }>} manifest
  *   The manifest that Vite writes.
- * @param {string | null} module
+ * @param {string[]} modules
  * @returns {string[]}
- * @throws {Error} If the manifest does not name `module`.
+ * @throws {MissingModuleCode} If the manifest does not name a module.
  */
-export function firstLoadFiles(manifest, module) {
+export function firstLoadFiles(manifest, modules) {
 	const files = new Set();
 	const visit = (key) => {
 		const chunk = manifest[key];
 		if (chunk === undefined) {
-			throw new Error(`The manifest of the build does not name ${key}.`);
+			throw new MissingModuleCode(key);
 		}
 		if (files.has(chunk.file)) return;
 		files.add(chunk.file);
@@ -67,7 +48,7 @@ export function firstLoadFiles(manifest, module) {
 		for (const imported of chunk.imports ?? []) visit(imported);
 	};
 	visit(APP);
-	if (module !== null) visit(module);
+	modules.forEach(visit);
 	return [...files];
 }
 
@@ -77,13 +58,14 @@ export function firstLoadFiles(manifest, module) {
  * @param {Parameters<typeof firstLoadFiles>[0]} manifest
  * @param {(file: string) => number} sizeKb The size of a built file after gzip.
  * @param {typeof LIMITS} limits
- * @param {string[]} laterModules
+ * @param {string[]} laterModules The modules that never load with a page. The app imports each one with
+ *   `import()`.
  * @returns {string[]}
  */
 export function firstLoadFailures(manifest, sizeKb, limits, laterModules) {
 	const loads = limits.map((limit) => ({
 		...limit,
-		files: firstLoadFiles(manifest, limit.module),
+		files: firstLoadFiles(manifest, limit.modules),
 	}));
 	const early = laterModules
 		.filter((module) => {

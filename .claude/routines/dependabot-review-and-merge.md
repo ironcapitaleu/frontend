@@ -63,7 +63,7 @@ Any other failure, any new advisory, or any pending required check blocks the me
 # Local verification (for a red `Security Check`)
 
 1. `git fetch origin pull/<N>/head:pr<N> dev`, then check out `pr<N>`. Confirm `git rev-parse HEAD` equals the PR head SHA.
-2. Run `npm ci`. Then run each of these and require exit 0: `npm run format:check`, `lint:check`, `typing:check`, `build`, `check:page-speed`, `check:stories`, `check:coverage-doc`, `test:ci`.
+2. Run `npm ci`. Then run each of these and require exit 0: `npm run format:check`, `lint:check`, `typing:check`, `build`, `check:page-speed` (if the sandbox lacks the matching Playwright browser, with `CHROMIUM_PATH=/opt/pw-browsers/chromium`), `check:stories`, `check:coverage-doc`, `test:ci`.
 3. Run `npm run test:storybook`. If the sandbox lacks the matching Playwright browser, back up `vite.config.ts`, then set `provider: playwright({ launchOptions: { executablePath: "/opt/pw-browsers/chromium" } })`. Run the tests. Restore the file from the backup right after, and confirm `git status` is clean. Never commit this edit.
 4. Run `npm audit --json` on the head and on `origin/dev` for rule 1.
 5. Put the results in the approving review body.

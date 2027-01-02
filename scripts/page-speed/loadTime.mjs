@@ -1,9 +1,8 @@
 // The load test of the pages: opens each page of LOAD_LIMITS in Chromium on a simulated slow phone, and
-// fails when its largest part shows too late. It sees what the size test cannot, such as a chart that
-// takes long to draw. The time changes from run to run, so the median of the runs counts and the
-// limits are loose.
+// fails when its largest part shows too late. It sees code that is small but slow. It does not see a
+// slow chart, because the charts draw after the text.
 //
-// Usage: node scripts/page-speed/loadTime.mjs, after `npm run build`
+// Usage: node scripts/page-speed/loadTime.mjs, after `npm run build`. `npm run check:page-speed` does both.
 
 import { chromium } from "playwright";
 
@@ -25,6 +24,8 @@ const CPU_SLOWDOWN = 4;
 const PHONE = { width: 412, height: 823 };
 
 const browser = await chromium.launch({
+	// Without the variable, Playwright starts the browser that it installed.
+	executablePath: process.env.CHROMIUM_PATH,
 	// The test measures the site, so nothing leaves the machine.
 	args: ["--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost"],
 });

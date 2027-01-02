@@ -155,6 +155,31 @@ The script shares the code that reads the meta tag with the app. The build write
 its own, and every page of the site loads it. The file has 306 bytes, or 242 compressed, from the output
 of `vite build` on 2027-01-02.
 
+## Amendment 6: CI Fails If a Page Gets Slow
+
+Date: 2027-01-02. Decided by the agent of STA-1221. The owner asked for the test: "just make sure you put
+this performance work into regression tests inside CI", and "should be separate, like a performance test".
+
+**Reason.** One direct import can undo this ADR, and the build says nothing. The sign-in is the largest such
+case, because arkadic.com gets it back when the accounts open.
+
+**Decision.**
+
+1. A CI job of its own runs `npm run check:page-speed`, and the branch rulesets depend on it through `ci`.
+2. A size test limits the code that loads before a page shows: 164 KB for the home page and 213 KB for a
+   company page. It measures the output of `vite build` with the accounts on, after gzip. On 2027-01-02, the
+   pages have 160.2 KB and 208.8 KB.
+3. A load test limits the time until the largest part of a page shows on the simulated phone of "Options
+   Considered". The limits are 2.5 s for the home page and for the overview of Apple, and 3.4 s for its
+   Financials tab. The first CI run on 2027-01-02 measured 1.9 s, 2.0 s, and 2.8 s.
+4. One simulated phone stands for a computer too. A computer loads the same code over a faster connection.
+5. `src/lib/pages/laterModules.json` is the one list of the modules that load later.
+
+**Consequences.** The size test finds most direct imports in the build. Amendment 4 says that the manifest does not show
+them. If the code of a module moves into the page, its own file shrinks to about 0.1 KB, and the test finds
+that. The load test does not see a slow chart, a slow host, or a slow company file. A machine of CI that is
+much slower than today can fail the load test.
+
 ## Options Considered
 
 Measured on 2027-01-01 with a local server and headless Chromium: 1.6 Mbit/s, 150 ms delay, a

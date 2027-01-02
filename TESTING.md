@@ -230,12 +230,13 @@ Every test follows the F.I.R.S.T. rules of *Clean Code*, chapter 9:
 ### Speed tiers
 
 Every test on the PR lane runs offline and fast. A slow test is a test people
-stop running. Each test sits in one of three tiers:
+stop running. Each test sits in one of four tiers:
 
 | Tier | What the test does | Where it runs |
 | --- | --- | --- |
 | **Unit** (the `unit` project, jsdom) | Tests logic, or renders UI with fakes, in memory. It touches no network, service or other process. It reads at most a small file checked into the repo. | PR lane, under the time limit below |
 | **Component** (the `storybook` project) | Renders a story in a real browser, with fakes injected through ports (§5). | PR lane |
+| **Page speed** (`npm run check:page-speed`) | Opens three pages of the built site in a real browser, with sample data from a local server. §7 holds the limits. | PR lane, in its own job |
 | **End-to-end** | Reads a large data set from disk, decompresses files, or calls a real service. | On a schedule, never on the PR lane |
 
 A critical rule has unit tests on the PR lane. An end-to-end test can add
@@ -619,16 +620,19 @@ Working with the gate:
 ### Page-speed tests
 
 `npm run check:page-speed` keeps the pages fast on a phone. CI runs it in its own job, "Page-speed
-tests". It needs a build, and it builds with the accounts on. It has two parts:
+tests". It builds the site first, with the accounts on and a sample address for the sign-in, so `dist/`
+then holds that build. If Playwright has no browser, name one in `CHROMIUM_PATH`. The command has two
+parts:
 
 - **The size test** (`scripts/page-speed/size.mjs`) adds the sizes of the scripts and styles that
   load before the home page or a company page shows, after gzip. It fails if a page is over its
-  limit, or if a module of `LATER_MODULES`, such as the sign-in or the chart library, is back in the
+  limit, or if a module of `src/lib/pages/laterModules.json`, such as the sign-in or the chart library, is back in the
   first load. The sizes are the same in each run, so the limits keep a margin of about 2%.
 - **The load test** (`scripts/page-speed/loadTime.mjs`) opens the home page, a company page, and its
   Financials tab in Chromium on a simulated slow phone. It fails if the largest part of a page shows
-  too late. It also sees code that is small but slow, such as a chart. The time changes from run to
-  run, so the median of five runs counts, and the limits are loose.
+  too late. It also sees code that is small but slow. It does not see a slow chart, because the
+  charts draw after the text. The median of five runs counts. The limits are about 20% above the
+  time on the machine of CI, and 2.5 s at most for the home page and the overview of a company.
 
 The limits live in `firstLoad.mjs` and `loadLimits.mjs` in the same folder. When a test fails:
 
