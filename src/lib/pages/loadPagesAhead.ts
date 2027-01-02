@@ -1,7 +1,5 @@
+import { onFirstUse } from "./firstUse";
 import { loadEveryPage } from "./pageOnDemand";
-
-/** The first sign that a visitor uses the page. A scroll counts through the finger or the wheel. */
-const FIRST_USES = ["pointermove", "pointerdown", "keydown", "wheel"] as const;
 
 /** Runs `work` when the browser has no other work. Safari lacks `requestIdleCallback`. */
 function whenIdle(work: () => void): void {
@@ -21,16 +19,5 @@ function whenIdle(work: () => void): void {
  * @returns A function that stops the wait for the first use.
  */
 export function loadPagesAhead(load = loadEveryPage): () => void {
-	const waiting = new AbortController();
-	const start = () => {
-		waiting.abort();
-		whenIdle(() => load().catch(() => {}));
-	};
-	for (const use of FIRST_USES) {
-		window.addEventListener(use, start, {
-			passive: true,
-			signal: waiting.signal,
-		});
-	}
-	return () => waiting.abort();
+	return onFirstUse(() => whenIdle(() => load().catch(() => {})));
 }

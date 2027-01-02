@@ -35,6 +35,7 @@ import {
 	trendsFitStory,
 } from "../../../test/financialsPanelStories";
 import { noOperatingIncomeCompanyFile } from "../../../test/fixtures/company/no-operating-income-company-file";
+import { notReportedCompanyFile } from "../../../test/fixtures/company/not-reported-company-file";
 import { FinancialsPanel } from "./FinancialsPanel";
 
 /**
@@ -52,6 +53,10 @@ const meta: Meta<typeof FinancialsPanel> = {
 export default meta;
 
 const noOperatingIncome = parseCompanyFile(noOperatingIncomeCompanyFile());
+const noCash = parseCompanyFile(notReportedCompanyFile(["CashAndEquivalents"]));
+const noEarningsPerShare = parseCompanyFile(
+	notReportedCompanyFile(["EarningsPerShareBasic", "EarningsPerShareDiluted"]),
+);
 
 /**
  * Play test: Apple's quarterly income statement at 1280 px. Q4 FY2026 is a
@@ -929,6 +934,49 @@ export const NoOperatingIncome: Story = {
 		};
 
 		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/**
+ * Play test: the balance sheet of a company whose cash is all restricted, at
+ * 1280 px. The line under the table names the cash.
+ */
+export const NoCash: Story = {
+	args: { file: noCash },
+	globals: { ...WIDTHS.desktop, theme: "light" },
+	play: async ({ canvasElement }) => {
+		const expectedResult =
+			"Cash and equivalents: not reported in the latest annual report↗ 0000320193-26-000026, opens SEC EDGAR.";
+
+		await userEvent.click(
+			within(canvasElement).getByRole("button", { name: "Balance sheet" }),
+		);
+		const link = await within(canvasElement).findByRole("link", {
+			name: /latest annual report/,
+		});
+		const result = link.closest("p")?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: the income statement of a company without shares, at 390 px, in
+ * the dark theme. The line under the table names both earnings per share.
+ */
+export const NoEarningsPerShare: Story = {
+	args: { file: noEarningsPerShare },
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult =
+			"Basic EPS · Diluted EPS: not reported in the latest annual report↗ 0000320193-26-000026, opens SEC EDGAR.";
+
+		const link = await within(canvasElement).findByRole("link", {
+			name: /latest annual report/,
+		});
+		const result = link.closest("p")?.textContent;
+
+		await expect(result).toBe(expectedResult);
 	},
 };
 

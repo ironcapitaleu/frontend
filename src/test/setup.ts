@@ -1,6 +1,8 @@
 // Registers the jest-dom matchers on Vitest's expect and declares their types.
 import "@testing-library/jest-dom/vitest";
-import { vi } from "vitest";
+import { beforeAll, vi } from "vitest";
+
+import { loadEveryPage } from "../lib/pages/pageOnDemand";
 
 // Supabase reads these at module load and throws when they are absent. Stub them
 // on `import.meta.env` so the real client (and its gateway adapter) can be
@@ -49,3 +51,7 @@ if (typeof window !== "undefined") {
 		disconnect() {}
 	};
 }
+
+// A test reads a chart right after the render, so the code that a test file can load on demand is there
+// before its first test.
+beforeAll(loadEveryPage);

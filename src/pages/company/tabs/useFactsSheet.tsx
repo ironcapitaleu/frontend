@@ -1,9 +1,9 @@
 import * as React from "react";
 
-import {
-	type FactsChoice,
-	type ValueFacts,
-	ValueFactsSheet,
+import type {
+	FactsChoice,
+	ValueFacts,
+	ValueFactsSheetProps,
 } from "../../../components/company/ValueFactsSheet";
 import { useValueOrigins } from "../../../hooks/useValueOrigins";
 import type {
@@ -11,12 +11,19 @@ import type {
 	CompanyOrigins,
 } from "../../../lib/company/companyFile";
 import { NO_ORIGINS } from "../../../lib/company/parseCompanyFile";
+import { pageOnDemand } from "../../../lib/pages/pageOnDemand";
+
+/** The view of the facts. Its code loads later than the page, because it shows only after a press. */
+const ValueFactsSheet = pageOnDemand<ValueFactsSheetProps>(async () => ({
+	default: (await import("../../../components/company/ValueFactsSheet"))
+		.ValueFactsSheet,
+}));
 
 /**
  * Holds the {@link ValueFactsSheet} of a card. `show` opens the view of one
  * figure in one period. `sheet` is the element to draw, or
- * `null` without a figure or a period. The first `show` loads the facts of the
- * company.
+ * `null` before the first `show` and without a figure or a period. The first `show` loads the facts of
+ * the company.
  */
 export function useFactsSheet<Figure extends { readonly key: string }>({
 	file,
@@ -54,24 +61,26 @@ export function useFactsSheet<Figure extends { readonly key: string }>({
 		setOpen(true);
 	};
 	const sheet =
-		figure === undefined || end === undefined ? null : (
-			<ValueFactsSheet
-				open={open}
-				onOpenChange={setOpen}
-				status={state.status}
-				onRetry={retry}
-				facts={factsOf(
-					state.status === "loaded" ? state.origins : NO_ORIGINS,
-					figure,
-					end,
-				)}
-				figures={names}
-				figure={figure.key}
-				onFigure={setFigureKey}
-				periods={periods}
-				period={end}
-				onPeriod={setChosenEnd}
-			/>
+		!wanted || figure === undefined || end === undefined ? null : (
+			<React.Suspense fallback={null}>
+				<ValueFactsSheet
+					open={open}
+					onOpenChange={setOpen}
+					status={state.status}
+					onRetry={retry}
+					facts={factsOf(
+						state.status === "loaded" ? state.origins : NO_ORIGINS,
+						figure,
+						end,
+					)}
+					figures={names}
+					figure={figure.key}
+					onFigure={setFigureKey}
+					periods={periods}
+					period={end}
+					onPeriod={setChosenEnd}
+				/>
+			</React.Suspense>
 		);
 	return { show, sheet };
 }

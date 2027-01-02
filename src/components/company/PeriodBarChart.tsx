@@ -1,4 +1,13 @@
 import * as React from "react";
+
+import {
+	ChartContainer,
+	FADE_TRANSITION,
+	FADED_OPACITY,
+	FADED_PART_OPACITY,
+	SeriesLegend,
+	useSeriesFocus,
+} from "@/components/ui/chart";
 import {
 	Bar,
 	BarChart,
@@ -12,16 +21,7 @@ import {
 	useXAxisScale,
 	XAxis,
 	YAxis,
-} from "recharts";
-
-import {
-	ChartContainer,
-	FADE_TRANSITION,
-	FADED_OPACITY,
-	FADED_PART_OPACITY,
-	SeriesLegend,
-	useSeriesFocus,
-} from "@/components/ui/chart";
+} from "@/components/ui/chart/recharts";
 import { type MarkName, markName } from "@/lib/feedback/marks";
 import { cn } from "@/lib/utils";
 import type { ChartSeriesProps } from "./ChartCard";

@@ -11,7 +11,7 @@ export class FailedPageLoad extends Error {
 	}
 }
 
-/** A page, or a tab of a page, whose code the browser loads when the visitor needs it. */
+/** A page, a tab of a page, a popup, or a part of the frame, whose code the browser loads when the visitor needs it. */
 export type PageOnDemand<Props = object> = ComponentType<Props> & {
 	/** Loads the code of the page, and does nothing if it is there. A failed load can run again. */
 	readonly load: () => Promise<void>;
@@ -73,12 +73,22 @@ export function pageOnDemand<Props extends object = object>(
 }
 
 /**
- * Loads the code of every page that {@link pageOnDemand} made.
+ * Loads the code of every page that {@link pageOnDemand} made, and the code that these pages add when
+ * they load, such as the charts of a company.
  *
- * @throws FailedPageLoad when the code of a page does not load.
+ * @throws FailedPageLoad when the code of a page does not load. The code of the other pages still loads.
  */
 export async function loadEveryPage(): Promise<void> {
-	await Promise.all(pagesOnDemand.map(({ load }) => load()));
+	const failures: unknown[] = [];
+	let started = 0;
+	while (started < pagesOnDemand.length) {
+		const added = pagesOnDemand.slice(started);
+		started = pagesOnDemand.length;
+		await Promise.all(
+			added.map(({ load }) => load().catch((error) => failures.push(error))),
+		);
+	}
+	if (failures.length > 0) throw failures[0];
 }
 
 /** Lets each page whose code did not load try again on its next render. */
