@@ -1,15 +1,13 @@
 import { createClient } from "@supabase/supabase-js";
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY;
+import { supabaseConfig } from "./auth/supabaseConfig";
+import { supabaseSessionKey } from "./auth/supabaseSession";
 
-if (!supabaseUrl || !supabaseAnonKey) {
-	throw new Error(
-		"Missing Supabase environment variables. Please set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in your .env.local file.",
-	);
-}
+const { url, anonKey } = supabaseConfig();
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createClient(url, anonKey, {
+	auth: { storageKey: supabaseSessionKey(url) },
+});
 
 // Type definitions for your database tables
 export interface Company {

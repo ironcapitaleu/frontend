@@ -79,6 +79,26 @@ With the chosen order, every chart draws soon after the page shows.
 Considered". A chart needs a frame with a fixed height. A chart without `ChartContainer`, such as
 `FlowChart`, has no turn and draws at once.
 
+## Amendment 3: The Sign-In Loads Only for a Visitor Who Needs It
+
+Date: 2027-01-01. Decided by the agent of STA-1221.
+
+**Reason.** The client of Supabase, 57 KB compressed, was in the first file. Most visitors have no
+account, and production has no accounts today.
+
+**Decision.**
+
+1. The client of Supabase loads when the browser stores a session, when another tab stores one, when the
+   address carries the answer of an OAuth provider, or when the visitor signs in. For every other visitor
+   the app knows without the client that nobody is signed in.
+2. A site without accounts never loads it.
+
+**Consequences.** The first file has 216 KB compressed, and 273 KB before, from the output of `vite build`
+on 2027-01-01. The app reads the storage key of Supabase, so a new key must change in
+`src/lib/auth/supabaseSession.ts` only. The first step of a sign-in waits for the client. A signed-in
+visitor waits for one more file before the app knows the user. The app reads the answer of a provider only
+in the form `#access_token`, the default of the client.
+
 ## Options Considered
 
 Measured on 2027-01-01 with a local server and headless Chromium: 1.6 Mbit/s, 150 ms delay, a

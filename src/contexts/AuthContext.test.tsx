@@ -46,6 +46,26 @@ describe("useAuthContext", () => {
 	});
 });
 
+describe("AuthProvider without accounts", () => {
+	it("should ask the gateway for no user when the site has no accounts", async () => {
+		const getCurrentUser = vi.fn(async () => null);
+		const onUserChange = vi.fn(() => () => {});
+		render(<EmailProbe />, {
+			gateway: { ...alwaysAuthenticatedAuth(), getCurrentUser, onUserChange },
+			hasAccounts: false,
+		});
+
+		const expectedResult = [0, 0];
+
+		await act(async () => {});
+		const result = [getCurrentUser, onUserChange].map(
+			({ mock }) => mock.calls.length,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+});
+
 describe("AuthProvider", () => {
 	afterEach(() => {
 		vi.stubEnv("VITE_ACCOUNTS", undefined);
