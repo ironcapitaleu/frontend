@@ -51,6 +51,20 @@ describe("pageOnDemand", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
+	it("should pass its props to the component when its code is there", async () => {
+		const Tab = pageOnDemand<{ name: string }>(async () => ({
+			default: ({ name }) => <p>{`Tab ${name}`}</p>,
+		}));
+		await Tab.load();
+
+		const expectedResult = "Tab Segments";
+
+		render(<Tab name="Segments" />);
+		const result = screen.getByText(/^Tab/);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
 	it("should load its code when it renders without a load before", async () => {
 		const Page = pageOnDemand(async () => module);
 
@@ -134,7 +148,7 @@ describe("pageOnDemand", () => {
 
 	it("should show the footer together with the page when the code of the first page arrives late", async () => {
 		let finish = () => {};
-		const Page = pageOnDemand(
+		const Page = pageOnDemand<object>(
 			() =>
 				new Promise((resolve) => {
 					finish = () => resolve(module);

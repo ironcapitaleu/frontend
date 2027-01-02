@@ -1,5 +1,5 @@
 import { TriangleAlert } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 
 import { CompanyMasthead } from "@/components/company/CompanyMasthead";
@@ -22,7 +22,7 @@ import {
 	periodQuery,
 } from "../../lib/company/tabs";
 import type { Ticker } from "../../lib/domain/ticker";
-import { TAB_PANELS } from "./tabs";
+import { loadTab, TAB_PANELS } from "./tabs";
 
 /**
  * The company page at `/companies/:symbol` and `/companies/:symbol/:tab`.
@@ -67,6 +67,8 @@ function CompanyContent({
 	period: PeriodView;
 }) {
 	const state = useCompanyFile(ticker);
+	// The code of the tab loads next to the company file, not after it.
+	useEffect(() => loadTab(tab.key), [tab.key]);
 
 	switch (state.status) {
 		case "loading":

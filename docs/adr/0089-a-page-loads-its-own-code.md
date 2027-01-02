@@ -79,6 +79,32 @@ With the chosen order, every chart draws soon after the page shows.
 Considered". A chart needs a frame with a fixed height. A chart without `ChartContainer`, such as
 `FlowChart`, has no turn and draws at once.
 
+## Amendment 4: The First View Loads Only What It Shows
+
+Date: 2027-01-02. Decided by the agent of STA-1221. The owner set the goal on 2027-01-02: "continue until the
+apple page is under 2.5 s".
+
+**Reason.** A company page loaded the code of all its tabs, of the charts, of each menu, and of the
+feedback panel before it showed anything. That is 490 KB compressed with the first file, from the output
+of `vite build` on 2027-01-02.
+
+**Decision.**
+
+1. Code that the first view does not show loads later, through `pageOnDemand`. A tab loads its code when the
+   visitor opens it. Overview is part of the page, because most visitors open it first.
+2. The text and the numbers of a page show before its charts. Recharts loads next to them.
+3. A menu, a note, a tooltip, a toast, or a panel loads at the first use of the page. Its button is there
+   from the start, looks the same, and passes the first press on.
+4. The first use of the page loads the rest, as Decision 3 of this ADR says for pages.
+
+**Options not taken.** A lighter chart library changes the look of every chart. A page that the server renders
+in full is a different architecture, and STA-1221 leaves it out.
+
+**Consequences.** In a prototype with all four points, the largest part of the page of Apple shows after
+2.3 s on the simulated phone of "Options Considered", measured over HTTP/2 with five loads on 2027-01-02.
+Each point is a pull request of its own. A static import of one of these modules from the first view
+undoes the gain without an error.
+
 ## Options Considered
 
 Measured on 2027-01-01 with a local server and headless Chromium: 1.6 Mbit/s, 150 ms delay, a

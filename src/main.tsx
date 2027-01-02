@@ -6,7 +6,6 @@ import App from "./App.tsx";
 import { ApiKeyGatewayProvider } from "./contexts/ApiKeyGatewayContext";
 import { AppAccessGatewayProvider } from "./contexts/AppAccessGatewayContext";
 import { AuthProvider } from "./contexts/AuthContext";
-import { CompanyGatewayProvider } from "./contexts/CompanyGatewayContext";
 import { CompanySourceProvider } from "./contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "./contexts/ScreenerSourceContext";
 import { ThemeProvider } from "./contexts/ThemeContext";
@@ -30,18 +29,16 @@ createRoot(rootElement).render(
 			<AuthProvider>
 				<ApiKeyGatewayProvider>
 					<UsageGatewayProvider>
-						<CompanyGatewayProvider>
-							<CompanySourceProvider>
-								<ScreenerSourceProvider>
-									<BrowserRouter>
-										<AppAccessGatewayProvider>
-											<App />
-											<PagesAhead />
-										</AppAccessGatewayProvider>
-									</BrowserRouter>
-								</ScreenerSourceProvider>
-							</CompanySourceProvider>
-						</CompanyGatewayProvider>
+						<CompanySourceProvider>
+							<ScreenerSourceProvider>
+								<BrowserRouter>
+									<AppAccessGatewayProvider>
+										<App />
+										<PagesAhead />
+									</AppAccessGatewayProvider>
+								</BrowserRouter>
+							</ScreenerSourceProvider>
+						</CompanySourceProvider>
 					</UsageGatewayProvider>
 				</ApiKeyGatewayProvider>
 			</AuthProvider>
