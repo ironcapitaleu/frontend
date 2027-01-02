@@ -1,6 +1,6 @@
 import { createContext, type ReactNode, useContext } from "react";
 
-import { supabaseAccessToken } from "../lib/auth/supabaseAuthGateway";
+import { supabaseTokenOnDemand } from "../lib/auth/supabaseOnDemand";
 import type { UsageGateway } from "../lib/usage/gateway";
 import { httpUsageGateway } from "../lib/usage/httpUsageGateway";
 
@@ -12,7 +12,7 @@ const UsageGatewayContext = createContext<UsageGateway | null | undefined>(
 export function usageGatewayAt(
 	apiUrl: string | undefined,
 ): UsageGateway | null {
-	return apiUrl ? httpUsageGateway(apiUrl, supabaseAccessToken) : null;
+	return apiUrl ? httpUsageGateway(apiUrl, supabaseTokenOnDemand) : null;
 }
 
 /** The production gateway. The module creates it once, because a new one starts a new load. */
