@@ -11,6 +11,7 @@ import type {
 	CompanyOrigins,
 } from "../../../lib/company/companyFile";
 import { NO_ORIGINS } from "../../../lib/company/parseCompanyFile";
+import { openWhenLoaded } from "../../../lib/pages/openWhenLoaded";
 import { pageOnDemand } from "../../../lib/pages/pageOnDemand";
 
 /** The view of the facts. Its code loads later than the page, because it shows only after a press. */
@@ -21,9 +22,9 @@ const ValueFactsSheet = pageOnDemand<ValueFactsSheetProps>(async () => ({
 
 /**
  * Holds the {@link ValueFactsSheet} of a card. `show` opens the view of one
- * figure in one period. `sheet` is the element to draw, or
- * `null` before the first `show` and without a figure or a period. The first `show` loads the facts of
- * the company.
+ * figure in one period. `sheet` is the element to draw, or `null` before the view first opens and
+ * without a figure or a period. The first `show` loads the facts of the company and the code of the
+ * view. {@link openWhenLoaded} says what happens if the reader moves on or the code does not load.
  */
 export function useFactsSheet<Figure extends { readonly key: string }>({
 	file,
@@ -47,6 +48,9 @@ export function useFactsSheet<Figure extends { readonly key: string }>({
 }) {
 	const [open, setOpen] = React.useState(false);
 	const [wanted, setWanted] = React.useState(false);
+	const [isLoaded, setIsLoaded] = React.useState(false);
+	const wait = React.useRef<AbortController | null>(null);
+	React.useEffect(() => () => wait.current?.abort(), []);
 	const { state, retry } = useValueOrigins(file, wanted);
 	const [figureKey, setFigureKey] = React.useState<string | null>(null);
 	const [chosenEnd, setChosenEnd] = React.useState<string | null>(null);
@@ -58,29 +62,31 @@ export function useFactsSheet<Figure extends { readonly key: string }>({
 		setFigureKey(key);
 		setChosenEnd(periodEnd);
 		setWanted(true);
-		setOpen(true);
+		wait.current?.abort();
+		wait.current = openWhenLoaded(ValueFactsSheet.load, () => {
+			setIsLoaded(true);
+			setOpen(true);
+		});
 	};
 	const sheet =
-		!wanted || figure === undefined || end === undefined ? null : (
-			<React.Suspense fallback={null}>
-				<ValueFactsSheet
-					open={open}
-					onOpenChange={setOpen}
-					status={state.status}
-					onRetry={retry}
-					facts={factsOf(
-						state.status === "loaded" ? state.origins : NO_ORIGINS,
-						figure,
-						end,
-					)}
-					figures={names}
-					figure={figure.key}
-					onFigure={setFigureKey}
-					periods={periods}
-					period={end}
-					onPeriod={setChosenEnd}
-				/>
-			</React.Suspense>
+		!isLoaded || figure === undefined || end === undefined ? null : (
+			<ValueFactsSheet
+				open={open}
+				onOpenChange={setOpen}
+				status={state.status}
+				onRetry={retry}
+				facts={factsOf(
+					state.status === "loaded" ? state.origins : NO_ORIGINS,
+					figure,
+					end,
+				)}
+				figures={names}
+				figure={figure.key}
+				onFigure={setFigureKey}
+				periods={periods}
+				period={end}
+				onPeriod={setChosenEnd}
+			/>
 		);
 	return { show, sheet };
 }
