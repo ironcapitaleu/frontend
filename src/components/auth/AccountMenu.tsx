@@ -11,14 +11,18 @@ export interface AccountMenuProps {
 	className?: string;
 }
 
+const MenuOnDemand = popupOnDemand<AccountMenuProps>(
+	({ email: _, onSignOut: __, ...props }) => <AccountTrigger {...props} />,
+	"menu",
+	() => import("./AccountPopup"),
+);
+
 /**
  * The menu of a signed-in user: the email of the account, the link to the profile, and "Sign out".
  * The code of the menu loads at the first use of the page.
  *
  * @param props - See {@link AccountMenuProps}.
  */
-export const AccountMenu = popupOnDemand<AccountMenuProps>(
-	({ email: _, onSignOut: __, ...props }) => <AccountTrigger {...props} />,
-	"menu",
-	() => import("./AccountPopup"),
-);
+export function AccountMenu(props: AccountMenuProps) {
+	return <MenuOnDemand {...props} />;
+}
