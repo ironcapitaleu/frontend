@@ -1,8 +1,8 @@
 import {
 	type ComponentProps,
 	type ReactNode,
-	Suspense,
 	useCallback,
+	useEffect,
 	useState,
 } from "react";
 import { useLocation } from "react-router";
@@ -15,18 +15,28 @@ import { PageStage } from "./PageStage.tsx";
 import { RouteErrorBoundary } from "./status/RouteErrorBoundary.tsx";
 import type { Toaster } from "./ui/sonner";
 import { SendFeedbackContext } from "../contexts/SendFeedbackContext";
-import { useFirstUse } from "../hooks/useFirstUse";
 import { useScrollToTop } from "../hooks/useScrollToTop";
-import { pageOnDemand } from "../lib/pages/pageOnDemand";
+import { onFirstUse } from "../lib/pages/firstUse";
 
-/** The toasts. Each one answers an action of the visitor, so their code loads at the first use of the page. */
-const ToasterOnDemand = pageOnDemand<ComponentProps<typeof Toaster>>(() =>
-	import("./ui/sonner").then(
-		({ Toaster }) => ({ default: Toaster }),
-		// A page without toasts is better than no page.
-		() => ({ default: () => null }),
-	),
-);
+/**
+ * The toasts. Each one answers an action of the visitor, so their code loads at the first use of the
+ * page. The component shows nothing until then, and it never suspends, so a link that is the first use
+ * opens its page without a wait. If the code does not load, the page has no toasts.
+ */
+function ToasterAtFirstUse(props: ComponentProps<typeof Toaster>) {
+	const [Loaded, setLoaded] = useState<typeof Toaster | null>(null);
+	useEffect(
+		() =>
+			onFirstUse(() => {
+				import("./ui/sonner").then(
+					({ Toaster }) => setLoaded(() => Toaster),
+					() => {},
+				);
+			}),
+		[],
+	);
+	return Loaded && <Loaded {...props} />;
+}
 
 /** The props of {@link Layout}. */
 export interface LayoutProps {
@@ -48,7 +58,6 @@ const Layout = ({ errorFallback }: LayoutProps) => {
 	const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
 	const [isMarking, setIsMarking] = useState(false);
 	const openFeedback = useCallback(() => setIsFeedbackOpen(true), []);
-	const isUsed = useFirstUse();
 	useScrollToTop();
 
 	return (
@@ -71,11 +80,7 @@ const Layout = ({ errorFallback }: LayoutProps) => {
 			/>
 			{/* Toasts sit at the bottom center, so they keep clear of the Feedback button. A toast
 			    that comes before the code is there shows once it is. */}
-			{isUsed && (
-				<Suspense fallback={null}>
-					<ToasterOnDemand position="bottom-center" />
-				</Suspense>
-			)}
+			<ToasterAtFirstUse position="bottom-center" />
 		</div>
 	);
 };
