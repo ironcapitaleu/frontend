@@ -82,7 +82,12 @@ async function loadOnce(browser, url, shows) {
 	await page.waitForLoadState("networkidle");
 	const largestMs = await page.evaluate(
 		() =>
-			new Promise((resolve) => {
+			new Promise((resolve, reject) => {
+				// Without this limit, a page on which all text fades in late stops the test without a message.
+				setTimeout(
+					() => reject(new Error("Chromium reported no largest part")),
+					5000,
+				);
 				new PerformanceObserver((list) =>
 					resolve(list.getEntries().at(-1).startTime),
 				).observe({ type: "largest-contentful-paint", buffered: true });

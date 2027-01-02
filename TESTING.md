@@ -635,8 +635,9 @@ parts:
   limits the time until the income statement is there. The test also sees code that is small but
   slow. It does not see a slow chart, because the charts draw after the text. It also does not see
   text that fades in late, because Chromium does not report that text as the largest part. The
-  median of five runs counts. The limits are about 20% above the time on the machine of CI. The
-  limit for the largest part is 2.5 s at most for each page.
+  largest part of the home page is the name "Arkadic", which fades in after 0.7 s. With a delay of 5
+  s, Chromium does not report it. The median of five runs counts. The limits are about 20% above the
+  time on the machine of CI. The limit for the largest part is 2.5 s at most for each page.
 
 The limits live in `firstLoad.mjs` and `loadLimits.mjs` in the same folder. When a test fails:
 
