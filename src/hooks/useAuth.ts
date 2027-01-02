@@ -28,11 +28,11 @@ export interface AuthState extends AuthActions {
  * stable gateway instance. A fresh one on every render runs the subscription
  * again.
  *
- * @param hasAccounts - `false` asks the gateway for no user, so its code never loads.
+ * @param hasAccounts - `false` asks the gateway for no user.
  */
 export function useAuth(gateway: AuthGateway, hasAccounts = true): AuthState {
 	const [user, setUser] = useState<AuthUser | null>(null);
-	const [loading, setLoading] = useState(true);
+	const [loading, setLoading] = useState(hasAccounts);
 
 	useEffect(() => {
 		if (!hasAccounts) return;

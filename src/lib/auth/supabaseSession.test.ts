@@ -29,7 +29,6 @@ describe("canHoldSupabaseUser", () => {
 		["the browser stores nothing", "/", null, false],
 		["the browser stores a session", "/", "{}", true],
 		["a provider answers with a token", "/#access_token=abc", null, true],
-		["a provider answers with a code", "/account?code=abc", null, true],
 		["the address names a part of the page", "/about#prices", null, false],
 	])(
 		"should tell if a user is possible when %s",

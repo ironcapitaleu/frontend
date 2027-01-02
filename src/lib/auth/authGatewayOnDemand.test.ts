@@ -10,8 +10,11 @@ import {
 import { FailedAuthRequest } from "./errors";
 import type { AuthGateway } from "./gateway";
 
+const OFFLINE = new Error("offline");
+
 const NOT_LOADED = new FailedAuthRequest(
-	"The sign-in did not load. Try again.",
+	"The sign-in did not load. Reload the page.",
+	{ cause: OFFLINE },
 );
 
 /** A gateway in a browser that stores a session, unless `parts` say otherwise. */
@@ -28,7 +31,7 @@ function onDemand(parts: Partial<AuthGatewayParts>) {
 function failsOnce() {
 	return vi
 		.fn<() => Promise<AuthGateway>>()
-		.mockRejectedValueOnce(new Error("offline"))
+		.mockRejectedValueOnce(OFFLINE)
 		.mockResolvedValue(alwaysAuthenticatedAuth());
 }
 
@@ -151,6 +154,26 @@ describe("authGatewayOnDemand", () => {
 		const expectedResult = fakeUser;
 
 		const result = await gateway.getCurrentUser();
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should subscribe the listener when the second try loads the gateway", async () => {
+		const listener = vi.fn();
+		const onUserChange = vi.fn(() => () => {});
+		const gateway = onDemand({
+			load: vi
+				.fn<() => Promise<AuthGateway>>()
+				.mockRejectedValueOnce(OFFLINE)
+				.mockResolvedValue({ ...alwaysAuthenticatedAuth(), onUserChange }),
+		});
+		gateway.onUserChange(listener);
+		await gateway.signOut();
+
+		const expectedResult = [[listener]];
+
+		await gateway.signOut();
+		const result = onUserChange.mock.calls;
 
 		expect(result).toEqual(expectedResult);
 	});

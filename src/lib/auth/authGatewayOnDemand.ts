@@ -35,9 +35,13 @@ export function authGatewayOnDemand({
 				waiting.clear();
 				return gateway;
 			},
-			() => {
+			(cause) => {
 				loading = null;
-				throw new FailedAuthRequest("The sign-in did not load. Try again.");
+				// After a release, only a new document knows the name of the file.
+				throw new FailedAuthRequest(
+					"The sign-in did not load. Reload the page.",
+					{ cause },
+				);
 			},
 		);
 		return loading;

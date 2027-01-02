@@ -1,6 +1,9 @@
+import { FailedAccessCall } from "../appAccess/errors";
 import type { AppAccessGateway } from "../appAccess/gateway";
 import { authGatewayOnDemand } from "./authGatewayOnDemand";
+import { FailedAuthRequest } from "./errors";
 import type { AuthGateway } from "./gateway";
+import { supabaseConfig } from "./supabaseConfig";
 import {
 	canHoldSupabaseUser,
 	onSupabaseSessionElsewhere,
@@ -12,7 +15,7 @@ import {
 
 /** The {@link AuthGateway} of Supabase. Its code loads when a user is signed in or signs in. */
 export function supabaseAuthOnDemand(): AuthGateway {
-	const key = () => supabaseSessionKey(import.meta.env.VITE_SUPABASE_URL);
+	const key = () => supabaseSessionKey(supabaseConfig().url);
 	return authGatewayOnDemand({
 		load: async () =>
 			(await import("./supabaseAuthGateway")).supabaseAuthGateway(),
@@ -29,10 +32,13 @@ export async function supabaseTokenOnDemand(): Promise<string | null> {
 
 /** The {@link AppAccessGateway} of Supabase Auth. Its code loads on the first call. */
 export function supabaseAppAccessOnDemand(): AppAccessGateway {
-	const real = async () =>
-		(
-			await import("../appAccess/supabaseAppAccessGateway")
-		).supabaseAppAccessGateway();
+	const real = () =>
+		import("../appAccess/supabaseAppAccessGateway").then(
+			({ supabaseAppAccessGateway }) => supabaseAppAccessGateway(),
+			(cause) => {
+				throw new FailedAccessCall(new FailedAuthRequest(undefined, { cause }));
+			},
+		);
 	return {
 		readRequest: async (id) => (await real()).readRequest(id),
 		allow: async (id) => (await real()).allow(id),

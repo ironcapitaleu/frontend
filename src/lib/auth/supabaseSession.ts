@@ -38,9 +38,6 @@ function hasSession(key: string): boolean {
 	}
 }
 
-function isProviderAnswer({ hash, search }: Location): boolean {
-	return (
-		new URLSearchParams(hash.slice(1)).has("access_token") ||
-		new URLSearchParams(search).has("code")
-	);
+function isProviderAnswer({ hash }: Location): boolean {
+	return new URLSearchParams(hash.slice(1)).has("access_token");
 }
