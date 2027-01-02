@@ -1,18 +1,18 @@
 import { amountFormat, MISSING } from "@/components/screener/format";
 import { AXIS_NOUNS } from "@/lib/company/axisNouns";
 import type { CompanyFile, FiscalPeriod } from "@/lib/company/companyFile";
+import { type SwitchAxis, segmentAxes } from "@/lib/company/segmentAxes";
 import {
 	COMPANY_TABS,
 	type CompanyTab,
 	statementPage,
+	type TabPart,
 } from "@/lib/company/tabs";
 import type { Nullable, StatementKey, TabKey } from "@/lib/company/types";
 import { TOTAL_DEBT } from "@/pages/company/tabs/debtLine";
 import { dependentCompaniesCard } from "@/pages/company/tabs/dependentCompanies";
 import { largeCustomersCard } from "@/pages/company/tabs/largeCustomers";
 import {
-	type SwitchAxis,
-	segmentAxes,
 	partsOf,
 	segmentParts,
 	segmentWindow,
@@ -62,20 +62,20 @@ interface FiledRow {
 /**
  * Returns the tables of the main figures of `tab`. A line without a value in these years is left
  * out, and so is a table without a line. The list is empty for Overview and Filings, and for a
- * company that reports none of the figures. With `statement`, Financials gives the lines of that
- * statement alone.
+ * company that reports none of the figures. With `part`, Financials gives the lines of that
+ * statement alone, and Segments gives the tables of that breakdown alone.
  */
 export function tabFiguresOf(
 	file: CompanyFile,
 	tab: TabKey,
-	statement?: StatementKey,
+	part?: TabPart,
 ): readonly TabFigures[] {
 	switch (tab) {
 		case "financials":
-			if (statement === "balance") {
+			if (part === "balance") {
 				return annualFigures(file, "Balance sheet", balanceRows(file));
 			}
-			if (statement === "cashFlow") {
+			if (part === "cashFlow") {
 				return annualFigures(file, "Cash flow statement", cashFlowRows(file));
 			}
 			return annualFigures(
@@ -84,6 +84,9 @@ export function tabFiguresOf(
 				financialRows(file),
 			);
 		case "segments":
+			if (part === "geographic" || part === "product") {
+				return segmentFigures(file, part);
+			}
 			return [
 				...segmentAxes(file.segments).flatMap((axis) =>
 					segmentFigures(file, axis),

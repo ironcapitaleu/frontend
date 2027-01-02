@@ -1453,6 +1453,21 @@ address of the chosen statement, so the back button returns to the previous stat
 [ADR 0088](docs/adr/0088-each-statement-has-an-address.md) says why. The sitemap never lists
 `/income-statement`.
 
+Each breakdown of Segments has an address too. The switch above the cards opens it, and the tab strip
+marks Segments. `/segments` opens the first breakdown that the company reports, which is the business
+segments for most companies.
+
+| Breakdown | URL | Canonical link |
+| --- | --- | --- |
+| The first one | `/companies/:symbol/segments` | itself |
+| Business | `/companies/:symbol/segments/business` | `/companies/:symbol/segments` |
+| Geographic | `/companies/:symbol/segments/geographic` | itself |
+| Product | `/companies/:symbol/segments/products` | itself |
+
+The address of a breakdown that the company does not report, or that is its first one, shows
+`/segments` and names it as its canonical link.
+[ADR 0090](docs/adr/0090-each-breakdown-has-an-address.md) says why.
+
 The `:tab` segment matches without regard to case. A segment in another
 spelling redirects, with `replace`, to the tab's own URL. The URLs of the tabs
 that wait for data (see "Waits for Data" below) redirect to Overview the same

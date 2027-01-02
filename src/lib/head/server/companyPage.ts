@@ -1,3 +1,4 @@
+import { canonicalTab } from "../../company/canonicalTab";
 import type { CompanyFile } from "../../company/companyFile";
 import { companyFilePath, GOLD_FILES_URL } from "../../company/goldFilePaths";
 import { parseCompanyFile } from "../../company/parseCompanyFile";
@@ -70,7 +71,7 @@ export async function answerCompanyPage(
 			listing !== null && tab !== null
 				? addSummary(
 						withServedCompany(
-							withStructuredData(html, companyData(listing, tab)),
+							withStructuredData(html, companyData(listing, tab, file)),
 							{ symbol: address.symbol.toUpperCase(), cik: listing.cik },
 						),
 						pathname,
@@ -117,7 +118,8 @@ function addSummary(
 		return html;
 	}
 	try {
-		return withSummary(html, renderSummary(file, tab.key, tab.statement));
+		const { key, statement, breakdown } = canonicalTab(tab, file);
+		return withSummary(html, renderSummary(file, key, statement ?? breakdown));
 	} catch (error) {
 		logFailure("A company page went out without its summary", pathname, error);
 		return html;

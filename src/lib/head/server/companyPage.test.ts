@@ -76,7 +76,11 @@ describe("answerCompanyPage", () => {
 		expect(result).toContain(expectedResult);
 	});
 
-	it.each(["/companies/AAPL/nope", "/companies/ZZZZ"])(
+	it.each([
+		"/companies/AAPL/nope",
+		"/companies/AAPL/segments/nope",
+		"/companies/ZZZZ",
+	])(
 		"should not name a company for the app when the address is %s",
 		async (path) => {
 			const expectedResult = "arkadic-company";
@@ -273,7 +277,7 @@ describe("answerCompanyPage", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it.each(["/companies", "/companies/AAPL/", "/companies/AAPL/filings/x"])(
+	it.each(["/companies", "/companies/AAPL/", "/companies/AAPL/segments/x/y"])(
 		"should answer as before when the address is %s",
 		async (path) => {
 			const expectedResult = "as before";

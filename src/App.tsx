@@ -111,6 +111,7 @@ function App() {
 				<Route path="/companies" element={<CompaniesPage />} />
 				<Route path="/companies/:symbol" element={<CompanyPage />} />
 				<Route path="/companies/:symbol/:tab" element={<CompanyPage />} />
+				<Route path="/companies/:symbol/:tab/:part" element={<CompanyPage />} />
 				<Route path="*" element={<NotFoundPage />} />
 			</Route>
 		</Routes>

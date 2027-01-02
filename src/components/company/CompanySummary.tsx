@@ -3,8 +3,8 @@ import type { CompanyFile, CompanyProfile } from "@/lib/company/companyFile";
 import { formatDate } from "@/lib/company/dates";
 import { oldFiguresNote } from "@/lib/company/oldFigures";
 import { pageSymbol } from "@/lib/company/search";
-import { COMPANY_TABS, tabPath } from "@/lib/company/tabs";
-import type { StatementKey, TabKey } from "@/lib/company/types";
+import { COMPANY_TABS, type TabPart, tabPath } from "@/lib/company/tabs";
+import type { TabKey } from "@/lib/company/types";
 import { cn } from "@/lib/utils";
 import { filingRows } from "@/pages/company/tabs/filingsTable";
 import { CompanyMasthead } from "./CompanyMasthead";
@@ -49,14 +49,14 @@ const TABLE = [
 function CompanySummary({
 	file,
 	tab,
-	statement,
+	part,
 }: {
 	file: CompanyFile;
 	tab: TabKey;
-	/** The statement of the page, on a page of one statement. */
-	statement?: StatementKey;
+	/** The statement or the breakdown of the page, on a page that shows one alone. */
+	part?: TabPart;
 }) {
-	const tables = tabFiguresOf(file, tab, statement);
+	const tables = tabFiguresOf(file, tab, part);
 	const oldNote = oldFiguresNote(file, "annual");
 	return (
 		<main className="[.js_&]:hidden w-full max-w-6xl mx-auto px-4 py-10 flex flex-col gap-6">

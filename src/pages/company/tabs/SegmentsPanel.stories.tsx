@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, useLocation } from "react-router";
+import type * as React from "react";
 import {
 	expect,
 	fireEvent,
@@ -12,7 +13,7 @@ import {
 import { CompanySourceProvider } from "../../../contexts/CompanySourceContext";
 import type { CompanyFile } from "../../../lib/company/companyFile";
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
-import { COMPANY_TABS } from "../../../lib/company/tabs";
+import { COMPANY_TABS, findTab } from "../../../lib/company/tabs";
 import { tapHeights } from "../../../test/cardControls";
 import { alphabetWithParts } from "../../../test/fixtures/company/alphabet-with-parts";
 import { alwaysFailingValueOriginSource } from "../../../test/fixtures/company/always-failing";
@@ -99,6 +100,19 @@ const VIEWPORTS = {
 const desktop = { viewport: { value: "desktop", isRotated: false } };
 const phone = { viewport: { value: "phone", isRotated: false } };
 
+/** The panel at the address that its switch opened, as on the company page. */
+function PanelAtAddress(args: React.ComponentProps<typeof SegmentsPanel>) {
+	const { pathname } = useLocation();
+	// The story has no symbol in its address, so the part after the symbol starts at the tab.
+	const opened = findTab(pathname.replace(/^.*(?=segments)/, ""));
+	return (
+		<SegmentsPanel
+			{...args}
+			tab={opened?.key === "segments" ? opened : args.tab}
+		/>
+	);
+}
+
 /**
  * Segments cards 3.1 to 3.5 on the gold company files, and cards 3.6 and 3.7 on made-up
  * customers. Apple reports five regions, Meta and Alphabet report segments that
@@ -114,6 +128,7 @@ const meta: Meta<typeof SegmentsPanel> = {
 		file: apple,
 		period: "annual",
 	},
+	render: (args) => <PanelAtAddress {...args} />,
 	parameters: { viewport: { options: VIEWPORTS } },
 	decorators: [
 		(Story) => (

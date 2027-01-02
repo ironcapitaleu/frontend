@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { appleWithProducts } from "../../test/fixtures/company/apple-with-products";
 import { SITEMAP_MEMBERS } from "../../pages/public/sitemap";
 import { appRoutes } from "../../test/routeTable";
 import { API_KEYS_PATH, PROFILE_PATH, USAGE_PATH } from "../account/paths";
@@ -129,7 +130,7 @@ describe("companyAddress", () => {
 		},
 	);
 
-	it.each(["/", "/companies", "/companies/AAPL/financials/more"])(
+	it.each(["/", "/companies", "/companies/AAPL/segments/products/more"])(
 		"should return null when the path is %s",
 		(path) => {
 			const expectedResult = null;
@@ -189,6 +190,34 @@ describe("companyHead", () => {
 			const expectedResult = { title, canonical };
 
 			const head = companyHead("GOOGL", segment, LISTINGS, null);
+			const result = { title: head.title, canonical: head.canonical };
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each([
+		[
+			"segments/products",
+			"Alphabet Inc. (GOOGL) Revenue by Product | Arkadic",
+			"https://arkadic.com/companies/GOOGL/segments/products",
+		],
+		[
+			"segments/business",
+			"Alphabet Inc. (GOOGL) Revenue and Operating Income by Segment | Arkadic",
+			"https://arkadic.com/companies/GOOGL/segments",
+		],
+		[
+			"segments/geographic",
+			"Alphabet Inc. (GOOGL) Revenue by Region | Arkadic",
+			"https://arkadic.com/companies/GOOGL/segments/geographic",
+		],
+	])(
+		"should name the breakdown and its one address when the segment is %s and the company reports every breakdown",
+		(segment, title, canonical) => {
+			const expectedResult = { title, canonical };
+
+			const head = companyHead("GOOGL", segment, LISTINGS, appleWithProducts());
 			const result = { title: head.title, canonical: head.canonical };
 
 			expect(result).toEqual(expectedResult);

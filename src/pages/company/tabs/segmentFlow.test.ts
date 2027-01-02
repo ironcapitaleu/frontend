@@ -1,3 +1,4 @@
+import { segmentAxes } from "../../../lib/company/segmentAxes";
 import { describe, expect, it } from "vitest";
 
 import type { Flow } from "../../../components/company/flow";
@@ -21,7 +22,7 @@ import {
 	type FlowTotal,
 	UNASSIGNED_NAME,
 } from "./flowLinks";
-import { segmentAxes, segmentsWithParts } from "./segmentCards";
+import { segmentsWithParts } from "./segmentCards";
 import {
 	type SegmentFlowCard,
 	segmentFlow,

@@ -133,6 +133,16 @@ describe("tabFiguresOf", () => {
 		},
 	);
 
+	it("should show only the tables of the breakdown when the page is of the products", () => {
+		const expectedResult = ["Revenue by product"];
+
+		const result = tabFiguresOf(appleWithProducts(), "segments", "product").map(
+			({ title }) => title,
+		);
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it.each([
 		["financials", ["Revenue", "$478.8B"]],
 		["segments", ["Americas", "$198.1B"]],

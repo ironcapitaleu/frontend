@@ -70,13 +70,13 @@ export const Financials: Story = {
 
 /** The balance sheet page of Apple: the main lines of that statement alone. */
 export const BalanceSheet: Story = {
-	args: { tab: "financials", statement: "balance" },
+	args: { tab: "financials", part: "balance" },
 	globals: { ...desktop, theme: "light" },
 };
 
 /** The cash flow page of Apple, in the dark theme. */
 export const CashFlow: Story = {
-	args: { tab: "financials", statement: "cashFlow" },
+	args: { tab: "financials", part: "cashFlow" },
 	globals: { ...desktop, theme: "dark" },
 };
 
