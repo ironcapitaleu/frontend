@@ -169,8 +169,10 @@ took bandwidth from that code. The Financials tab also asked for `layouts.json` 
 1. A `Suspense` stands around the panel of a company tab. The name and the tab strip show first, with the
    mark below them. Decision 2 still holds for the pages.
 2. The early script of Amendment 5 also requests `layouts.json` on the addresses of the Financials tab.
-3. At the first address, the app does not load the list of companies if the host wrote the head. This
-   replaces the last sentence of Decision 2 in Amendment 1.
+3. `DocumentHead` does not load the list of companies while the head of the host or the company file names
+   the company. This replaces the last sentence of Decision 2 in Amendment 1. It also replaces what
+   [ADR 0064](0064-one-component-writes-the-head.md) and [ADR 0069](0069-a-function-answers-the-company-pages.md)
+   say about the head of the first page: it now stays until the visitor opens another address.
 
 **Consequences.** Measured on the simulated phone of "Options Considered", over HTTP/2, with three loads on
 2027-01-02.
@@ -184,8 +186,9 @@ took bandwidth from that code. The Financials tab also asked for `layouts.json` 
 | Filings | 2.23 s | 2.01 s | 2.23 s | 2.37 s |
 
 The largest part of Financials shows after 2.16 s, and after 2.99 s before. Part of the gain comes from the
-code of the period menu, which no longer loads with a tab. The content of Filings shows 0.13 s later,
-because the page draws twice. Overview does not change.
+code of the period menu, which no longer loads with a tab. The content of Filings shows 0.14 s later.
+React 19 keeps the mark for 300 ms before it shows the content (`FALLBACK_THROTTLE_MS` in the code of
+`react-dom`), and the code of Filings is small and arrives sooner. Overview does not change.
 
 A change of tab is a transition of React, so the old tab stays until the code of the new one is there, as
 before.

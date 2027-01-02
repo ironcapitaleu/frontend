@@ -3,6 +3,7 @@ import { useLocation } from "react-router";
 
 import { useCompanyFile } from "../hooks/useCompanyFile";
 import { useCompanyList } from "../hooks/useCompanyList";
+import type { CompanyFile } from "../lib/company/companyFile";
 import { findTab } from "../lib/company/tabs";
 import { Ticker } from "../lib/domain/ticker";
 import { applyPageHead } from "../lib/head/applyPageHead";
@@ -23,9 +24,9 @@ import {
  *
  * Only the address of a company tab loads the list of companies, which holds
  * the name, and the company file, which says what a title can name. At the first address, the head
- * that the host wrote stays, because it already names the company and its figures. So the list,
- * which is large, does not load there and takes no time from the page. If the host wrote no head, both
- * load at once.
+ * that the host wrote stays, because it already names the company and its figures. After that, the
+ * company file names the company. The list is large, so it loads only while no company file names the
+ * symbol of the address.
  */
 export function DocumentHead() {
 	const { pathname } = useLocation();
@@ -70,15 +71,24 @@ function CompanyHead({
 }) {
 	const symbol = ticker.value;
 	const company = useCompanyFile(ticker);
-	const { state: list } = useCompanyList({ isNeeded: !hasHeadOfHost });
-	const listings = list.status === "loaded" ? list.listings : null;
 	const file = company.status === "loaded" ? company.file : null;
+	const filed = file !== null && isNamedBy(file, symbol) ? file.company : null;
+	const { state: list } = useCompanyList({
+		isNeeded: !hasHeadOfHost && filed === null,
+	});
+	const listed = list.status === "loaded" ? list.listings : null;
 
 	useEffect(() => {
 		if (hasHeadOfHost) return;
+		const listings = filed === null ? listed : [filed];
 		applyPageHead(companyHead(symbol, segment, listings, file));
-	}, [symbol, segment, listings, file, hasHeadOfHost]);
+	}, [symbol, segment, filed, listed, file, hasHeadOfHost]);
 	return null;
+}
+
+/** Whether `file` holds `symbol` as the CIK or as a ticker of its company. */
+function isNamedBy({ company }: CompanyFile, symbol: string): boolean {
+	return company.cik === symbol || company.tickers.includes(symbol);
 }
 
 /**

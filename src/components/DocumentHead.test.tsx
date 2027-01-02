@@ -25,6 +25,7 @@ function renderAt(
 			<Link to="/no-such-page">Broken link</Link>
 			<Link to="/companies/MSFT">Microsoft</Link>
 			<Link to="/companies/AAPL">Apple</Link>
+			<Link to="/companies/AAPL/filings">Filings</Link>
 		</>,
 		{ initialEntries: [path], companyListSource, companySource },
 	);
@@ -55,6 +56,9 @@ function serveAppleHead(title = APPLE_TITLE) {
 		`<meta property="og:title" content="${title}"><link rel="canonical" href="https://arkadic.com/companies/AAPL">`,
 	);
 }
+
+/** A source of company files that never answers. */
+const pendingSource = { load: () => new Promise<never>(() => {}) };
 
 /** A list of companies that never loads. */
 const pendingListSource = { list: () => new Promise<never>(() => {}) };
@@ -89,7 +93,6 @@ describe("DocumentHead", () => {
 	});
 
 	it("should name the company in the title when the visitor opens its page from another page and its file still loads", async () => {
-		const pendingSource = { load: () => new Promise<never>(() => {}) };
 		renderAt("/about", alwaysLoadedCompanyListSource(), pendingSource);
 
 		const expectedResult = "MICROSOFT CORP";
@@ -119,6 +122,33 @@ describe("DocumentHead", () => {
 		const result = document.title;
 
 		expect(result).toContain(expectedResult);
+	});
+
+	it("should still name the company when the visitor leaves the first tab and the list of companies has not loaded", async () => {
+		serveAppleHead();
+		renderAt("/companies/AAPL", pendingListSource);
+		await act(async () => {});
+
+		const expectedResult = "Apple Inc. (AAPL)";
+
+		await userEvent.click(screen.getByRole("link", { name: "Filings" }));
+		const result = document.title;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should not load the list of companies when the visitor changes the tab", async () => {
+		serveAppleHead();
+		const list = vi.fn(alwaysLoadedCompanyListSource().list);
+		renderAt("/companies/AAPL", { list });
+		await act(async () => {});
+
+		const expectedResult = 0;
+
+		await userEvent.click(screen.getByRole("link", { name: "Filings" }));
+		const result = list.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should write the description and the canonical link when the page has them", () => {
@@ -227,9 +257,9 @@ describe("DocumentHead", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should replace the head of the host when the visitor opens another company before the list loads", async () => {
+	it("should replace the head of the host when the visitor opens another company before the list and the file load", async () => {
 		serveAppleHead();
-		renderAt("/companies/AAPL", pendingListSource);
+		renderAt("/companies/AAPL", pendingListSource, pendingSource);
 		const user = userEvent.setup();
 
 		const expectedResult = "MSFT | Arkadic";

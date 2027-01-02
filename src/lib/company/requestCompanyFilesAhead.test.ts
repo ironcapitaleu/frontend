@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { requestCompanyFilesAhead } from "./requestCompanyFilesAhead";
 import { SERVED_COMPANY_META } from "./servedCompany";
-import { COMPANY_TABS, tabPath } from "./tabs";
+import { COMPANY_TABS, statementPage, tabPath } from "./tabs";
 
 const APPLE = `<meta name="${SERVED_COMPANY_META}" content="AAPL 0000320193">`;
 const LAYOUTS = "/data/layouts.json";
@@ -36,24 +36,24 @@ describe("requestCompanyFilesAhead", () => {
 		expect(result).toBe(expectedResult);
 	});
 
+	// The early script holds its own list of addresses, so these cases come from the tabs.
 	it.each([
-		"financials",
-		"income-statement",
-		"balance-sheet",
-		"cash-flow",
-		"Cash-Flow/",
+		...(["income", "balance", "cashFlow"] as const).map((statement) =>
+			tabPath("AAPL", statementPage(statement)),
+		),
+		"/companies/AAPL/income-statement",
+		"/companies/AAPL/Cash-Flow/",
 	])(
-		"should ask for the rows of the statements when the address ends with %s",
-		(segment) => {
+		"should ask for the rows of the statements when the address is %s",
+		(path) => {
 			const expectedResult = true;
 
-			const result = filesAt(`/companies/AAPL/${segment}`).includes(LAYOUTS);
+			const result = filesAt(path).includes(LAYOUTS);
 
 			expect(result).toBe(expectedResult);
 		},
 	);
 
-	// The early script holds its own list of addresses, so this compares it with the tabs.
 	it("should ask for the rows of the statements only when the tab is Financials", () => {
 		const expectedResult = ["financials"];
 
