@@ -178,6 +178,26 @@ describe("Layout", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
+	it("should request the code of the toasts once when it does not load and the pointer moves on", async () => {
+		let loads = 0;
+		vi.doMock("./ui/sonner", () => {
+			loads += 1;
+			return Promise.reject(new Error("404"));
+		});
+		renderPage();
+
+		const expectedResult = 1;
+
+		for (let move = 0; move < 3; move += 1) {
+			fireEvent.pointerMove(document.body);
+			await act(async () => void (await vi.dynamicImportSettled()));
+		}
+		const result = loads;
+		vi.doUnmock("./ui/sonner");
+
+		expect(result).toBe(expectedResult);
+	});
+
 	it("should hide the Feedback button when feedback mode is on", async () => {
 		renderPage();
 		const user = userEvent.setup();

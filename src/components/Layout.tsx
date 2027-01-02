@@ -16,25 +16,27 @@ import { RouteErrorBoundary } from "./status/RouteErrorBoundary.tsx";
 import type { Toaster } from "./ui/sonner";
 import { SendFeedbackContext } from "../contexts/SendFeedbackContext";
 import { useScrollToTop } from "../hooks/useScrollToTop";
-import { onFirstUse } from "../lib/pages/firstUse";
+import { onFirstUse, PRESSES } from "../lib/pages/firstUse";
 
 /**
  * The toasts. Each one answers an action of the visitor, so their code loads at the first use of the
  * page. The component shows nothing until then, and it never suspends, so a link that is the first use
- * opens its page without a wait. If the code does not load, the next use of the page loads it again.
+ * opens its page without a wait. If the code does not load, the next press or key loads it again.
  */
 function ToasterAtFirstUse(props: ComponentProps<typeof Toaster>) {
 	const [Loaded, setLoaded] = useState<typeof Toaster | null>(null);
 	const [attempt, setAttempt] = useState(0);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: A new attempt waits for the next use of the page.
 	useEffect(
 		() =>
-			onFirstUse(() => {
-				import("./ui/sonner").then(
-					({ Toaster }) => setLoaded(() => Toaster),
-					() => setAttempt((count) => count + 1),
-				);
-			}),
+			onFirstUse(
+				() => {
+					import("./ui/sonner").then(
+						({ Toaster }) => setLoaded(() => Toaster),
+						() => setAttempt((count) => count + 1),
+					);
+				},
+				attempt === 0 ? undefined : PRESSES,
+			),
 		[attempt],
 	);
 	return Loaded && <Loaded {...props} />;

@@ -10,18 +10,24 @@ const FIRST_USES = [
 	"click",
 ] as const;
 
+/** The uses that are an action. A pointer that moves sends many events per second, so a second try waits for one of these. */
+export const PRESSES = ["pointerdown", "keydown", "click"] as const;
+
 /**
- * Calls `work` once, at the first use of the page.
+ * Calls `work` once, at the first of `uses`. Without `uses`, every use of the page counts.
  *
  * @returns A function that stops the wait.
  */
-export function onFirstUse(work: () => void): () => void {
+export function onFirstUse(
+	work: () => void,
+	uses: readonly string[] = FIRST_USES,
+): () => void {
 	const waiting = new AbortController();
 	const start = () => {
 		waiting.abort();
 		work();
 	};
-	for (const use of FIRST_USES) {
+	for (const use of uses) {
 		window.addEventListener(use, start, {
 			passive: true,
 			signal: waiting.signal,
