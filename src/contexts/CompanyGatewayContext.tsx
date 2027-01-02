@@ -8,21 +8,21 @@ const CompanyGatewayContext = createContext<CompanyGateway | undefined>(
 );
 
 /**
- * The default gateway, which serves the sample MRDN data until a backend
- * adapter exists. The module creates it once, so its identity stays the same
+ * The default gateway, which serves the sample MRDN data. The module creates it
+ * once, so its identity stays the same
  * across renders and `useCompany` starts no extra load. Tests inject their own
  * fake through the `gateway` prop.
  */
 const defaultGateway = sampleCompanyGateway();
 
 /**
- * Gives its subtree one {@link CompanyGateway}. Each tab reads its company data
- * from this gateway through `useCompany`.
+ * Gives its subtree one {@link CompanyGateway}, which `useCompany` reads. Only
+ * stories and tests use this provider. The company page reads the company file
+ * through `CompanySourceProvider`.
  *
- * Why the `gateway` prop? The page depends on the port and not on an adapter.
- * A test passes a named fake, so no test needs `vi.mock`. A later backend
- * adapter replaces the sample adapter without a change to any tab. Without the
- * prop, the provider uses the sample adapter.
+ * Why the `gateway` prop? A consumer depends on the port and not on an adapter.
+ * A test passes a named fake, so no test needs `vi.mock`. Without the prop, the
+ * provider uses the sample adapter.
  *
  * Pass the same gateway object on every render. `useCompany` ties each load
  * to the gateway instance, so a new instance starts every load under this

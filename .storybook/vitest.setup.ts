@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, vi } from "vitest";
-import { GOLD_FILES_URL } from "../src/lib/company/fileCompanySource";
+import { GOLD_FILES_URL } from "../src/lib/company/goldFilePaths";
 
 // Supabase reads these at module load and throws when they are absent, so any
 // story that imports app code touching the auth context (LoginPage) fails to
