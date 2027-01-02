@@ -76,24 +76,26 @@ describe("useDrawTurn", () => {
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should draw every chart at once when the visitor prints the page", () => {
-		renderCharts();
+	it("should draw the chart that the visitor scrolled to when another one waits before it", () => {
+		const { container } = renderCharts();
+		container.querySelector("[data-top='3000']")?.setAttribute("data-top", "0");
 
-		const expectedResult = ["first", "second", "third"];
+		const expectedResult = ["first", "third"];
 
-		act(() => window.dispatchEvent(new Event("beforeprint")));
+		act(() => vi.advanceTimersToNextTimer());
 		const result = drawn;
 
 		expect(result).toEqual(expectedResult);
 	});
 
-	it("should draw nothing more when the charts left the page", () => {
+	it("should draw a chart of the next page first when the old charts left the page", () => {
 		const { unmount } = renderCharts();
-
-		const expectedResult = ["first"];
-
 		unmount();
-		act(() => vi.runAllTimers());
+		render(<Chart name="next" top={2000} />);
+
+		const expectedResult = ["first", "next"];
+
+		act(() => vi.advanceTimersToNextTimer());
 		const result = drawn;
 
 		expect(result).toEqual(expectedResult);

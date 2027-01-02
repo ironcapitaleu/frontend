@@ -1,4 +1,6 @@
+import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect } from "storybook/test";
 
 import {
 	Area as RechartsArea,
@@ -259,3 +261,47 @@ export const DashedTooltipIndicator: Story = {
 // ==========================================
 // ADDITIONAL EXAMPLES
 // ==========================================
+
+/** A chart two screens down, which mounts on a press. */
+function ChartBelowTheScreen() {
+	const [isShown, setIsShown] = useState(false);
+	return (
+		<div>
+			<button type="button" onClick={() => setIsShown(true)}>
+				Show the chart
+			</button>
+			<div className="h-[200vh]" />
+			{isShown && (
+				<ChartContainer config={config} className="aspect-auto h-64 w-96">
+					<BarChart data={chartData}>
+						<RechartsBar dataKey="revenue" isAnimationActive={false} />
+					</BarChart>
+				</ChartContainer>
+			)}
+		</div>
+	);
+}
+
+/**
+ * A chart below the screen waits for its turn. A print draws it at once, because the browser prints
+ * right after the event `beforeprint`.
+ */
+export const PrintDrawsAWaitingChart: Story = {
+	render: () => <ChartBelowTheScreen />,
+	parameters: { controls: { disable: true } },
+	play: async ({ canvasElement }) => {
+		const countBars = () =>
+			canvasElement.querySelectorAll(".recharts-bar-rectangle").length;
+		canvasElement.querySelector("button")?.click();
+		// React renders the press in a microtask. The turn of the chart is a task, so it still waits.
+		await Promise.resolve();
+
+		const expectedResult = { waiting: 0, printed: chartData.length };
+
+		const waiting = countBars();
+		window.dispatchEvent(new Event("beforeprint"));
+		const result = { waiting, printed: countBars() };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};

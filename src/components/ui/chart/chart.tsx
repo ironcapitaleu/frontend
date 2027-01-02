@@ -53,7 +53,7 @@ function ChartContainer({
 	children,
 	config,
 	...props
-}: React.ComponentProps<"div"> & {
+}: Omit<React.ComponentProps<"div">, "ref"> & {
 	config: ChartConfig;
 	children: React.ComponentProps<
 		typeof RechartsPrimitive.ResponsiveContainer
