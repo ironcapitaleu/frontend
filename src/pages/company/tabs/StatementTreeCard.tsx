@@ -113,7 +113,7 @@ function phoneColumns(shows: PhoneShows) {
  * the selects of the view reach the others, so the keyboard opens every one. When the file holds none
  * of the lines, the card shows one line that says so, with no caption and no
  * span chips. When the latest annual report provably does not report a row
- * of the statement, a line under the table names the row and links the report.
+ * of the statement, a line under the table names it and links the report.
  */
 export function StatementTreeCard({
 	number,
