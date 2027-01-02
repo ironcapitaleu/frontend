@@ -1,4 +1,4 @@
-import { act, render } from "@testing-library/react";
+import { act, render, renderHook } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -86,6 +86,23 @@ describe("useDrawTurn", () => {
 		const result = drawn;
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should give the next chart no turn when the code of the charts is not there yet", async () => {
+		vi.resetModules();
+		vi.doMock("./rechartsParts", () => new Promise(() => {}));
+		const { useDrawTurn: useTurn } = await import("./useDrawTurn");
+		const below = { current: document.createElement("div") };
+		below.current.dataset.top = "2000";
+		const { result: draws } = renderHook(() => useTurn(below));
+
+		const expectedResult = false;
+
+		act(() => vi.runAllTimers());
+		const result = draws.current;
+		vi.doUnmock("./rechartsParts");
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it("should draw a chart of the next page first when the old charts left the page", () => {

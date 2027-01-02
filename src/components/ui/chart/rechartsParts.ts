@@ -1,0 +1,25 @@
+// The parts of Recharts that the site uses. Only `recharts.ts` imports this file, and it does so on
+// demand, so the browser loads Recharts after the text of a page.
+export {
+	Bar,
+	BarChart,
+	CartesianGrid,
+	Cell,
+	Legend,
+	Line,
+	LineChart,
+	Pie,
+	PieChart,
+	Rectangle,
+	ReferenceDot,
+	ReferenceLine,
+	ResponsiveContainer,
+	Sector,
+	Tooltip,
+	useChartWidth,
+	usePlotArea,
+	useXAxisScale,
+	useYAxisScale,
+	XAxis,
+	YAxis,
+} from "recharts";

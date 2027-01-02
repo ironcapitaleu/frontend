@@ -422,9 +422,9 @@ short. The main parts of the folder:
 - **Guard stories** for `.storybook/preview.ts`, in `previewAnnotations.stories.tsx`.
   They fail when the preview does not reach the Vitest story run.
 
-A test file that renders the whole `App` also calls `beforeAll(loadEveryPage)`, from
-`src/lib/pages/pageOnDemand.tsx`. A page loads its own code when it opens, so without this line a test
-reads the screen before the page is there.
+`src/test/setup.ts` loads the code of each page and chart that a test file imports before its first test.
+So a test reads the screen right after the render. A test of the wait itself needs
+`vi.resetModules()`.
 
 ### Fakes behind interfaces, not mocks
 

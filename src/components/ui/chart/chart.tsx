@@ -1,7 +1,8 @@
 import * as React from "react";
-import * as RechartsPrimitive from "recharts";
 
 import { cn } from "@/lib/utils";
+import { ChartCodeBoundary } from "./ChartCodeBoundary";
+import * as RechartsPrimitive from "./recharts";
 import { useDrawTurn } from "./useDrawTurn";
 
 type ChartTheme = "light" | "dark";
@@ -80,9 +81,13 @@ function ChartContainer({
 			>
 				<ChartStyle id={chartId} config={config} />
 				{draws && (
-					<RechartsPrimitive.ResponsiveContainer>
-						{children}
-					</RechartsPrimitive.ResponsiveContainer>
+					<ChartCodeBoundary>
+						<React.Suspense>
+							<RechartsPrimitive.ResponsiveContainer>
+								{children}
+							</RechartsPrimitive.ResponsiveContainer>
+						</React.Suspense>
+					</ChartCodeBoundary>
 				)}
 			</div>
 		</ChartContext.Provider>
