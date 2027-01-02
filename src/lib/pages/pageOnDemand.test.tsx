@@ -23,6 +23,27 @@ describe("pageOnDemand", () => {
 		vi.restoreAllMocks();
 	});
 
+	it("should keep the old content when an update shows a page whose code is not there", async () => {
+		let finish = () => {};
+		const Page = pageOnDemand<object>(
+			() =>
+				new Promise<typeof module>((resolve) => {
+					finish = () => resolve(module);
+				}),
+		);
+		const { rerender } = render(<p>Loading</p>);
+		const shown = () => screen.getByText(/Loading|Page/).textContent;
+
+		const expectedResult = { during: "Loading", after: "Page" };
+
+		await act(async () => rerender(<Page />));
+		const during = shown();
+		await act(async () => finish());
+		const result = { during, after: shown() };
+
+		expect(result).toEqual(expectedResult);
+	});
+
 	it("should render when its code loads after a render that failed", async () => {
 		vi.spyOn(console, "error").mockImplementation(() => {});
 		const Page = pageOnDemand(

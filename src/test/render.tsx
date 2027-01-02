@@ -5,7 +5,6 @@ import { MemoryRouter } from "react-router";
 import { ApiKeyGatewayProvider } from "../contexts/ApiKeyGatewayContext";
 import { AppAccessGatewayProvider } from "../contexts/AppAccessGatewayContext";
 import { AuthProvider } from "../contexts/AuthContext";
-import { CompanyGatewayProvider } from "../contexts/CompanyGatewayContext";
 import { CompanySourceProvider } from "../contexts/CompanySourceContext";
 import { ScreenerSourceProvider } from "../contexts/ScreenerSourceContext";
 import { ThemeProvider } from "../contexts/ThemeContext";
@@ -13,7 +12,6 @@ import { UsageGatewayProvider } from "../contexts/UsageGatewayContext";
 import type { ApiKeyGateway } from "../lib/apiKeys/gateway";
 import type { AppAccessGateway } from "../lib/appAccess/gateway";
 import type { AuthGateway } from "../lib/auth/gateway";
-import type { CompanyGateway } from "../lib/company/gateway";
 import type {
 	CompanyListSource,
 	CompanySource,
@@ -25,7 +23,6 @@ import type { UsageGateway } from "../lib/usage/gateway";
 import { inMemoryApiKeys } from "./fixtures/apiKeys/in-memory";
 import { alwaysOpenAppAccess } from "./fixtures/appAccess/always-open";
 import { alwaysUnauthenticatedAuth } from "./fixtures/auth/always-unauthenticated";
-import { alwaysFoundCompanyGateway } from "./fixtures/companies/always-found";
 import {
 	alwaysLoadedCompanyListSource,
 	alwaysLoadedCompanySource,
@@ -46,8 +43,6 @@ interface RenderOptions {
 	usageGateway?: UsageGateway | null;
 	/** The access requests of other apps to arrange. Defaults to a request that waits for an answer. */
 	appAccessGateway?: AppAccessGateway;
-	/** The company data world to arrange; defaults to a gateway that finds every company. */
-	companyGateway?: CompanyGateway;
 	/** The company files to arrange; defaults to a source that serves the six gold fixtures. */
 	companySource?: CompanySource;
 	/** The list of companies to arrange, for the whole list and for the active companies. It defaults to a source that lists the six gold fixtures. */
@@ -68,7 +63,6 @@ interface RenderOptions {
  * `ApiKeyGatewayProvider` (with an injected {@link ApiKeyGateway}),
  * `UsageGatewayProvider` (with an injected {@link UsageGateway}),
  * `AppAccessGatewayProvider` (with an injected {@link AppAccessGateway}),
- * `CompanyGatewayProvider` (with an injected {@link CompanyGateway}),
  * `CompanySourceProvider` (with an injected {@link CompanySource},
  * {@link CompanyListSource}, {@link StatementLayoutSource}, and
  * {@link ValueOriginSource}),
@@ -78,8 +72,7 @@ interface RenderOptions {
  *
  * Pass `gateway` and `hasAccounts` to arrange the auth world, `apiKeyGateway` to arrange the API keys,
  * `usageGateway` to arrange the API calls,
- * `appAccessGateway` to arrange the access requests of other apps, `companyGateway` to arrange the
- * sample company data, `companySource` to arrange the company files,
+ * `appAccessGateway` to arrange the access requests of other apps, `companySource` to arrange the company files,
  * `companyListSource` to arrange the list of companies,
  * `statementLayoutSource` to arrange the statement rows, `valueOriginSource` to
  * arrange the filed facts of values,
@@ -95,7 +88,6 @@ export function render(
 		apiKeyGateway = inMemoryApiKeys(),
 		usageGateway = alwaysLoadedUsage(),
 		appAccessGateway = alwaysOpenAppAccess(),
-		companyGateway = alwaysFoundCompanyGateway(),
 		companySource = alwaysLoadedCompanySource(),
 		companyListSource = alwaysLoadedCompanyListSource(),
 		statementLayoutSource = alwaysLoadedStatementLayoutSource(),
@@ -112,7 +104,6 @@ export function render(
 				apiKeyGateway={apiKeyGateway}
 				usageGateway={usageGateway}
 				appAccessGateway={appAccessGateway}
-				companyGateway={companyGateway}
 				companySource={companySource}
 				companyListSource={companyListSource}
 				statementLayoutSource={statementLayoutSource}
@@ -136,7 +127,6 @@ function AppProviders({
 	apiKeyGateway,
 	usageGateway,
 	appAccessGateway,
-	companyGateway,
 	companySource,
 	companyListSource,
 	statementLayoutSource,
@@ -150,23 +140,21 @@ function AppProviders({
 			<AuthProvider gateway={gateway} hasAccounts={hasAccounts}>
 				<ApiKeyGatewayProvider gateway={apiKeyGateway}>
 					<UsageGatewayProvider gateway={usageGateway}>
-						<CompanyGatewayProvider gateway={companyGateway}>
-							<CompanySourceProvider
-								source={companySource}
-								list={companyListSource}
-								listed={companyListSource}
-								layouts={statementLayoutSource}
-								origins={valueOriginSource}
-							>
-								<ScreenerSourceProvider source={screenerSource}>
-									<MemoryRouter initialEntries={initialEntries}>
-										<AppAccessGatewayProvider gateway={appAccessGateway}>
-											{children}
-										</AppAccessGatewayProvider>
-									</MemoryRouter>
-								</ScreenerSourceProvider>
-							</CompanySourceProvider>
-						</CompanyGatewayProvider>
+						<CompanySourceProvider
+							source={companySource}
+							list={companyListSource}
+							listed={companyListSource}
+							layouts={statementLayoutSource}
+							origins={valueOriginSource}
+						>
+							<ScreenerSourceProvider source={screenerSource}>
+								<MemoryRouter initialEntries={initialEntries}>
+									<AppAccessGatewayProvider gateway={appAccessGateway}>
+										{children}
+									</AppAccessGatewayProvider>
+								</MemoryRouter>
+							</ScreenerSourceProvider>
+						</CompanySourceProvider>
 					</UsageGatewayProvider>
 				</ApiKeyGatewayProvider>
 			</AuthProvider>

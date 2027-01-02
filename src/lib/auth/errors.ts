@@ -16,11 +16,17 @@ export abstract class AuthFailure extends Error {
 	/** The vendor message or a text of the adapter, or `null` if the failure carries none. Pages show it to the visitor. */
 	readonly reason: string | null;
 
-	protected constructor(name: string, description: string, reason?: string) {
+	protected constructor(
+		name: string,
+		description: string,
+		reason?: string,
+		options?: ErrorOptions,
+	) {
 		super(
 			reason
 				? `[${name}] ${description}, Reason: '${reason}'`
 				: `[${name}] ${description}`,
+			options,
 		);
 		this.name = name;
 		this.reason = reason ?? null;
@@ -36,11 +42,12 @@ export class InvalidSignInCode extends AuthFailure {
 
 /** A request to the auth service could not be completed (failed-first pattern). */
 export class FailedAuthRequest extends AuthFailure {
-	constructor(reason?: string) {
+	constructor(reason?: string, options?: ErrorOptions) {
 		super(
 			"FailedAuthRequest",
 			"The auth request could not be completed",
 			reason,
+			options,
 		);
 	}
 }
