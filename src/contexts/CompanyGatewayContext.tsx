@@ -8,8 +8,8 @@ const CompanyGatewayContext = createContext<CompanyGateway | undefined>(
 );
 
 /**
- * The default gateway, which serves the sample MRDN data until a backend
- * adapter exists. The module creates it once, so its identity stays the same
+ * The default gateway, which serves the sample MRDN data. The module creates it
+ * once, so its identity stays the same
  * across renders and `useCompany` starts no extra load. Tests inject their own
  * fake through the `gateway` prop.
  */
