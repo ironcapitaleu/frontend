@@ -103,7 +103,8 @@ const phone = { viewport: { value: "phone", isRotated: false } };
 /** The panel at the address that its switch opened, as on the company page. */
 function PanelAtAddress(args: React.ComponentProps<typeof SegmentsPanel>) {
 	const { pathname } = useLocation();
-	const opened = findTab(pathname.split("/").slice(3).join("/"));
+	// The story has no symbol in its address, so the part after the symbol starts at the tab.
+	const opened = findTab(pathname.replace(/^.*(?=segments)/, ""));
 	return (
 		<SegmentsPanel
 			{...args}
