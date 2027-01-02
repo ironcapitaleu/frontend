@@ -1,5 +1,5 @@
 import { TriangleAlert } from "lucide-react";
-import { type ReactNode, useEffect, useState } from "react";
+import { type ReactNode, Suspense, useEffect, useState } from "react";
 import { Link, Navigate, useParams, useSearchParams } from "react-router";
 
 import { CompanyMasthead } from "@/components/company/CompanyMasthead";
@@ -147,9 +147,21 @@ function LoadedCompany({
 						hasSwitch && "[&_:is(a,button,input,[tabindex])]:scroll-mt-16",
 					)}
 				>
-					<Panel tab={tab} file={file} period={view} />
+					{/* The name and the tabs do not wait for the code of the panel. */}
+					<Suspense fallback={<LoadingTabState tab={tab} />}>
+						<Panel tab={tab} file={file} period={view} />
+					</Suspense>
 				</div>
 			</section>
+		</div>
+	);
+}
+
+/** The mark below the tab strip while the code of `tab` loads. It stands where Financials shows its own. */
+function LoadingTabState({ tab }: { tab: CompanyTab }) {
+	return (
+		<div className="flex justify-center py-16">
+			<BrandLoader label={`Loading ${tab.label}`} />
 		</div>
 	);
 }

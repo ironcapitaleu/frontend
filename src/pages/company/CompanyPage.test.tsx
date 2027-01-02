@@ -1,9 +1,9 @@
 import userEvent from "@testing-library/user-event";
 import { useLocation, useNavigationType } from "react-router";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import App from "../../App";
-import type { PageOnDemand } from "../../lib/pages/pageOnDemand";
+import { type PageOnDemand, pageOnDemand } from "../../lib/pages/pageOnDemand";
 import { annualOnlyCompanyFile } from "../../test/fixtures/company/annual-only-company-file";
 import {
 	alwaysFailingCompanySource,
@@ -60,6 +60,15 @@ function renderAnnualOnlyAt(path: string) {
 		initialEntries: [path],
 		companySource: alwaysLoadedCompanySource([annualOnlyCompanyFile("EUR")]),
 	});
+}
+
+/** Lets the code of the Filings tab never arrive, until the test ends. */
+function holdFilingsCode() {
+	const panel = TAB_PANELS.filings;
+	onTestFinished(() => {
+		TAB_PANELS.filings = panel;
+	});
+	TAB_PANELS.filings = pageOnDemand(() => new Promise<never>(() => {}));
 }
 
 describe("CompanyPage", () => {
@@ -191,6 +200,30 @@ describe("CompanyPage", () => {
 
 		const result = (await screen.findByRole("heading", { level: 1 }))
 			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should show the company name when the code of the tab has not loaded yet", async () => {
+		holdFilingsCode();
+		render(<App />, { initialEntries: ["/companies/NVDA/filings"] });
+
+		const expectedResult = "NVIDIA CORP";
+
+		const result = (await screen.findByRole("heading", { level: 1 }))
+			.textContent;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should say which tab loads when the code of the tab has not loaded yet", async () => {
+		holdFilingsCode();
+		render(<App />, { initialEntries: ["/companies/NVDA/filings"] });
+
+		const expectedResult = "Loading Filings";
+
+		await screen.findByRole("heading", { level: 1 });
+		const result = screen.getByRole("status").getAttribute("aria-label");
 
 		expect(result).toBe(expectedResult);
 	});

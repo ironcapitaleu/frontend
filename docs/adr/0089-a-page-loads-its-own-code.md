@@ -155,6 +155,44 @@ The script shares the code that reads the meta tag with the app. The build write
 its own, and every page of the site loads it. The file has 306 bytes, or 242 compressed, from the output
 of `vite build` on 2027-01-02.
 
+## Amendment 6: The Name of the Company Shows Before the Code of the Tab
+
+Date: 2027-01-02. Decided by the agent of STA-1221. The owner agreed to the change for the Financials tab
+on 2027-01-02.
+
+**Reason.** On the address of a tab other than Overview, nothing showed until the code of the tab was there,
+because Decision 2 puts no `Suspense` around a page. The list of companies loaded at the same time and
+took bandwidth from that code. The Financials tab also asked for `layouts.json` only after its code ran.
+
+**Decision.**
+
+1. A `Suspense` stands around the panel of a company tab. The name and the tab strip show first, with the
+   mark below them. Decision 2 still holds for the pages.
+2. The early script of Amendment 5 also requests `layouts.json` on the addresses of the Financials tab.
+3. `DocumentHead` does not load the list of companies while the head of the host or the company file names
+   the company. This replaces the last sentence of Decision 2 in Amendment 1. It also replaces what
+   [ADR 0064](0064-one-component-writes-the-head.md) and [ADR 0069](0069-a-function-answers-the-company-pages.md)
+   say about the head of the first page: it now stays until the visitor opens another address.
+
+**Consequences.** Measured on the simulated phone of "Options Considered", over HTTP/2, with three loads on
+2027-01-02.
+
+| Tab of Apple | Name, before | Name, after | Content, before | Content, after |
+| ------------ | ------------ | ----------- | --------------- | -------------- |
+| Financials | 2.96 s | 2.14 s | 3.58 s | 3.06 s |
+| Segments | 3.16 s | 2.15 s | 3.16 s | 2.90 s |
+| Shareholder returns | 3.07 s | 2.10 s | 3.07 s | 2.48 s |
+| Capital structure | 2.91 s | 2.03 s | 2.91 s | 2.63 s |
+| Filings | 2.23 s | 2.01 s | 2.23 s | 2.37 s |
+
+The largest part of Financials shows after 2.16 s, and after 2.99 s before. Part of the gain comes from the
+code of the period menu, which no longer loads with a tab. The content of Filings shows 0.14 s later.
+React 19 keeps the mark for 300 ms before it shows the content (`FALLBACK_THROTTLE_MS` in the code of
+`react-dom`), and the code of Filings is small and arrives sooner. Overview does not change.
+
+A change of tab is a transition of React, so the old tab stays until the code of the new one is there, as
+before.
+
 ## Options Considered
 
 Measured on 2027-01-01 with a local server and headless Chromium: 1.6 Mbit/s, 150 ms delay, a

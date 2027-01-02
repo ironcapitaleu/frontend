@@ -27,7 +27,8 @@ const pagesOnDemand: Pick<PageOnDemand, "load" | "forgetFailure">[] = [];
  * travel between the two. A page with loaded code renders at once.
  *
  * The app has no `Suspense` around the pages, because on the first load a fallback shows the footer
- * under an empty page, and the footer then jumps.
+ * under an empty page, and the footer then jumps. The company page has one around the panel of its tab,
+ * because the page is as tall as the window without the panel.
  *
  * @param importPage - Imports the module that holds the page as its default export.
  * @throws FailedPageLoad during the render, if the code does not load.
