@@ -61,6 +61,23 @@ so they differ from the 7.1 s there. The company file is there after 4.0 s. The 
 time to draw every chart of the page. Without the function, such as in `npm run dev`, the app finds the CIK
 in the list as before.
 
+## Amendment 2: The Charts on the Screen Draw First
+
+Date: 2027-01-02. Decided by the agent of STA-1221.
+
+**Reason.** A company page drew all of its charts before it showed. On a simulated slow phone, the
+largest part of the page of Apple showed after 6.0 s, measured on 2027-01-01.
+
+**Decision.** A chart on the screen draws with the page. The other charts draw right after that, one at a
+time. A chart that the visitor scrolls to goes first, and a print draws every chart at once.
+
+**Option not taken.** Each chart draws when the visitor scrolls near it. Then a fast scroll shows empty
+charts on every visit, and the browser cannot search their text before. With the line, all charts are
+there a moment after the page shows.
+
+**Consequences.** The largest part shows after 4.6 s on the same phone. A chart needs a frame with a fixed
+height.
+
 ## Options Considered
 
 Measured on 2027-01-01 with a local server and headless Chromium: 1.6 Mbit/s, 150 ms delay, a
