@@ -34,7 +34,8 @@ function TooltipProvider({
  * Use it for a hint that helps but is not required to read the page, such as
  * the full name behind an abbreviated financial-statement metric. Never hide
  * text that the reader must have inside a tooltip. To give several tooltips a
- * shared delay and group-open, wrap them in one `TooltipProvider`.
+ * shared delay and group-open, wrap them in one `TooltipProvider`. For the name of an icon button in
+ * the first view of a page, use `useNameTooltip`, which loads this code later.
  */
 function Tooltip(props: TooltipPrimitive.Root.Props) {
 	return <TooltipPrimitive.Root data-slot="tooltip" {...props} />;
@@ -53,23 +54,29 @@ function TooltipTrigger(props: TooltipPrimitive.Trigger.Props) {
  * The floating panel that holds the tooltip text, with an arrow that points
  * back at the trigger. `side` places it above, below, or beside the trigger and
  * flips to stay on screen. `sideOffset` sets the gap from the trigger, and
- * `align` shifts it along that side.
+ * `align` shifts it along that side. `anchor` names the element to point at when
+ * the tooltip has no `TooltipTrigger`.
  */
 function TooltipContent({
 	className,
 	side = "top",
 	sideOffset = 8,
 	align = "center",
+	anchor,
 	children,
 	...props
 }: TooltipPrimitive.Popup.Props &
-	Pick<TooltipPrimitive.Positioner.Props, "side" | "sideOffset" | "align">) {
+	Pick<
+		TooltipPrimitive.Positioner.Props,
+		"side" | "sideOffset" | "align" | "anchor"
+	>) {
 	return (
 		<TooltipPrimitive.Portal>
 			<TooltipPrimitive.Positioner
 				side={side}
 				sideOffset={sideOffset}
 				align={align}
+				anchor={anchor}
 				className="isolate z-50"
 			>
 				<TooltipPrimitive.Popup

@@ -1,9 +1,9 @@
 import * as React from "react";
 
-import {
-	type FactsChoice,
-	type ValueFacts,
-	ValueFactsSheet,
+import type {
+	FactsChoice,
+	ValueFacts,
+	ValueFactsSheetProps,
 } from "../../../components/company/ValueFactsSheet";
 import { useValueOrigins } from "../../../hooks/useValueOrigins";
 import type {
@@ -11,12 +11,20 @@ import type {
 	CompanyOrigins,
 } from "../../../lib/company/companyFile";
 import { NO_ORIGINS } from "../../../lib/company/parseCompanyFile";
+import { openWhenLoaded } from "../../../lib/pages/openWhenLoaded";
+import { pageOnDemand } from "../../../lib/pages/pageOnDemand";
+
+/** The view of the facts. Its code loads later than the page, because it shows only after a press. */
+const ValueFactsSheet = pageOnDemand<ValueFactsSheetProps>(async () => ({
+	default: (await import("../../../components/company/ValueFactsSheet"))
+		.ValueFactsSheet,
+}));
 
 /**
  * Holds the {@link ValueFactsSheet} of a card. `show` opens the view of one
- * figure in one period. `sheet` is the element to draw, or
- * `null` without a figure or a period. The first `show` loads the facts of the
- * company.
+ * figure in one period. `sheet` is the element to draw, or `null` before the view first opens and
+ * without a figure or a period. The first `show` loads the facts of the company and the code of the
+ * view. {@link openWhenLoaded} says what happens if the reader moves on or the code does not load.
  */
 export function useFactsSheet<Figure extends { readonly key: string }>({
 	file,
@@ -40,6 +48,9 @@ export function useFactsSheet<Figure extends { readonly key: string }>({
 }) {
 	const [open, setOpen] = React.useState(false);
 	const [wanted, setWanted] = React.useState(false);
+	const [isLoaded, setIsLoaded] = React.useState(false);
+	const wait = React.useRef<AbortController | null>(null);
+	React.useEffect(() => () => wait.current?.abort(), []);
 	const { state, retry } = useValueOrigins(file, wanted);
 	const [figureKey, setFigureKey] = React.useState<string | null>(null);
 	const [chosenEnd, setChosenEnd] = React.useState<string | null>(null);
@@ -51,10 +62,14 @@ export function useFactsSheet<Figure extends { readonly key: string }>({
 		setFigureKey(key);
 		setChosenEnd(periodEnd);
 		setWanted(true);
-		setOpen(true);
+		wait.current?.abort();
+		wait.current = openWhenLoaded(ValueFactsSheet.load, () => {
+			setIsLoaded(true);
+			setOpen(true);
+		});
 	};
 	const sheet =
-		figure === undefined || end === undefined ? null : (
+		!isLoaded || figure === undefined || end === undefined ? null : (
 			<ValueFactsSheet
 				open={open}
 				onOpenChange={setOpen}
