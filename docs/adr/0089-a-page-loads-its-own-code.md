@@ -75,9 +75,9 @@ time. A chart that the visitor scrolls to goes first, and a print draws every ch
 empty charts, and the search of the browser does not find the text of a chart that did not draw yet.
 With the chosen order, every chart draws soon after the page shows.
 
-**Consequences.** The largest part shows after 4.6 s, measured as in "Options Considered". A chart
-needs a frame with a fixed height. A chart without `ChartContainer`, such as `FlowChart`, has no turn
-and draws at once.
+**Consequences.** The largest part shows after 4.5 s, measured on 2027-01-02 as in "Options
+Considered". A chart needs a frame with a fixed height. A chart without `ChartContainer`, such as
+`FlowChart`, has no turn and draws at once.
 
 ## Options Considered
 
