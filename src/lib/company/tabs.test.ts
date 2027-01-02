@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 
+import { canonicalTab } from "./canonicalTab";
+import { appleWithProducts } from "../../test/fixtures/company/apple-with-products";
+import type { CompanyFile } from "./companyFile";
 import {
 	COMPANY_TABS,
-	canonicalTab,
 	findTab,
 	parsePeriodView,
 	periodQuery,
@@ -105,7 +107,57 @@ describe("statement pages", () => {
 		(segment, expectedResult) => {
 			const tab = findTab(segment) ?? COMPANY_TABS[0];
 
-			const result = canonicalTab(tab).segment;
+			const result = canonicalTab(tab, null).segment;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
+});
+
+/** The file of Apple cut to the segments of `axes`. */
+function appleWith(axes: readonly string[]): CompanyFile {
+	const file = appleWithProducts();
+	return {
+		...file,
+		segments: {
+			...file.segments,
+			segments: file.segments.segments.filter(({ axis }) =>
+				axes.includes(axis),
+			),
+		},
+	};
+}
+
+describe("breakdown pages", () => {
+	it.each([
+		["segments/business", "business"],
+		["Segments/Geographic", "geographic"],
+		["segments/products", "product"],
+		["segments", undefined],
+	])(
+		"should open Segments at its breakdown when the segment is %s",
+		(segment, breakdown) => {
+			const expectedResult = { key: "segments", breakdown };
+
+			const tab = findTab(segment);
+			const result = { key: tab?.key, breakdown: tab?.breakdown };
+
+			expect(result).toEqual(expectedResult);
+		},
+	);
+
+	it.each([
+		["segments/business", ["business", "product"], "segments"],
+		["segments/products", ["business", "product"], "segments/products"],
+		["segments/products", ["product"], "segments"],
+		["segments/products", ["business"], "segments"],
+		["segments/geographic", [], "segments"],
+	])(
+		"should give search engines one page when the segment is %s and the company reports %j",
+		(segment, axes, expectedResult) => {
+			const tab = findTab(segment) ?? COMPANY_TABS[0];
+
+			const result = canonicalTab(tab, appleWith(axes)).segment;
 
 			expect(result).toBe(expectedResult);
 		},

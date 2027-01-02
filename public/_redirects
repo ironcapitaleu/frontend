@@ -11,9 +11,10 @@
 /account/profile /app 200
 /account/api-keys /app 200
 /account/usage /app 200
-# A function answers these two routes. If it fails, the rules serve the page.
+# A function answers these three routes. If it fails, the rules serve the page.
 /companies/:symbol /app 200
 /companies/:symbol/:tab /app 200
+/companies/:symbol/:tab/:part /app 200
 
 # A slash at the end leads to the address without it.
 /search/ /search 301
@@ -33,3 +34,4 @@
 /companies/ /companies 301
 /companies/:symbol/ /companies/:symbol 301
 /companies/:symbol/:tab/ /companies/:symbol/:tab 301
+/companies/:symbol/:tab/:part/ /companies/:symbol/:tab/:part 301

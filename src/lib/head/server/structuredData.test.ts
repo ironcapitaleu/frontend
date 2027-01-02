@@ -61,7 +61,7 @@ describe("companyData", () => {
 			},
 		];
 
-		const result = companyData(APPLE, FINANCIALS);
+		const result = companyData(APPLE, FINANCIALS, null);
 
 		expect(result).toEqual(expectedResult);
 	});
@@ -69,7 +69,7 @@ describe("companyData", () => {
 	it("should end the path at the company when the tab is Overview", () => {
 		const expectedResult = ["Arkadic", "Apple Inc."];
 
-		const [, path] = companyData(APPLE, OVERVIEW);
+		const [, path] = companyData(APPLE, OVERVIEW, null);
 		const result = (path.itemListElement as { name: string }[]).map(
 			({ name }) => name,
 		);
@@ -81,6 +81,8 @@ describe("companyData", () => {
 		["income-statement", "Financials", "financials"],
 		["balance-sheet", "Balance sheet", "balance-sheet"],
 		["cash-flow", "Cash flow", "cash-flow"],
+		["segments/business", "Segments", "segments"],
+		["segments/products", "Products", "segments/products"],
 	])(
 		"should end the path at the canonical page when the segment is %s",
 		(segment, name, canonical) => {
@@ -91,7 +93,7 @@ describe("companyData", () => {
 				item: `https://arkadic.com/companies/AAPL/${canonical}`,
 			};
 
-			const [, path] = companyData(APPLE, findTab(segment) ?? OVERVIEW);
+			const [, path] = companyData(APPLE, findTab(segment) ?? OVERVIEW, null);
 			const result = (path.itemListElement as unknown[]).at(-1);
 
 			expect(result).toEqual(expectedResult);
@@ -101,7 +103,7 @@ describe("companyData", () => {
 	it("should name only the CIK when the company has no ticker", () => {
 		const expectedResult = ["CIK"];
 
-		const [page] = companyData({ ...APPLE, tickers: [] }, OVERVIEW);
+		const [page] = companyData({ ...APPLE, tickers: [] }, OVERVIEW, null);
 		const { identifier } = page.about as {
 			identifier: { propertyID: string }[];
 		};

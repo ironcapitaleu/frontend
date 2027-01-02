@@ -1,7 +1,8 @@
 import { TOTAL_DEBT } from "../../pages/company/tabs/debtLine";
 import { AXIS_NOUNS } from "../company/axisNouns";
 import type { CompanyFile } from "../company/companyFile";
-import type { Nullable, StatementKey, TabKey } from "../company/types";
+import type { TabPart } from "../company/tabs";
+import type { Nullable, TabKey } from "../company/types";
 
 /** The texts of one tab in the head of the page, without the name of the site. */
 export interface TabTexts {
@@ -21,14 +22,14 @@ const LIST = new Intl.ListFormat("en-US", { type: "conjunction" });
  * The title names only the figures that `file` holds, so a company without a
  * dividend gets no "Dividend" there. The description of Segments follows the same
  * rule, and every other description is fixed. If the file is `null`, or holds none
- * of the figures of the tab, the title names the tab in general words. With `statement`, the texts of
- * Financials name that statement alone.
+ * of the figures of the tab, the title names the tab in general words. With `part`, the texts name
+ * that statement or that breakdown alone.
  */
 export function tabTexts(
 	tab: TabKey,
 	company: string,
 	file: CompanyFile | null,
-	statement?: StatementKey,
+	part?: TabPart,
 ): TabTexts {
 	switch (tab) {
 		case "overview":
@@ -40,7 +41,7 @@ export function tabTexts(
 				),
 			};
 		case "financials":
-			if (statement === "balance") {
+			if (part === "balance") {
 				return {
 					title: "Balance Sheet",
 					description: fromFilings(
@@ -49,7 +50,7 @@ export function tabTexts(
 					),
 				};
 			}
-			if (statement === "cashFlow") {
+			if (part === "cashFlow") {
 				return {
 					title: "Cash Flow Statement",
 					description: fromFilings(
@@ -66,6 +67,9 @@ export function tabTexts(
 				),
 			};
 		case "segments":
+			if (part === "geographic" || part === "product") {
+				return breakdownTexts(company, file, part);
+			}
 			return segmentTexts(company, file);
 		case "shareholderReturns":
 			return {
@@ -147,6 +151,28 @@ function segmentTexts(company: string, file: CompanyFile | null): TabTexts {
 				? fromFilings("Business segments, products, and regions", company)
 				: `Segment financials of ${company} from its filings with the SEC: ${parts.join(", and ")}.`,
 	};
+}
+
+/** The texts of the page of one breakdown, such as `Revenue by Product`. */
+function breakdownTexts(
+	company: string,
+	file: CompanyFile | null,
+	breakdown: "geographic" | "product",
+): TabTexts {
+	const noun = AXIS_NOUNS[breakdown];
+	const figures = [
+		splitsWith(file, "revenue").includes(noun) && "Revenue",
+		splitsWith(file, "operatingIncome").includes(noun) && "Operating Income",
+	].filter((name) => name !== false);
+	const names = figures.length === 0 ? "Figures" : LIST.format(figures);
+	return {
+		title: `${names} by ${noun}`,
+		description: `${sentenceCase(names)} by ${noun.toLowerCase()} of ${company}, from its filings with the SEC.`,
+	};
+}
+
+function sentenceCase(text: string): string {
+	return text.charAt(0) + text.slice(1).toLowerCase();
 }
 
 function segmentTitle(

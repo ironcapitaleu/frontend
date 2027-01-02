@@ -1,3 +1,4 @@
+import { segmentAxes } from "../../../lib/company/segmentAxes";
 import { describe, expect, it } from "vitest";
 
 import type {
@@ -20,7 +21,6 @@ import {
 	OTHER_KEY,
 	partsOf,
 	type SegmentPart,
-	segmentAxes,
 	segmentCards,
 	segmentMargin,
 	segmentParts,

@@ -1,17 +1,23 @@
 import type { Assert, SameMembers } from "../types";
+import type { SwitchAxis } from "./segmentAxes";
 import type { StatementKey, TabKey } from "./types";
 
-/** One page under `/companies/:symbol`: a tab, or a statement of Financials. */
+/** One page under `/companies/:symbol`: a tab, a statement of Financials, or a breakdown of Segments. */
 export interface CompanyTab {
 	readonly key: TabKey;
-	/** The last part of the tab's URL, or `null` for Overview at `/companies/:symbol`. */
+	/** The part of the URL after the symbol, such as `segments/products`, or `null` for Overview. */
 	readonly segment: string | null;
 	readonly label: string;
 	/** Whether the tab shows the Annual / Quarterly switch above its cards. */
 	readonly hasPeriodSwitch: boolean;
 	/** The statement that the address opens, on a page of {@link STATEMENT_PAGES}. */
 	readonly statement?: StatementKey;
+	/** The breakdown that the address opens, on a page of {@link BREAKDOWN_PAGES}. */
+	readonly breakdown?: SwitchAxis;
 }
+
+/** What a page shows alone: one statement of Financials, or one breakdown of Segments. */
+export type TabPart = StatementKey | SwitchAxis;
 
 /**
  * The six tabs of the company page, in the order of the tab strip. The list
@@ -85,12 +91,39 @@ const INCOME_STATEMENT: CompanyTab = {
 	segment: "income-statement",
 };
 
+const SEGMENTS = COMPANY_TABS[2];
+
+/**
+ * The page of each breakdown under the Segments tab. Every page shows that tab, opened at its
+ * breakdown. `/segments` opens the first breakdown that the company reports.
+ */
+const BREAKDOWN_PAGES: Readonly<Record<SwitchAxis, CompanyTab>> = {
+	business: {
+		...SEGMENTS,
+		segment: "segments/business",
+		breakdown: "business",
+	},
+	geographic: {
+		...SEGMENTS,
+		segment: "segments/geographic",
+		label: "Geographic segments",
+		breakdown: "geographic",
+	},
+	product: {
+		...SEGMENTS,
+		segment: "segments/products",
+		label: "Products",
+		breakdown: "product",
+	},
+};
+
 /** Every page that an address under `/companies/:symbol` can name. */
 const PAGES: readonly CompanyTab[] = [
 	...COMPANY_TABS,
 	STATEMENT_PAGES.balance,
 	STATEMENT_PAGES.cashFlow,
 	INCOME_STATEMENT,
+	...Object.values(BREAKDOWN_PAGES),
 ];
 
 /** Returns the page that opens Financials at `statement`. */
@@ -99,11 +132,14 @@ export function statementPage(statement: StatementKey): CompanyTab {
 }
 
 /**
- * Returns the page that a search engine lists for `tab`. That is `tab` itself, except for
- * `/income-statement`, which shows the same as `/financials`.
+ * Returns the page that opens Segments at `breakdown`. `axes` are the breakdowns that the company
+ * reports. The first one is what `/segments` opens, so its page is the tab itself.
  */
-export function canonicalTab(tab: CompanyTab): CompanyTab {
-	return tab.segment === INCOME_STATEMENT.segment ? FINANCIALS : tab;
+export function breakdownPage(
+	breakdown: SwitchAxis,
+	axes: readonly SwitchAxis[],
+): CompanyTab {
+	return axes.indexOf(breakdown) > 0 ? BREAKDOWN_PAGES[breakdown] : SEGMENTS;
 }
 
 /**
@@ -127,7 +163,8 @@ export const PERIOD_PARAM = "period";
 /**
  * Finds the tab for the `:tab` part of a company page URL. No segment means
  * Overview. The segment of a statement, such as `balance-sheet`, gives the
- * Financials tab with that segment. The match ignores case. The segments of
+ * Financials tab with that segment. A breakdown has two parts in the URL, such as
+ * `segments/products`, and gives the Segments tab with that segment. The match ignores case. The segments of
  * {@link SEGMENTS_OF_OVERVIEW} also name Overview. The page redirects such a
  * segment to the tab's own URL, so compare the result's `segment` with the
  * input to tell the two apart.

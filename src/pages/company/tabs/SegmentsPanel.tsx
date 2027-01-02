@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import * as React from "react";
+import { useNavigate, useParams } from "react-router";
 
 import {
 	amountFormat,
@@ -50,7 +51,9 @@ import type {
 	CompanyFile,
 	SegmentAxis,
 } from "../../../lib/company/companyFile";
+import { type SwitchAxis, segmentAxes } from "../../../lib/company/segmentAxes";
 import { SOME_CALCULATED } from "../../../lib/company/sourceLines";
+import { breakdownPage, tabPath } from "../../../lib/company/tabs";
 import { DependentCompaniesCard } from "./DependentCompaniesCard";
 import { ChartFactsCard } from "./FactsCard";
 import { drawsCalculated } from "./flowLinks";
@@ -68,9 +71,7 @@ import {
 	type SegmentSortField,
 	type SegmentTableCard,
 	sortSegmentRows,
-	segmentAxes,
 	segmentCards,
-	type SwitchAxis,
 	segmentsWithParts,
 } from "./segmentCards";
 import { segmentFacts } from "./segmentFacts";
@@ -88,24 +89,26 @@ export const BACK_TO_SEGMENTS = "Business segments";
  * segments of the company file, card 3.6 on its large customers, and card 3.7 on
  * the companies that name it as one. It shows the business segments first. When
  * the file also holds geographic segments or products, a switch above the cards
- * shows them. On a desktop the cards fill two columns, and below 1024 px they
+ * opens the address of each one. An address whose breakdown the file does not
+ * hold shows the first one. On a desktop the cards fill two columns, and below 1024 px they
  * stack in the order of their numbers. A company with no segments shows one line
  * that says so. A bank or an insurer shows card 3.5 under that line, because its
  * flow starts at the revenue sources. The view of the parts of one segment does
  * not show cards 3.6 and 3.7. A card that the tab does not show leaves no gap in
  * the numbers, so a card after it takes a lower number.
  */
-export function SegmentsPanel({ file }: TabPanelProps) {
+export function SegmentsPanel({ file, tab }: TabPanelProps) {
+	const { symbol = "" } = useParams();
+	const navigate = useNavigate();
 	const axes = React.useMemo(() => segmentAxes(file.segments), [file]);
 	const withParts = React.useMemo(
 		() => segmentsWithParts(file.segments),
 		[file],
 	);
-	const [chosen, setChosen] = React.useState<SwitchAxis | null>(null);
 	const [opened, setOpened] = React.useState<string | null>(null);
 	const panelRef = React.useRef<HTMLDivElement>(null);
 	const leftParts = React.useRef<string | null>(null);
-	const axis = chosen !== null && axes.includes(chosen) ? chosen : axes[0];
+	const axis = axes.find((one) => one === tab.breakdown) ?? axes[0];
 	const parent =
 		axis === "business" && opened !== null && withParts.has(opened)
 			? opened
@@ -160,7 +163,13 @@ export function SegmentsPanel({ file }: TabPanelProps) {
 				/>
 			) : (
 				axes.length > 1 && (
-					<AxisSwitch axes={axes} value={axis} onChange={setChosen} />
+					<AxisSwitch
+						axes={axes}
+						value={axis}
+						onChange={(next) =>
+							navigate(tabPath(symbol, breakdownPage(next, axes)))
+						}
+					/>
 				)
 			)}
 			<div className="grid grid-cols-1 gap-10 lg:grid-cols-2">

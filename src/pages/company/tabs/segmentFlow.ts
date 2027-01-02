@@ -1,3 +1,4 @@
+import { segmentAxes } from "../../../lib/company/segmentAxes";
 import { amountFormat } from "@/components/screener/format";
 import type { ChartPeriod } from "../../../components/company/ChartCard";
 import {
@@ -38,7 +39,6 @@ import {
 	AXIS_LABELS,
 	ENTRY_NOUN,
 	partsOf,
-	segmentAxes,
 	type SegmentPart,
 	segmentParts,
 	segmentWindow,

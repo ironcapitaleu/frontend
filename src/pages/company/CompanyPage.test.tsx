@@ -3,6 +3,7 @@ import { useLocation, useNavigationType } from "react-router";
 import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
 
 import App from "../../App";
+import { appleWithProducts } from "../../test/fixtures/company/apple-with-products";
 import { type PageOnDemand, pageOnDemand } from "../../lib/pages/pageOnDemand";
 import { annualOnlyCompanyFile } from "../../test/fixtures/company/annual-only-company-file";
 import {
@@ -391,6 +392,35 @@ describe("CompanyPage", () => {
 
 		expect(result).toBe(expectedResult);
 	});
+
+	it.each([
+		["segments", "Product", "segments/products"],
+		["segments/products", "Business", "segments"],
+	])(
+		"should open the address of the breakdown when the reader is at %s and presses %s",
+		async (from, breakdown, to) => {
+			render(
+				<>
+					<App />
+					<LocationProbe />
+				</>,
+				{
+					companySource: { load: async () => appleWithProducts() },
+					initialEntries: [`/companies/AAPL/${from}`],
+				},
+			);
+			const user = userEvent.setup();
+
+			const expectedResult = `PUSH /companies/AAPL/${to}`;
+
+			await user.click(await screen.findByRole("button", { name: breakdown }));
+			const result = screen.getByRole("status", {
+				name: "Location",
+			}).textContent;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 
 	it("should show the period switch when the tab is Overview", async () => {
 		render(<App />, { initialEntries: ["/companies/AAPL"] });

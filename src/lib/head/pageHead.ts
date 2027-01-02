@@ -1,10 +1,11 @@
+import { canonicalTab } from "../company/canonicalTab";
 import { matchPath } from "react-router";
 
 import { API_KEYS_PATH, PROFILE_PATH, USAGE_PATH } from "../account/paths";
 import type { CompanyFile } from "../company/companyFile";
 import { pageSymbol, pageTicker } from "../company/search";
 import type { FiledListing } from "../company/source";
-import { canonicalTab, findTab, tabPath } from "../company/tabs";
+import { findTab, tabPath } from "../company/tabs";
 import { Ticker } from "../domain/ticker";
 import { tabTexts } from "./tabTexts";
 
@@ -89,18 +90,29 @@ const PAGE_NOT_FOUND = hiddenHead("Page Not Found | Arkadic");
 
 /**
  * Returns the symbol and the tab segment of a company page address, or `null`
- * for any other address.
+ * for any other address. The segment of a breakdown has two parts, such as `segments/products`.
  */
 export function companyAddress(
 	pathname: string,
 ): { readonly symbol: string; readonly segment: string | undefined } | null {
 	const params = matchPath(
-		"/companies/:symbol/:tab?",
+		"/companies/:symbol/:tab?/:part?",
 		decodedPath(pathname),
 	)?.params;
 	return params?.symbol === undefined
 		? null
-		: { symbol: params.symbol, segment: params.tab };
+		: { symbol: params.symbol, segment: tabSegment(params) };
+}
+
+/** Joins the parts of the address after the symbol, such as `segments/products`. */
+export function tabSegment({
+	tab,
+	part,
+}: {
+	tab?: string;
+	part?: string;
+}): string | undefined {
+	return part === undefined ? tab : `${tab}/${part}`;
 }
 
 /**
@@ -130,7 +142,8 @@ export function pageHead(pathname: string): PageHead {
  * list is `null`, because it loads or failed to load, the title names the
  * symbol and the head has no canonical address.
  *
- * `/income-statement` shows the same as `/financials`, so it has the canonical address of that page.
+ * A page that shows the same as another one, such as `/income-statement`, has the head of that page
+ * (see `canonicalTab`).
  *
  * The title names the figures that `file` holds. While it is `null`, because it
  * loads or failed to load, it names the tab in general words.
@@ -145,8 +158,8 @@ export function companyHead(
 	if (ticker === null) {
 		return COMPANY_NOT_FOUND;
 	}
-	const tab = findTab(segment);
-	if (tab === null) {
+	const opened = findTab(segment);
+	if (opened === null) {
 		return PAGE_NOT_FOUND;
 	}
 	if (listings === null) {
@@ -168,11 +181,17 @@ export function companyHead(
 		return COMPANY_NOT_FOUND;
 	}
 	const company = `${listing.filedName} (${pageTicker(listing) ?? `CIK ${listing.cik}`})`;
-	const texts = tabTexts(tab.key, company, file, tab.statement);
+	const tab = canonicalTab(opened, file);
+	const texts = tabTexts(
+		tab.key,
+		company,
+		file,
+		tab.statement ?? tab.breakdown,
+	);
 	return {
 		title: `${company} ${texts.title} | Arkadic`,
 		description: texts.description,
-		canonical: `${CANONICAL_ORIGIN}${tabPath(pageSymbol(listing), canonicalTab(tab))}`,
+		canonical: `${CANONICAL_ORIGIN}${tabPath(pageSymbol(listing), tab)}`,
 		indexable: true,
 	};
 }

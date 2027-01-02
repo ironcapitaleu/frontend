@@ -22,10 +22,12 @@ import {
 	periodQuery,
 } from "../../lib/company/tabs";
 import type { Ticker } from "../../lib/domain/ticker";
+import { tabSegment } from "../../lib/head/pageHead";
 import { loadTab, TAB_PANELS } from "./tabs";
 
 /**
- * The company page at `/companies/:symbol` and `/companies/:symbol/:tab`.
+ * The company page at `/companies/:symbol`, `/companies/:symbol/:tab`, and
+ * `/companies/:symbol/:tab/:part`.
  *
  * `companyRoute` reads the URL. A symbol that is not a valid ticker shows the
  * missing state, the same state as a ticker that `companies.json` does not
@@ -34,10 +36,10 @@ import { loadTab, TAB_PANELS } from "./tabs";
  * shows the loading, missing, failed or loaded state.
  */
 function CompanyPage() {
-	const { symbol = "", tab: segment } = useParams();
+	const { symbol = "", ...rest } = useParams();
 	const [search] = useSearchParams();
 
-	const route = companyRoute(symbol, segment, search);
+	const route = companyRoute(symbol, tabSegment(rest), search);
 
 	switch (route.kind) {
 		case "missingCompany":

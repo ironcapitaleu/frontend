@@ -1,3 +1,4 @@
+import type { SwitchAxis } from "../../../lib/company/segmentAxes";
 import type { ChartSeriesProps } from "../../../components/company/ChartCard";
 import type { ValueBounds } from "../../../components/company/periodChart";
 import type {
@@ -38,16 +39,6 @@ export const MARGIN_BOUNDS: ValueBounds = { low: -1, high: 1 };
 
 /** The key of the {@link OTHER_NAME} part. A member name carries a prefix such as `us-gaap:`, so it never equals this key. */
 export const OTHER_KEY = "__other";
-
-/**
- * The axes in the order of the switch: business first, the default. The
- * `subsegment` axis has no place in the switch: a subsegment is a part of one
- * business segment, and the page never shows it next to the segments.
- */
-const AXES: readonly SwitchAxis[] = ["business", "geographic", "product"];
-
-/** An axis of the switch: every axis but `subsegment`. */
-export type SwitchAxis = Exclude<SegmentAxis, "subsegment">;
 
 /** The word that names one entry of an axis in the card titles, such as `3.1 Revenue by Product`. */
 export const ENTRY_NOUN: Record<SegmentAxis, string> = {
@@ -157,13 +148,6 @@ export interface SegmentCards {
 	readonly charts: readonly [SegmentChartCard, SegmentChartCard];
 	readonly table: SegmentTableCard;
 	readonly margins: SegmentChartCard;
-}
-
-/** Returns the axes on which the company reports a segment, business first. */
-export function segmentAxes(history: SegmentsHistory): SwitchAxis[] {
-	return AXES.filter((axis) =>
-		history.segments.some((segment) => segment.axis === axis),
-	);
 }
 
 /**
