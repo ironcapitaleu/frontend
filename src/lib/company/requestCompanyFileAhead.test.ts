@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 
-import { GOLD_FILES_URL } from "./fileCompanySource";
 import { requestCompanyFileAhead } from "./requestCompanyFileAhead";
 import { SERVED_COMPANY_META } from "./servedCompany";
 
@@ -18,7 +17,7 @@ describe("requestCompanyFileAhead", () => {
 			`<meta name="${SERVED_COMPANY_META}" content="AAPL 0000320193">`,
 		);
 
-		const expectedResult = `<link rel="preload" as="fetch" crossorigin="anonymous" href="${GOLD_FILES_URL}/companies/0000320193.json">`;
+		const expectedResult = `<link rel="preload" as="fetch" crossorigin="anonymous" href="/data/companies/0000320193.json">`;
 
 		requestCompanyFileAhead(page);
 		const result = page.querySelector("link")?.outerHTML;

@@ -34,7 +34,7 @@ describe("withPagePreloads", () => {
 
 	it("should throw when the manifest does not name the page", () => {
 		const expectedResult =
-			"[MissingPageCode] The manifest of the build has no code of a page, Reason: 'src/Old.tsx'";
+			"[MissingModuleCode] The manifest of the build does not name a module, Reason: 'src/Old.tsx'";
 
 		const result = () => withPagePreloads("", MANIFEST, "src/Old.tsx");
 
@@ -58,9 +58,20 @@ describe("withEarlyScript", () => {
 
 	it("should throw when the manifest does not name the script", () => {
 		const expectedResult =
-			"[MissingPageCode] The manifest of the build has no code of a page, Reason: 'src/companyAhead.ts'";
+			"[MissingModuleCode] The manifest of the build does not name a module, Reason: 'src/companyAhead.ts'";
 
 		const result = () => withEarlyScript("", MANIFEST, EARLY);
+
+		expect(result).toThrow(expectedResult);
+	});
+
+	it("should throw when the HTML has no end of the body", () => {
+		const manifest = { [EARLY]: { file: "assets/companyAhead-1.js" } };
+
+		const expectedResult =
+			"[MissingHtmlEnd] The HTML has no place for a tag, Reason: '</body>'";
+
+		const result = () => withEarlyScript("<div></div>", manifest, EARLY);
 
 		expect(result).toThrow(expectedResult);
 	});

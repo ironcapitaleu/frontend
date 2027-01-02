@@ -103,17 +103,18 @@ in the form `#access_token`, the default of the client.
 
 Date: 2027-01-02. Decided by the agent of STA-1221.
 
-**Reason.** The browser requested the company file only after the app ran. Amendment 1 left it so,
-because the charts took most of the time then. With Amendments 2 to 4, the wait for this file is a large
-part of what is left.
+**Reason.** The browser requested the company file only after the app ran. Amendment 1 put no link to the
+file into the HTML, because such a link hands out the address and the gain was small. Once the charts
+load after the text, the wait for this file is a large part of what is left.
 
 **Decision.** The HTML of a company page ends with a script of about 1 KB. It reads the CIK from the meta tag
 `arkadic-company` and requests the company file. The app later gets the same answer, so the file loads
 once. The address of the file stays out of the HTML, as Decision 3 of Amendment 1 says.
 
-**Consequences.** The largest part of the page of Apple shows about 0.2 s earlier, measured on 2027-01-02 as in
-Amendment 4. The script repeats the address of the company files, and a test keeps both equal. If the script
-fails, the app requests the file as before.
+**Consequences.** In a prototype that also loads the charts after the text, the largest part of the page of
+Apple shows about 0.2 s earlier. The phone is the simulated one of "Options Considered", over HTTP/2, on
+2027-01-02. Without the later charts, the gain is smaller. If the script fails, the app requests the file as
+before.
 
 ## Options Considered
 

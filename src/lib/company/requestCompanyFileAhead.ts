@@ -1,10 +1,5 @@
+import { companyFilePath, GOLD_FILES_URL } from "./goldFilePaths";
 import { servedCompany } from "./servedCompany";
-
-/**
- * The path of the company files. `fileCompanySource` reads the same path. An import of its code would
- * make this script large, so a test compares the two.
- */
-const COMPANY_FILES_URL = "/data/companies";
 
 /**
  * Asks the browser for the file of the company that the host named in `page`, before the app
@@ -19,6 +14,9 @@ export function requestCompanyFileAhead(page: Document): void {
 	link.setAttribute("as", "fetch");
 	// The browser hands the answer only to a request of the same mode, and `fetch` uses this one.
 	link.setAttribute("crossorigin", "anonymous");
-	link.setAttribute("href", `${COMPANY_FILES_URL}/${company.cik}.json`);
+	link.setAttribute(
+		"href",
+		`${GOLD_FILES_URL}/${companyFilePath(company.cik)}`,
+	);
 	page.head.append(link);
 }
