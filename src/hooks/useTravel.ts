@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef } from "react";
 
+import { setTraveling, whenStill } from "../lib/brand/still";
 import { startTravel, type Travel } from "../lib/brand/travelRun";
 
 /**
@@ -16,31 +17,29 @@ export function useTravel(
 	onEnd: () => void,
 ): () => Promise<void> {
 	const travel = useRef<Travel | null>(null);
-	const isTraveling = useRef(false);
-	const waiting = useRef<(() => void)[]>([]);
 
 	// A layout effect, so the first paint of the new page shows the parts where
 	// the old page had them.
 	// biome-ignore lint/correctness/useExhaustiveDependencies: only a new goal starts a travel, not a new callback.
 	useLayoutEffect(() => {
-		isTraveling.current = to !== null;
 		if (to !== null) {
+			setTraveling(true);
 			travel.current = startTravel({ to, previous: travel.current, onEnd });
 			if (travel.current === null) onEnd();
 			return;
 		}
 		travel.current?.cancel();
 		travel.current = null;
-		for (const resolve of waiting.current.splice(0)) resolve();
+		setTraveling(false);
 	}, [to]);
 
-	useEffect(() => () => travel.current?.cancel(), []);
-
-	return useCallback(
-		() =>
-			isTraveling.current
-				? new Promise((resolve) => waiting.current.push(resolve))
-				: Promise.resolve(),
+	useEffect(
+		() => () => {
+			travel.current?.cancel();
+			setTraveling(false);
+		},
 		[],
 	);
+
+	return whenStill;
 }

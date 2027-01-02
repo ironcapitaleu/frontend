@@ -2,6 +2,7 @@ import { act, render, renderHook } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
+import { setTraveling } from "@/lib/brand/still";
 import { useDrawTurn } from "./useDrawTurn";
 
 /** The charts that drew, in their order. */
@@ -40,6 +41,7 @@ describe("useDrawTurn", () => {
 
 	afterEach(() => {
 		// The line of waiting charts belongs to the module, so each test leaves it empty.
+		act(() => setTraveling(false));
 		act(() => vi.runAllTimers());
 		vi.useRealTimers();
 		vi.restoreAllMocks();
@@ -70,6 +72,32 @@ describe("useDrawTurn", () => {
 
 		const expectedResult = ["first", "second", "third"];
 
+		act(() => vi.runAllTimers());
+		const result = drawn;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw no waiting chart when the mark travels", () => {
+		renderCharts();
+		setTraveling(true);
+
+		const expectedResult = ["first"];
+
+		act(() => vi.runAllTimers());
+		const result = drawn;
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should draw the waiting charts when the travel ended", () => {
+		renderCharts();
+		setTraveling(true);
+		act(() => vi.runAllTimers());
+
+		const expectedResult = ["first", "second", "third"];
+
+		act(() => setTraveling(false));
 		act(() => vi.runAllTimers());
 		const result = drawn;
 

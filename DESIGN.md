@@ -342,9 +342,10 @@ not follow these rules yet. A chart whose form
 Recharts cannot draw gets a ticket that compares other libraries first.
 
 **Draw order.** `ChartContainer` starts a chart on the screen with the page. The other charts draw
-right after that, one at a time, and a print draws all of them at once. Give the container a fixed
-height, so that nothing moves when a chart draws. A chart without `ChartContainer`, such as
-`FlowChart`, has no turn and draws at once.
+right after that, one at a time, and a print draws all of them at once. No waiting chart draws while
+the mark travels ("The Travel To and From the Home Page"). Give the container a fixed height, so that
+nothing moves when a chart draws. A chart without `ChartContainer`, such as `FlowChart`, has no turn and
+draws at once.
 
 **Code of the charts.** The code of Recharts is not part of the first view. It loads with the first
 chart, or in the background after the first use of a page. So the text and the numbers show first, and
