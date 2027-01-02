@@ -341,6 +341,12 @@ them. `StatementChart`, `MiniBarChart` and card 5.6 of Capital structure do
 not follow these rules yet. A chart whose form
 Recharts cannot draw gets a ticket that compares other libraries first.
 
+**Draw order.** `ChartContainer` starts a chart on the screen with the page. The other charts draw
+right after that, one at a time, and a print draws all of them at once. Give the container a fixed
+height, so that nothing moves when a chart draws. A chart without `ChartContainer`, such as
+`FlowChart`, has no turn and draws at once.
+[ADR 0089](docs/adr/0089-a-page-loads-its-own-code.md), "Amendment 2", holds the reason.
+
 **Form.**
 
 - **An amount per period is a bar** on a chart of one company. Revenue, free
