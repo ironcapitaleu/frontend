@@ -5,13 +5,21 @@ import { firstViewModules } from "../../test/firstView";
 /** The code that loads at the first use of the page, or later. */
 const LATER_MODULES = [
 	"sonner",
+	"src/components/AlphaNote.tsx",
+	"src/components/auth/AccountPopup.tsx",
 	"src/components/feedback/FeedbackPanel.tsx",
 	"src/components/ui/sonner/sonner.tsx",
+	"src/components/ui/theme-toggle/theme-menu.tsx",
+	"src/pages/company/tabs/CapitalStructurePanel.tsx",
+	"src/pages/company/tabs/FilingsPanel.tsx",
+	"src/pages/company/tabs/FinancialsPanel.tsx",
+	"src/pages/company/tabs/SegmentsPanel.tsx",
+	"src/pages/company/tabs/ShareholderReturnsPanel.tsx",
 ];
 
 describe("the first view of a page", () => {
 	// A direct import puts the code back into the first view, and the build says nothing.
-	it("should load no code of the feedback panel or the toasts when a page starts", () => {
+	it("should load no code that loads later when a page starts", () => {
 		const modules = firstViewModules();
 
 		const expectedResult: string[] = [];

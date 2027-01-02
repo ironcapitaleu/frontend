@@ -80,19 +80,22 @@ export const OpenOnPhone: Story = {
 /** The Escape key closes the note, and the focus returns to the tag. */
 export const ClosesOnEscape: Story = {
 	play: async ({ canvasElement }) => {
-		const tag = within(canvasElement).getByRole("button", { name: "Alpha" });
+		const canvas = within(canvasElement);
 		const page = within(canvasElement.ownerDocument.body);
 
 		const expectedResult = { noteIsOpen: false, focusIsOnTag: true };
 
-		await userEvent.click(tag);
+		await userEvent.click(canvas.getByRole("button", { name: "Alpha" }));
 		await page.findByRole("dialog");
 		await userEvent.keyboard("{Escape}");
 
 		await waitFor(() =>
 			expect({
 				noteIsOpen: page.queryByRole("dialog") !== null,
-				focusIsOnTag: canvasElement.ownerDocument.activeElement === tag,
+				// The first press puts the button of the note in place of the first button.
+				focusIsOnTag:
+					canvasElement.ownerDocument.activeElement ===
+					canvas.queryByRole("button", { name: "Alpha" }),
 			}).toEqual(expectedResult),
 		);
 	},
