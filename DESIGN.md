@@ -345,6 +345,9 @@ Recharts cannot draw gets a ticket that compares other libraries first.
 right after that, one at a time, and a print draws all of them at once. Give the container a fixed
 height, so that nothing moves when a chart draws. A chart without `ChartContainer`, such as
 `FlowChart`, has no turn and draws at once.
+The code of Recharts loads next to the page, so the text and the numbers show first and each chart
+follows in its place. Import the parts of Recharts from `src/components/ui/chart/recharts.ts`, never
+from `recharts`. The lint check fails on such an import in a component.
 [ADR 0089](docs/adr/0089-a-page-loads-its-own-code.md), "Amendment 2", holds the reason.
 
 **Form.**

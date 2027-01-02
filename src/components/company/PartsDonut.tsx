@@ -1,17 +1,17 @@
 import * as React from "react";
-import {
-	Cell,
-	Pie,
-	PieChart,
-	type PieSectorShapeProps,
-	Sector,
-} from "recharts";
 
 import {
 	ChartContainer,
 	FADE_TRANSITION,
 	FADED_PART_OPACITY,
 } from "@/components/ui/chart";
+import {
+	Cell,
+	Pie,
+	PieChart,
+	type PieSectorShapeProps,
+	Sector,
+} from "@/components/ui/chart/recharts";
 import { markName } from "@/lib/feedback/marks";
 import { cn } from "@/lib/utils";
 import { formatPercent } from "../screener/format";

@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, vi } from "vitest";
+import { ResponsiveContainer } from "../src/components/ui/chart/recharts";
 import { GOLD_FILES_URL } from "../src/lib/company/fileCompanySource";
 
 // Supabase reads these at module load and throws when they are absent, so any
@@ -46,6 +47,9 @@ globalThis.fetch = (input, init) => {
 	goldFileRequests.push(path);
 	return Promise.reject(new UnexpectedGoldFileRequest(path));
 };
+
+// A story reads a chart right after the render, so the code of the charts is there first.
+beforeAll(ResponsiveContainer.load);
 
 beforeEach(() => {
 	goldFileRequests.length = 0;
