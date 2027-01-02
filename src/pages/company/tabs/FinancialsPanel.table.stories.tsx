@@ -54,6 +54,9 @@ export default meta;
 
 const noOperatingIncome = parseCompanyFile(noOperatingIncomeCompanyFile());
 const noCash = parseCompanyFile(notReportedCompanyFile(["CashAndEquivalents"]));
+const noEarningsPerShare = parseCompanyFile(
+	notReportedCompanyFile(["EarningsPerShareBasic", "EarningsPerShareDiluted"]),
+);
 
 /**
  * Play test: Apple's quarterly income statement at 1280 px. Q4 FY2026 is a
@@ -948,6 +951,26 @@ export const NoCash: Story = {
 		await userEvent.click(
 			within(canvasElement).getByRole("button", { name: "Balance sheet" }),
 		);
+		const link = await within(canvasElement).findByRole("link", {
+			name: /latest annual report/,
+		});
+		const result = link.closest("p")?.textContent;
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
+/**
+ * Play test: the income statement of a company without shares, at 390 px, in
+ * the dark theme. The line under the table names both earnings per share.
+ */
+export const NoEarningsPerShare: Story = {
+	args: { file: noEarningsPerShare },
+	globals: { ...WIDTHS.phone, theme: "dark" },
+	play: async ({ canvasElement }) => {
+		const expectedResult =
+			"Basic EPS · Diluted EPS: not reported in the latest annual report↗ 0000320193-26-000026, opens SEC EDGAR.";
+
 		const link = await within(canvasElement).findByRole("link", {
 			name: /latest annual report/,
 		});

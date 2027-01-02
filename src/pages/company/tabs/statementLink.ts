@@ -43,7 +43,7 @@ export function defaultTicks(
 }
 
 /** Returns `true` when the income statement of `layout` has a row of the operating income, which a bank and an insurer do not have. */
-export function hasOperatingIncome(layout: StatementLayout): boolean {
+function hasOperatingIncome(layout: StatementLayout): boolean {
 	return layout.income.some(({ concept }) => concept === "OperatingIncome");
 }
 

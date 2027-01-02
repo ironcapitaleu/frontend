@@ -112,8 +112,8 @@ function phoneColumns(shows: PhoneShows) {
  * value opens its filed facts. The "Facts" button opens the newest value, and
  * the selects of the view reach the others, so the keyboard opens every one. When the file holds none
  * of the lines, the card shows one line that says so, with no caption and no
- * span chips. When the latest annual report provably has no operating income,
- * a line under the table says so and links the report.
+ * span chips. When the latest annual report provably does not report a row
+ * of the statement, a line under the table names the row and links the report.
  */
 export function StatementTreeCard({
 	number,
@@ -399,7 +399,7 @@ function NotReportedNote({
 	const report = "latest annual report";
 	return (
 		<p className="text-left text-sm text-muted-foreground max-md:order-4 md:col-span-2">
-			{labels.join(", ")}: not reported in the{" "}
+			{labels.join(" · ")}: not reported in the{" "}
 			{url === null ? (
 				report
 			) : (

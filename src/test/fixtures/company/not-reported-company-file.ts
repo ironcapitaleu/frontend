@@ -1,9 +1,13 @@
 import { goldCompanyFiles } from "./gold-company-files";
 
 interface FileJson {
+	company: Record<string, unknown>;
 	financials: Record<
 		"annual" | "quarterly",
-		{ lines: Record<string, (number | null)[]> }
+		{
+			lines: Record<string, (number | null)[]>;
+			metrics: Record<string, (number | null)[]>;
+		}
 	>;
 }
 
