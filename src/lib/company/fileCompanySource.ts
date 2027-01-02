@@ -1,3 +1,4 @@
+import { companyFilePath, GOLD_FILES_URL } from "./goldFilePaths";
 import { readableName, untaggedName } from "./name";
 import { isCik } from "../domain/cik";
 import type { Ticker } from "../domain/ticker";
@@ -18,9 +19,6 @@ import type {
 	StatementLayoutSource,
 	ValueOriginSource,
 } from "./source";
-
-/** The path under which the site serves the gold files. */
-export const GOLD_FILES_URL = "/data";
 
 /** The file with the companies of the page `/companies`. The build writes it in the schema of `companies.json`. */
 export const LISTED_COMPANIES_FILE = "listed-companies.json";
@@ -75,7 +73,7 @@ export function fileCompanySource({
 	);
 	const loadCompany = keptForLast(async (cik: string) =>
 		parseCompanyFile(
-			await requestJson(`${baseUrl}/companies/${cik}.json`, fetchFile),
+			await requestJson(`${baseUrl}/${companyFilePath(cik)}`, fetchFile),
 		),
 	);
 	const loadOrigins = keptForLast(async ({ company, facts }: CompanyFile) =>

@@ -3,7 +3,8 @@
 //
 // - `app.html` and `404.html` are copies of the built `index.html`, without the
 //   text of a page. `public/_redirects` uses `app.html`.
-// - `app-company.html` is `app.html` with links to the code of the company page.
+// - `app-company.html` is `app.html` with links to the code of the company page,
+//   and with the script that requests the company file before the app starts.
 //   The function of the company pages uses it.
 // - Each page of the sitemap gets its own file, such as `about.html`, with its
 //   title and its text. The home page takes the place of `index.html`. The page
@@ -20,7 +21,7 @@ import { dirname } from "node:path";
 import { withAppModules } from "./appModules.mjs";
 import { LISTED_FILE } from "./gold-files/listedFile.mjs";
 import { log } from "./gold-files/log.mjs";
-import { withPagePreloads } from "./pagePreloads.mjs";
+import { withEarlyScript, withPagePreloads } from "./pagePreloads.mjs";
 
 const OUTPUT_DIR = "dist";
 
@@ -29,6 +30,9 @@ const MANIFEST_FILE = "reports/build-manifest.json";
 
 /** The module of the company page, as the manifest of the build names it. */
 const COMPANY_PAGE = "src/pages/company/CompanyPage.tsx";
+
+/** The entry that requests the company file early. */
+const COMPANY_AHEAD = "src/companyAhead.ts";
 
 try {
 	const appHtml = await readFile(`${OUTPUT_DIR}/index.html`, "utf8");
@@ -50,7 +54,14 @@ try {
 	const files = [
 		["/app", appHtml],
 		["/404", appHtml],
-		["/app-company", withPagePreloads(appHtml, manifest, COMPANY_PAGE)],
+		[
+			"/app-company",
+			withEarlyScript(
+				withPagePreloads(appHtml, manifest, COMPANY_PAGE),
+				manifest,
+				COMPANY_AHEAD,
+			),
+		],
 		...pages.map(({ path, html }) => [path === "/" ? "/index" : path, html]),
 	];
 	await Promise.all(
