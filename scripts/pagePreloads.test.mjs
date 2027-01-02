@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { withPagePreloads } from "./pagePreloads.mjs";
+import { withEarlyScript, withPagePreloads } from "./pagePreloads.mjs";
 
 const PAGE = "src/pages/company/CompanyPage.tsx";
 
@@ -37,6 +37,30 @@ describe("withPagePreloads", () => {
 			"[MissingPageCode] The manifest of the build has no code of a page, Reason: 'src/Old.tsx'";
 
 		const result = () => withPagePreloads("", MANIFEST, "src/Old.tsx");
+
+		expect(result).toThrow(expectedResult);
+	});
+});
+
+describe("withEarlyScript", () => {
+	const EARLY = "src/companyAhead.ts";
+
+	it("should end the body with the script when the manifest names it", () => {
+		const manifest = { [EARLY]: { file: "assets/companyAhead-1.js" } };
+
+		const expectedResult =
+			'<body><div></div><script type="module" async fetchpriority="high" crossorigin src="/assets/companyAhead-1.js"></script></body>';
+
+		const result = withEarlyScript("<body><div></div></body>", manifest, EARLY);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should throw when the manifest does not name the script", () => {
+		const expectedResult =
+			"[MissingPageCode] The manifest of the build has no code of a page, Reason: 'src/companyAhead.ts'";
+
+		const result = () => withEarlyScript("", MANIFEST, EARLY);
 
 		expect(result).toThrow(expectedResult);
 	});

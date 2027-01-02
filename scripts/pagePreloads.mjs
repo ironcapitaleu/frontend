@@ -37,3 +37,21 @@ export function withPagePreloads(html, manifest, module) {
 		.join("");
 	return html.replace("</head>", () => `${links}</head>`);
 }
+
+/**
+ * Returns `html` with the script of the entry `module` at the end of the body. The script runs as
+ * soon as it is there, and does not wait for the code of the app.
+ *
+ * @param {string} html The text of the built `index.html`.
+ * @param {Record<string, { file: string }>} manifest The manifest that Vite writes.
+ * @param {string} module
+ * @returns {string}
+ * @throws {MissingPageCode} If the manifest does not name `module`.
+ */
+export function withEarlyScript(html, manifest, module) {
+	if (manifest[module] === undefined) {
+		throw new MissingPageCode(module);
+	}
+	const script = `<script type="module" async fetchpriority="high" crossorigin src="/${manifest[module].file}"></script>`;
+	return html.replace("</body>", () => `${script}</body>`);
+}
