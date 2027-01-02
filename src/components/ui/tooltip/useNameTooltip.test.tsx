@@ -120,6 +120,7 @@ describe("useNameTooltip without its code", () => {
 		const expectedResult = "Save image";
 
 		await rest("mouse", 600);
+		await act(() => vi.dynamicImportSettled());
 		isOnline = true;
 		unhoverAtOnce(screen.getByRole("button"));
 		await pass(600);
