@@ -331,11 +331,6 @@ The chart tokens name series.
 
 ### Charts
 
-**Draw order.** `ChartContainer` starts a chart on the screen with the page. The other charts draw
-right after that, one at a time, and a print draws all of them at once. Give the container a fixed
-height, so that nothing moves when a chart draws. `FlowChart` has no turn and draws at once.
-[ADR 0089](docs/adr/0089-a-page-loads-its-own-code.md), "Amendment 2", holds the reason.
-
 These rules hold for every chart of the product: the company page (§8), the
 screener (§7), and Side by Side (§9). A page section adds rules for its own
 charts and never breaks these. The charts use shadcn Chart on Recharts
@@ -345,6 +340,12 @@ every period chart uses `PeriodTooltip`. Overview cards 1.1 to 1.8 draw with
 them. `StatementChart`, `MiniBarChart` and card 5.6 of Capital structure do
 not follow these rules yet. A chart whose form
 Recharts cannot draw gets a ticket that compares other libraries first.
+
+**Draw order.** `ChartContainer` starts a chart on the screen with the page. The other charts draw
+right after that, one at a time, and a print draws all of them at once. Give the container a fixed
+height, so that nothing moves when a chart draws. A chart without `ChartContainer`, such as
+`FlowChart`, has no turn and draws at once.
+[ADR 0089](docs/adr/0089-a-page-loads-its-own-code.md), "Amendment 2", holds the reason.
 
 **Form.**
 

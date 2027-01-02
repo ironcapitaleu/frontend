@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect } from "storybook/test";
+import { expect, waitFor } from "storybook/test";
 
 import {
 	Area as RechartsArea,
@@ -262,33 +262,45 @@ export const DashedTooltipIndicator: Story = {
 // ADDITIONAL EXAMPLES
 // ==========================================
 
-/** A chart two screens down, which mounts on a press. */
-function ChartBelowTheScreen() {
+/** Charts two screens down, which mount on a press. */
+function ChartsBelowTheScreen({ count }: { count: number }) {
 	const [isShown, setIsShown] = useState(false);
 	return (
 		<div>
 			<button type="button" onClick={() => setIsShown(true)}>
-				Show the chart
+				Show the charts
 			</button>
 			<div className="h-[200vh]" />
-			{isShown && (
-				<ChartContainer config={config} className="aspect-auto h-64 w-96">
-					<BarChart data={chartData}>
-						<RechartsBar dataKey="revenue" isAnimationActive={false} />
-					</BarChart>
-				</ChartContainer>
-			)}
+			{isShown &&
+				Array.from({ length: count }, (_, index) => (
+					<ChartContainer
+						// biome-ignore lint/suspicious/noArrayIndexKey: the charts are equal and never change places.
+						key={index}
+						config={config}
+						className="aspect-auto h-64 w-96"
+					>
+						<BarChart data={chartData}>
+							<RechartsBar dataKey="revenue" isAnimationActive={false} />
+						</BarChart>
+					</ChartContainer>
+				))}
 		</div>
 	);
 }
+
+/** The docs page shows these stories in a frame, so their empty screens leave no gap. */
+const BELOW_THE_SCREEN = {
+	controls: { disable: true },
+	docs: { story: { inline: false, iframeHeight: 320 } },
+};
 
 /**
  * A chart below the screen waits for its turn. A print draws it at once, because the browser prints
  * right after the event `beforeprint`.
  */
 export const PrintDrawsAWaitingChart: Story = {
-	render: () => <ChartBelowTheScreen />,
-	parameters: { controls: { disable: true } },
+	render: () => <ChartsBelowTheScreen count={1} />,
+	parameters: BELOW_THE_SCREEN,
 	play: async ({ canvasElement }) => {
 		const countBars = () =>
 			canvasElement.querySelectorAll(".recharts-bar-rectangle").length;
@@ -301,6 +313,31 @@ export const PrintDrawsAWaitingChart: Story = {
 		const waiting = countBars();
 		window.dispatchEvent(new Event("beforeprint"));
 		const result = { waiting, printed: countBars() };
+
+		await expect(result).toEqual(expectedResult);
+	},
+};
+
+/** Charts below the screen draw one at a time, so the page answers a press between two charts. */
+export const WaitingChartsDrawOneAtATime: Story = {
+	render: () => <ChartsBelowTheScreen count={3} />,
+	parameters: BELOW_THE_SCREEN,
+	play: async ({ canvasElement }) => {
+		const expectedResult = [1, 2, 3];
+
+		const result: number[] = [];
+		const observer = new MutationObserver(() => {
+			const drawn = canvasElement.querySelectorAll(
+				".recharts-responsive-container",
+			).length;
+			if (drawn > 0 && result.at(-1) !== drawn) result.push(drawn);
+		});
+		observer.observe(canvasElement, { childList: true, subtree: true });
+		canvasElement.querySelector("button")?.click();
+		await waitFor(() => {
+			if (result.at(-1) !== 3) throw new Error("A chart still waits");
+		});
+		observer.disconnect();
 
 		await expect(result).toEqual(expectedResult);
 	},

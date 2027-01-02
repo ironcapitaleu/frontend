@@ -71,12 +71,13 @@ largest part of the page of Apple showed after 6.0 s, measured on 2027-01-01.
 **Decision.** A chart on the screen draws with the page. The other charts draw right after that, one at a
 time. A chart that the visitor scrolls to goes first, and a print draws every chart at once.
 
-**Option not taken.** Each chart draws when the visitor scrolls near it. Then a fast scroll shows empty
-charts on every visit, and the browser cannot search their text before. With the line, all charts are
-there a moment after the page shows.
+**Option not taken.** A chart draws only when the visitor scrolls near it. A fast scroll then shows
+empty charts, and the search of the browser does not find the text of a chart that did not draw yet.
+With the chosen order, every chart draws soon after the page shows.
 
-**Consequences.** The largest part shows after 4.6 s on the same phone. A chart needs a frame with a fixed
-height.
+**Consequences.** The largest part shows after 4.6 s, measured as in "Options Considered". A chart
+needs a frame with a fixed height. A chart without `ChartContainer`, such as `FlowChart`, has no turn
+and draws at once.
 
 ## Options Considered
 
