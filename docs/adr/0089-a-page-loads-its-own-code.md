@@ -152,7 +152,8 @@ Apple shows about 0.2 s earlier. The phone is the simulated one of "Options Cons
 before.
 
 The script shares the code that reads the meta tag with the app. The build writes this code into a file of
-its own, 306 bytes, and every page of the site loads it.
+its own, and every page of the site loads it. The file has 306 bytes, or 242 compressed, from the output
+of `vite build` on 2027-01-02.
 
 ## Options Considered
 
