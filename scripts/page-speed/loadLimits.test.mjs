@@ -13,17 +13,25 @@ describe("median", () => {
 });
 
 describe("loadFailures", () => {
-	it("should name only the page that shows after its limit when another page is at its limit", () => {
-		const limits = [
-			{ path: "/", limitMs: 3000 },
-			{ path: "/companies/AAPL", limitMs: 4000 },
+	it("should name only the times over their limit when other times are at their limit", () => {
+		const limits = { largestMs: 3000, contentMs: 4000 };
+		const pages = [
+			{ path: "/", limits },
+			{ path: "/late", limits },
+			{ path: "/slow-content", limits },
 		];
+		const times = {
+			"/": { largestMs: 3000, contentMs: 4000 },
+			"/late": { largestMs: 3001, contentMs: 4000 },
+			"/slow-content": { largestMs: 3000, contentMs: 4001 },
+		};
 
 		const expectedResult = [
-			"The largest part of /companies/AAPL shows after 4001 ms. The limit is 4000 ms.",
+			"The largest part of /late shows after 3001 ms. The limit is 3000 ms.",
+			"The content of /slow-content shows after 4001 ms. The limit is 4000 ms.",
 		];
 
-		const result = loadFailures({ "/": 3000, "/companies/AAPL": 4001 }, limits);
+		const result = loadFailures(times, pages);
 
 		expect(result).toEqual(expectedResult);
 	});

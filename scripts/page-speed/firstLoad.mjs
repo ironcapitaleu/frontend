@@ -22,9 +22,9 @@ export const LIMITS = [
 /**
  * The size under which a built file holds no code of its own, in KB. If a page imports a later module
  * directly, the build moves the code into the page. It keeps a file that only points there, of about
- * 0.1 KB. A module of less than 0.2 KB cannot be in the list.
+ * 0.1 KB. A module of less than 0.15 KB cannot be in the list.
  */
-const STUB_KB = 0.2;
+const STUB_KB = 0.15;
 
 /**
  * Returns the files that load before a page shows: the first file of the app, the files of `modules`,

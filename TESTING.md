@@ -631,9 +631,11 @@ parts:
   margin of about 2%.
 - **The load test** (`scripts/page-speed/loadTime.mjs`) opens the home page, a company page, and its
   Financials tab in Chromium on a simulated slow phone. It fails if the largest part of a page shows
-  too late. It also sees code that is small but slow. It does not see a slow chart, because the
-  charts draw after the text. The median of five runs counts. The limits are about 20% above the
-  time on the machine of CI, and 2.5 s at most for the home page and the overview of a company.
+  too late, or if its content does. On the Financials tab, the largest part is the name of the
+  company, and the content is the income statement. The test also sees code that is small but slow.
+  It does not see a slow chart, because the charts draw after the text. The median of five runs
+  counts. The limits are about 20% above the time on the machine of CI. The limit for the largest
+  part is 2.5 s at most for each page.
 
 The limits live in `firstLoad.mjs` and `loadLimits.mjs` in the same folder. When a test fails:
 

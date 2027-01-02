@@ -1,5 +1,5 @@
 // The load test of the pages: opens each page of LOAD_LIMITS in Chromium on a simulated slow phone, and
-// fails when its largest part shows too late. It sees code that is small but slow. It does not see a
+// fails when its largest part or its content shows too late. It sees code that is small but slow. It does not see a
 // slow chart, because the charts draw after the text.
 //
 // Usage: node scripts/page-speed/loadTime.mjs, after `npm run build`. `npm run check:page-speed` does both.
@@ -34,14 +34,18 @@ const failures = await withAppModules(
 	async ({ answerCompanyPage }) => {
 		const site = await serveBuild(BUILD_DIR, answerCompanyPage);
 		const times = {};
-		for (const { path, shows, limitMs } of LOAD_LIMITS) {
+		for (const { path, shows, limits } of LOAD_LIMITS) {
 			const runs = [];
 			for (let run = 0; run < RUNS; run++) {
-				runs.push(await largestPartMs(browser, `${site.url}${path}`, shows));
+				runs.push(await loadOnce(browser, `${site.url}${path}`, shows));
 			}
-			times[path] = median(runs);
+			const largest = runs.map(({ largestMs }) => largestMs);
+			const content = runs.map(({ contentMs }) => contentMs);
+			times[path] = { largestMs: median(largest), contentMs: median(content) };
 			console.log(
-				`${path}: ${times[path]} ms of ${limitMs} ms (runs: ${runs.join(", ")})`,
+				`${path}\n` +
+					`  largest part: ${times[path].largestMs} ms of ${limits.largestMs} ms (runs: ${largest.join(", ")})\n` +
+					`  content: ${times[path].contentMs} ms of ${limits.contentMs} ms (runs: ${content.join(", ")})`,
 			);
 		}
 		site.close();
@@ -56,8 +60,11 @@ if (failures.length > 0) {
 }
 console.log("Load test of the pages passed.");
 
-/** Opens `url` with an empty cache, waits for the text `shows`, and returns the time until the largest part of the page shows. */
-async function largestPartMs(browser, url, shows) {
+/**
+ * Opens `url` with an empty cache. Returns the time until the largest part of the page shows, and the
+ * time until the text `shows` is there.
+ */
+async function loadOnce(browser, url, shows) {
 	const context = await browser.newContext({ viewport: PHONE });
 	const page = await context.newPage();
 	const devtools = await context.newCDPSession(page);
@@ -66,8 +73,9 @@ async function largestPartMs(browser, url, shows) {
 	await devtools.send("Emulation.setCPUThrottlingRate", { rate: CPU_SLOWDOWN });
 	await page.goto(url);
 	await page.getByText(shows).first().waitFor();
+	const contentMs = await page.evaluate(() => performance.now());
 	await page.waitForLoadState("networkidle");
-	const time = await page.evaluate(
+	const largestMs = await page.evaluate(
 		() =>
 			new Promise((resolve) => {
 				new PerformanceObserver((list) =>
@@ -76,5 +84,8 @@ async function largestPartMs(browser, url, shows) {
 			}),
 	);
 	await context.close();
-	return Math.round(time);
+	return {
+		largestMs: Math.round(largestMs),
+		contentMs: Math.round(contentMs),
+	};
 }

@@ -324,9 +324,8 @@ The name of an icon button shows through `useNameTooltip`, and the facts of a fi
 Code that every page holds shows a toast through `loadToast`, in `src/components/ui/sonner/loadToast.ts`.
 `src/lib/pages/firstView.test.ts` fails if the first view imports a module of `laterModules.json`
 directly. The size test of `npm run check:page-speed` checks the same list on the build. Add each new
-popup to this list.
-The same test file also fails if a tab of the company page imports a closed
-popup directly.
+popup to this list. The same test file also fails if a tab of the company page imports a closed popup
+directly.
 [ADR 0089](./docs/adr/0089-a-page-loads-its-own-code.md) says why.
 
 ### Project Structure
