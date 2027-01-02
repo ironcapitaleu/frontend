@@ -9,11 +9,14 @@ export type {
 	TooltipContentProps,
 } from "recharts";
 
-/** Stands in for a chart whose code did not load. Only a new document can load it again. */
-function ChartNotLoaded() {
+/** Stands in for a chart whose code did not load. The next page that the visitor opens loads it again. */
+export function ChartNotLoaded() {
 	return createElement(
 		"p",
-		{ className: "m-auto text-sm text-muted-foreground" },
+		{
+			"data-chart-failed": "",
+			className: "m-auto text-sm text-muted-foreground",
+		},
 		"The chart did not load. Reload the page.",
 	);
 }
@@ -24,21 +27,28 @@ let loaded: typeof Parts | null = null;
 /**
  * The frame that measures the room for a chart. Its first render loads Recharts and suspends, so a
  * `Suspense` stands around it. Every other part of this file renders inside it, so Recharts is there.
- * If the code does not load, a short text takes the place of the chart, and the page stays.
+ *
+ * @throws FailedPageLoad during the render, if the code does not load.
  */
 export const ResponsiveContainer = pageOnDemand<
 	Parameters<typeof Parts.ResponsiveContainer>[0]
 >(() =>
-	import("./rechartsParts").then(
-		(parts) => {
-			loaded = parts;
-			return { default: parts.ResponsiveContainer };
-		},
-		() => ({ default: ChartNotLoaded }),
-	),
+	import("./rechartsParts").then((parts) => {
+		loaded = parts;
+		return { default: parts.ResponsiveContainer };
+	}),
 );
 
-/** Recharts rendered a part before its code was there. */
+/** Runs `work` at once if Recharts is there. Otherwise it loads Recharts and runs `work` after that, also if the load fails. */
+export function afterRecharts(work: () => void): void {
+	if (loaded !== null) {
+		work();
+		return;
+	}
+	ResponsiveContainer.load().then(work, work);
+}
+
+/** A part of a chart rendered before the code of Recharts was there. */
 export class MissingChartCode extends Error {
 	constructor(part: string) {
 		super(

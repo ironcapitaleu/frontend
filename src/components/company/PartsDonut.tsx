@@ -200,7 +200,7 @@ export function PartsDonut({
 				props.onPointerOverCapture?.(event);
 			}}
 		>
-			<div className="relative size-56 shrink-0">
+			<div className="relative size-56 shrink-0 has-[[data-chart-failed]]:[&_[data-slot=donut-hole]]:hidden">
 				<ChartContainer config={{}} className="aspect-square size-full">
 					<PieChart aria-label={label}>
 						<Pie

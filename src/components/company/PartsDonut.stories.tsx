@@ -98,6 +98,24 @@ export const NamedByLabel: Story = {
 	},
 };
 
+/** Play test: the total hides if the ring did not load, because a text stands in its place. */
+export const HoleHidesWithoutTheRing: Story = {
+	play: async ({ canvasElement }) => {
+		// The code of the charts is there in every story, so the play test adds the mark of a failed chart.
+		canvasElement
+			.querySelector("[data-slot=chart]")
+			?.setAttribute("data-chart-failed", "");
+
+		const expectedResult = false;
+
+		const result = canvasElement
+			.querySelector("[data-slot=donut-hole]")
+			?.checkVisibility();
+
+		await expect(result).toBe(expectedResult);
+	},
+};
+
 /** Play test: a click on the "Equity" entry of the legend calls `onPartClick` with its index. */
 export const Sides: Story = {
 	play: async ({ args, canvasElement }) => {

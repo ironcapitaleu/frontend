@@ -14,6 +14,7 @@ import {
 	YAxis,
 } from "recharts";
 
+import { FailedPageLoad } from "@/lib/pages/pageOnDemand";
 import {
 	ChartContainer,
 	ChartLegend,
@@ -287,6 +288,32 @@ function ChartsBelowTheScreen({ count }: { count: number }) {
 		</div>
 	);
 }
+
+/** Throws the error of a chart whose code is missing. */
+function MissingCode(): never {
+	throw new FailedPageLoad("404");
+}
+
+/** The code of the charts did not load. A short text takes the place of the chart, and the page stays. */
+export const CodeDidNotLoad: Story = {
+	render: () => (
+		<ChartContainer config={{}} className="h-64 w-full">
+			<MissingCode />
+		</ChartContainer>
+	),
+	parameters: { controls: { disable: true } },
+	play: async ({ canvasElement }) => {
+		const expectedResult = "The chart did not load. Reload the page.";
+
+		const result = await waitFor(() => {
+			const text = canvasElement.querySelector("[data-chart-failed]");
+			if (!text) throw new Error("The chart has not failed yet");
+			return text.textContent;
+		});
+
+		await expect(result).toBe(expectedResult);
+	},
+};
 
 /** The docs page shows these stories in a frame, so their empty screens leave no gap. */
 const BELOW_THE_SCREEN = {

@@ -1,38 +1,93 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { act, render, screen } from "../../../test/render";
 
-/** Loads the chart again, with a library whose code is missing. */
-async function chartWithoutLibrary() {
+/** Makes a page with a chart that loads `library` in place of Recharts. The chart is new for each `company`. */
+async function pageWithLibrary(library: () => Promise<object>) {
 	vi.resetModules();
-	vi.doMock("./rechartsParts", () => {
-		throw new Error("404");
-	});
+	vi.doMock("./rechartsParts", library);
 	const { ChartContainer } = await import("./chart");
 	const { BarChart } = await import("./recharts");
-	return (
-		<ChartContainer config={{}}>
-			<BarChart data={[]} />
-		</ChartContainer>
+	return (company: string, title = company) => (
+		<>
+			<h1>{title}</h1>
+			<ChartContainer key={company} config={{}}>
+				<BarChart data={[]} />
+			</ChartContainer>
+		</>
 	);
 }
 
+/** What the reader sees of a chart: the text in its place, the chart, or nothing yet. */
+function chartState() {
+	const failure = document.querySelector("[data-chart-failed]");
+	if (failure !== null) return failure.textContent;
+	return document.querySelector(".recharts-responsive-container")
+		? "chart"
+		: "empty";
+}
+
 describe("recharts", () => {
+	beforeEach(() => {
+		// React and the log write the failures of these tests to the console.
+		vi.spyOn(console, "error").mockImplementation(() => {});
+	});
+
 	afterEach(() => {
 		vi.doUnmock("./rechartsParts");
+		vi.restoreAllMocks();
 	});
 
 	it("should say how to get the chart when the code of Recharts does not load", async () => {
-		const chart = await chartWithoutLibrary();
+		const page = await pageWithLibrary(() => Promise.reject(new Error("404")));
 
 		const expectedResult = "The chart did not load. Reload the page.";
 
 		await act(async () => {
-			render(chart);
+			render(page("AAPL"));
 		});
-		const result = screen.getByText(expectedResult);
+		const result = chartState();
 
-		expect(result).toBeInTheDocument();
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should draw the chart of the next page when only the first load of Recharts failed", async () => {
+		let isOnline = false;
+		const page = await pageWithLibrary(() =>
+			isOnline
+				? vi.importActual("./rechartsParts")
+				: Promise.reject(new Error("404")),
+		);
+		const { forgetFailedPages } = await import(
+			"../../../lib/pages/pageOnDemand"
+		);
+		const { rerender } = render(page("AAPL"));
+		await act(async () => {});
+
+		const expectedResult = "chart";
+
+		isOnline = true;
+		// The route does this on each change of page.
+		forgetFailedPages();
+		await act(async () => rerender(page("MSFT")));
+		await act(async () => {
+			await vi.dynamicImportSettled();
+		});
+		const result = chartState();
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should update the page around a chart when the code of Recharts is not there yet", async () => {
+		const page = await pageWithLibrary(() => new Promise(() => {}));
+		const { rerender } = render(page("AAPL", "Annual"));
+
+		const expectedResult = "Quarterly";
+
+		await act(async () => rerender(page("AAPL", "Quarterly")));
+		const result = screen.getByRole("heading");
+
+		expect(result).toHaveTextContent(expectedResult);
 	});
 
 	it("should name the part when it renders before the code of Recharts is there", async () => {

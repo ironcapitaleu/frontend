@@ -40,7 +40,13 @@
 							"options": {
 								"paths": {
 									"recharts": "Import from src/components/ui/chart/recharts.ts, which loads Recharts after the text of the page."
-								}
+								},
+								"patterns": [
+									{
+										"group": ["recharts/**", "**/rechartsParts"],
+										"message": "Import from src/components/ui/chart/recharts.ts, which loads Recharts after the text of the page."
+									}
+								]
 							}
 						}
 					}
