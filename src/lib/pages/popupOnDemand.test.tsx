@@ -53,13 +53,11 @@ function renderPopup(kind: "menu" | "dialog") {
 }
 
 /** Renders a popup whose code is missing. Returns the function that presses its button. */
-function renderMissingPopup(reload: () => void) {
-	const OnDemand = popupOnDemand<object>(
-		Trigger,
-		"dialog",
-		() => Promise.reject(new Error("404")),
-		reload,
-	);
+function renderMissingPopup(
+	reload: () => void,
+	load: () => Promise<never> = () => Promise.reject(new Error("404")),
+) {
+	const OnDemand = popupOnDemand<object>(Trigger, "dialog", load, reload);
 	render(<OnDemand />);
 	return () => act(async () => void fireEvent.click(trigger()));
 }
@@ -175,6 +173,25 @@ describe("popupOnDemand", () => {
 		const result = [before, reload.mock.calls.length];
 
 		expect(result).toEqual(expectedResult);
+	});
+
+	it("should not load the page again when the visitor moved on before the load failed", async () => {
+		const reload = vi.fn();
+		vi.mocked(loadToast).mockResolvedValueOnce(null);
+		let fail = () => {};
+		const code = new Promise<never>((_, reject) => {
+			fail = () => reject(new Error("404"));
+		});
+		const press = renderMissingPopup(reload, () => code);
+
+		const expectedResult = 0;
+
+		await press();
+		fireEvent.pointerDown(document.body);
+		await act(async () => fail());
+		const result = reload.mock.calls.length;
+
+		expect(result).toBe(expectedResult);
 	});
 
 	it.each([

@@ -112,9 +112,12 @@ async function offerReload(reload: () => void): Promise<void> {
 	if (toast !== null) {
 		toast.error("This part of the page did not load.", {
 			action: { label: "Load the page again", onClick: reload },
+			duration: 10_000,
+			// A second failed press replaces the toast of the first one.
+			id: "failed-popup",
 		});
 		return;
 	}
-	// The code of the toast loads at the first use, and a draft needs a use. So no draft can get lost here.
+	// The feedback panel imports the toast directly. Without the toast there is no panel, so no draft gets lost.
 	if (navigator.onLine) reload();
 }
