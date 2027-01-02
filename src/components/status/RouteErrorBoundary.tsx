@@ -9,7 +9,7 @@ export interface RouteErrorBoundaryProps {
 	children: ReactNode;
 	/** What to show once a render threw. `retry` renders the page again, or loads the document again if the code of the page did not load. */
 	fallback: (retry: () => void) => ReactNode;
-	/** The path of the route. A change of path clears the error. */
+	/** The path of the route, or the name of a part of the frame, such as `feedback`. A change clears the error, and the log names it. */
 	path: string;
 	/** Loads the document again. Defaults to the reload of the browser. */
 	reload?: () => void;

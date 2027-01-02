@@ -21,19 +21,21 @@ import { onFirstUse } from "../lib/pages/firstUse";
 /**
  * The toasts. Each one answers an action of the visitor, so their code loads at the first use of the
  * page. The component shows nothing until then, and it never suspends, so a link that is the first use
- * opens its page without a wait. If the code does not load, the page has no toasts.
+ * opens its page without a wait. If the code does not load, the next use of the page loads it again.
  */
 function ToasterAtFirstUse(props: ComponentProps<typeof Toaster>) {
 	const [Loaded, setLoaded] = useState<typeof Toaster | null>(null);
+	const [attempt, setAttempt] = useState(0);
+	// biome-ignore lint/correctness/useExhaustiveDependencies: A new attempt waits for the next use of the page.
 	useEffect(
 		() =>
 			onFirstUse(() => {
 				import("./ui/sonner").then(
 					({ Toaster }) => setLoaded(() => Toaster),
-					() => {},
+					() => setAttempt((count) => count + 1),
 				);
 			}),
-		[],
+		[attempt],
 	);
 	return Loaded && <Loaded {...props} />;
 }

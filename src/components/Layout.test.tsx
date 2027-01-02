@@ -3,7 +3,7 @@ import { Route, Routes } from "react-router";
 import { toast } from "sonner";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { fireEvent, render, screen, waitFor } from "../test/render";
+import { act, fireEvent, render, screen, waitFor } from "../test/render";
 import Layout from "./Layout";
 
 function BrokenPage(): never {
@@ -29,6 +29,10 @@ const renderPage = () =>
 	);
 
 describe("Layout", () => {
+	afterEach(() => {
+		toast.dismiss();
+	});
+
 	it("should render the routed page inside the outlet", () => {
 		render(
 			<Routes>
@@ -146,6 +150,30 @@ describe("Layout", () => {
 
 		fireEvent.click(document.body);
 		const result = await screen.findByText(expectedResult);
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should show a toast when the code of the toasts loads only at the second use of the page", async () => {
+		const actual = await vi.importActual<object>("./ui/sonner");
+		let loads = 0;
+		vi.doMock("./ui/sonner", () => {
+			loads += 1;
+			return loads === 1 ? Promise.reject(new Error("offline")) : actual;
+		});
+		renderPage();
+		toast("Late message");
+
+		const expectedResult = "Late message";
+
+		fireEvent.click(document.body);
+		await vi.waitFor(() => {
+			if (loads === 0) throw new Error("The code has not loaded yet");
+		});
+		await act(async () => {});
+		fireEvent.click(document.body);
+		const result = await screen.findByText(expectedResult);
+		vi.doUnmock("./ui/sonner");
 
 		expect(result).toHaveTextContent(expectedResult);
 	});
