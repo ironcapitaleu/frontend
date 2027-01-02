@@ -75,13 +75,14 @@ describe("DocumentHead", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should not load the list of companies when the company file still loads", () => {
-		const list = vi.fn(() => new Promise<never>(() => {}));
-		const pendingSource = { load: () => new Promise<never>(() => {}) };
-		renderAt("/companies/AAPL", { list }, pendingSource);
+	it("should not load the list of companies when the host wrote the head", async () => {
+		serveAppleHead();
+		const list = vi.fn(alwaysLoadedCompanyListSource().list);
+		renderAt("/companies/AAPL", { list });
 
 		const expectedResult = 0;
 
+		await act(async () => {});
 		const result = list.mock.calls.length;
 
 		expect(result).toBe(expectedResult);
@@ -205,14 +206,10 @@ describe("DocumentHead", () => {
 
 	it("should keep the head of the host when the company file fails", async () => {
 		serveAppleHead();
-		const list = vi.fn(alwaysLoadedCompanyListSource().list);
-		renderAt("/companies/AAPL", { list }, alwaysFailingCompanySource());
+		renderAt("/companies/AAPL", undefined, alwaysFailingCompanySource());
 
 		const expectedResult = APPLE_TITLE;
 
-		await waitFor(() => {
-			if (list.mock.calls.length === 0) throw new Error("no load");
-		});
 		await act(async () => {});
 		const result = document.title;
 

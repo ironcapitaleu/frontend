@@ -22,15 +22,17 @@ import {
  * cannot set its own title without a conflict.
  *
  * Only the address of a company tab loads the list of companies, which holds
- * the name, and the company file, which says what a title can name. At the first
- * address, the list loads after the company file, so it takes no time from the page. Until both load,
- * the head that the host wrote for this address stays, because it already names the company and
- * its figures. If one of them fails, that head stays too.
+ * the name, and the company file, which says what a title can name. At the first address, the head
+ * that the host wrote stays, because it already names the company and its figures. So the list,
+ * which is large, does not load there and takes no time from the page. If the host wrote no head, both
+ * load at once.
  */
 export function DocumentHead() {
 	const { pathname } = useLocation();
 	// The head of the host is gone once the visitor leaves the first address.
-	const [servedPath, setServedPath] = useState<string | null>(pathname);
+	const [servedPath, setServedPath] = useState(() =>
+		hasServedHead() ? pathname : null,
+	);
 	if (servedPath !== null && servedPath !== pathname) setServedPath(null);
 	const company = companyAddress(pathname);
 	if (company === null) {
@@ -45,7 +47,7 @@ export function DocumentHead() {
 		<CompanyHead
 			ticker={ticker}
 			segment={company.segment}
-			isServedPath={pathname === servedPath}
+			hasHeadOfHost={pathname === servedPath}
 		/>
 	);
 }
@@ -59,32 +61,28 @@ function FixedHead({ head }: { head: PageHead }) {
 function CompanyHead({
 	ticker,
 	segment,
-	isServedPath,
+	hasHeadOfHost,
 }: {
 	ticker: Ticker;
 	segment: string | undefined;
-	/** Whether the visitor never left the address that the host answered, so the HTML can hold its head. */
-	isServedPath: boolean;
+	/** Whether the document still has the head that the host wrote for this address. */
+	hasHeadOfHost: boolean;
 }) {
 	const symbol = ticker.value;
 	const company = useCompanyFile(ticker);
-	// The list is large, and the head of the host names the company at the first address.
-	const { state: list } = useCompanyList({
-		isNeeded: !isServedPath || company.status !== "loading",
-	});
+	const { state: list } = useCompanyList({ isNeeded: !hasHeadOfHost });
 	const listings = list.status === "loaded" ? list.listings : null;
 	const file = company.status === "loaded" ? company.file : null;
 
 	useEffect(() => {
-		const isComplete = listings !== null && file !== null;
-		if (!isComplete && isServedPath && hasServedHead()) return;
+		if (hasHeadOfHost) return;
 		applyPageHead(companyHead(symbol, segment, listings, file));
-	}, [symbol, segment, listings, file, isServedPath]);
+	}, [symbol, segment, listings, file, hasHeadOfHost]);
 	return null;
 }
 
 /**
- * Whether the document still has the head of the host. The host writes the title
+ * Whether the document has the head of the host. The host writes the title
  * of the company into `og:title`, and `app.html` holds only the name of the site.
  * `document.title` collapses spaces, so the comparison does too.
  */
