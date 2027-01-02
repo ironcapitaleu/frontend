@@ -28,7 +28,7 @@ export interface PopupProps {
  * code does not load. The next press also loads the popup again.
  *
  * @param Trigger - The button. It passes the props of a button on.
- * @param kind - What the button opens, for a screen reader.
+ * @param kind - What the button opens. It sets `aria-haspopup` and the keys that open the popup.
  * @param importPopup - Imports the popup together with its button, which must look the same.
  * @param reload - Loads the document again. A test can give another one.
  */

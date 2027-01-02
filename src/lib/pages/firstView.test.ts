@@ -20,6 +20,12 @@ const LATER_MODULES = [
 	"src/pages/company/tabs/ShareholderReturnsPanel.tsx",
 ];
 
+/** The tabs of the company page. Overview is part of the code of the page. */
+const COMPANY_TABS = [
+	"src/pages/company/tabs/OverviewPanel.tsx",
+	...LATER_MODULES.filter((module) => module.startsWith("src/pages/company/")),
+];
+
 /** The packages that hold the code of a popup. `combobox.tsx` imports from the root. */
 const POPUP_PACKAGES = [
 	"@base-ui/react",
@@ -44,17 +50,18 @@ describe("the first view of a page", () => {
 	});
 
 	// The code of a popup is larger than the code of most tabs, and a closed popup does not need it.
-	it.each(
-		LATER_MODULES.filter((module) => module.startsWith("src/pages/company/")),
-	)("should load no code of a popup when a visitor opens %s", (tab) => {
-		const modules = firstViewModules([tab]);
+	it.each(COMPANY_TABS)(
+		"should load no code of a popup when a visitor opens %s",
+		(tab) => {
+			const modules = firstViewModules([tab]);
 
-		const expectedResult: string[] = [];
+			const expectedResult: string[] = [];
 
-		const result = POPUP_PACKAGES.filter((name) => modules.has(name));
+			const result = POPUP_PACKAGES.filter((name) => modules.has(name));
 
-		expect(result).toEqual(expectedResult);
-	});
+			expect(result).toEqual(expectedResult);
+		},
+	);
 
 	it("should find the Feedback button when a page starts", () => {
 		const expectedResult = true;

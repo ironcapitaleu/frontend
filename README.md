@@ -322,8 +322,8 @@ The name of an icon button shows through `useNameTooltip`, and the facts of a fi
 `useFactsSheet`. Both load their code later.
 Code that every page holds shows a toast through `loadToast`, in `src/components/ui/sonner/loadToast.ts`.
 `src/lib/pages/firstView.test.ts` fails if the first view imports a module of its list `LATER_MODULES`
-directly. Add each new popup to this list. It also fails if a tab of the company page imports a closed
-popup directly.
+directly. Add each new popup to this list. The same test file also fails if a tab of the
+company page imports a closed popup directly.
 [ADR 0089](./docs/adr/0089-a-page-loads-its-own-code.md) says why.
 
 ### Project Structure
