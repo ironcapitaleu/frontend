@@ -83,9 +83,14 @@ async function loadOnce(browser, url, shows) {
 	const largestMs = await page.evaluate(
 		() =>
 			new Promise((resolve, reject) => {
-				// Without this limit, a page on which all text fades in late stops the test without a message.
+				// Without this limit, the test waits without an end on a page on which all text fades in late.
 				setTimeout(
-					() => reject(new Error("Chromium reported no largest part")),
+					() =>
+						reject(
+							new Error(
+								`[MissingLargestPart] Chromium reported no largest part, Reason: '${location.pathname}'`,
+							),
+						),
 					5000,
 				);
 				new PerformanceObserver((list) =>
