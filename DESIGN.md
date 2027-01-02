@@ -1723,10 +1723,15 @@ all costs in one step. The file proves it with the latest annual report
 (`not_reported`). The note of card 1.2 then says that the year of that report has
 no operating margin. The chart can still show the margin of earlier years.
 A line under the table of card 2.1 says "Operating income: not reported in the latest
-annual report" and links the report. The table can still show the row for earlier
-years. Without a proof the page gives no reason. An insurer gets only the note,
-because its statement has no such row. A bank gets neither, because its card 1.2 has
-no operating margin.
+annual report" and links the report. The line names every row of the shown statement
+that has such a proof, with a `·` between two names. Examples are the cash of a company
+whose cash is all restricted, and the earnings per share of a company without shares.
+The table can still show the row for earlier years. Without a proof the page gives no
+reason.
+
+The statement of a bank or an insurer has no row of the operating income, so the line
+never names it there. An insurer still gets the note of card 1.2. A bank does not,
+because its card 1.2 has no operating margin.
 
 ### Financials
 

@@ -2,51 +2,76 @@ import { describe, expect, it } from "vitest";
 
 import { parseCompanyFile } from "../../../lib/company/parseCompanyFile";
 import { statementLayouts } from "../../../test/fixtures/company/gold-statement-layouts";
-import { noOperatingIncomeCompanyFile } from "../../../test/fixtures/company/no-operating-income-company-file";
-import { operatingIncomeProof } from "./notReported";
+import { notReportedCompanyFile } from "../../../test/fixtures/company/not-reported-company-file";
+import { notReportedLines } from "./notReported";
 
-const file = parseCompanyFile(noOperatingIncomeCompanyFile());
+const file = parseCompanyFile(
+	notReportedCompanyFile([
+		"EarningsPerShareDiluted",
+		"CashAndEquivalents",
+		"EarningsPerShareBasic",
+		"OperatingIncome",
+	]),
+);
 
-describe("operatingIncomeProof", () => {
-	it("should name the annual report when the income statement has a row of the operating income", () => {
-		const expectedResult = "0000320193-26-000026";
+describe("notReportedLines", () => {
+	it("should name the operating income and the earnings per share in the order of the table when the card shows the income statement", () => {
+		const expectedResult = {
+			labels: ["Operating income", "Basic EPS", "Diluted EPS"],
+			accessionNumber: "0000320193-26-000026",
+		};
 
-		const result = operatingIncomeProof(
+		const result = notReportedLines(
 			file,
 			statementLayouts.industrial,
 			"income",
 		);
 
-		expect(result).toBe(expectedResult);
+		expect(result).toEqual(expectedResult);
 	});
 
-	it.each(["balance", "cashFlow"] as const)(
-		"should be null when the card shows the %s statement",
-		(statement) => {
-			const expectedResult = null;
+	it.each(["industrial", "bank"] as const)(
+		"should name the cash once when the card shows the balance sheet of the template %s",
+		(template) => {
+			const expectedResult = {
+				labels: ["Cash and equivalents"],
+				accessionNumber: "0000320193-26-000026",
+			};
 
-			const result = operatingIncomeProof(
+			const result = notReportedLines(
 				file,
-				statementLayouts.industrial,
-				statement,
+				statementLayouts[template],
+				"balance",
 			);
 
-			expect(result).toBe(expectedResult);
+			expect(result).toEqual(expectedResult);
 		},
 	);
 
-	it.each(["bank", "insurer"] as const)(
-		"should be null when the company is a %s, whose statement has no such row",
-		(template) => {
-			const expectedResult = null;
+	it("should be null when no row of the statement has a proof", () => {
+		const expectedResult = null;
 
-			const result = operatingIncomeProof(
+		const result = notReportedLines(
+			file,
+			statementLayouts.industrial,
+			"cashFlow",
+		);
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it.each(["bank", "insurer"] as const)(
+		"should leave out the operating income when the company is a %s, whose statement has no such row",
+		(template) => {
+			const expectedResult = ["Basic EPS", "Diluted EPS"];
+
+			const result = notReportedLines(
 				file,
 				statementLayouts[template],
 				"income",
-			);
+			)?.labels;
 
-			expect(result).toBe(expectedResult);
+			expect(result).toEqual(expectedResult);
 		},
 	);
 });
