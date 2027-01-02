@@ -1,24 +1,24 @@
 /**
- * The pages of the load test, with two limits on the machine of CI. `largestMs` is the longest time until
- * the largest part of the page shows. Google calls 2500 ms or less good. `contentMs` is the longest time
- * until the text `shows` is there. On a tab, the largest part is the name of the company, so only
- * `contentMs` sees slow content. An error page never has the text, so it does not count as fast.
+ * The pages of the load test, with their limits on the machine of CI. `largestMs` is the longest time
+ * until the largest part of the page shows. Google calls 2500 ms or less good. On the Financials
+ * tab, the largest part is the name of the company, so it also has `contentMs`, the longest time until
+ * the text `shows` is there. An error page never has the text, so it does not count as fast.
  */
 export const LOAD_LIMITS = [
 	{
 		path: "/",
 		shows: "Research businesses.",
-		limits: { largestMs: 2500, contentMs: 2500 },
+		limits: { largestMs: 2500 },
 	},
 	{
 		path: "/companies/AAPL",
 		shows: "1.1 Revenue and Net Income",
-		limits: { largestMs: 2500, contentMs: 2500 },
+		limits: { largestMs: 2500 },
 	},
 	{
 		path: "/companies/AAPL/financials",
 		shows: "2.1 Income Statement",
-		limits: { largestMs: 2500, contentMs: 3500 },
+		limits: { largestMs: 2500, contentMs: 3300 },
 	},
 ];
 
@@ -43,7 +43,7 @@ export function loadFailures(times, pages) {
 	return pages.flatMap(({ path, limits }) =>
 		[
 			["largest part", times[path].largestMs, limits.largestMs],
-			["content", times[path].contentMs, limits.contentMs],
+			["content", times[path].contentMs, limits.contentMs ?? Infinity],
 		]
 			.filter(([, ms, limitMs]) => ms > limitMs)
 			.map(

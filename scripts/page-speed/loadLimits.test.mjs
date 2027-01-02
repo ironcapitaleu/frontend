@@ -19,11 +19,13 @@ describe("loadFailures", () => {
 			{ path: "/", limits },
 			{ path: "/late", limits },
 			{ path: "/slow-content", limits },
+			{ path: "/no-content-limit", limits: { largestMs: 3000 } },
 		];
 		const times = {
 			"/": { largestMs: 3000, contentMs: 4000 },
 			"/late": { largestMs: 3001, contentMs: 4000 },
 			"/slow-content": { largestMs: 3000, contentMs: 4001 },
+			"/no-content-limit": { largestMs: 3000, contentMs: 9000 },
 		};
 
 		const expectedResult = [

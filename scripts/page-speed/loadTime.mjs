@@ -1,6 +1,6 @@
-// The load test of the pages: opens each page of LOAD_LIMITS in Chromium on a simulated slow phone, and
-// fails when its largest part or its content shows too late. It sees code that is small but slow. It does not see a
-// slow chart, because the charts draw after the text.
+// The load test of the pages: opens each page of LOAD_LIMITS in Chromium on a simulated slow phone,
+// and fails when its largest part or its content shows too late. It sees code that is small but slow.
+// It does not see a slow chart, because the charts draw after the text.
 //
 // Usage: node scripts/page-speed/loadTime.mjs, after `npm run build`. `npm run check:page-speed` does both.
 
@@ -43,10 +43,13 @@ const failures = await withAppModules(
 			const content = runs.map(({ contentMs }) => contentMs);
 			times[path] = { largestMs: median(largest), contentMs: median(content) };
 			console.log(
-				`${path}\n` +
-					`  largest part: ${times[path].largestMs} ms of ${limits.largestMs} ms (runs: ${largest.join(", ")})\n` +
-					`  content: ${times[path].contentMs} ms of ${limits.contentMs} ms (runs: ${content.join(", ")})`,
+				`${path}: largest part ${times[path].largestMs} ms of ${limits.largestMs} ms (runs: ${largest.join(", ")})`,
 			);
+			if (limits.contentMs !== undefined) {
+				console.log(
+					`${path}: content ${times[path].contentMs} ms of ${limits.contentMs} ms (runs: ${content.join(", ")})`,
+				);
+			}
 		}
 		site.close();
 		return loadFailures(times, LOAD_LIMITS);
@@ -71,7 +74,7 @@ async function loadOnce(browser, url, shows) {
 	await devtools.send("Network.enable");
 	await devtools.send("Network.emulateNetworkConditions", NETWORK);
 	await devtools.send("Emulation.setCPUThrottlingRate", { rate: CPU_SLOWDOWN });
-	await page.goto(url);
+	await page.goto(url, { waitUntil: "commit" });
 	await page.getByText(shows).first().waitFor();
 	const contentMs = await page.evaluate(() => performance.now());
 	await page.waitForLoadState("networkidle");
