@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { formatInput } from "../../components/company/format";
 import { MISSING, MISSING_INK } from "../../components/screener/format";
+import { CompanyGatewayProvider } from "../../contexts/CompanyGatewayContext";
 import { completeSections } from "../../lib/company/metrics";
 import { Ticker } from "../../lib/domain/ticker";
 import { alwaysFailingCompanyGateway } from "../../test/fixtures/companies/always-failing";
@@ -28,7 +29,11 @@ function StatusProbe() {
 
 describe("usePrintSections", () => {
 	it("should be failed when no section of the summary loads", async () => {
-		render(<StatusProbe />, { companyGateway: alwaysFailingCompanyGateway() });
+		render(
+			<CompanyGatewayProvider gateway={alwaysFailingCompanyGateway()}>
+				<StatusProbe />
+			</CompanyGatewayProvider>,
+		);
 
 		const expectedResult = "failed";
 

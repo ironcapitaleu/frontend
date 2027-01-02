@@ -20,8 +20,7 @@ export interface TabPanelProps {
 
 /**
  * The panel of each tab of the company page. `CompanyPage` renders the panel
- * of the active tab below the tab strip. A tab whose cards are not built
- * shows `EmptyPanel`.
+ * of the active tab below the tab strip.
  *
  * Overview is part of the code of the page, because most visitors open it first. Every other tab
  * loads its own code.

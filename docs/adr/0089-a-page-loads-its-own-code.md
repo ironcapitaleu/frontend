@@ -121,9 +121,18 @@ of `vite build` on 2027-01-02.
 in full is a different architecture, and STA-1221 leaves it out.
 
 **Consequences.** In a prototype with all four points, the largest part of the page of Apple shows after
-2.3 s on the simulated phone of "Options Considered", measured over HTTP/2 with five loads on 2027-01-02.
-Each point is a pull request of its own. A static import of one of these modules from the first view
-undoes the gain without an error.
+2.3 s. The phone is the simulated one of "Options Considered", over HTTP/2, with five loads on 2027-01-02.
+Each point is a pull request of its own.
+
+The HTML links to the code of the page with Overview only. The code of another tab loads next to the
+company file. `/companies/AAPL/financials` shows its largest part after 3.8 s, and after 4.0 s before the
+change, with four loads on the same phone. A link to the code of the tab in the HTML brought no gain, so
+there is none. If a visitor presses a tab before its code is there, the old tab stays until the code
+arrives. After a release, a tab of an old document can show the error page.
+
+A direct import of one of these modules puts its code back into the first view without an error. The
+manifest of the build does not show it: the module keeps a file of its own, and its code moves into the
+page. Only the size of the first view shows it.
 
 ## Options Considered
 
