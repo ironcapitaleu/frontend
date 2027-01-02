@@ -21,15 +21,15 @@ describe("loadTab", () => {
 		expect(result).toBe(expectedResult);
 	});
 
-	it("should stay silent when the code does not load", async () => {
-		// Vitest fails the run on an unhandled rejection, so this test guards the `catch`.
-		const load = vi.spyOn(segments, "load").mockRejectedValue(new Error("404"));
+	it("should handle the failure when the code does not load", () => {
+		const failure = Promise.reject(new Error("404"));
+		const handle = vi.spyOn(failure, "catch");
+		vi.spyOn(segments, "load").mockReturnValue(failure);
 
 		const expectedResult = 1;
 
 		loadTab("segments");
-		await Promise.resolve();
-		const result = load.mock.calls.length;
+		const result = handle.mock.calls.length;
 
 		expect(result).toBe(expectedResult);
 	});
