@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { CompanySource } from "../lib/company/source";
+import { Ticker } from "../lib/domain/ticker";
 import { alwaysFailingCompanySource } from "../test/fixtures/company/always-failing";
 import {
 	alwaysLoadedCompanyListSource,
@@ -129,9 +130,23 @@ describe("DocumentHead", () => {
 		renderAt("/companies/AAPL", pendingListSource);
 		await act(async () => {});
 
-		const expectedResult = "Apple Inc. (AAPL)";
+		const expectedResult = "Apple Inc. (AAPL) SEC Filings";
 
 		await userEvent.click(screen.getByRole("link", { name: "Filings" }));
+		const result = document.title;
+
+		expect(result).toContain(expectedResult);
+	});
+
+	it("should name the company from the list when its file does not hold the symbol", async () => {
+		const { load } = alwaysLoadedCompanySource();
+		renderAt("/companies/MSFT", undefined, {
+			load: () => load(Ticker.parse("AAPL")),
+		});
+
+		const expectedResult = "MICROSOFT CORP";
+
+		await act(async () => {});
 		const result = document.title;
 
 		expect(result).toContain(expectedResult);
