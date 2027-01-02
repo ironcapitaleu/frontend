@@ -1,17 +1,17 @@
 import * as React from "react";
-import {
-	Cell,
-	Pie,
-	PieChart,
-	type PieSectorShapeProps,
-	Sector,
-} from "recharts";
 
 import {
 	ChartContainer,
 	FADE_TRANSITION,
 	FADED_PART_OPACITY,
 } from "@/components/ui/chart";
+import {
+	Cell,
+	Pie,
+	PieChart,
+	type PieSectorShapeProps,
+	Sector,
+} from "@/components/ui/chart/recharts";
 import { markName } from "@/lib/feedback/marks";
 import { cn } from "@/lib/utils";
 import { formatPercent } from "../screener/format";
@@ -200,7 +200,7 @@ export function PartsDonut({
 				props.onPointerOverCapture?.(event);
 			}}
 		>
-			<div className="relative size-56 shrink-0">
+			<div className="relative size-56 shrink-0 has-[[data-chart-failed]]:[&_[data-slot=donut-hole]]:hidden">
 				<ChartContainer config={{}} className="aspect-square size-full">
 					<PieChart aria-label={label}>
 						<Pie

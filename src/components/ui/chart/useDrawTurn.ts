@@ -1,6 +1,8 @@
 import { type RefObject, useEffect, useLayoutEffect, useState } from "react";
 import { flushSync } from "react-dom";
 
+import { afterRecharts } from "./recharts";
+
 /** A chart that waits for its turn. */
 interface WaitingChart {
 	readonly frame: RefObject<Element | null>;
@@ -10,13 +12,14 @@ interface WaitingChart {
 /** The charts that were not on the screen when they mounted, in the order of the page. */
 const waiting: WaitingChart[] = [];
 
-let timer: number | null = null;
+/** `true` while charts get their turns. */
+let isRunning = false;
 
 /**
  * Says when the chart in `frame` draws. A chart on the screen draws with the page. Every other
  * chart draws right after that, one at a time, so a page with many charts shows early and answers a
- * press between two charts. A chart that the visitor scrolls to goes first. `frame` needs a height
- * of its own, so nothing moves.
+ * press between two charts. The turns start when the code of the charts is there. A chart that the
+ * visitor scrolls to goes first. `frame` needs a height of its own, so nothing moves.
  */
 export function useDrawTurn(frame: RefObject<Element | null>): boolean {
 	const [draws, setDraws] = useState(false);
@@ -37,7 +40,11 @@ export function useDrawTurn(frame: RefObject<Element | null>): boolean {
 /** Puts `chart` at the end of the line. Returns a function that takes it out again. */
 function waitForTurn(chart: WaitingChart): () => void {
 	waiting.push(chart);
-	if (timer === null) timer = window.setTimeout(drawNext);
+	if (!isRunning) {
+		isRunning = true;
+		// Otherwise every chart has its turn before the code is there, and then all of them draw at once.
+		afterRecharts(() => window.setTimeout(drawNext));
+	}
 	return () => {
 		const place = waiting.indexOf(chart);
 		if (place >= 0) waiting.splice(place, 1);
@@ -50,7 +57,8 @@ function drawNext(): void {
 	const [next] = waiting.splice(Math.max(onScreen, 0), 1);
 	// React otherwise renders in a later task, and the next turn can come before it.
 	if (next) flushSync(next.draw);
-	timer = waiting.length > 0 ? window.setTimeout(drawNext) : null;
+	isRunning = waiting.length > 0;
+	if (isRunning) window.setTimeout(drawNext);
 }
 
 /** Draws every waiting chart before it returns, because the browser prints right after the event. */

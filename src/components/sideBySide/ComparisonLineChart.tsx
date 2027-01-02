@@ -1,14 +1,4 @@
 import * as React from "react";
-import {
-	CartesianGrid,
-	Line,
-	LineChart,
-	ReferenceDot,
-	ReferenceLine,
-	usePlotArea,
-	XAxis,
-	YAxis,
-} from "recharts";
 
 import { valueAxisWidth } from "@/components/company/periodChart";
 import {
@@ -28,6 +18,16 @@ import {
 	useLinePress,
 	useSeriesFocus,
 } from "@/components/ui/chart";
+import {
+	CartesianGrid,
+	Line,
+	LineChart,
+	ReferenceDot,
+	ReferenceLine,
+	usePlotArea,
+	XAxis,
+	YAxis,
+} from "@/components/ui/chart/recharts";
 import type { SideBySidePeriod, SideBySideScale } from "@/lib/sideBySide/url";
 import { cn } from "@/lib/utils";
 import {
