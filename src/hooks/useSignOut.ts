@@ -1,4 +1,4 @@
-import { toast } from "../components/ui/sonner";
+import { loadToast } from "../components/ui/sonner/loadToast";
 import { useAuthContext } from "../contexts/AuthContext";
 import { useAuthAction } from "./useAuthAction";
 
@@ -12,10 +12,10 @@ const failureToasts: Record<Scope, string | number | null> = {
 	everywhere: null,
 };
 
-const closeFailure = (scope: Scope) => {
+const closeFailure = async (scope: Scope) => {
 	const id = failureToasts[scope];
-	if (id !== null) toast.dismiss(id);
 	failureToasts[scope] = null;
+	if (id !== null) (await loadToast())?.dismiss(id);
 };
 
 /**
@@ -36,16 +36,18 @@ export function useSignOut() {
 		failure: string,
 	) => {
 		if (pending) return;
-		closeFailure("here");
+		void closeFailure("here");
 		// A sign-out on this device alone leaves the other devices signed in, so their
 		// warning stays.
-		if (scope === "everywhere") closeFailure("everywhere");
-		if (await run(action)) {
-			toast.success(success);
+		if (scope === "everywhere") void closeFailure("everywhere");
+		const isDone = await run(action);
+		const toast = await loadToast();
+		if (isDone) {
+			toast?.success(success);
 			return;
 		}
 		// The page can change with the failure, so the message stays longer than usual.
-		failureToasts[scope] = toast.error(failure, { duration: 10_000 });
+		failureToasts[scope] = toast?.error(failure, { duration: 10_000 }) ?? null;
 	};
 
 	return {

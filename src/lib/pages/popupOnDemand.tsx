@@ -8,6 +8,7 @@ import {
 	useState,
 } from "react";
 
+import { loadToast } from "@/components/ui/sonner/loadToast";
 import { pageOnDemand } from "./pageOnDemand";
 
 /** What a popup adds to the props of its trigger. */
@@ -22,8 +23,9 @@ export interface PopupProps {
  * gets the same press and opens. If the visitor presses or focuses something else before the code is
  * there, the popup stays closed.
  *
- * If the code does not load, the next press loads it again. If it fails a second time, the document
- * loads again, because only a new document knows the files of a new release.
+ * If the code does not load, a toast offers to load the document again, because only a new document
+ * knows the files of a new release. If the code of the toast does not load either, the document loads
+ * again at once, unless the browser is offline. The next press also loads the popup again.
  *
  * @param Trigger - The button. It passes the props of a button on.
  * @param kind - What the button opens, for a screen reader.
@@ -43,7 +45,6 @@ export function popupOnDemand<Props extends object>(
 		const [firstPress, setFirstPress] = useState<number | null>(null);
 		const triggerRef = useRef<HTMLButtonElement>(null);
 		const wait = useRef<AbortController | null>(null);
-		const hasFailed = useRef(false);
 
 		useEffect(() => () => wait.current?.abort(), []);
 
@@ -80,8 +81,7 @@ export function popupOnDemand<Props extends object>(
 						if (!signal.aborted) setFirstPress(detail);
 					},
 					() => {
-						if (hasFailed.current && !signal.aborted) reload();
-						hasFailed.current = true;
+						if (!signal.aborted) void offerReload(reload);
 					},
 				)
 				.finally(() => current.abort());
@@ -104,4 +104,17 @@ export function popupOnDemand<Props extends object>(
 			/>
 		);
 	};
+}
+
+/** Lets the visitor decide about the reload, because a draft of their feedback does not survive it. */
+async function offerReload(reload: () => void): Promise<void> {
+	const toast = await loadToast();
+	if (toast !== null) {
+		toast.error("This part of the page did not load.", {
+			action: { label: "Load the page again", onClick: reload },
+		});
+		return;
+	}
+	// The code of the toast loads at the first use, and a draft needs a use. So no draft can get lost here.
+	if (navigator.onLine) reload();
 }

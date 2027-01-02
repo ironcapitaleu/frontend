@@ -2,7 +2,7 @@ import { Download } from "lucide-react";
 import * as React from "react";
 
 import { PendingButton } from "@/components/ui/pending-button";
-import { toast } from "@/components/ui/sonner";
+import { loadToast } from "@/components/ui/sonner/loadToast";
 import {
 	Tooltip,
 	TooltipContent,
@@ -51,7 +51,7 @@ export function SaveImageButton({
 				file_name: fileName,
 				error: error instanceof Error ? error.message : String(error),
 			});
-			toast.error(FAILED_IMAGE);
+			(await loadToast())?.error(FAILED_IMAGE);
 		} finally {
 			setSaving(false);
 		}

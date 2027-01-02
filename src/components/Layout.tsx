@@ -1,15 +1,42 @@
-import { type ReactNode, useCallback, useState } from "react";
+import {
+	type ComponentProps,
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useState,
+} from "react";
 import { useLocation } from "react-router";
 
 import { DocumentHead } from "./DocumentHead.tsx";
-import { FeedbackPanel } from "./feedback/FeedbackPanel.tsx";
+import { Feedback } from "./feedback/Feedback.tsx";
 import Footer from "./Footer.tsx";
 import Header from "./Header.tsx";
 import { PageStage } from "./PageStage.tsx";
 import { RouteErrorBoundary } from "./status/RouteErrorBoundary.tsx";
-import { Toaster } from "./ui/sonner";
+import type { Toaster } from "./ui/sonner";
 import { SendFeedbackContext } from "../contexts/SendFeedbackContext";
 import { useScrollToTop } from "../hooks/useScrollToTop";
+import { onFirstUse } from "../lib/pages/firstUse";
+
+/**
+ * The toasts. Each one answers an action of the visitor, so their code loads at the first use of the
+ * page. The component shows nothing until then, and it never suspends, so a link that is the first use
+ * opens its page without a wait. If the code does not load, the page has no toasts.
+ */
+function ToasterAtFirstUse(props: ComponentProps<typeof Toaster>) {
+	const [Loaded, setLoaded] = useState<typeof Toaster | null>(null);
+	useEffect(
+		() =>
+			onFirstUse(() => {
+				import("./ui/sonner").then(
+					({ Toaster }) => setLoaded(() => Toaster),
+					() => {},
+				);
+			}),
+		[],
+	);
+	return Loaded && <Loaded {...props} />;
+}
 
 /** The props of {@link Layout}. */
 export interface LayoutProps {
@@ -45,14 +72,15 @@ const Layout = ({ errorFallback }: LayoutProps) => {
 				</main>
 			</SendFeedbackContext>
 			<Footer onSendFeedback={openFeedback} />
-			<FeedbackPanel
+			<Feedback
 				open={isFeedbackOpen}
 				onOpenChange={setIsFeedbackOpen}
 				marking={isMarking}
 				onMarkingChange={setIsMarking}
 			/>
-			{/* Toasts sit at the bottom center, so they keep clear of the Feedback button. */}
-			<Toaster position="bottom-center" />
+			{/* Toasts sit at the bottom center, so they keep clear of the Feedback button. A toast
+			    that comes before the code is there shows once it is. */}
+			<ToasterAtFirstUse position="bottom-center" />
 		</div>
 	);
 };

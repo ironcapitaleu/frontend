@@ -1,8 +1,13 @@
 import { type ComponentProps, useState } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
+import { Toaster } from "../../components/ui/sonner";
+import { loadToast } from "../../components/ui/sonner/loadToast";
 import { act, fireEvent, render, screen } from "../../test/render";
 import { type PopupProps, popupOnDemand } from "./popupOnDemand";
+
+// The real function, which a test can replace for one call.
+vi.mock("../../components/ui/sonner/loadToast", { spy: true });
 
 function Trigger(props: ComponentProps<"button">) {
 	return (
@@ -47,9 +52,25 @@ function renderPopup(kind: "menu" | "dialog") {
 	return () => act(async () => arrive());
 }
 
+/** Renders a popup whose code is missing. Returns the function that presses its button. */
+function renderMissingPopup(reload: () => void) {
+	const OnDemand = popupOnDemand<object>(
+		Trigger,
+		"dialog",
+		() => Promise.reject(new Error("404")),
+		reload,
+	);
+	render(<OnDemand />);
+	return () => act(async () => void fireEvent.click(trigger()));
+}
+
 const trigger = () => screen.getByRole("button", { name: "Open" });
 
 describe("popupOnDemand", () => {
+	afterEach(() => {
+		vi.restoreAllMocks();
+	});
+
 	it("should say what the button opens when the code is not there", () => {
 		renderPopup("menu");
 
@@ -127,26 +148,54 @@ describe("popupOnDemand", () => {
 		expect(result).toHaveTextContent(expectedResult);
 	});
 
-	it("should load the document again when the code fails a second time", async () => {
+	it("should stay closed when the visitor presses something else before the code arrives", async () => {
+		const arrive = renderPopup("dialog");
+
+		const expectedResult = 0;
+
+		fireEvent.click(trigger());
+		fireEvent.pointerDown(document.body);
+		await arrive();
+		const result = screen.queryAllByRole("status").length;
+
+		expect(result).toBe(expectedResult);
+	});
+
+	it("should offer to load the page again when the code does not load", async () => {
 		const reload = vi.fn();
-		const OnDemand = popupOnDemand<object>(
-			Trigger,
-			"dialog",
-			() => Promise.reject(new Error("404")),
-			reload,
-		);
-		render(<OnDemand />);
-		const press = () => act(async () => void fireEvent.click(trigger()));
+		const press = renderMissingPopup(reload);
+		render(<Toaster />);
 
 		const expectedResult = [0, 1];
 
 		await press();
-		const first = reload.mock.calls.length;
-		await press();
-		const result = [first, reload.mock.calls.length];
+		const button = await screen.findByText("Load the page again");
+		const before = reload.mock.calls.length;
+		fireEvent.click(button);
+		const result = [before, reload.mock.calls.length];
 
 		expect(result).toEqual(expectedResult);
 	});
+
+	it.each([
+		["online", true, 1],
+		["offline", false, 0],
+	])(
+		"should load the page again only online when the toast does not load and the browser is %s",
+		async (_, isOnline, count) => {
+			const reload = vi.fn();
+			vi.mocked(loadToast).mockResolvedValueOnce(null);
+			vi.spyOn(navigator, "onLine", "get").mockReturnValue(isOnline);
+			const press = renderMissingPopup(reload);
+
+			const expectedResult = count;
+
+			await press();
+			const result = reload.mock.calls.length;
+
+			expect(result).toBe(expectedResult);
+		},
+	);
 
 	it.each([
 		["menu", 1],
