@@ -1,6 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { MemoryRouter } from "react-router";
-import { expect, fn, userEvent, within } from "storybook/test";
+import { expect, fn, userEvent, waitFor, within } from "storybook/test";
 
 import { AccountMenu } from "./AccountMenu";
 
@@ -71,5 +71,19 @@ export const NoEmail: Story = {
 		const result = (await openMenu(canvasElement)).textContent;
 
 		await expect(result).toBe(expectedResult);
+	},
+};
+
+/** Play test: the arrow key opens the menu and moves the focus to the first item. */
+export const OpensWithArrowKey: Story = {
+	play: async ({ canvasElement }) => {
+		const expectedResult = "Profile";
+
+		within(canvasElement).getByRole("button").focus();
+		await userEvent.keyboard("{ArrowDown}");
+
+		await waitFor(() =>
+			expect(document.activeElement?.textContent?.trim()).toBe(expectedResult),
+		);
 	},
 };

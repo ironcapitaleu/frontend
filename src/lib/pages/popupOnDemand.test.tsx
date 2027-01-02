@@ -1,5 +1,5 @@
 import { type ComponentProps, useState } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 
 import { act, fireEvent, render, screen } from "../../test/render";
 import { type PopupProps, popupOnDemand } from "./popupOnDemand";
@@ -38,7 +38,12 @@ function renderPopup(kind: "menu" | "dialog") {
 		arrive = () => resolve({ default: Popup });
 	});
 	const OnDemand = popupOnDemand<object>(Trigger, kind, () => code);
-	render(<OnDemand />);
+	render(
+		<>
+			<OnDemand />
+			<input aria-label="Search" />
+		</>,
+	);
 	return () => act(async () => arrive());
 }
 
@@ -83,12 +88,64 @@ describe("popupOnDemand", () => {
 	it("should keep the focus on the button when the popup takes its place", async () => {
 		const arrive = renderPopup("dialog");
 
+		trigger().focus();
 		fireEvent.click(trigger());
 		await arrive();
 		const expectedResult = trigger();
 		const result = document.activeElement;
 
 		expect(result).toBe(expectedResult);
+	});
+
+	it("should stay closed and leave the focus when the visitor goes to a field before the code arrives", async () => {
+		const arrive = renderPopup("dialog");
+
+		const expectedResult = { popups: 0, focus: "Search" };
+
+		fireEvent.click(trigger());
+		screen.getByRole("textbox").focus();
+		await arrive();
+		const result = {
+			popups: screen.queryAllByRole("status").length,
+			focus: document.activeElement?.getAttribute("aria-label"),
+		};
+
+		expect(result).toEqual(expectedResult);
+	});
+
+	it("should open when the visitor comes back to the button after a press on something else", async () => {
+		const arrive = renderPopup("dialog");
+
+		const expectedResult = "clicks: 1";
+
+		fireEvent.click(trigger(), { detail: 1 });
+		fireEvent.pointerDown(document.body);
+		fireEvent.click(trigger(), { detail: 1 });
+		await arrive();
+		const result = screen.getByRole("status");
+
+		expect(result).toHaveTextContent(expectedResult);
+	});
+
+	it("should load the document again when the code fails a second time", async () => {
+		const reload = vi.fn();
+		const OnDemand = popupOnDemand<object>(
+			Trigger,
+			"dialog",
+			() => Promise.reject(new Error("404")),
+			reload,
+		);
+		render(<OnDemand />);
+		const press = () => act(async () => void fireEvent.click(trigger()));
+
+		const expectedResult = [0, 1];
+
+		await press();
+		const first = reload.mock.calls.length;
+		await press();
+		const result = [first, reload.mock.calls.length];
+
+		expect(result).toEqual(expectedResult);
 	});
 
 	it.each([

@@ -11,7 +11,7 @@ export class FailedPageLoad extends Error {
 	}
 }
 
-/** A page, or a tab of a page, whose code the browser loads when the visitor needs it. */
+/** A part of the site, such as a page, a tab, or a popup, whose code the browser loads when the visitor needs it. */
 export type PageOnDemand<Props = object> = ComponentType<Props> & {
 	/** Loads the code of the page, and does nothing if it is there. A failed load can run again. */
 	readonly load: () => Promise<void>;
